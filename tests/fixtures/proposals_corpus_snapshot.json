@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-11-28T17:31:45.421869+00:00",
-  "corpus_count": 311,
+  "generated_at": "2026-11-28T18:17:35.188457+00:00",
+  "corpus_count": 313,
   "shape_labels": {
-    "table_row": 1767,
-    "bullet": 11023,
-    "numbered": 982,
-    "other": 13852
+    "table_row": 1782,
+    "bullet": 11111,
+    "numbered": 996,
+    "other": 13963
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -2023,6 +2023,24 @@
         "other": 38
       },
       "sha256": "be6c1d13e1a7d9436e0b1fb5a86011a339b562bf8c87b4700d33ab5ebd988756"
+    },
+    "fix-worktree-mode-integrity": {
+      "labels": {
+        "table_row": 11,
+        "bullet": 67,
+        "numbered": 10,
+        "other": 70
+      },
+      "sha256": "dcaa4be2ab2229bdcf7c1e24e9edf5a6b1badfe2655d8d85c5eec5a6a802f955"
+    },
+    "fix-worktree-root-resolver-contract": {
+      "labels": {
+        "table_row": 4,
+        "bullet": 21,
+        "numbered": 4,
+        "other": 41
+      },
+      "sha256": "23332d8bd19bb354cc50d5e4121b637b95dffa2597e2650d0175d5ecb30a74e7"
     },
     "fix-wt-scanner-strip-bug-and-untracked-coverage": {
       "labels": {

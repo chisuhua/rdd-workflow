@@ -44,7 +44,7 @@
 | 注释掉的代码 / 临时调试日志 | 无 |
 | 被 skip 的测试 | 无新增 skip（pytest 3 skipped 为既有） |
 | 未替换的 mock | 无 |
-| 未登记的「另案」 | 0 条（两条 deferral 均已登记成 improvement） |
+| 未登记的 deferral | 0 条（两条均已登记：`fix-worktree-mode-integrity` / `fix-verifier-discovery-stale-assertions`） |
 
 ## 环境侧记录（非本 change 缺陷）
 
@@ -62,4 +62,4 @@
 
 **处置**：已直接修正主 spec（删掉被替代的旧场景，保留 delta 的新语义），`openspec validate --specs` 169 passed；
 本报告 AC5 的判定对**工作树**成立、对**归档产物**需以本段为准。
-**另案登记**：`.rddf/improvements/fix-worktree-change-artifact-drift.md`（worktree 内改 change artifacts 不回主仓）。
+**另案（已登记：fix-worktree-mode-integrity）** —— 原稿 `fix-worktree-change-artifact-drift` 已于 2026-11-29 与 `fix-worktree-commit-gate-deadlock` 合并进该稿（worktree 内改 change artifacts 不回主仓）。

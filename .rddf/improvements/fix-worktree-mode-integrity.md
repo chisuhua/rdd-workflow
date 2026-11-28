@@ -1,11 +1,17 @@
 ---
 优先级: P1
-来源: 2026-11-29 合并立项（planner）—— 合并 `fix-worktree-commit-gate-deadlock` 与 `fix-worktree-change-artifact-drift`；两份原稿的证据来自 change `fix-commit-gate-generator-fake-green` 的 P2/P3 实测；metis 1 轮已并入
+来源: 2026-11-29 合并立项（planner）—— 合并 `fix-worktree-commit-gate-deadlock` 与 `fix-worktree-change-artifact-drift`；两份原稿的证据来自
+  change `fix-commit-gate-generator-fake-green` 的 P2/P3 实测；metis 1 轮已并入
 阶段: phase-3
 分类: quality-gate
 类型: fix
-状态: 已批准（planner 2026-11-29）· 执行拆分 = **两个 change**（A: SSOT+判据 hotfix 先落；B: 权威副本 ADR + 归档一致性 + 面 C gate root）· 批准依据 = metis 1 轮全采纳 + P2/P3 实测
+状态: 已批准（planner 2026-11-29）· 执行拆分 = **两个 change**（A＝SSOT+判据 hotfix 先落；B＝权威副本 ADR +
+  归档一致性 + 面 C gate root）· 批准依据 = metis 1 轮全采纳 + P2/P3 实测
 主题: worktree 模式的三个不可用面 —— 提交门恒红 / 归档读陈旧 artifacts / 门根不一致
+revision_count: 1
+last_feedback_id: feedback-20261128-001
+last_feedback_at: '2026-11-28T18:17:30+00:00'
+feedback_status: needs-revision
 ---
 
 **优先级**: P1 | **来源**: 合并立项 + metis 审稿 | **阶段**: phase-3 | **分类**: quality-gate | **类型**: fix
@@ -155,3 +161,47 @@ change `fix-commit-gate-generator-fake-green` 在 **worktree 模式**下连撞�
 - **并发**：两个 change 同时 worktree 模式 ⇒ `switch_to_default_branch` + `commit_archive_moves` 争用主仓 HEAD；
 - **`.rddf/state/` 在 worktree 里不存在** ⇒ 若有人在 worktree 内直接调 `mark_iteration_archived`，会写到 worktree 侧的 `.rddf/state`；
 - `test_invariant_cwd_fallback_returns_cwd_when_no_git` 硬编码 `/tmp`（worktree / CI 里 `/tmp` 未必非 git）。
+
+## Feedback
+
+### feedback-20261128-001
+
+- **source**: rdd-builder
+- **kind**: needs-revision
+- **created_at**: 2026-11-28T18:17:30+00:00
+- **ref_change**: fix-worktree-root-resolver-contract
+- **resolution**: open
+
+#### Body
+
+**① kind**: needs-revision（plan_drift —— 需改 AC / plan 才能继续）
+
+**② 阻塞点（实测，2026-11-29）**
+
+- 本稿 AC2 把契约面写成「四处一致」（contract YAML / docstring / ADR-0033 / 两份用例）。实测契约面是**六处 + 一个实现分歧**：
+  - `openspec/specs/consolidate-resolve-project-root-helpers/spec.md`：requirement `contract-file-defines-4-invariants`（`invariant_git_probe` … `return git toplevel`）、scenario `bash helper returns git toplevel`（`SHALL return git rev-parse --show-toplevel output`）、scenario `python wrapper returns git toplevel`、scenario `python CLI returns git toplevel`；
+  - `openspec/specs/add-skill-layer-resolve-project-root-helper/spec.md`：scenario `wrapper resolves correctly without env injection`（`THEN … which returns the git toplevel` / `AND … return the git toplevel as the project root`）。
+- `skills/_lib/orchestrator_entry.sh::_resolve_project_root`（第 34-46 行）实际用 `git -C "$PWD" rev-parse --show-toplevel` ⇒ **在 linked worktree 内返回 worktree 根**。
+- 实测三实现分歧（临时 linked worktree `/tmp/opencode/wt-probe`，HEAD e8ea7d85）：
+  - `_lib.cli.__main__.resolve_project_root()` → `/workspace/main/rdd-workflow`（主仓根）
+  - `skills._lib._python_resolve_project_root.resolve_project_root()` → `/workspace/main/rdd-workflow`
+  - `bash _resolve_project_root()` → `/tmp/opencode/wt-probe`（worktree 根）
+  ⇒ 与 `contract-file-defines-4-invariants` 的「all 3 implementations MUST satisfy」**互相矛盾**（这不是措辞问题，是既有实现分歧）。
+- 6 条红已精确复现：worktree 内 `pytest tests/unit/test_resolve_project_root_contract_python.py tests/unit/test_skills_lib_python_resolve_project_root.py` ⇒ **6 failed / 18 passed**（主仓全绿）。失败面比原描述宽：除 `invariant_git_probe_*` 2 条外，还有 `test_python_cli_does_not_honor_env_override`、`invariant_env_override_empty_falls_through` 2 条、`test_behavioral_parity_with_dispatcher_resolver` —— 都是 `PROJECT_ROOT = Path(__file__).resolve().parents[2]` 在 worktree 内取到 worktree 路径导致的 `== str(PROJECT_ROOT)` 断言。
+
+**③ 需要什么决策**
+
+1. **bash helper 是否一并统一到主仓根**（behavior change）：改成则 orchestrator 在 worktree 内解析到主仓 ⇒ `.rddf` 落点从 worktree 变主仓（与 ADR-0033「worktree-safe / 状态集中到主仓」的既定目标一致，但属**运行时行为变更**，且需同步改 `tests/unit/test_resolve_project_root_contract_bash.sh` 的 toplevel 断言）；不改则必须在契约里显式写成「bash 层例外」，否则「3 实现同一不变式」永远不成立。
+2. **两份既有 capability 是否出 MODIFIED delta**：本 change 修改 contract YAML 的 `invariant_git_probe` 语义 ⇒ 直接违反 `consolidate-resolve-project-root-helpers` 已归档的 requirement 正文。不出 delta 则归档后 spec 与代码互斥（且 openspec validate 查不出）。
+3. **improvement 缺 `**delta**` + `**语义要求**` 两行**：P0 已明确「未声明 delta ⇒ 不生成 spec delta」。补这两行属 planner 的产物（`fix-worktree-root-resolver-contract` 现为 builder 机械派生的子稿，父稿 `fix-worktree-mode-integrity` 已批准但未声明 delta）。
+4. **AC2 的面数**：四处 → 六处（含两份 spec）+ 1 个实现（bash helper），并把「bash 层取舍」写成可判定的 AC。
+
+**④ 已完成 / 未完成**
+
+- 已完成：P0 approve 跑通（`proposal.md` + `builder-handoff` approval_status=approved + iteration 注册）；6 条红与三实现分歧的实测取证；`openspec/changes/` 之外的写盘为零。
+- 未完成：本 change 的任何代码改动（P1 design / tasks 未开）。**无半截实现**。
+
+**⑤ 建议的下一步指令草案**
+
+> planner：修订 `fix-worktree-mode-integrity`（或直接修订子稿 `fix-worktree-root-resolver-contract`）—— ① 补 `**delta**: modified consolidate-resolve-project-root-helpers, add-skill-layer-resolve-project-root-helper` + `**语义要求**`（三分支表述）；② AC2 由「四处」扩为六处 + 1 实现；③ 对 ③.1 的 bash helper 取舍给出结论（统一 / 显式例外），并据此调整 Capabilities；然后 builder 重跑 P0 生成 proposal + spec delta。
+
