@@ -4,7 +4,7 @@
 阶段: phase-3
 分类: quality-gate
 类型: fix
-状态: 待审查
+状态: 已合并（planner 2026-11-29 → `fix-worktree-mode-integrity`；本稿保留原始实测证据，不再单独立项）
 主题: worktree 内对 openspec/changes/** 的修改不会回主仓 ⇒ 归档用的是陈旧 delta（且 openspec validate 不报）
 ---
 

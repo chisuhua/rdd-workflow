@@ -4,7 +4,7 @@
 阶段: phase-3
 分类: quality-gate
 类型: fix
-状态: 待审查
+状态: 已合并（planner 2026-11-29 → `fix-worktree-mode-integrity`；本稿保留原始实测证据，不再单独立项）
 主题: worktree 模式下 commit-gate 必红 —— 6 条 root-resolver 判据按已废止的「git toplevel」契约断言
 ---
 
