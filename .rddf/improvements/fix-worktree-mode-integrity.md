@@ -4,7 +4,7 @@
 阶段: phase-3
 分类: quality-gate
 类型: fix
-状态: 待审查
+状态: 已批准（planner 2026-11-29）· 执行拆分 = **两个 change**（A: SSOT+判据 hotfix 先落；B: 权威副本 ADR + 归档一致性 + 面 C gate root）· 批准依据 = metis 1 轮全采纳 + P2/P3 实测
 主题: worktree 模式的三个不可用面 —— 提交门恒红 / 归档读陈旧 artifacts / 门根不一致
 ---
 
