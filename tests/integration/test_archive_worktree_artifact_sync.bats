@@ -193,6 +193,14 @@ assert i_sync < i_gate, (i_sync, i_gate)
     [ "$status" -eq 0 ]
     [ -f "$TEST_TMP/.rddf/state/spec-backup/demo/cap/spec.md" ]
     grep -q 'cap spec' "$TEST_TMP/.rddf/state/spec-backup/demo/cap/spec.md"
+
+    # AC5 的「可还原」：模拟归档把 spec 改掉，再用备份还原 ⇒ 归档前的原文必须回来。
+    printf '# cap spec REWRITTEN BY ARCHIVE\n' > "$TEST_TMP/openspec/specs/cap/spec.md"
+    cp "$TEST_TMP/.rddf/state/spec-backup/demo/cap/spec.md" "$TEST_TMP/openspec/specs/cap/spec.md"
+    run grep -q '^# cap spec$' "$TEST_TMP/openspec/specs/cap/spec.md"
+    [ "$status" -eq 0 ]
+    run grep -q 'REWRITTEN' "$TEST_TMP/openspec/specs/cap/spec.md"
+    [ "$status" -ne 0 ]
 }
 
 # ---------------------------------------------------------------------------
@@ -259,5 +267,42 @@ root = Path(sys.argv[1])
 print("archive.sh:", check(root / "_lib" / "archive.sh", 2))
 print("phase3:", check(root / "skills" / "rdd-builder" / "scripts" / "phase3_archive.sh", 1))
 ' "$REPO_ROOT"
+    [ "$status" -eq 0 ]
+}
+
+# ---------------------------------------------------------------------------
+# AC1 端到端：worktree 内改 delta ⇒ 归档后主 spec 只留下新 THEN（不是「同步了」这种代理断言）
+# ---------------------------------------------------------------------------
+
+@test "end to end: the worktree's delta is the one applied (1 scenario, new THEN)" {
+    local main_spec="$TEST_TMP/openspec/specs/cap/spec.md"
+    local wt_delta="$TEST_TMP/wt/openspec/changes/demo/specs/cap/spec.md"
+    local main_delta="$TEST_TMP/openspec/changes/demo/specs/cap/spec.md"
+    mkdir -p "$(dirname "$main_spec")" "$(dirname "$main_delta")" "$(dirname "$wt_delta")"
+
+    printf '# cap Specification\n\n## Purpose\nProbe capability for the archive sync end-to-end test, long enough to avoid a placeholder warning.\n\n## Requirements\n\n### Requirement: r\n\nbody of r\n\n#### Scenario: s\n\n- **WHEN** old when\n- **THEN** old then\n' > "$main_spec"
+    printf '## MODIFIED Requirements\n\n### Requirement: r\n\nbody of r\n\n#### Scenario: s\n\n- **WHEN** old when\n- **THEN** old then\n' > "$main_delta"
+    cp "$main_delta" "$wt_delta"
+
+    # 基线必须在两侧一致时记录（P2 carry 之后的状态）；随后**只有 worktree** 被改。
+    _record_baseline
+    printf '## MODIFIED Requirements\n\n### Requirement: r\n\nbody of r\n\n#### Scenario: s\n\n- **WHEN** old when\n- **THEN** new then\n' > "$wt_delta"
+
+    run _sync
+    [ "$status" -eq 0 ]
+
+    cd "$TEST_TMP"
+    run openspec archive demo --yes
+    [ "$status" -eq 0 ]
+
+    # 注意：python 代码里含 `$(...)` 形态的正则 ⇒ 必须用单引号（双引号会触发 bash 命令替换）。
+    run python3 -c '
+import re, sys
+text = open(sys.argv[1], encoding="utf-8").read()
+scen = re.findall(r"^#### Scenario: s\s*$(.*?)(?=^#### Scenario:|^### Requirement:|\Z)", text, re.M | re.S)
+assert len(scen) == 1, ("expected exactly 1 scenario named s", len(scen))
+assert "new then" in scen[0], ("the applied scenario must carry the worktree THEN", scen[0])
+assert "old then" not in scen[0], ("the stale main-repo THEN must be gone", scen[0])
+' "$main_spec"
     [ "$status" -eq 0 ]
 }
