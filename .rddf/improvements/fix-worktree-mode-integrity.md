@@ -131,7 +131,7 @@ change `fix-commit-gate-generator-fake-green` 在 **worktree 模式**下连撞�
 - [ ] **AC6（面 C）** worktree 内勾完 tasks.md ⇒ 归档门放行（现状 0 completed ⇒ 红）；
 - [ ] **AC7（可恢复）** 归档前目标 spec 已备份到 `.rddf/state/`，断言备份存在且可还原；
 - [ ] **AC8（lightweight 非回归）** 既有归档用例全绿；轻量路径不做同步。
-- [ ] **AC9（门）** `./test.sh --full --regression` 全绿（或仅 `KNOWN_FAILURES` 已登记项）；`openspec validate --all --strict` valid。
+- [ ] **AC9（门）** `./test.sh --full --regression` 全绿（或仅 `KNOWN_FAILURES` 已登记项）；`openspec validate --all`（0 failed；本仓的门 —— `--all --strict` 在全仓本就红，不是门）。
 
 ## Capabilities
 

@@ -58,3 +58,16 @@
 - worktree 内改 `openspec/changes/**` 不会回主仓（P2 的 carry 是单向的）⇒ 归档前已手工把
   `tasks.md`（9/9 勾选）与 `design.md`（D-14/D-15）同步回主仓；该机制性问题属
   `fix-worktree-archive-artifact-integrity`（面 B/C，尚未立项执行）。
+
+## 事后更正（2026-11-29 · 命令口径）
+
+本报告 AC7 行写的 `openspec validate --all --strict` **不是实际跑过的命令**，也**不是本仓的门**：
+本仓 `./test.sh --gates` 用的是 `openspec validate --all`（非 strict）。实测口径：
+
+- `openspec validate --all` ⇒ **170 passed / 0 failed**（本仓现行门，绿）；
+- `openspec validate --all --strict` ⇒ **25 passed / 145 failed** —— 全仓本来就红
+  （strict 把 warning 升成 error，例如「Purpose 是占位符」「requirement 建议含 SHALL」），
+  **与本 change 无关**（主仓其它已归档 change 同样红）。
+
+⇒ 归档时实际满足的是「`--all` 绿 + 单 change `--strict` valid」；本行的 `--strict` 字样作废，
+不改判定（AC7 的 partial 原因仍是 8 条既有 bats 红）。

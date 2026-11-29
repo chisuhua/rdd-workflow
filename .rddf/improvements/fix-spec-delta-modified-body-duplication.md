@@ -12,6 +12,9 @@
 
 **主题**: MODIFIED delta 把旧 requirement 正文与作者正文拼接 —— 归档后 requirement 自相矛盾而 validate 仍绿
 
+**delta**: modified spec-delta-generator-fidelity
+**语义要求**: spec-delta-modified-target | An improvement that declares `delta: modified <capability>` MUST yield `## MODIFIED Requirements` under `specs/<capability>/` whose requirement body is the AUTHOR's body — the main spec's body is NOT copied into the delta — while every scenario the main spec already declares MUST still be present: a same-named author scenario replaces that scenario's body, an unmentioned one is preserved verbatim, and a missing one is refused with a non-zero exit naming it. | declared target yields a MODIFIED delta with the author's body | an improvement declares `delta: modified <capability>` and its carrier body differs from the main spec's body | the delta is `## MODIFIED Requirements` under `specs/<capability>/`, its requirement body is the author's body only, and every main-spec scenario is still present
+
 ## 架构依据
 
 `skills/rdd-builder/scripts/generate_full_proposal.py::_compose_modified` 的 docstring 写：
@@ -79,7 +82,7 @@
       构成双向依赖）；
 - [ ] **AC4（变异）** 把 `header` 改回「含旧正文」⇒ AC1 红；
 - [ ] **AC5（门）** `./test.sh --full --regression` 全绿（或仅 `KNOWN_FAILURES` 已登记项）；
-      `openspec validate --all --strict` valid。
+      `openspec validate --all`（0 failed；本仓的 `--strict` 在全仓本就红 —— strict 会把 warning 升成 error，不是本仓的门）。
 
 ## Capabilities
 

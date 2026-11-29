@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-11-29T03:40:05.606275+00:00",
+  "generated_at": "2026-11-29T04:15:20.849840+00:00",
   "corpus_count": 317,
   "shape_labels": {
     "table_row": 1841,
     "bullet": 11200,
     "numbered": 1033,
-    "other": 14198
+    "other": 14200
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1894,9 +1894,9 @@
         "table_row": 4,
         "bullet": 18,
         "numbered": 7,
-        "other": 42
+        "other": 44
       },
-      "sha256": "81e96c218de73a8bd55e4f8aa03b392ccd7b26a6e32b41f2da414a9c3a65f10f"
+      "sha256": "fdfbea3ee44f8087dabc9d2f078ceedeccb8874c79abb42f3b308dfe086b1aea"
     },
     "fix-spec-residue-guard": {
       "labels": {
@@ -2022,7 +2022,7 @@
         "numbered": 12,
         "other": 57
       },
-      "sha256": "4f5188d792e71684b7f4b4dc257dfe085b8f431a03388f2cebe276577fe3e817"
+      "sha256": "576a7208acccaa773ce12c6651ebb786ad7a164ae9a0464e066621b881487f45"
     },
     "fix-worktree-archive-branch-merge": {
       "labels": {
@@ -2067,7 +2067,7 @@
         "numbered": 10,
         "other": 69
       },
-      "sha256": "dcaa4be2ab2229bdcf7c1e24e9edf5a6b1badfe2655d8d85c5eec5a6a802f955"
+      "sha256": "1da08ea4f9d3d7f706fd8884c57017240fca3eefb7d52e586c8fadb1fd9bdcdb"
     },
     "fix-worktree-root-resolver-contract": {
       "labels": {
