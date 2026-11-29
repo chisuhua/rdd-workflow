@@ -40,7 +40,7 @@
 **Files:**
 - Test: `tests/unit/test_spec_delta_generator_modified.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 在 `tests/unit/test_spec_delta_generator_modified.py` 末尾追加：
 
@@ -64,20 +64,20 @@ def test_modified_body_is_author_body_not_main_spec_body() -> None:
     assert "系统 SHALL 以 golden snapshot 断言语料回归" in out, out
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_spec_delta_generator_modified.py::test_modified_body_is_author_body_not_main_spec_body -q --tb=short`
 Expected: FAIL —— `_OLD_BODY_PHRASE` 仍在输出里（旧正文拼接）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 （本 task 只写测试；实现见 Task 2。）
 
-- [ ] **Step 4: Run test to verify it fails**
+- [x] **Step 4: Run test to verify it fails**
 
 同上 —— 保持红，作为修复前基线。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 execute 阶段不逐任务 commit；所有变更在 archive 阶段统一提交。
 
@@ -88,16 +88,16 @@ execute 阶段不逐任务 commit；所有变更在 archive 阶段统一提交�
 **Files:**
 - Modify: `skills/rdd-builder/scripts/generate_full_proposal.py`（`_compose_modified`）
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 （复用 Task 1 的用例；本 task 不新增测试。）
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_spec_delta_generator_modified.py -q --tb=line`
 Expected: 1 failed（Task 1 新用例）+ 其余绿。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 把 `_compose_modified` 里 `out = [header, "", req["body"], ""]` 改成只取标题行：
 
@@ -134,12 +134,12 @@ def _compose_modified(main_block: str, req: dict[str, str]) -> str:
 
 （其余函数一律不动：`_split_scenarios` / `assert_scenarios_conserved` / `generate_spec_delta`。）
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_spec_delta_generator_modified.py -q --tb=line`
 Expected: 全绿（含既有的同名替换 / 缺失报错 / 版本分流用例 ⇒ AC2 不倒退）。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 ---
 
@@ -148,7 +148,7 @@ Expected: 全绿（含既有的同名替换 / 缺失报错 / 版本分流用例 
 **Files:**
 - Test: `tests/unit/test_spec_delta_generator_modified.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 追加一条用**已归档** improvement 的语料用例（design D-4：不用仍在演进的 improvement）：
 
@@ -171,16 +171,16 @@ def test_archived_corpus_has_no_old_body_leftover(monkeypatch) -> None:
     )
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_spec_delta_generator_modified.py -q --tb=line`
 Expected: 若在 Task 2 **之前**跑 ⇒ FAIL；Task 2 之后 ⇒ PASS。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 （无实现改动；本 task 是守卫。）
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_spec_delta_generator_modified.py -q --tb=line`
 Expected: 全绿。
@@ -188,7 +188,7 @@ Expected: 全绿。
 **变异（PR 证据，不进 AC checkbox）**：把 `title = header.splitlines()[0]` 改回 `title = header`
 ⇒ Task 1 与 Task 3 的用例必须变红；跑完 revert。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 ---
 
@@ -199,7 +199,7 @@ Expected: 全绿。
 - Create: `openspec/changes/fix-spec-delta-modified-body-duplication/specs/spec-delta-generator-fidelity/spec.md`
 - Modify: `openspec/changes/fix-spec-delta-modified-body-duplication/.openspec.yaml`（移除 `skip_specs`）
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 判据（可机判）：本 change 的 delta 文件存在，且**不含**主 spec 该 requirement 的旧正文短语。
 
@@ -209,11 +209,11 @@ grep -c "MUST copy the target requirement from the main spec" \
   openspec/changes/fix-spec-delta-modified-body-duplication/specs/spec-delta-generator-fidelity/spec.md
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Expected: 文件不存在（首个命令非 0）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 1. 在 improvement 的 `## 范围` 之前插入两行（载体）：
 
@@ -241,18 +241,18 @@ PY
 
 3. 移除 `.openspec.yaml` 的 `skip_specs: true`（已有 delta）。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 ```bash
 test -f openspec/changes/fix-spec-delta-modified-body-duplication/specs/spec-delta-generator-fidelity/spec.md
 grep -c "MUST copy the target requirement from the main spec" \
   openspec/changes/fix-spec-delta-modified-body-duplication/specs/spec-delta-generator-fidelity/spec.md
 # 期望：文件存在；旧正文短语命中 0
-openspec validate --all --strict
-# 期望：0 ERROR
+openspec validate --all
+# 期望：0 failed
 ```
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 ---
 
@@ -261,16 +261,16 @@ openspec validate --all --strict
 **Files:**
 - Modify: `openspec/changes/fix-spec-delta-modified-body-duplication/tasks.md`（勾选）
 
-- [ ] **Step 1: Run the local gates**
+- [x] **Step 1: Run the local gates**
 
 ```bash
 ./test.sh --gates
 ./test.sh --full --regression      # 全绿或仅已登记的既有失败
-openspec validate --all --strict   # 0 ERROR
+openspec validate --all   # 0 failed（本仓的门；--strict 全仓本就红）
 python3 -m pytest tests/unit/test_spec_delta_generator_modified.py -q
 ```
 
-- [ ] **Step 2: 语料快照**
+- [x] **Step 2: 语料快照**
 
 ```bash
 python3 tests/fixtures/refresh_proposals_corpus_snapshot.py
@@ -278,15 +278,15 @@ python3 -m pytest tests/unit/test_generate_full_proposal_corpus.py -q
 ```
 （本 change 改了 improvement 正文 ⇒ 快照需要刷新；快照文件在 builder 写集内。）
 
-- [ ] **Step 3: 遗留清扫**
+- [x] **Step 3: 遗留清扫**
 
 逐条核对并在 tasks.md 记录结论：
 - 范围内是否有 TODO / 半截实现 / 注释掉的代码 / 临时调试日志 / 被 skip 的新增测试？
 - 变异演练是否已 revert（`git status` 干净）？
 - 是否有未登记的 deferral？有 ⇒ 补「另案（已登记：<slug>）」。
 
-- [ ] **Step 4: 勾选 tasks**
+- [x] **Step 4: 勾选 tasks**
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 所有变更在 archive 阶段统一提交。

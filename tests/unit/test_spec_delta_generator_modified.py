@@ -152,3 +152,44 @@ def test_missing_openspec_cli_is_not_fatal(monkeypatch) -> None:
         _md("generator-scope-extraction", "generate-proposal-backward-compatible"), "probe"
     )
     assert f"#### Scenario: {_EXISTING_SCENARIO}" in out
+
+
+#: 主 spec 该 requirement 的正文独有短语（用于断言「旧正文不得残留」）。
+_OLD_BODY_PHRASE = "Corpus regression MUST be asserted by a checked-in"
+
+
+def test_modified_body_is_author_body_not_main_spec_body() -> None:
+    """MODIFIED 的 requirement 正文 = 作者正文；主 spec 的旧正文**不得**残留。
+
+    回归背景：`_split_scenarios` 的 `header` 含「标题 + 旧正文」，旧实现直接拼 header
+    ⇒ 输出 = 旧正文 + 作者正文 ⇒ 归档后 requirement 自相矛盾而 `openspec validate` 不报。
+    """
+    out = gen_fp.generate_spec_delta(
+        _md("generator-scope-extraction", _TARGET_REQ), "probe"
+    )
+    assert _OLD_BODY_PHRASE not in out, (
+        "旧正文被拼接进 MODIFIED 块（应为作者正文替换旧正文）:\n" + out[:600]
+    )
+    assert "系统 SHALL 以 golden snapshot 断言语料回归" in out, out
+
+
+_ARCHIVED_IMPROVEMENT = (
+    _ROOT / ".rddf" / "improvements" / "fix-commit-gate-generator-fake-green.md"
+)
+#: 该 improvement 要 modified 的 capability 主 spec 正文独有短语。
+_COMMIT_GATE_OLD_BODY_PHRASE = "only auto-derive verification commands"
+
+
+def test_archived_corpus_has_no_old_body_leftover(monkeypatch) -> None:
+    """真实语料（**已归档** improvement）：MODIFIED 输出不得含主 spec 的旧正文短语。
+
+    只用已归档 improvement 当语料 —— 仍在演进的 improvement 会让断言输入随别人的修订漂移
+    （design D-4：避免双向依赖）。
+    """
+    monkeypatch.setenv("PROJECT_ROOT", str(_ROOT))
+    out = gen_fp.generate_spec_delta(
+        _ARCHIVED_IMPROVEMENT.read_text(encoding="utf-8"), "probe"
+    )
+    assert _COMMIT_GATE_OLD_BODY_PHRASE not in out, (
+        "旧正文残留（语料级）:\n" + out[:600]
+    )

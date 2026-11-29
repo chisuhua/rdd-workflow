@@ -538,13 +538,19 @@ def _compose_modified(main_block: str, req: dict[str, str]) -> str:
     **两条同名且 THEN 矛盾**的场景（validate 仍报 valid ⇒ 静默自相矛盾）。
     """
     header, existing = _split_scenarios(main_block)
+    # ⚠ `header` = 第一个 `#### Scenario:` 之前的**全部行**（标题 + 主 spec 旧正文）。
+    # 正文语义是「作者正文**替换**旧正文」⇒ 只取标题行；把 header 整段拼进去会让
+    # requirement 同时断言两套语义，而 openspec validate 不报（静默矛盾）。
+    title = header.splitlines()[0].rstrip()
+    if not title.startswith("### Requirement:"):
+        raise ValueError(f"main spec 块的首行不是 requirement 标题：{title!r}")
     author_name = req["scenario"].strip()
     author_block = (
         f"#### Scenario: {author_name}\n\n"
         f"- **WHEN** {req['when']}\n"
         f"- **THEN** {req['then']}"
     )
-    out = [header, "", req["body"], ""]
+    out = [title, "", req["body"], ""]
     matched = False
     for name, body in existing:
         if name == author_name:

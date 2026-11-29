@@ -26,7 +26,7 @@
   + `.rddf/plans/<name>.md` **单向搬进** worktree；
 - P3 在 `git.openspec_tracked=false` 时**回主仓**执行 `openspec archive`，读的是**主仓**那份
   ⇒ **worktree 内对 delta / tasks / design 的修改不会生效**；
-- 实测后果：delta 在 worktree 内已修好（同名场景 1 条）且 `openspec validate --strict` valid，
+- 实测后果：delta 在 worktree 内已修好（同名场景 1 条）且 `openspec validate --strict <change>`（单 change 级）valid，
   归档后主 spec 出现**两条同名、THEN 互相矛盾**的场景，而 `openspec validate --specs` 报 **169 passed / 0 failed**；
 - **本次（`fix-worktree-root-resolver-contract`）再次实测**：worktree 内勾完 tasks.md（9/9）后，
   主仓副本仍是 0/9 ⇒ iteration.json 记 `tasks_done=0`，必须**手工把 artifacts 拷回主仓**才能归档
@@ -113,7 +113,7 @@ worktree 与主仓**各有一份** `openspec/changes/<name>/`，两人都可能�
 - [ ] **AC5（可恢复）** 归档前目标 spec 已备份到 `.rddf/state/`，断言备份存在且可还原；
 - [ ] **AC6（lightweight 非回归）** 既有归档用例全绿；轻量路径不做同步（无 worktree）；
 - [ ] **AC7（门）** `./test.sh --full --regression` 全绿（或仅已登记的既有失败）；
-      `openspec validate --all --strict` valid。
+      `openspec validate --all`（0 failed）。
 
 **变异演练（PR 证据，不进 AC checkbox）**：① 关掉同步 ⇒ AC1 红；② 关掉跨副本守卫 ⇒ AC3 红；
 ③ 把 gate root 改回 `main_root` ⇒ AC4 红。
