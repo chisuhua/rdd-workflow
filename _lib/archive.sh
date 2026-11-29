@@ -1074,15 +1074,37 @@ try:
 except (OSError, ValueError):
     baseline = {}
 
-if not baseline:
-    # 没有基线 ⇒ 无法区分「谁被改过」⇒ **保守跳过**（保持归档前行为，不引入静默覆盖）。
-    print(f"⚠️  无 artifact 基线（{change}）⇒ 跳过 worktree artifacts 同步", file=sys.stderr)
-    sys.exit(0)
-
 main_files, wt_files = {}, {}
 for rel in rels:
     main_files.update(files_under(main_root / rel, main_root))
     wt_files.update(files_under(wt_path / rel, wt_path))
+
+if not baseline:
+    # 没有基线 ⇒ 无法区分「谁被改过」⇒ **放弃冲突检测**，但仍按权威副本规则
+    # （D-1：worktree 是被实现、被验证的那一份）**覆盖**主仓副本 ⇒ 面 B 不静默失效。
+    # ⚠️ 只覆盖、不删除（worktree 侧整体缺失可能是「有人在 worktree 里先跑了 openspec archive」）。
+    print(
+        f"⚠️  无 artifact 基线（{change}）⇒ 无法做冲突检测 ⇒ 按「worktree 是权威副本」覆盖主仓（只覆盖，不删除）",
+        file=sys.stderr,
+    )
+    for rel_path in sorted(wt_files):
+        dst = main_root / rel_path
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(wt_files[rel_path], dst)
+        print(f"♻️  同步（无基线 · worktree → 主仓）：{rel_path}")
+    sys.exit(0)
+
+# worktree 侧的 change 目录整体缺失/为空 ⇒ 可能是「有人在 worktree 里先跑了一次 openspec archive」
+# ⇒ 此时基线里的每个文件都会算成「worktree 主动删除」⇒ 批量删主仓的 artifacts（openspec/ 未入库 ⇒ 不可恢复）。
+# ⇒ 这种情况一律 fail-closed。
+wt_change_dir = wt_path / "openspec" / "changes" / change
+if baseline and not (wt_change_dir.is_dir() and any(wt_change_dir.rglob("*"))):
+    print(
+        f"❌ 归档中止：worktree 侧的 change 目录缺失或为空（{wt_change_dir}）"
+        "⇒ 无法区分「主动删除」与「目录已被移走」⇒ 不做批量删除，请人工确认",
+        file=sys.stderr,
+    )
+    sys.exit(1)
 
 conflicts, to_copy, to_delete = [], [], []
 for rel_path in sorted(set(main_files) | set(wt_files) | set(baseline)):
@@ -1136,7 +1158,9 @@ problems = []
 for delta in sorted(delta_root.glob("*/spec.md")):
     text = delta.read_text(encoding="utf-8")
     for m in re.finditer(
-        r"^### Requirement: (.+?)\s*$(.*?)(?=^### Requirement:|^## |\Z)", text, re.M | re.S
+        r"^### Requirement: (.+?)\s*$(.*?)(?=^### Requirement:|^## (?:ADDED|MODIFIED|REMOVED|RENAMED) Requirements|\Z)",
+        text,
+        re.M | re.S,
     ):
         req, block = m.group(1), m.group(2)
         names = re.findall(r"^#### Scenario: (.+)$", block, re.M)
@@ -1146,6 +1170,20 @@ for delta in sorted(delta_root.glob("*/spec.md")):
             )
     cap = delta.parent.name
     target = main_root / "openspec" / "specs" / cap / "spec.md"
+    # S4：ADDED 形态下，若 requirement 名已存在于目标 capability ⇒ 应用后可能出现两个同名
+    # requirement（场景名不重复 ⇒ 唯一性守卫查不出）⇒ 同样拒绝并指名。
+    if target.is_file():
+        main_text = target.read_text(encoding="utf-8")
+        added_section = re.search(
+            r"^## ADDED Requirements\s*$(.*?)(?=^## |\Z)", text, re.M | re.S
+        )
+        if added_section:
+            for req in re.findall(r"^### Requirement: (.+?)\s*$", added_section.group(1), re.M):
+                if re.search(rf"^### Requirement: {re.escape(req)}\s*$", main_text, re.M):
+                    problems.append(
+                        f"{delta.relative_to(main_root)} :: ADDED requirement '{req}' "
+                        "在目标 capability 的主 spec 里已存在 ⇒ 归档后会出现两个同名 requirement"
+                    )
     if target.is_file():
         dst = backup_root / cap / "spec.md"
         dst.parent.mkdir(parents=True, exist_ok=True)
@@ -1262,6 +1300,9 @@ archive_change() {
   after_merge=$(git rev-parse HEAD)
 
   # 5-6. Verify merge + openspec archive (CLI call kept inline)
+  # delta 守卫 + 目标 spec 备份：与 tracked=false 分支同一入口（失败形态与路径无关）⇒
+  # 必须在每条 `openspec archive` 之前跑（design D-5）。
+  archive_spec_preflight "$main_root" "$name" || return 1
   verify_merge_result "$before_merge" "$after_merge" "$name" || return 1
   if ! openspec archive "$name" --yes; then
     echo "❌ openspec archive 失败"

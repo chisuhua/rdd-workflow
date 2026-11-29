@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-11-29T16:32:45.495333+00:00",
+  "generated_at": "2026-11-29T17:09:07.672939+00:00",
   "corpus_count": 319,
   "shape_labels": {
-    "table_row": 1860,
+    "table_row": 1864,
     "bullet": 11255,
     "numbered": 1044,
-    "other": 14334
+    "other": 14341
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -2035,12 +2035,12 @@
     },
     "fix-worktree-archive-artifact-integrity": {
       "labels": {
-        "table_row": 11,
+        "table_row": 15,
         "bullet": 34,
         "numbered": 12,
-        "other": 67
+        "other": 74
       },
-      "sha256": "c3c08ab925bdb533addd4728997cb880e2bd7e823fcfbcd25a12eea0666bd21c"
+      "sha256": "43ba41b5025794f471743769967c89da24297ea7f801e9f4a217d8d0ba1b4d31"
     },
     "fix-worktree-archive-branch-merge": {
       "labels": {

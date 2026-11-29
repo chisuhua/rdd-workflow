@@ -102,12 +102,23 @@ assert all(len(v) == 64 for v in b.values()), b
     [ "$before" = "$after" ]
 }
 
-@test "sync: no baseline => skipped conservatively (no silent overwrite)" {
-    printf 'third-party\n' >> "$TEST_TMP/openspec/changes/demo/proposal.md"
+@test "sync: no baseline => worktree wins (overwrite) with a visible warning" {
+    # 无基线 ⇒ 无法做冲突检测，但**不静默跳过**：按 D-1（worktree 是权威副本）覆盖主仓。
+    printf 'worktree-new\n' >> "$TEST_TMP/wt/openspec/changes/demo/proposal.md"
     run _sync
     [ "$status" -eq 0 ]
-    [[ "$output" == *"基线"* || "$output" == *"baseline"* ]]
-    grep -q 'third-party' "$TEST_TMP/openspec/changes/demo/proposal.md"
+    [[ "$output" == *"基线"* ]]
+    grep -q 'worktree-new' "$TEST_TMP/openspec/changes/demo/proposal.md"
+}
+
+@test "sync: worktree change dir missing => fail closed (no bulk delete of main artifacts)" {
+    _record_baseline
+    rm -rf "$TEST_TMP/wt/openspec/changes/demo"
+    run _sync
+    [ "$status" -ne 0 ]
+    # 主仓的 artifacts 必须**还在**（不能被批量删除）
+    [ -f "$TEST_TMP/openspec/changes/demo/proposal.md" ]
+    [ -f "$TEST_TMP/openspec/changes/demo/tasks.md" ]
 }
 
 # ---------------------------------------------------------------------------
@@ -182,4 +193,51 @@ assert i_sync < i_gate, (i_sync, i_gate)
     [ "$status" -eq 0 ]
     [ -f "$TEST_TMP/.rddf/state/spec-backup/demo/cap/spec.md" ]
     grep -q 'cap spec' "$TEST_TMP/.rddf/state/spec-backup/demo/cap/spec.md"
+}
+
+# ---------------------------------------------------------------------------
+# preflight：ADDED 形态的同名 requirement + 「validate 抓不到」的 pin
+# ---------------------------------------------------------------------------
+
+@test "preflight: an ADDED requirement that already exists in the target capability is refused" {
+    mkdir -p "$TEST_TMP/openspec/specs/cap" "$TEST_TMP/openspec/changes/demo/specs/cap"
+    printf '# cap spec\n\n### Requirement: exists-req\n\nbody\n\n#### Scenario: s\n\n- **WHEN** a\n- **THEN** b\n' \
+        > "$TEST_TMP/openspec/specs/cap/spec.md"
+    printf '## ADDED Requirements\n\n### Requirement: exists-req\n\nnew body\n\n#### Scenario: s2\n\n- **WHEN** c\n- **THEN** d\n' \
+        > "$TEST_TMP/openspec/changes/demo/specs/cap/spec.md"
+    run bash -c "cd '$TEST_TMP' && source '$REPO_ROOT/_lib/archive.sh' && archive_spec_preflight '$TEST_TMP' demo"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"exists-req"* ]]
+}
+
+@test "pin: openspec validate does NOT report a duplicated scenario name (the local guard is necessary)" {
+    # pin 住「validate 抓不到」这个前提：若将来 validate 能抓，本用例会红 ⇒ 提醒重新评估守卫的必要性。
+    local proj="$TEST_TMP/proj"
+    mkdir -p "$proj/openspec/specs/cap"
+    printf '# cap Specification\n\n## Purpose\nprobe purpose long enough to not trigger the placeholder warning here.\n\n## Requirements\n\n### Requirement: r\n\nbody\n\n#### Scenario: dup\n\n- **WHEN** a\n- **THEN** b\n\n#### Scenario: dup\n\n- **WHEN** c\n- **THEN** d\n' \
+        > "$proj/openspec/specs/cap/spec.md"
+    run python3 -c "
+import json, subprocess
+p = subprocess.run(['openspec','validate','--all','--json'], cwd='$proj', capture_output=True, text=True)
+d = json.loads(p.stdout)
+msgs = [i.get('message','') for it in d.get('items',[]) for i in it.get('issues',[])]
+dup = [m for m in msgs if 'dup' in m or 'duplicate' in m.lower()]
+assert not dup, dup
+"
+    [ "$status" -eq 0 ]
+}
+
+@test "wiring: all three archive paths run the preflight before openspec archive" {
+    run python3 -c "
+from pathlib import Path
+lib = Path('$REPO_ROOT/_lib/archive.sh').read_text(encoding='utf-8')
+ph3 = Path('$REPO_ROOT/skills/rdd-builder/scripts/phase3_archive.sh').read_text(encoding='utf-8')
+assert lib.count('archive_spec_preflight') >= 2, lib.count('archive_spec_preflight')
+assert ph3.count('archive_spec_preflight') >= 1, ph3.count('archive_spec_preflight')
+for text in (lib, ph3):
+    idx_pre = text.index('archive_spec_preflight')
+    idx_arch = text.index('openspec archive \"\$')
+    assert idx_pre < idx_arch, (idx_pre, idx_arch)
+"
+    [ "$status" -eq 0 ]
 }
