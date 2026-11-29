@@ -114,8 +114,10 @@ MODIFIED 块必须含 main spec 的全部既有场景。⇒
       （条数 + 顺序），且 delta 块内**未追加**新场景；
 - [ ] **AC3（归档前 fail-fast）** change-local delta 过 AC1 的同一判据 **且**
       `python3 _lib/validate_delta_targets.py <change>` ⇒ **exit 0**；
-- [ ] **AC4（同义 · 可判）** 主 spec 里 4 个 invariant id（`invariant_env_override` / `invariant_git_probe` /
-      `invariant_cwd_fallback` / `invariant_function_signature`）**各出现一次**，且三个分支关键词
+- [ ] **AC4（同义 · 可判）** `contract-file-defines-4-invariants` 的正文里 4 个 invariant id
+      （`invariant_env_override` / `invariant_git_probe` / `invariant_cwd_fallback` /
+      `invariant_function_signature`）**各出现一次**（计数**限定在该 requirement 内** ——
+      别的 requirement 提到 `invariant_env_override` 是合法的层例外说明），且三个分支关键词
       （canonical project root / main repo root / submodule）**齐备**；
 - [ ] **AC5（very-long 按预期 -1）** 该 capability 的 `requirements[0]` 从 `FROZEN_VERY_LONG` **消失**
       ⇒ `FROZEN_TOTAL` 62→61、冻结清单同步更新（**不是**「零增量」：本次是**减**）；
