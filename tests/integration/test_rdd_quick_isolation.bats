@@ -93,7 +93,15 @@ setup() {
 # project the cleanup never ran and `.rddf/plans/<name>.md` survived its own
 # archive). rdd-quick still never reaches `archive_change` at all (it is the
 # bypass path — it never archives), so the invariant holds.
-LOCKED_ARCHIVE_SH="91820f23df132cce8215eeaa91128c441ceff730ec890323fde8dc2eb38f1d35"
+# Note (2026-11-30, fix-worktree-archive-artifact-integrity): LOCKED_ARCHIVE_SH recaptured.
+# The change adds the worktree artifacts baseline/sync + the delta preflight to
+# `_lib/archive.sh` (three new functions + the tracked=false/tracked=true
+# wiring). It touches NO rdd-quick execution path: rdd-quick still archives
+# through the openspec_tracked=false branch (the ADR-0047 bypass path), and the
+# new preflight is a read-only guard (it copies the target spec into
+# `.rddf/state/spec-backup/` and refuses a malformed delta) — it never writes
+# into `skills/` or `.rddf/improvements/`, so the zero-pollution invariant holds.
+LOCKED_ARCHIVE_SH="92dde0bcecadb4588e766fb2d62da316a7b92e884fa32e2ac076b05159b75b8e"
 # Note (2026-11-18, fix-path-anchoring-residue): recaptured (10th time). The only
 # change to _lib/archive.sh is the SKIP_RDD_VERIFIER bypass audit: it now pins
 # RDDF_PROJECT_ROOT to the canonical project root (${state_root:-$tasks_root})
