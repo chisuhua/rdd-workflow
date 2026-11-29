@@ -2,29 +2,26 @@
 
 ## Purpose
 TBD - created by archiving change add-skill-layer-resolve-project-root-helper. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: skill-layer-python-wrapper
 
-`skills/_lib/_python_resolve_project_root.py` SHALL expose a single `resolve_project_root()` function that mirrors the bash helper `skills/_lib/orchestrator_entry.sh::_resolve_project_root` (per add-skill-layer-resolve-project-root-helper). Resolution flow:
+modifies: add-skill-layer-resolve-project-root-helper
 
-1. **First** check `os.environ["RDDF_PROJECT_ROOT"]` (override for tests + caller injection)
-2. **Otherwise** call `_lib.cli.__main__.resolve_project_root()` (submodule-aware git probe per ADR-0033)
-3. **Fallback** `os.getcwd()` (when not in a git repo)
+`skills/_lib/_python_resolve_project_root.py` SHALL expose a single `resolve_project_root()` function that mirrors the bash helper. Resolution flow: 1) `RDDF_PROJECT_ROOT` when set; 2) otherwise `_lib.cli.__main__.resolve_project_root()` (submodule-aware git probe per ADR-0033) returning the canonical project root; 3) `os.getcwd()` fallback outside any git repo.
 
 #### Scenario: wrapper resolves correctly without env injection
 
 - **WHEN** a skill script imports `from skills._lib._python_resolve_project_root import resolve_project_root` and invokes it from a project subdirectory (no `RDDF_PROJECT_ROOT` env var)
-- **THEN** the wrapper SHALL call `_lib.cli.__main__.resolve_project_root()` which returns the git toplevel
-- **AND** the wrapper SHALL return the git toplevel as the project root
+- **THEN** the wrapper SHALL call `_lib.cli.__main__.resolve_project_root()` and return the canonical project root — the main repo root for a main repo AND for a linked worktree, and the submodule's own root inside a submodule
 
 #### Scenario: wrapper honors RDDF_PROJECT_ROOT override
-
 - **WHEN** `RDDF_PROJECT_ROOT` is set in the environment
 - **THEN** the wrapper SHALL return that path (override) instead of calling `_lib.cli.__main__.resolve_project_root()`
 - **AND** the override behavior SHALL be preserved for backward compatibility with `_lib.cli.__main__.py:203` `os.environ.setdefault(...)` injection
 
 #### Scenario: wrapper does not trigger circular import
-
 - **WHEN** a skill script imports `from skills._lib._python_resolve_project_root import resolve_project_root`
 - **THEN** the import SHALL succeed without triggering `_lib.cli.__main__` module load (lazy import via function call, not at module load)
 - **AND** subsequent invocation SHALL resolve to the correct project root
@@ -48,4 +45,3 @@ The skill-layer wrapper SHALL produce identical results to `_lib.cli.__main__.re
 - **WHEN** comparing `skills._lib._python_resolve_project_root.resolve_project_root()` and `_lib.cli.__main__.resolve_project_root()` outputs under identical conditions (same env, same cwd, same git state)
 - **THEN** the two functions SHALL return identical strings
 - **AND** existing `tests/unit/test_skill_layer_project_root_resolution.py::test_zero_anti_pattern_in_skill_scripts` SHALL continue to pass
-

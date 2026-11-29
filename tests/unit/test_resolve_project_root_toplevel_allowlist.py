@@ -20,6 +20,7 @@ TARGETS = [
     # 已归档 capability spec（canonical-root 契约面）：标题里的 toplevel 是**场景守恒规则的
     # 已知代价**（改名会让旧场景被逐字保留 + 新场景追加 ⇒ 两条 THEN 矛盾）⇒ 标题行豁免。
     "openspec/specs/consolidate-resolve-project-root-helpers/spec.md",
+    "openspec/specs/add-skill-layer-resolve-project-root-helper/spec.md",
 ]
 
 # 子模块分支的正确实现 / 说明（逐条登记，不留通配）。
