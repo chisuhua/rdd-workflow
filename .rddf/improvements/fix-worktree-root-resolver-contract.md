@@ -4,7 +4,7 @@
 阶段: phase-3
 分类: quality-gate
 类型: fix
-状态: 待审查（planner 修订 r3 · 子稿；父稿 `fix-worktree-mode-integrity` 已批准）
+状态: 已批准（planner 2026-11-29 · r3）· 段 1 先行（无 delta，skip_specs）· 段 2（两份 capability 的 MODIFIED delta）等 `fix-spec-delta-modified-body-duplication` 落完另开 change
 主题: 消灭 root-resolver 的 dual-root —— 三个实现、六处断言面、两份副本一致，先解除 worktree 提交死锁
 ---
 
