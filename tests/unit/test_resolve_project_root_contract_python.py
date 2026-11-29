@@ -5,9 +5,11 @@ Per consolidate-resolve-project-root-helpers (P3):
     - skills._lib._python_resolve_project_root.resolve_project_root (skill wrapper)
     - _lib.cli.__main__.resolve_project_root (CLI dispatcher)
 
-Invariants (per skills/_lib/_resolve_project_root_contract.yaml):
+Invariants (per _lib/_resolve_project_root_contract.yaml):
     - invariant_env_override: RDDF_PROJECT_ROOT env var wins
-    - invariant_git_probe: in git repo → git toplevel
+    - invariant_git_probe: in git repo → canonical root (main repo root for a
+      main repo AND for a linked worktree; the submodule's own root inside a
+      submodule) — NOT the raw `git rev-parse --show-toplevel` output
     - invariant_cwd_fallback: non-git → cwd as-is
 
 Note: invariant_function_signature (return type str) is implicit in
@@ -19,17 +21,30 @@ because the wrapper triggers a circular import in fresh interpreters
 (via skills/_lib/cli/__init__.py shim — pre-existing issue, see
 add-skill-layer-resolve-project-root-helper). Direct calls work fine
 in the test process where modules are already loaded.
+
+Expected value: the canonical root, derived by a **test-side independent**
+implementation (tests/unit/_canonical_root.py) — the expectation must not come
+from the code under test. `REPO_DIR` is the checkout this file lives in (a
+linked worktree when the suite runs inside one); `PROJECT_ROOT` is its
+canonical root (the main repo root). See fix-worktree-root-resolver-contract.
 """
 from __future__ import annotations
 
 import importlib
 import os
+import sys
 from pathlib import Path
 from unittest import mock
 
 import pytest
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _canonical_root import canonical_root  # noqa: E402
+
+# The checkout this test file lives in (main repo OR linked worktree).
+REPO_DIR = Path(__file__).resolve().parents[2]
+# The canonical root of that checkout (main repo root; worktree-normalized).
+PROJECT_ROOT = canonical_root(REPO_DIR)
 
 
 # Resolve the 2 Python impls under test.
@@ -60,7 +75,7 @@ def _isolate_rddf_env_and_cwd(monkeypatch):
     and snapshot cwd (restore after each test).
     """
     monkeypatch.delenv("RDDF_PROJECT_ROOT", raising=False)
-    monkeypatch.chdir(PROJECT_ROOT)
+    monkeypatch.chdir(REPO_DIR)
 
 
 # ---------------------------------------------------------------------------
@@ -97,8 +112,8 @@ def test_python_cli_does_not_honor_env_override():
 def test_invariant_env_override_empty_falls_through(impl_name, resolve_fn):
     """Contract: empty string falls through to git probe (truthy check)."""
     with mock.patch.dict(os.environ, {"RDDF_PROJECT_ROOT": ""}, clear=False):
-        # When in git repo (we are in PROJECT_ROOT per autouse fixture),
-        # should return PROJECT_ROOT not "".
+        # When in git repo (we are in the checkout per autouse fixture),
+        # should return the canonical root not "".
         assert resolve_fn() == str(PROJECT_ROOT)
 
 
@@ -107,9 +122,14 @@ def test_invariant_env_override_empty_falls_through(impl_name, resolve_fn):
 # ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize("impl_name,resolve_fn", IMPLS)
-def test_invariant_git_probe_returns_toplevel_when_in_repo(impl_name, resolve_fn):
-    """Contract: env var unset AND cwd in git repo → git toplevel."""
-    # autouse fixture sets cwd=PROJECT_ROOT (git repo)
+def test_invariant_git_probe_returns_canonical_root_when_in_repo(impl_name, resolve_fn):
+    """Contract: env var unset AND cwd in git repo → canonical root.
+
+    The canonical root is the main repo root — for a main repo **and** for a
+    linked worktree (ADR-0033). It is NOT the raw `git rev-parse --show-toplevel`
+    output when the cwd is a linked worktree.
+    """
+    # autouse fixture sets cwd=REPO_DIR (the checkout, possibly a worktree)
     assert resolve_fn() == str(PROJECT_ROOT)
 
 
@@ -119,16 +139,20 @@ def test_invariant_git_probe_returns_toplevel_when_in_repo(impl_name, resolve_fn
 
 @pytest.mark.parametrize("impl_name,resolve_fn", IMPLS)
 def test_invariant_cwd_fallback_returns_cwd_when_no_git(
-    impl_name, resolve_fn, monkeypatch
+    impl_name, resolve_fn, monkeypatch, tmp_path
 ):
     """Contract: env var unset AND cwd NOT in git repo → cwd as-is.
 
-    /tmp is not a git repo (typically). monkeypatch.chdir controls the cwd and
-    restores it afterwards (a raw chdir leaks the cwd if the assert fails).
+    The fallback dir comes from tmp_path (never a git repo). A hardcoded /tmp
+    is not safe: on CI / in a worktree it may well be inside a git repo.
+    monkeypatch.chdir controls the cwd and restores it afterwards (a raw chdir
+    leaks the cwd if the assert fails).
     """
+    outside = tmp_path / "not-a-repo"
+    outside.mkdir()
     with mock.patch.dict(os.environ, {}, clear=False):
-        monkeypatch.chdir("/tmp")  # not in git repo
-        assert resolve_fn() == "/tmp"
+        monkeypatch.chdir(outside)
+        assert resolve_fn() == str(outside)
 
 
 # ---------------------------------------------------------------------------

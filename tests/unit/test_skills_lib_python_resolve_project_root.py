@@ -22,6 +22,14 @@ import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
+# The canonical root of that checkout (main repo root; worktree-normalized).
+# Derived by a **test-side independent** implementation — the expectation must
+# not come from the code under test. See fix-worktree-root-resolver-contract.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _canonical_root import canonical_root  # noqa: E402
+
+CANONICAL_ROOT = canonical_root(PROJECT_ROOT)
+
 
 # ---------------------------------------------------------------------------
 # Importability / callability
@@ -65,7 +73,7 @@ def test_env_override_takes_precedence_over_cwd() -> None:
 # Behavior parity with dispatcher resolver
 # ---------------------------------------------------------------------------
 
-def test_behavioral_parity_with_dispatcher_resolver() -> None:
+def test_behavioral_parity_with_dispatcher_resolver(monkeypatch) -> None:
     """AC-SLP-3 + C-SLP-3: when env var is unset, wrapper delegates to
     dispatcher and produces identical results. (With env var set, the
     wrapper intentionally short-circuits before delegating -- this is
@@ -74,12 +82,16 @@ def test_behavioral_parity_with_dispatcher_resolver() -> None:
     from skills._lib._python_resolve_project_root import resolve_project_root as wrapper_fn
     from _lib.cli.__main__ import resolve_project_root as dispatcher_fn
 
+    # Probe from the checkout this test file lives in (a linked worktree when
+    # the suite runs inside one) ⇒ the expected value is its canonical root.
+    monkeypatch.chdir(PROJECT_ROOT)
+
     # Case: RDDF_PROJECT_ROOT unset -> wrapper delegates, parity with dispatcher.
     # Use empty string override so the existing real-env (None) doesn't leak.
     with mock.patch.dict(os.environ, {"RDDF_PROJECT_ROOT": ""}, clear=False):
-        # Both should resolve to git toplevel (we're in a git repo).
+        # Both should resolve to the canonical root (we're in a git repo).
         assert wrapper_fn() == dispatcher_fn()
-        assert wrapper_fn() == str(PROJECT_ROOT)  # we're running in this repo
+        assert wrapper_fn() == str(CANONICAL_ROOT)  # worktree-normalized root
 
 
 def test_fallback_to_cwd_in_non_git_directory() -> None:

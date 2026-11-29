@@ -232,6 +232,11 @@
 **已知语义边界**：`resolve_project_root` 返回 **canonical root**（worktree 场景下归一到主仓），
 不是裸 `git rev-parse --show-toplevel`。依赖 toplevel 语义的新代码请先读契约文件。
 
+bash 层（`skills/_lib/orchestrator_entry.sh::_resolve_project_root`）已与两个 Python 实现对齐：
+worktree 内同样返回 canonical root（主仓根），不再返回 worktree 根。
+⚠️ bash 层用**逻辑**路径（`$PWD`），Python 层用**物理**路径（`os.path.abspath`）⇒
+符号链接 cwd 下两者字符串可能不同，比较前请 realpath 归一。
+
 ## §4 ADR References
 
 | ADR | 主题 | 与本目录的关系 |

@@ -47,6 +47,10 @@ def resolve_project_root(start_dir: str | None = None) -> str:
 
     Behavior matrix (ADR-0033 / submodule-aware-project-root):
 
+    The result is the **canonical root** — the main repo root for a main repo
+    AND for a linked worktree (NOT ``--show-toplevel``). Inside a worktree,
+    ``--show-toplevel`` would return the worktree root instead.
+
     - Main repo (``--show-superproject-working-tree`` empty):
       returns main repo root via ``--git-common-dir`` logic.
     - Linked worktree (same flag empty): returns main repo root

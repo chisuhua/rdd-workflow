@@ -3,7 +3,8 @@
 Mirrors the bash helper at skills/_lib/orchestrator_entry.sh::_resolve_project_root
 (per add-skill-layer-resolve-project-root-helper). Delegates the canonical
 implementation to _lib.cli.__main__.resolve_project_root (per ADR-0033,
-submodule-aware git toplevel probe) -- no logic duplication.
+submodule-aware git probe returning the canonical root — the main repo root
+for a main repo AND for a linked worktree) -- no logic duplication.
 
 Resolution order:
   1. RDDF_PROJECT_ROOT env var (override for tests + caller injection)

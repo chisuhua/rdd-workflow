@@ -26,21 +26,40 @@ _orchestrate_script() {
     fi
 }
 
-# Project root: explicit env wins, then git root of cwd, then cwd.
+# Project root: explicit env wins, then the canonical git root of cwd, then cwd.
 # This is intentionally independent of _ORCHESTRATOR_DIR so that a globally-
 # installed helper can serve a third-party project without misattributing
 # the project root to the tool repository.
+#
+# "Canonical git root" (ADR-0033): the MAIN repo root for both a main repo and
+# a linked worktree, and the submodule's own working tree root inside a
+# submodule. Mirrors _lib/worktree.sh::main_repo_root() (same branch structure);
+# the anchor stays $PWD (logical path) here, unlike main_repo_root()'s $(pwd).
 _resolve_project_root() {
     if [ -n "${RDDF_PROJECT_ROOT:-}" ]; then
         echo "$RDDF_PROJECT_ROOT"
         return
     fi
-    local git_root
-    git_root="$(git -C "$PWD" rev-parse --show-toplevel 2>/dev/null)" && {
-        echo "$git_root"
+    # Submodule-aware priority branch: inside a submodule --git-common-dir
+    # points at the superproject's .git/modules/<name> => --show-toplevel.
+    local superproject
+    superproject=$(git -C "$PWD" rev-parse --show-superproject-working-tree 2>/dev/null) || superproject=""
+    if [ -n "$superproject" ]; then
+        git -C "$PWD" rev-parse --show-toplevel 2>/dev/null || { echo "$PWD"; return; }
         return
-    }
-    echo "$PWD"
+    fi
+    # Worktree-safe: --git-common-dir => main repo root.
+    local common_dir
+    common_dir=$(git -C "$PWD" rev-parse --git-common-dir 2>/dev/null) || { echo "$PWD"; return; }
+    case "$common_dir" in
+        /*) ;;
+        *) common_dir="$PWD/$common_dir" ;;
+    esac
+    case "$common_dir" in
+        */.git) dirname "$common_dir" ;;
+        */.git/worktrees/*) dirname "$(dirname "$common_dir")" ;;
+        *) dirname "$common_dir" ;;
+    esac
 }
 
 _orchestrator_py() {

@@ -48,7 +48,7 @@
 - Create: `tests/unit/_canonical_root.py`
 - Create: `tests/unit/test_canonical_root_helper.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `tests/unit/test_canonical_root_helper.py`：
 
@@ -90,12 +90,12 @@ def test_canonical_root_outside_git_is_start_dir(tmp_path):
     assert canonical_root(tmp_path) == tmp_path.resolve()
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_canonical_root_helper.py -q --tb=line`
 Expected: FAIL with `ModuleNotFoundError: No module named '_canonical_root'`
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `tests/unit/_canonical_root.py`：
 
@@ -141,12 +141,12 @@ def canonical_root(start_dir: Path | str) -> Path:
     return Path(os.path.realpath(root))
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_canonical_root_helper.py -q --tb=line`
 Expected: PASS（3 passed；worktree 用例若环境不支持 git worktree 则 skip）
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit；所有变更在 archive 阶段统一提交。
 
@@ -159,7 +159,7 @@ Expected: PASS（3 passed；worktree 用例若环境不支持 git worktree 则 s
 - Modify: `skills/_lib/orchestrator_entry.sh:33-44`（逐字节副本）
 - Create: `tests/unit/test_resolve_project_root_worktree_guard.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `tests/unit/test_resolve_project_root_worktree_guard.py`：
 
@@ -241,12 +241,12 @@ def test_env_override_still_wins_in_linked_worktree(linked_worktree):
         os.environ.pop("RDDF_PROJECT_ROOT", None)
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_resolve_project_root_worktree_guard.py -q --tb=line`
 Expected: FAIL —— `test_bash_helper_returns_main_root_in_linked_worktree` 断言 worktree 根 ≠ 主仓根（现状 bash 返回 `--show-toplevel`）
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `_lib/orchestrator_entry.sh` 的 `_resolve_project_root`（D-1；**锚点用 `$PWD`**，与现状一致）：
 
@@ -287,12 +287,12 @@ _resolve_project_root() {
 cp -f _lib/orchestrator_entry.sh skills/_lib/orchestrator_entry.sh
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_resolve_project_root_worktree_guard.py -q --tb=line`
 Expected: PASS（4 passed）
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 ---
 
@@ -301,7 +301,7 @@ Expected: PASS（4 passed）
 **Files:**
 - Create: `tests/unit/test_orchestrator_entry_copies_identical.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 """AC4：两份 orchestrator_entry.sh 必须逐字节相同（漂移只靠人的记忆 ⇒ 不可接受）。"""
@@ -318,22 +318,22 @@ def test_orchestrator_entry_copies_are_byte_identical():
     )
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_orchestrator_entry_copies_identical.py -q --tb=line`
 Expected: PASS（本任务前两份已相同 ⇒ 若 PASS 说明 Task 2 的 `cp` 已生效；**若 FAIL 则说明副本漂移**）
 ⇒ 本任务的价值是**锁住**该不变量，故此步允许直接 PASS（记录即可）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 无需实现改动 —— 测试即交付物。若 FAIL：执行 `cp -f _lib/orchestrator_entry.sh skills/_lib/orchestrator_entry.sh`。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_orchestrator_entry_copies_identical.py -q --tb=line`
 Expected: PASS
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 ---
 
@@ -343,7 +343,7 @@ Expected: PASS
 - Modify: `tests/unit/test_resolve_project_root_contract_python.py:32`（`PROJECT_ROOT` 常量）、`:97`、`:110`、`:121`
 - Modify: `tests/unit/test_skills_lib_python_resolve_project_root.py:22`（`PROJECT_ROOT` 常量）
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 先在**临时 worktree 内**跑现有用例，记录修复前的红（这是 AC1 的基线证据）：
 
@@ -358,11 +358,11 @@ cd / && git worktree remove --force /tmp/opencode/wt-ac1
 
 （该基线已在本次立项时实测得到：6 failed / 18 passed。）
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Expected: 6 failed（worktree 内），主仓内全绿。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `tests/unit/test_resolve_project_root_contract_python.py`：
 
@@ -387,7 +387,7 @@ PROJECT_ROOT = canonical_root(Path(__file__).resolve().parents[2])
 `tests/unit/test_skills_lib_python_resolve_project_root.py` 同样把
 `PROJECT_ROOT = Path(__file__).resolve().parents[2]` 换成 `canonical_root(...)`。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run（主仓内）: `python3 -m pytest tests/unit/test_resolve_project_root_contract_python.py tests/unit/test_skills_lib_python_resolve_project_root.py -q --tb=line`
 Expected: PASS（全绿）
@@ -403,7 +403,7 @@ cd /tmp/opencode/wt-ac1 && python3 -m pytest tests/unit/test_resolve_project_roo
 cd / && git worktree remove --force /tmp/opencode/wt-ac1
 ```
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 ---
 
@@ -413,7 +413,7 @@ cd / && git worktree remove --force /tmp/opencode/wt-ac1
 - Modify: `tests/test_helper.bash`（新增 `canonical_root()` + `CANONICAL_ROOT`）
 - Modify: `tests/unit/test_resolve_project_root_contract_bash.sh:38-61`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 先确认现状（bats 用例在 worktree 内**今天绿**，因为期望值误等于 worktree 根）：
 
@@ -424,11 +424,11 @@ cd /tmp/opencode/wt-bats && bats tests/unit/test_resolve_project_root_contract_b
 cd / && git worktree remove --force /tmp/opencode/wt-bats
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Task 2 改完 helper 后，同一命令应**变红**（helper 返回主仓根 ≠ `${PROJECT_ROOT}`=worktree 根）⇒ 证明该用例今天锁的是错误期望值。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `tests/test_helper.bash` 追加：
 
@@ -465,7 +465,7 @@ export CANONICAL_ROOT="$(cd "$(canonical_root "$REPO_ROOT")" && pwd -P)"
 - 场景名 `bash helper: invariant_git_probe returns git toplevel` 保留（openspec 场景名守恒靠**场景名**，
   改名会让既有 spec 场景失配；AC2 的 allowlist 只针对实现/文档文件，不含本 bats 文件）。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `bats tests/unit/test_resolve_project_root_contract_bash.sh`
 Expected: PASS
@@ -480,7 +480,7 @@ cd /tmp/opencode/wt-bats && bats tests/unit/test_resolve_project_root_contract_b
 cd / && git worktree remove --force /tmp/opencode/wt-bats
 ```
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 ---
 
@@ -490,7 +490,7 @@ cd / && git worktree remove --force /tmp/opencode/wt-bats
 - Modify: `_lib/_resolve_project_root_contract.yaml:41-44`（`invariant_git_probe`）
 - Create: `tests/unit/test_resolve_project_root_toplevel_allowlist.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 """AC2：`toplevel` 的每一处命中必须是「子模块分支 / 被禁示例 / 历史说明」之一（D-13）。
@@ -534,14 +534,14 @@ def test_no_toplevel_as_project_root_behavior_statement():
     assert not offenders, "出现「把 toplevel 当 project root」的行为表述：\n" + "\n".join(offenders)
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_resolve_project_root_toplevel_allowlist.py -q --tb=line`
 Expected: FAIL —— `_lib/_resolve_project_root_contract.yaml` 的 `invariant_git_probe` 仍写
 `return git rev-parse --show-toplevel output`，`_lib/_python_resolve_project_root.py` docstring 仍写
 `submodule-aware git toplevel probe`。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `_lib/_resolve_project_root_contract.yaml` 的 `invariant_git_probe` 改为按上下文表述：
 
@@ -563,12 +563,12 @@ Expected: FAIL —— `_lib/_resolve_project_root_contract.yaml` 的 `invariant_
 「Behavior matrix (ADR-0033 / submodule-aware-project-root)」那句的措辞补上「canonical root」，
 **`:76` 的 `--show-toplevel` 子模块分支不动**。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_resolve_project_root_toplevel_allowlist.py -q --tb=line`
 Expected: PASS
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 ---
 
@@ -578,7 +578,7 @@ Expected: PASS
 - Modify: `docs/adr/ADR-0033-*.md`（In Scope 补第三个实现；删幽灵文件引用）
 - Modify: `skills/_lib/README.md:230-233`（「已知语义边界」段）
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 无自动化测试（纯文档）；用 grep 判据代替：
 
@@ -587,11 +587,11 @@ grep -n "orchestrator_entry" docs/adr/ADR-0033-*.md        # 期望：有命中�
 grep -n "test_execute_main_root" docs/adr/ADR-0033-*.md    # 期望：无命中（幽灵文件引用已删）
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Expected: 第一条无命中；第二条有命中。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `docs/adr/ADR-0033-*.md` 的 In Scope 增补一行：
 
@@ -612,11 +612,11 @@ worktree 内同样返回 canonical root（主仓根），不再返回 worktree �
 符号链接 cwd 下两者字符串可能不同，比较前请 realpath 归一。
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 重跑 Step 1 的两条 grep：期望第一条有命中、第二条无命中。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 ---
 
@@ -625,7 +625,7 @@ worktree 内同样返回 canonical root（主仓根），不再返回 worktree �
 **Files:**
 - Create: `tests/unit/test_global_install_worktree_project_root.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 """AC6：全局安装布局（`~/.agents/skills/_lib/` 只有一份副本）下，helper 的行为与源码布局一致。
@@ -657,22 +657,22 @@ def test_installed_helper_layout_resolves_same_root(tmp_path):
     assert Path(proc.stdout.strip()).resolve() == REPO.resolve()
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_global_install_worktree_project_root.py -q --tb=line`
 Expected: PASS（源码布局下行为已对齐）—— 本用例的价值是**锁住全局安装面**，
 若 Task 2 只改了一份副本，它会红。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 无需实现改动；若 FAIL，检查 `skills/_lib/orchestrator_entry.sh` 是否已 `cp` 同步（Task 2 Step 3）。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_global_install_worktree_project_root.py -q --tb=line`
 Expected: PASS
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 ---
 
@@ -681,7 +681,7 @@ Expected: PASS
 **Files:**
 - Modify: `openspec/changes/fix-worktree-root-resolver-contract/tasks.md`（勾选全部 task）
 
-- [ ] **Step 1: Run the full local gate**
+- [x] **Step 1: Run the full local gate**
 
 Run: `./test.sh --gates`
 Expected: ALL PASSED
@@ -691,7 +691,7 @@ Expected: 全绿（或仅 `tests/KNOWN_FAILURES.txt` 已登记项）——
 ⚠ **`--quick` 不含 bats unit**（`test.sh` 的 quick 组成）⇒ 必须显式跑
 `bats tests/unit/test_resolve_project_root_contract_bash.sh`。
 
-- [ ] **Step 2: Validate the change**
+- [x] **Step 2: Validate the change**
 
 Run: `openspec validate --all --strict`
 Expected: 0 ERROR（本 change `skip_specs: true` ⇒ 零 delta 被接受）
@@ -699,7 +699,7 @@ Expected: 0 ERROR（本 change `skip_specs: true` ⇒ 零 delta 被接受）
 Run: `python3 -m pytest tests/unit/test_spec_requirement_length.py -q`
 Expected: PASS（本 change 无 delta ⇒ very-long 计数零增量）
 
-- [ ] **Step 3: 遗留清扫**
+- [x] **Step 3: 遗留清扫**
 
 逐条核对并在 `tasks.md` 记录结论：
 
@@ -707,10 +707,10 @@ Expected: PASS（本 change 无 delta ⇒ very-long 计数零增量）
 - 新增守卫的 `pytest.skip` 是否都是 D-9 允许的 skip-not-fail（git 缺失 / worktree 不可用）？
 - 是否有未登记的 deferral？若有 ⇒ 按 deferral 规则补「另案（已登记：<slug>）」。
 
-- [ ] **Step 4: 勾选 tasks**
+- [x] **Step 4: 勾选 tasks**
 
 把 `openspec/changes/fix-worktree-root-resolver-contract/tasks.md` 里全部 `- [ ]` 改成 `- [x]`。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 所有变更在 archive 阶段统一提交（worktree 模式下由 P3 聚合 commit）。
