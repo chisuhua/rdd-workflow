@@ -1013,6 +1013,16 @@ if not baseline:
     print("ℹ️  无 change artifacts 可记录基线", file=sys.stderr)
     sys.exit(0)
 sys.path.insert(0, str(state_root))
+handoff_path = state_root / ".rddf" / "state" / "builder" / f"{change}.json"
+try:
+    existing = json.loads(handoff_path.read_text(encoding="utf-8"))
+except (OSError, ValueError):
+    existing = {}
+if existing.get("artifact_baseline"):
+    # 幂等：已有基线 ⇒ **不重记**（P2 重跑不得把基线刷成最近一次 carry 后的状态 ⇒
+    # 漂移检测能力会静默消失）。
+    print(f"ℹ️  基线已存在（{len(existing['artifact_baseline'])} 个文件）⇒ 不重记", file=sys.stderr)
+    sys.exit(0)
 try:
     from _lib.builder_handoff import update_builder_handoff
 except ImportError:  # pragma: no cover - 源码布局缺失时降级为直接写 JSON
@@ -1182,7 +1192,8 @@ for delta in sorted(delta_root.glob("*/spec.md")):
                 if re.search(rf"^### Requirement: {re.escape(req)}\s*$", main_text, re.M):
                     problems.append(
                         f"{delta.relative_to(main_root)} :: ADDED requirement '{req}' "
-                        "在目标 capability 的主 spec 里已存在 ⇒ 归档后会出现两个同名 requirement"
+                        "在目标 capability 的主 spec 里已存在 ⇒ 该形态的结果不确定"
+                        "（openspec 按 requirement 名键控：是替代还是重复无法从 delta 看出）"
                     )
     if target.is_file():
         dst = backup_root / cap / "spec.md"
@@ -1194,8 +1205,8 @@ for delta in sorted(delta_root.glob("*/spec.md")):
         )
 if problems:
     print(
-        "❌ 归档中止：delta 内出现同名场景（归档后会留下两条同名且 THEN 矛盾的静默矛盾，"
-        "而 openspec validate 不报）",
+        "❌ 归档中止：delta 形态不安全（原因见下：delta 内重名场景 / ADDED 同名 requirement 已存在）。"
+        "前者归档后会留下两条同名且 THEN 矛盾的静默矛盾，而 openspec validate 不报。",
         file=sys.stderr,
     )
     for p in problems:

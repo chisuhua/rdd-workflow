@@ -101,7 +101,7 @@ setup() {
 # new preflight is a read-only guard (it copies the target spec into
 # `.rddf/state/spec-backup/` and refuses a malformed delta) — it never writes
 # into `skills/` or `.rddf/improvements/`, so the zero-pollution invariant holds.
-LOCKED_ARCHIVE_SH="92dde0bcecadb4588e766fb2d62da316a7b92e884fa32e2ac076b05159b75b8e"
+LOCKED_ARCHIVE_SH="aaba42b7cc0de61e9208f622cec7898046c1b05fc7c38f9beed0b21d1c69682b"
 # Note (2026-11-18, fix-path-anchoring-residue): recaptured (10th time). The only
 # change to _lib/archive.sh is the SKIP_RDD_VERIFIER bypass audit: it now pins
 # RDDF_PROJECT_ROOT to the canonical project root (${state_root:-$tasks_root})

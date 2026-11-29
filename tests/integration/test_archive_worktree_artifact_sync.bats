@@ -227,17 +227,37 @@ assert not dup, dup
     [ "$status" -eq 0 ]
 }
 
-@test "wiring: all three archive paths run the preflight before openspec archive" {
-    run python3 -c "
+@test "wiring: every openspec archive call site is preceded by a preflight CALL" {
+    # 判据必须匹配**调用点**（`archive_spec_preflight "` 带引号）而不是函数**定义**
+    # （`archive_spec_preflight() {`）—— 命中定义会让断言恒真（空断言），证明不了顺序。
+    run python3 -c '
+import re, sys
 from pathlib import Path
-lib = Path('$REPO_ROOT/_lib/archive.sh').read_text(encoding='utf-8')
-ph3 = Path('$REPO_ROOT/skills/rdd-builder/scripts/phase3_archive.sh').read_text(encoding='utf-8')
-assert lib.count('archive_spec_preflight') >= 2, lib.count('archive_spec_preflight')
-assert ph3.count('archive_spec_preflight') >= 1, ph3.count('archive_spec_preflight')
-for text in (lib, ph3):
-    idx_pre = text.index('archive_spec_preflight')
-    idx_arch = text.index('openspec archive \"\$')
-    assert idx_pre < idx_arch, (idx_pre, idx_arch)
-"
+
+call = re.compile(r"archive_spec_preflight\s+\"")
+archive = re.compile(r"openspec archive\s+\"\$")
+
+def check(path, min_calls):
+    text = Path(path).read_text(encoding="utf-8")
+    lines = text.splitlines()
+    calls = len(call.findall(text))
+    assert calls >= min_calls, (path, "preflight calls", calls)
+    found = [i for i, ln in enumerate(lines) if archive.search(ln)]
+    assert found, (path, "no openspec archive call site")
+    # 判据：**每两处归档调用之间**（或第一处之前）必须各出现一次 preflight 调用
+    # —— 不用固定行窗口：两个分支相距不足 60 行时，一处调用会同时「覆盖」两处归档（假通过）。
+    prev = 0
+    for idx in found:
+        window = lines[prev:idx]
+        assert any(call.search(w) for w in window), (
+            path, "archive call at line", idx + 1, "has no preflight call since the previous archive call"
+        )
+        prev = idx
+    return calls, len(found)
+
+root = Path(sys.argv[1])
+print("archive.sh:", check(root / "_lib" / "archive.sh", 2))
+print("phase3:", check(root / "skills" / "rdd-builder" / "scripts" / "phase3_archive.sh", 1))
+' "$REPO_ROOT"
     [ "$status" -eq 0 ]
 }

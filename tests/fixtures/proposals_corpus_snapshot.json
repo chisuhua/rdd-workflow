@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-11-29T17:09:07.672939+00:00",
+  "generated_at": "2026-11-29T17:46:27.629155+00:00",
   "corpus_count": 319,
   "shape_labels": {
     "table_row": 1864,
-    "bullet": 11255,
+    "bullet": 11258,
     "numbered": 1044,
-    "other": 14341
+    "other": 14348
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -2036,9 +2036,9 @@
     "fix-worktree-archive-artifact-integrity": {
       "labels": {
         "table_row": 15,
-        "bullet": 34,
+        "bullet": 37,
         "numbered": 12,
-        "other": 74
+        "other": 81
       },
       "sha256": "43ba41b5025794f471743769967c89da24297ea7f801e9f4a217d8d0ba1b4d31"
     },
