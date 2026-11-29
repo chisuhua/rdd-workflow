@@ -168,6 +168,15 @@ if [ "$EXEC_MODE" = "worktree" ]; then
     fi
     EXEC_DIR="$WT_PATH"
     _carry_artifacts
+    # 面 B 的基线：carry 完成后记录每个文件的 sha256（写进 canonical state 根的 builder handoff）
+    # ⇒ 归档时能区分「主仓被改过」与「worktree 被改过」（design D-1/D-3）。
+    if [ -f "$PKG_ROOT/_lib/archive.sh" ]; then
+        # shellcheck disable=SC1090
+        ( . "$PKG_ROOT/_lib/worktree.sh" 2>/dev/null || true
+          . "$PKG_ROOT/_lib/archive.sh" 2>/dev/null || true
+          _STATE_ROOT="$(cd "$PROJECT_ROOT" 2>/dev/null && main_repo_root 2>/dev/null || echo "$PROJECT_ROOT")"
+          record_artifact_baseline "$_STATE_ROOT" "$CHANGE_NAME" "$EXEC_DIR" ) || true
+    fi
 else
     # ── lightweight mode: the implementation branch must EXIST ──────────────
     # Until now this mode declared `branch="openspec/<name>"` in the handoff
@@ -260,6 +269,15 @@ PYEOF
         fi
         EXEC_DIR="$WT_PATH"
         _carry_artifacts
+        # 降级路径同样记基线（面 B 的四格真值表靠它区分「谁被改过」）⇒ 否则这条路径上
+        # 「无基线」必然发生 ⇒ 冲突检测不可用（critic BLOCKER-3 的 ①）。
+        if [ -f "$PKG_ROOT/_lib/archive.sh" ]; then
+            # shellcheck disable=SC1090
+            ( . "$PKG_ROOT/_lib/worktree.sh" 2>/dev/null || true
+              . "$PKG_ROOT/_lib/archive.sh" 2>/dev/null || true
+              _STATE_ROOT="$(cd "$PROJECT_ROOT" 2>/dev/null && main_repo_root 2>/dev/null || echo "$PROJECT_ROOT")"
+              record_artifact_baseline "$_STATE_ROOT" "$CHANGE_NAME" "$EXEC_DIR" ) || true
+        fi
     fi
 fi
 

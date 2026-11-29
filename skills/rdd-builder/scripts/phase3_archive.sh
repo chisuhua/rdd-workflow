@@ -246,6 +246,16 @@ print(read_builder_handoff(os.environ['PROJECT_ROOT'], os.environ['CHANGE_NAME']
     fi
 
     # (e) openspec archive
+    # delta 守卫 + 目标 spec 备份：与 tracked 分支同一入口（失败形态与路径无关）
+    # ⇒ 必须在 `openspec archive` 之前跑（design D-5 / critic BLOCKER-2）。
+    if [ -f "$PKG_ROOT/_lib/archive.sh" ]; then
+        # shellcheck disable=SC1090
+        ( . "$PKG_ROOT/_lib/archive.sh" 2>/dev/null || true
+          archive_spec_preflight "$PROJECT_ROOT" "$CHANGE_NAME" ) || {
+            echo "❌ delta 预检失败（场景名重复 / ADDED 冲突）⇒ 归档中止" >&2
+            exit 7
+          }
+    fi
     openspec archive "$CHANGE_NAME" --yes || {
         echo "openspec archive FAIL for $CHANGE_NAME" >&2
         exit 7
