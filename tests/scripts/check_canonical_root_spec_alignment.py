@@ -21,7 +21,20 @@ import sys
 REPO = pathlib.Path(__file__).resolve().parents[2]
 CHANGE = "fix-canonical-root-contract-spec"
 CAPABILITY = "consolidate-resolve-project-root-helpers"
-DELTA = REPO / "openspec" / "changes" / CHANGE / "specs" / CAPABILITY / "spec.md"
+def _delta_path() -> pathlib.Path:
+    """delta 的位置：活动 change 目录优先；归档后落在 ``changes/archive/<date>-<change>/``。"""
+    active = REPO / "openspec" / "changes" / CHANGE / "specs" / CAPABILITY / "spec.md"
+    if active.is_file():
+        return active
+    archive_root = REPO / "openspec" / "changes" / "archive"
+    for cand in sorted(archive_root.glob(f"*-{CHANGE}")):
+        delta = cand / "specs" / CAPABILITY / "spec.md"
+        if delta.is_file():
+            return delta
+    return active
+
+
+DELTA = _delta_path()
 MAIN = REPO / "openspec" / "specs" / CAPABILITY / "spec.md"
 
 REQUIREMENTS = (

@@ -17,6 +17,9 @@ TARGETS = [
     "_lib/_resolve_project_root_contract.yaml",
     "_lib/orchestrator_entry.sh",
     "skills/_lib/orchestrator_entry.sh",
+    # 已归档 capability spec（canonical-root 契约面）：标题里的 toplevel 是**场景守恒规则的
+    # 已知代价**（改名会让旧场景被逐字保留 + 新场景追加 ⇒ 两条 THEN 矛盾）⇒ 标题行豁免。
+    "openspec/specs/consolidate-resolve-project-root-helpers/spec.md",
 ]
 
 # 子模块分支的正确实现 / 说明（逐条登记，不留通配）。
@@ -30,6 +33,8 @@ ALLOWED_SUBSTRINGS = (
     "working tree root via ``--show-toplevel``",
     "``--show-toplevel`` still returns the immediate",
     "=> --show-toplevel.",
+    # spec 里的否定式表述（canonical root **不是** toplevel）
+    "not the raw `git rev-parse --show-toplevel` output",
 )
 
 # 把 toplevel 表述成 project root 的行为句（一律不允许）。
@@ -46,6 +51,10 @@ def test_no_toplevel_as_project_root_behavior_statement():
     for rel in TARGETS:
         for lineno, line in enumerate((REPO / rel).read_text(encoding="utf-8").splitlines(), 1):
             if "toplevel" not in line:
+                continue
+            if line.startswith("#### Scenario:"):
+                # 场景**标题**豁免：openspec 的场景守恒按名字键控 ⇒ 改名会留下旧场景
+                # （逐字保留）+ 新场景 ⇒ 两条 THEN 矛盾而 validate 仍绿（D 形态）。
                 continue
             if any(bad in line for bad in FORBIDDEN_SUBSTRINGS):
                 offenders.append(f"{rel}:{lineno}: [行为表述] {line.strip()}")

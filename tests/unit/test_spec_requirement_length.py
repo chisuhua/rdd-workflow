@@ -97,7 +97,6 @@ FROZEN_VERY_LONG: dict[str, list[str]] = {
     'archive-gate-verification': ['requirements[3]'],
     'archive-iteration-sync': ['requirements[0]', 'requirements[3]'],
     'c-layer-4-skills': ['requirements[0]'],
-    'consolidate-resolve-project-root-helpers': ['requirements[0]'],
     'design-content-review': ['requirements[2]'],
     'design-proposal-creation': ['requirements[0]'],
     'diagnose-changes': ['requirements[1]'],
@@ -160,7 +159,7 @@ FROZEN_INJECTED_VL: dict[str, list[str]] = {
 #: 2026-11-27：`fix-proposal-generator-output-fidelity` 归档（spec 合流）**未**增长 very-long 债
 #: —— 归档时把 `generator-scope-extraction` 的两条 requirement 缩短到阈值内（细节移入场景）
 #: ⇒ 总数保持 62。
-FROZEN_TOTAL = 62
+FROZEN_TOTAL = 61
 FROZEN_INJECTED_TOTAL = 25
 
 _ANNOT_RE = re.compile(r"^<!-- v4-residue:allow=[a-z-]+ -->\s*$")
