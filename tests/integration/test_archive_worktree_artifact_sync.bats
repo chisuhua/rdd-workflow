@@ -1,0 +1,185 @@
+#!/usr/bin/env bats
+# tests/integration/test_archive_worktree_artifact_sync.bats
+#
+# worktree 模式的归档一致性（面 B + 面 C）：
+#   - 基线：P2 carry 时记录每个文件的 sha256（写进 builder handoff）
+#   - 同步：归档前把 worktree 的 change artifacts 同步回主仓（权威副本 = worktree）
+#   - 四格真值表：冲突 ⇒ fail-closed 并**指名到文件**
+#   - 面 C：门随后读到的是最新 tasks.md（worktree 内勾完 tasks 不再被拒）
+#   - delta 预检：场景名唯一性 + 目标 spec 备份
+
+load ../test_helper
+
+setup() {
+    TEST_TMP=$(mktemp -d)
+    mkdir -p "$TEST_TMP/openspec/changes/demo" \
+             "$TEST_TMP/.rddf/plans" \
+             "$TEST_TMP/wt/openspec/changes/demo" \
+             "$TEST_TMP/wt/.rddf/plans"
+    printf '# proposal\n' > "$TEST_TMP/openspec/changes/demo/proposal.md"
+    printf '## Tasks\n\n- [ ] task one\n' > "$TEST_TMP/openspec/changes/demo/tasks.md"
+    printf '# plan\n' > "$TEST_TMP/.rddf/plans/demo.md"
+    cp -R "$TEST_TMP/openspec/changes/demo/." "$TEST_TMP/wt/openspec/changes/demo/"
+    cp "$TEST_TMP/.rddf/plans/demo.md" "$TEST_TMP/wt/.rddf/plans/demo.md"
+}
+
+teardown() {
+    cd /
+    rm -rf "$TEST_TMP"
+}
+
+# 记录基线（模拟 P2 carry 之后）
+_record_baseline() {
+    bash -c "cd '$TEST_TMP' && source '$REPO_ROOT/_lib/archive.sh' && record_artifact_baseline '$TEST_TMP' demo '$TEST_TMP/wt'" >/dev/null
+}
+
+_sync() {
+    bash -c "cd '$TEST_TMP' && source '$REPO_ROOT/_lib/archive.sh' && sync_worktree_artifacts '$TEST_TMP' '$TEST_TMP/wt' demo"
+}
+
+# ---------------------------------------------------------------------------
+# 基线记录
+# ---------------------------------------------------------------------------
+
+@test "baseline: record_artifact_baseline records per-file sha256 into the handoff" {
+    _record_baseline
+    [ -f "$TEST_TMP/.rddf/state/builder/demo.json" ]
+    run python3 -c "
+import json
+d = json.load(open('$TEST_TMP/.rddf/state/builder/demo.json'))
+b = d.get('artifact_baseline') or {}
+assert b, 'no artifact_baseline'
+assert any(k.endswith('proposal.md') for k in b), b
+assert all(len(v) == 64 for v in b.values()), b
+"
+    [ "$status" -eq 0 ]
+}
+
+# ---------------------------------------------------------------------------
+# 四格真值表
+# ---------------------------------------------------------------------------
+
+@test "sync: worktree changed + main unchanged => main overwritten" {
+    _record_baseline
+    printf 'changed\n' >> "$TEST_TMP/wt/openspec/changes/demo/proposal.md"
+    run _sync
+    [ "$status" -eq 0 ]
+    grep -q 'changed' "$TEST_TMP/openspec/changes/demo/proposal.md"
+}
+
+@test "sync: main changed + worktree unchanged => refuse naming the file" {
+    _record_baseline
+    printf 'third-party\n' >> "$TEST_TMP/openspec/changes/demo/proposal.md"
+    run _sync
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"proposal.md"* ]]
+}
+
+@test "sync: both changed => refuse naming the file" {
+    _record_baseline
+    printf 'a\n' >> "$TEST_TMP/openspec/changes/demo/proposal.md"
+    printf 'b\n' >> "$TEST_TMP/wt/openspec/changes/demo/proposal.md"
+    run _sync
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"proposal.md"* ]]
+}
+
+@test "sync: file deleted in the worktree => main copy deleted (deletion semantics)" {
+    _record_baseline
+    rm "$TEST_TMP/wt/openspec/changes/demo/tasks.md"
+    run _sync
+    [ "$status" -eq 0 ]
+    [ ! -f "$TEST_TMP/openspec/changes/demo/tasks.md" ]
+}
+
+@test "sync: nothing changed => main copy untouched" {
+    _record_baseline
+    local before after
+    before="$(sha256sum "$TEST_TMP/openspec/changes/demo/proposal.md" | awk '{print $1}')"
+    run _sync
+    [ "$status" -eq 0 ]
+    after="$(sha256sum "$TEST_TMP/openspec/changes/demo/proposal.md" | awk '{print $1}')"
+    [ "$before" = "$after" ]
+}
+
+@test "sync: no baseline => skipped conservatively (no silent overwrite)" {
+    printf 'third-party\n' >> "$TEST_TMP/openspec/changes/demo/proposal.md"
+    run _sync
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"基线"* || "$output" == *"baseline"* ]]
+    grep -q 'third-party' "$TEST_TMP/openspec/changes/demo/proposal.md"
+}
+
+# ---------------------------------------------------------------------------
+# 面 C：门读到最新 tasks.md
+# ---------------------------------------------------------------------------
+
+@test "面C: tasks checked in the worktree are visible in the main copy after sync" {
+    _record_baseline
+    printf '## Tasks\n\n- [x] task one\n' > "$TEST_TMP/wt/openspec/changes/demo/tasks.md"
+    run _sync
+    [ "$status" -eq 0 ]
+    grep -q '\[x\]' "$TEST_TMP/openspec/changes/demo/tasks.md"
+}
+
+# ---------------------------------------------------------------------------
+# delta 预检：场景唯一性 + 备份
+# ---------------------------------------------------------------------------
+
+@test "preflight: a delta with a duplicated scenario name is refused and named" {
+    mkdir -p "$TEST_TMP/openspec/changes/demo/specs/cap"
+    cat > "$TEST_TMP/openspec/changes/demo/specs/cap/spec.md" <<'MD'
+## MODIFIED Requirements
+
+### Requirement: some-req
+
+body
+
+#### Scenario: dup
+
+- **WHEN** a
+- **THEN** b
+
+#### Scenario: dup
+
+- **WHEN** c
+- **THEN** d
+MD
+    run bash -c "cd '$TEST_TMP' && source '$REPO_ROOT/_lib/archive.sh' && archive_spec_preflight '$TEST_TMP' demo"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"dup"* ]]
+}
+
+@test "preflight: the legal replacement form (one same-named scenario) is NOT refused" {
+    # 合法形态：delta 里**只有一条**该名字的场景（替换主 spec 的同名场景）⇒ 不该被拒。
+    mkdir -p "$TEST_TMP/openspec/changes/demo/specs/cap" "$TEST_TMP/openspec/specs/cap"
+    printf '# cap spec\n\n### Requirement: some-req\n\nbody\n\n#### Scenario: keep\n\n- **WHEN** a\n- **THEN** b\n' \
+        > "$TEST_TMP/openspec/specs/cap/spec.md"
+    printf '## MODIFIED Requirements\n\n### Requirement: some-req\n\nnew body\n\n#### Scenario: keep\n\n- **WHEN** c\n- **THEN** d\n' \
+        > "$TEST_TMP/openspec/changes/demo/specs/cap/spec.md"
+    run bash -c "cd '$TEST_TMP' && source '$REPO_ROOT/_lib/archive.sh' && archive_spec_preflight '$TEST_TMP' demo"
+    [ "$status" -eq 0 ]
+}
+
+@test "wiring: the tracked=false branch syncs the artifacts BEFORE the gate reads them" {
+    # 顺序即语义：同步在前 ⇒ 门随后读到的是最新 tasks.md（面 C）。
+    run python3 -c "
+from pathlib import Path
+t = Path('$REPO_ROOT/_lib/archive.sh').read_text(encoding='utf-8')
+i_sync = t.index('sync_worktree_artifacts \"\$main_root\"')
+i_gate = t.index('archive_gate_check \"\$name\" \"\$main_root\"')
+assert i_sync < i_gate, (i_sync, i_gate)
+"
+    [ "$status" -eq 0 ]
+}
+
+@test "preflight: the target spec is backed up before the delta is applied" {
+    mkdir -p "$TEST_TMP/openspec/specs/cap" "$TEST_TMP/openspec/changes/demo/specs/cap"
+    printf '# cap spec\n' > "$TEST_TMP/openspec/specs/cap/spec.md"
+    printf '## ADDED Requirements\n\n### Requirement: r\n\nbody\n\n#### Scenario: s\n\n- **WHEN** a\n- **THEN** b\n' \
+        > "$TEST_TMP/openspec/changes/demo/specs/cap/spec.md"
+    run bash -c "cd '$TEST_TMP' && source '$REPO_ROOT/_lib/archive.sh' && archive_spec_preflight '$TEST_TMP' demo"
+    [ "$status" -eq 0 ]
+    [ -f "$TEST_TMP/.rddf/state/spec-backup/demo/cap/spec.md" ]
+    grep -q 'cap spec' "$TEST_TMP/.rddf/state/spec-backup/demo/cap/spec.md"
+}

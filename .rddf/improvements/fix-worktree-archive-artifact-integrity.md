@@ -16,6 +16,10 @@
 > `fix-worktree-root-resolver-contract` 归档；面 A 段 2（两份 capability 的 MODIFIED delta）另由
 > `fix-spec-delta-modified-body-duplication` 解锁后另开 change。
 
+**delta**: added worktree-archive-artifact-integrity
+
+**语义要求**: worktree-artifacts-synced-before-archive | modifies: worktree-archive-artifact-integrity In worktree mode with `openspec` untracked, the archive SHALL sync the artifacts (`openspec/changes/<name>`, `.rddf/plans/<name>.md`) from the worktree to the main repo first — the worktree copy is authoritative. The sync SHALL compare per-file sha256 against the carry-time baseline: both unchanged ⇒ no action; worktree changed ⇒ overwrite the main copy; any side changed ⇒ fail closed naming the files. It SHALL NOT run when `openspec` is tracked. | worktree artifacts are synchronized before the archive | a change was implemented in a worktree, `openspec` is untracked, and the archive runs | the main repo's copy of the change artifacts equals the worktree copy before `openspec archive` runs ;; archive-gate-reads-tasks-from-the-implementation-root | modifies: worktree-archive-artifact-integrity In worktree mode the archive gate SHALL read the change's `tasks.md` from the worktree (the implementation root) instead of the main repository, so a change whose tasks were checked in the worktree is not refused for having zero completed tasks in the main repository's stale copy. | the gate sees the worktree's completed tasks | a change's tasks are checked in the worktree while the main repository's copy is stale | the archive gate reports the tasks as completed and does not refuse the archive ;; archive-backs-up-the-target-spec-before-applying-a-delta | modifies: worktree-archive-artifact-integrity Before applying a change-local delta to a capability spec, the archive SHALL copy the target spec into the project state directory, so an interrupted or wrong archive can be restored when the spec tree is not under version control. | the target spec is backed up before the delta is applied | an archive applies a delta to a capability spec | a copy of the pre-archive spec exists in the project state directory ;; archive-refuses-a-delta-with-duplicate-scenario-names | modifies: worktree-archive-artifact-integrity Before applying a change-local delta, the archive SHALL reject a delta that declares the same scenario name twice within one requirement, naming the duplicated scenario, because two same-named scenarios with different semantics are a silent contradiction that `openspec validate` does not report. | a delta with a duplicated scenario name is refused | a change-local delta declares the same scenario name twice within one requirement | the archive is refused naming the duplicated scenario, and the main spec is left unchanged
+
 ## 架构依据
 
 `rdd-builder` 的 worktree 模式把实现放进独立工作树，归档回主仓执行。2026-11-29 在该模式下实测到两个死锁。
@@ -70,9 +74,15 @@ worktree 与主仓**各有一份** `openspec/changes/<name>/`，两人都可能�
 2. **归档前同步**：`phase3_archive.sh` **只在 `openspec_tracked=false` 分支**、**`archive_premerge_check` 之后**、
    **`openspec archive` 之前**执行；tracked=true 分支**不得**预写主仓（会让 merge 因 dirty 失败）；
    同步**只**覆盖 `openspec/changes/<name>` + `.rddf/plans/<name>.md`，禁 `git add -A`；
-3. **跨副本场景交集预检**（守卫）：delta 的 requirement 内 scenario 名 ∩ 现有 spec 同 requirement 的
-   scenario 名 = ∅ ⇒ 否则**拒绝并指名**。
-   ⚠️ 判据是**跨副本交集**，不是「主 spec 内不得有同名」——后者在归档前**永远绿**；
+3. **delta 内部场景唯一性预检**（守卫）：delta 的**每个 requirement 内**不得出现**同名场景两次**
+   ⇒ 否则**拒绝并指名**。
+   ⚠️ **判据已纠正（2026-11-30，builder 实施前核实）**：本稿原写的「delta 的 scenario 名 ∩ 现有 spec 同
+   requirement 的 scenario 名 = ∅」是**错的** —— openspec 的场景守恒按**名字**键控，**同名替代是合法形态**
+   （`fix-commit-gate-generator-fake-green` 已把生成器改成「按场景名替代」）；按原判据，
+   `fix-canonical-root-contract-spec` / `fix-canonical-root-wrapper-spec` 两份**刚归档**的 delta
+   （都含同名场景替代）会被**误拒** ⇒ 该判据会拦下合法交付。
+   ⇒ 真正的失败形态是 **delta 内部**出现两条同名场景（旧生成器「逐字复制 + 追加同名」⇒ 归档后两条同名且
+   THEN 矛盾，而 `openspec validate` 仍绿）⇒ 守卫查 delta 自身的唯一性即可，且**不误伤**合法替代；
 4. **可恢复性**：归档前把目标 spec 复制到 `.rddf/state/` 作备份（`openspec/` 不在 git ⇒ 没有 revert 兜底）；
 5. **统一 gate root**（面 C）：worktree 模式下一律 `archive_gate_check <name> <wt_path>`；
 6. **pin 测试**：人为造一条重名场景 ⇒ 断言 `openspec validate --specs` **仍然绿**（证明本地守卫必要，
@@ -112,6 +122,9 @@ worktree 与主仓**各有一份** `openspec/changes/<name>/`，两人都可能�
 - [ ] **AC4（面 C · gate root）** worktree 内勾完 tasks.md ⇒ 归档门放行（现状读到 0 而拒 ⇒ 红）；
 - [ ] **AC5（可恢复）** 归档前目标 spec 已备份到 `.rddf/state/`，断言备份存在且可还原；
 - [ ] **AC6（lightweight 非回归）** 既有归档用例全绿；轻量路径不做同步（无 worktree）；
+- [ ] **AC9（spec 侧）** 新 capability `worktree-archive-artifact-integrity` 的 **4 条 ADDED requirement**
+      （同步 / gate root / 备份 / delta 场景唯一性）由**生成器**产出（`## ADDED Requirements`），
+      `openspec validate --all` ⇒ 0 failed；requirement 正文 ≤ 500 字符（含 `modifies:` 行）；
 - [ ] **AC7（门）** `./test.sh --full --regression` 全绿（或仅已登记的既有失败）；
       `openspec validate --all`（0 failed）。
 

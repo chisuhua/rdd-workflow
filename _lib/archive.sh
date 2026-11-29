@@ -975,6 +975,198 @@ except Exception:
 #   Environment:
 #     FORCE_BRANCH_DELETE=yes  - fall back to `git branch -D` if `-d`
 #                                fails (worktree branch not fully merged)
+# --- worktree artifacts: 基线记录 + 归档前同步 + delta 预检（面 B/C）----------
+#
+# 权威副本 = **worktree**（被实现、被验证的那一份）；基线 = P2 carry 时刻的 per-file sha256
+# （记进 builder handoff 的 `artifact_baseline`）。
+# 四格真值表（design D-3）：
+#   主仓==基线 & worktree==基线 ⇒ 无操作
+#   主仓==基线 & worktree≠基线 ⇒ 覆盖主仓（worktree 赢）
+#   主仓≠基线 & worktree==基线 ⇒ fail-closed（主仓被第三方改过）
+#   主仓≠基线 & worktree≠基线 ⇒ fail-closed（两侧都动过）
+# 冲突一律 **拒绝并指名到文件**（不静默择一）。
+
+# record_artifact_baseline <state_root> <change_name> <exec_dir>
+# 把 exec_dir（worktree）里那两个相对路径下的**每个文件**的 sha256 记进 builder handoff
+# （handoff 落在 canonical state 根 = 主仓；文件内容取自 worktree）。
+record_artifact_baseline() {
+  local state_root="${1:-}" change_name="${2:-}" exec_dir="${3:-}"
+  [ -n "$state_root" ] && [ -n "$change_name" ] && [ -n "$exec_dir" ] || return 1
+  STATE_ROOT="$state_root" CHANGE_NAME="$change_name" EXEC_DIR="$exec_dir" python3 - <<'PY'
+import hashlib, json, os, pathlib, sys
+
+state_root = pathlib.Path(os.environ["STATE_ROOT"])
+exec_dir = pathlib.Path(os.environ["EXEC_DIR"])
+change = os.environ["CHANGE_NAME"]
+rels = [f"openspec/changes/{change}", f".rddf/plans/{change}.md"]
+baseline = {}
+for rel in rels:
+    base = exec_dir / rel
+    files = []
+    if base.is_dir():
+        files = [p for p in sorted(base.rglob("*")) if p.is_file()]
+    elif base.is_file():
+        files = [base]
+    for p in files:
+        baseline[str(p.relative_to(exec_dir))] = hashlib.sha256(p.read_bytes()).hexdigest()
+if not baseline:
+    print("ℹ️  无 change artifacts 可记录基线", file=sys.stderr)
+    sys.exit(0)
+sys.path.insert(0, str(state_root))
+try:
+    from _lib.builder_handoff import update_builder_handoff
+except ImportError:  # pragma: no cover - 源码布局缺失时降级为直接写 JSON
+    path = state_root / ".rddf" / "state" / "builder" / f"{change}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    doc = {}
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        pass
+    doc["artifact_baseline"] = baseline
+    path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"artifact baseline recorded: {len(baseline)} file(s)")
+    sys.exit(0)
+update_builder_handoff(str(state_root), change, artifact_baseline=baseline)
+print(f"artifact baseline recorded: {len(baseline)} file(s)")
+PY
+}
+
+# sync_worktree_artifacts <main_root> <wt_path> <change_name>
+# 把 worktree 的 change artifacts 同步回主仓（权威副本 = worktree）。
+sync_worktree_artifacts() {
+  local main_root="${1:-}" wt_path="${2:-}" change_name="${3:-}"
+  [ -n "$main_root" ] && [ -n "$wt_path" ] && [ -n "$change_name" ] || {
+    echo "❌ sync_worktree_artifacts: 参数不足" >&2; return 1; }
+  [ "$main_root" != "$wt_path" ] || return 0
+  MAIN_ROOT="$main_root" WT_PATH="$wt_path" CHANGE_NAME="$change_name" python3 - <<'PY'
+import hashlib, json, os, pathlib, shutil, sys
+
+main_root = pathlib.Path(os.environ["MAIN_ROOT"])
+wt_path = pathlib.Path(os.environ["WT_PATH"])
+change = os.environ["CHANGE_NAME"]
+rels = [f"openspec/changes/{change}", f".rddf/plans/{change}.md"]
+
+
+def sha(p: pathlib.Path) -> str:
+    try:
+        return hashlib.sha256(p.read_bytes()).hexdigest()
+    except OSError:
+        return ""
+
+
+def files_under(base: pathlib.Path, root: pathlib.Path) -> dict:
+    """base 下的每个文件 ⇒ {**相对 root** 的路径: 路径}（两侧必须用同一相对形状）。"""
+    out = {}
+    if base.is_dir():
+        for p in sorted(base.rglob("*")):
+            if p.is_file():
+                out[str(p.relative_to(root))] = p
+    elif base.is_file():
+        out[str(base.relative_to(root))] = base
+    return out
+
+
+baseline = {}
+handoff = main_root / ".rddf" / "state" / "builder" / f"{change}.json"
+try:
+    baseline = json.loads(handoff.read_text(encoding="utf-8")).get("artifact_baseline") or {}
+except (OSError, ValueError):
+    baseline = {}
+
+if not baseline:
+    # 没有基线 ⇒ 无法区分「谁被改过」⇒ **保守跳过**（保持归档前行为，不引入静默覆盖）。
+    print(f"⚠️  无 artifact 基线（{change}）⇒ 跳过 worktree artifacts 同步", file=sys.stderr)
+    sys.exit(0)
+
+main_files, wt_files = {}, {}
+for rel in rels:
+    main_files.update(files_under(main_root / rel, main_root))
+    wt_files.update(files_under(wt_path / rel, wt_path))
+
+conflicts, to_copy, to_delete = [], [], []
+for rel_path in sorted(set(main_files) | set(wt_files) | set(baseline)):
+    b = baseline.get(rel_path, "")
+    m = sha(main_files[rel_path]) if rel_path in main_files else ""
+    w = sha(wt_files[rel_path]) if rel_path in wt_files else ""
+    main_changed = (m != b) if b else bool(m)
+    wt_changed = (w != b) if b else bool(w)
+    if wt_changed and main_changed:
+        conflicts.append((rel_path, b, m, w))
+    elif wt_changed and not main_changed:
+        (to_copy if rel_path in wt_files else to_delete).append(rel_path)
+    elif main_changed and not wt_changed:
+        conflicts.append((rel_path, b, m, w))
+
+if conflicts:
+    print("❌ 归档中止：主仓与 worktree 的 change artifacts 冲突（不静默择一）", file=sys.stderr)
+    for rel_path, b, m, w in conflicts:
+        print(f"   - {rel_path}  baseline={b[:12]} main={m[:12]} worktree={w[:12]}", file=sys.stderr)
+    print("   请人工决定保留哪一侧（解决后重跑归档）", file=sys.stderr)
+    sys.exit(1)
+
+for rel_path in to_copy:
+    dst = main_root / rel_path
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(wt_files[rel_path], dst)
+    print(f"♻️  同步（worktree → 主仓）：{rel_path}")
+for rel_path in to_delete:
+    dst = main_root / rel_path
+    if dst.exists():
+        dst.unlink()
+        print(f"🗑️  同步（删除语义：worktree 侧已删）：{rel_path}")
+PY
+}
+
+# archive_spec_preflight <main_root> <change_name>
+# 1) delta 内每个 requirement 的**场景名唯一性**（同名替代是合法形态；重复才是静默矛盾）；
+# 2) 应用 delta 前把目标 spec 备份到 .rddf/state/spec-backup/（openspec/ 未入库 ⇒ 无 revert 兜底）。
+archive_spec_preflight() {
+  local main_root="${1:-}" change_name="${2:-}"
+  [ -n "$main_root" ] && [ -n "$change_name" ] || {
+    echo "❌ archive_spec_preflight: 参数不足" >&2; return 1; }
+  MAIN_ROOT="$main_root" CHANGE_NAME="$change_name" python3 - <<'PY'
+import os, pathlib, re, shutil, sys
+
+main_root = pathlib.Path(os.environ["MAIN_ROOT"])
+change = os.environ["CHANGE_NAME"]
+delta_root = main_root / "openspec" / "changes" / change / "specs"
+backup_root = main_root / ".rddf" / "state" / "spec-backup" / change
+problems = []
+for delta in sorted(delta_root.glob("*/spec.md")):
+    text = delta.read_text(encoding="utf-8")
+    for m in re.finditer(
+        r"^### Requirement: (.+?)\s*$(.*?)(?=^### Requirement:|^## |\Z)", text, re.M | re.S
+    ):
+        req, block = m.group(1), m.group(2)
+        names = re.findall(r"^#### Scenario: (.+)$", block, re.M)
+        for name in sorted({n for n in names if names.count(n) > 1}):
+            problems.append(
+                f"{delta.relative_to(main_root)} :: requirement '{req}' 内场景名重复: {name}"
+            )
+    cap = delta.parent.name
+    target = main_root / "openspec" / "specs" / cap / "spec.md"
+    if target.is_file():
+        dst = backup_root / cap / "spec.md"
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(target, dst)
+        print(
+            f"💾 备份目标 spec：openspec/specs/{cap}/spec.md → "
+            f".rddf/state/spec-backup/{change}/{cap}/spec.md"
+        )
+if problems:
+    print(
+        "❌ 归档中止：delta 内出现同名场景（归档后会留下两条同名且 THEN 矛盾的静默矛盾，"
+        "而 openspec validate 不报）",
+        file=sys.stderr,
+    )
+    for p in problems:
+        print("   - " + p, file=sys.stderr)
+    sys.exit(1)
+print("✅ delta 场景唯一性检查通过")
+PY
+}
+
 archive_change() {
   local name="${1:-}" wt_path branch default_branch main_root
   [[ -z "$name" ]] && { echo "❌ 需要 change 名称"; return 1; }
@@ -1021,6 +1213,13 @@ archive_change() {
     # because openspec/ is untracked, so a fresh worktree carries neither
     # openspec/changes/<name>/tasks.md nor the gitignored .rddf/state/verifier/.
     # Output is NOT silenced — a rejected archive must say why and how to unblock.
+    # 面 B/C（design D-2）：**先同步** worktree 的 change artifacts 回主仓（权威副本 = worktree），
+    # 再让门读主仓副本 —— 门随后读到的 tasks.md 已是最新 ⇒ worktree 内勾完 tasks 不再被拒。
+    # delta 守卫 + 目标 spec 备份也必须在 `openspec archive` 之前（之后无法 revert）。
+    if [ -n "$wt_path" ] && [ "$wt_path" != "$main_root" ] && [ -d "$wt_path" ]; then
+        sync_worktree_artifacts "$main_root" "$wt_path" "$name" || return 1
+    fi
+    archive_spec_preflight "$main_root" "$name" || return 1
     archive_gate_check "$name" "$main_root" || return 3
     if ! openspec archive "$name" --yes; then
       echo "❌ openspec archive 失败"
