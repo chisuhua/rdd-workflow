@@ -4,7 +4,7 @@
 阶段: phase-3
 分类: quality-gate
 类型: fix
-状态: 已批准（planner 2026-11-29 · r3）· 段 1 先行（无 delta，skip_specs）· 段 2（两份 capability 的 MODIFIED delta）等 `fix-spec-delta-modified-body-duplication` 落完另开 change
+状态: 已落地（2026-11-29 归档 `2026-11-29-fix-worktree-root-resolver-contract` · 段 1；批准于 planner 2026-11-29 r3）· 段 2（两份 capability 的 MODIFIED delta）待 `fix-spec-delta-modified-body-duplication` 落完后另开 change
 主题: 消灭 root-resolver 的 dual-root —— 三个实现、六处断言面、两份副本一致，先解除 worktree 提交死锁
 ---
 

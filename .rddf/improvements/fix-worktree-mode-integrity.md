@@ -5,8 +5,7 @@
 阶段: phase-3
 分类: quality-gate
 类型: fix
-状态: 已批准（planner 2026-11-29）· 执行拆分 = **两个 change**（A＝SSOT+判据 hotfix 先落；B＝权威副本 ADR +
-  归档一致性 + 面 C gate root）· 批准依据 = metis 1 轮全采纳 + P2/P3 实测
+状态: 部分落地（2026-11-29 面 A 段 1 已归档 = `fix-worktree-root-resolver-contract`；面 A 段 2（两份 capability 的 MODIFIED delta）与面 B/C（`fix-worktree-archive-artifact-integrity`）待做）· 批准于 planner 2026-11-29
 主题: worktree 模式的三个不可用面 —— 提交门恒红 / 归档读陈旧 artifacts / 门根不一致
 revision_count: 1
 last_feedback_id: feedback-20261128-001
