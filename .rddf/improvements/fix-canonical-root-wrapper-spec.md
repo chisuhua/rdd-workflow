@@ -4,7 +4,7 @@
 阶段: phase-3
 分类: quality-gate
 类型: fix
-状态: 待审查
+状态: 已批准（2026-11-29 · 用户指令「选择1」· 段 2 之二 · capability = add-skill-layer-resolve-project-root-helper）
 主题: 让 skill 层 wrapper 的 capability spec 与已落地的 canonical-root 契约对齐（契约面之二）
 ---
 

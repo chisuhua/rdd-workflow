@@ -4,7 +4,7 @@
 阶段: phase-3
 分类: quality-gate
 类型: fix
-状态: 待审查
+状态: 已批准（2026-11-29 · 用户指令「选择1」· 段 2 之一 · capability = consolidate-resolve-project-root-helpers）
 主题: 让 canonical-root capability spec 与已落地的契约对齐 —— 消除「无条件断言 git toplevel」的互斥表述（契约面之一）
 ---
 
