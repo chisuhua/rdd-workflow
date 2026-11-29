@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-11-29T03:05:09.961905+00:00",
-  "corpus_count": 315,
+  "generated_at": "2026-11-29T03:40:05.606275+00:00",
+  "corpus_count": 317,
   "shape_labels": {
-    "table_row": 1823,
-    "bullet": 11152,
-    "numbered": 1019,
-    "other": 14098
+    "table_row": 1841,
+    "bullet": 11200,
+    "numbered": 1033,
+    "other": 14198
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1736,6 +1736,15 @@
       },
       "sha256": "9d80c400e9da0502e6e779ee03ded09161a64a8967acd02853d5d8e60567715f"
     },
+    "fix-role-gate-edit-target-parse-fail-closed": {
+      "labels": {
+        "table_row": 7,
+        "bullet": 15,
+        "numbered": 2,
+        "other": 43
+      },
+      "sha256": "baef47f8d1b3711801d5c81cee249f117f527431a89382d4454ae0c3b6462a18"
+    },
     "fix-scan-state-bats": {
       "labels": {
         "table_row": 0,
@@ -2005,6 +2014,15 @@
         "other": 110
       },
       "sha256": "fe3e3ca6862ff526982fbe0cd718fa2762ab0bc6deab0f3dc8db25df6955627c"
+    },
+    "fix-worktree-archive-artifact-integrity": {
+      "labels": {
+        "table_row": 11,
+        "bullet": 33,
+        "numbered": 12,
+        "other": 57
+      },
+      "sha256": "4f5188d792e71684b7f4b4dc257dfe085b8f431a03388f2cebe276577fe3e817"
     },
     "fix-worktree-archive-branch-merge": {
       "labels": {
