@@ -598,7 +598,10 @@ def test_r4_repo_residue_constant():
     # `worktree-build-hint` ⇒ 167 → 168；
     # 同日 `add-commit-gate-declaration-bootstrap` 归档新建 capability
     # `commit-gate-declaration-bootstrap` ⇒ 168 → 169（hits/blocks 不变）。
-    assert result.files_scanned == 169, result.files_scanned
+    # 2026-11-30：`fix-worktree-archive-artifact-integrity` 归档新建 capability
+    # `worktree-archive-artifact-integrity` ⇒ 169 → 170（hits/blocks/files **不变**，
+    # 新 spec 不含任何 stage token）。
+    assert result.files_scanned == 170, result.files_scanned
 
     unexempted = [h for h in result.hits if not h.category]
     assert len(unexempted) == 0, len(unexempted)

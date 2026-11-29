@@ -4,7 +4,7 @@
 阶段: phase-3
 分类: quality-gate
 类型: fix
-状态: 已批准（2026-11-29 · 用户指令「对 B/C 立项」· 拆自父稿 `fix-worktree-mode-integrity` 面 B + 面 C）
+状态: 已落地（2026-11-30 归档 `2026-11-30-fix-worktree-archive-artifact-integrity` · capability = worktree-archive-artifact-integrity · 7 条 ADDED requirement；P2.5 用户选 merge）
 主题: worktree 模式归档的两个死锁 —— 归档读陈旧 artifacts（面 B）+ 归档门读错根（面 C）
 ---
 
