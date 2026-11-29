@@ -4,7 +4,7 @@
 阶段: phase-3
 分类: quality-gate
 类型: fix
-状态: 已批准（2026-11-29 · 用户指令「启动下一个 change」）· 段 2（两份 capability 的 MODIFIED delta）的前置
+状态: 已落地（2026-11-29 归档 `2026-11-29-fix-spec-delta-modified-body-duplication`）；它解锁的段 2（两份 capability 的 MODIFIED delta）仍待另开 change
 主题: MODIFIED delta 把旧 requirement 正文与作者正文拼接 —— 归档后 requirement 自相矛盾而 validate 仍绿
 ---
 

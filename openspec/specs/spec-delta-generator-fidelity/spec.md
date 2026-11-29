@@ -75,10 +75,9 @@ The improvement MUST be able to carry a **semantic requirement** that the delta 
 
 ### Requirement: spec-delta-modified-target
 
-When an improvement declares that the change modifies an existing capability, the delta generator MUST emit `## MODIFIED Requirements`, MUST place the delta under `specs/<target-capability>/`, and MUST copy the target requirement from the main spec **including every scenario the main spec already declares** (a dropped scenario aborts `openspec archive`).
+An improvement that declares `delta: modified <capability>` MUST yield `## MODIFIED Requirements` under `specs/<capability>/` whose requirement body is the AUTHOR's body — the main spec's body is NOT copied into the delta — while every scenario the main spec already declares MUST still be present: a same-named author scenario replaces that scenario's body, an unmentioned one is preserved verbatim, and a missing one is refused with a non-zero exit naming it.
 
 #### Scenario: declared target yields a MODIFIED delta
-
 - GIVEN an improvement declaring `delta: modified cep-core-contracts`
 - WHEN the delta generator renders the change-local spec delta
 - THEN the delta's first section header is `## MODIFIED Requirements`
@@ -86,11 +85,15 @@ When an improvement declares that the change modifies an existing capability, th
 - AND the requirement name matches the main spec exactly
 
 #### Scenario: dropped existing scenario aborts generation
-
 - GIVEN an improvement declaring a MODIFIED target whose main-spec requirement declares three scenarios
 - WHEN the delta generator renders the delta with only two of them
 - THEN the generation is refused with a non-zero exit code
 - AND the diagnostic names the missing scenario
+
+#### Scenario: declared target yields a MODIFIED delta with the author's body
+
+- **WHEN** an improvement declares `delta: modified <capability>` and its carrier body differs from the main spec's body
+- **THEN** the delta is `## MODIFIED Requirements` under `specs/<capability>/`, its requirement body is the author's body only, and every main-spec scenario is still present
 
 ### Requirement: spec-delta-version-branch
 
