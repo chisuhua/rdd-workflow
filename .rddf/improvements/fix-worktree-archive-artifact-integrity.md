@@ -1,0 +1,147 @@
+---
+优先级: P1
+来源: 拆自 `fix-worktree-mode-integrity`（父稿面 B + 面 C；planner 2026-11-29 批准，拆分决议见 `.planner-handoff.json::proposal_split`）；证据来自 change `fix-commit-gate-generator-fake-green` 的 P2/P3 实测 + `fix-worktree-root-resolver-contract` 的归档实测
+阶段: phase-3
+分类: quality-gate
+类型: fix
+状态: 已批准（2026-11-29 · 用户指令「对 B/C 立项」· 拆自父稿 `fix-worktree-mode-integrity` 面 B + 面 C）
+主题: worktree 模式归档的两个死锁 —— 归档读陈旧 artifacts（面 B）+ 归档门读错根（面 C）
+---
+
+**优先级**: P1 | **来源**: 父稿面 B/C 的实测证据 | **阶段**: phase-3 | **分类**: quality-gate | **类型**: fix
+
+**主题**: worktree 模式归档的两个死锁 —— 归档读陈旧 artifacts（面 B）+ 归档门读错根（面 C）
+
+> 本稿是父稿 `fix-worktree-mode-integrity` 的**面 B + 面 C 切分**。面 A 段 1（root-resolver SSOT）已由
+> `fix-worktree-root-resolver-contract` 归档；面 A 段 2（两份 capability 的 MODIFIED delta）另由
+> `fix-spec-delta-modified-body-duplication` 解锁后另开 change。
+
+## 架构依据
+
+`rdd-builder` 的 worktree 模式把实现放进独立工作树，归档回主仓执行。2026-11-29 在该模式下实测到两个死锁。
+
+### 面 B — 归档读的是主仓的**陈旧** change artifacts
+
+- P2 的 `_carry_artifacts`（`skills/rdd-builder/scripts/phase2_execute.sh`）把 `openspec/changes/<name>`
+  + `.rddf/plans/<name>.md` **单向搬进** worktree；
+- P3 在 `git.openspec_tracked=false` 时**回主仓**执行 `openspec archive`，读的是**主仓**那份
+  ⇒ **worktree 内对 delta / tasks / design 的修改不会生效**；
+- 实测后果：delta 在 worktree 内已修好（同名场景 1 条）且 `openspec validate --strict` valid，
+  归档后主 spec 出现**两条同名、THEN 互相矛盾**的场景，而 `openspec validate --specs` 报 **169 passed / 0 failed**；
+- **本次（`fix-worktree-root-resolver-contract`）再次实测**：worktree 内勾完 tasks.md（9/9）后，
+  主仓副本仍是 0/9 ⇒ iteration.json 记 `tasks_done=0`，必须**手工把 artifacts 拷回主仓**才能归档
+  （本次手工同步了 `tasks.md` 与 `design.md`）⇒ 机制性缺陷，非偶发。
+
+### 面 C — 归档门的 tasks_root 与实现所在根不一致
+
+`_lib/archive.sh`：
+- tracked=false 分支（约 1024 行）以 **`main_root`** 作为 tasks_root；
+- tracked=true 分支（约 1054 行）以 **`wt_path`** 作为 tasks_root。
+
+⇒ worktree 模式（tracked=false + worktree 存在）下，agent 在 **worktree 内**勾 tasks，
+门却读**主仓副本** ⇒ 「0 个完成任务」⇒ 拒绝归档。**比面 B 更致命且更便宜**（改一个变量 vs 搬一整套机制）。
+
+### 面 C′ — 归档前缺少「哪个副本权威」的规则
+
+worktree 与主仓**各有一份** `openspec/changes/<name>/`，两人都可能改过。现有机制**既不记录基线，
+也不检测冲突，更不指定谁赢** ⇒ 只能靠人肉同步（本仓两次都是手工拷）。
+
+## 权威副本规则（design 的必答题，先定后改）
+
+**worktree 副本为权威**（它是「被实现、被验证」的那一份）。基线 = **P2 carry 时刻记录的 per-file sha256**
+（写进 builder handoff）⇒ 四格真值表：
+
+| 主仓副本 | worktree 副本 | 动作 |
+|---|---|---|
+| == 基线 | == 基线 | 无差异 ⇒ 不做任何事 |
+| == 基线 | ≠ 基线 | **覆盖**主仓副本（worktree 赢），逐文件记录覆盖清单 |
+| ≠ 基线 | == 基线 | **fail-closed**：主仓被第三方改过 ⇒ 指名到文件（不静默择一） |
+| ≠ 基线 | ≠ 基线 | **fail-closed**：两侧都动过 ⇒ 指名到文件 |
+
+补充：worktree 侧**缺文件**而主仓有 ⇒ 属**删除语义**（单向 `cp` 不删）⇒ 需按差集删除并记录；
+同名等长但内容不同 ⇒ 走 sha256 比较，不比 mtime。
+
+## 范围
+
+**In Scope**：
+
+1. **基线记录**：`phase2_execute.sh::_carry_artifacts` 在 carry 时记录**每文件 sha256** 到 builder handoff
+   （⇒ 原稿「不改 P2 carry 清单」与方案自相矛盾，已改为 In Scope）；
+2. **归档前同步**：`phase3_archive.sh` **只在 `openspec_tracked=false` 分支**、**`archive_premerge_check` 之后**、
+   **`openspec archive` 之前**执行；tracked=true 分支**不得**预写主仓（会让 merge 因 dirty 失败）；
+   同步**只**覆盖 `openspec/changes/<name>` + `.rddf/plans/<name>.md`，禁 `git add -A`；
+3. **跨副本场景交集预检**（守卫）：delta 的 requirement 内 scenario 名 ∩ 现有 spec 同 requirement 的
+   scenario 名 = ∅ ⇒ 否则**拒绝并指名**。
+   ⚠️ 判据是**跨副本交集**，不是「主 spec 内不得有同名」——后者在归档前**永远绿**；
+4. **可恢复性**：归档前把目标 spec 复制到 `.rddf/state/` 作备份（`openspec/` 不在 git ⇒ 没有 revert 兜底）；
+5. **统一 gate root**（面 C）：worktree 模式下一律 `archive_gate_check <name> <wt_path>`；
+6. **pin 测试**：人为造一条重名场景 ⇒ 断言 `openspec validate --specs` **仍然绿**（证明本地守卫必要，
+   防「半年后因为 validate 绿了」把守卫删掉）。
+
+**Out of Scope**：
+
+- 不改 `openspec archive` 的语义（第三方 CLI）；
+- 不改 P2 carry 的**搬入**方向（它只负责搬进去）；
+- 不把「同名 Scenario 守卫」扩成通用 spec linter（只做上面那一条交集判据）；
+- 不处理 tracked=true 分支的同步（它靠 merge 带回）。
+
+## 关键场景
+
+1. worktree 内改 delta ⇒ 归档后主 spec 的该 requirement 下**恰好 1 条**该场景且 THEN 为新语义。
+2. 主仓副本被第三方改过（≠ 基线）⇒ 同步 fail-closed 并指名文件。
+3. 两侧都被改过 ⇒ fail-closed，指名到文件。
+4. worktree 内勾完 tasks.md ⇒ 归档门读到 `tasks_done == tasks_total > 0`（现状读到 0 而拒）。
+5. 人为造与既有场景同名的 delta 场景 ⇒ 归档前拒绝并指名。
+6. tracked=true 分支 ⇒ 不做同步（靠 merge 带回）；lightweight 模式 ⇒ 行为不变。
+
+## 技术约束
+
+- 同步必须**窄**（两个路径），不得宽粒度覆盖别人的改动；
+- 差异判定用 sha256，不比 mtime；
+- 守卫必须在 `openspec archive` **之前**跑（之后无法 revert）；
+- 冲突一律 fail-closed 并**指名**，不静默择一；
+- 两个面（同步 / gate root）**分开提交、分开关**，任一可独立回滚。
+
+## 验收标准
+
+- [ ] **AC1（红→绿 · 同步）** fixture：worktree 内改 delta 后归档 ⇒ 断言「主 spec 的该 requirement 下
+      **恰好 1 条**该场景，且 THEN 为新语义」（不是「反映新语义」这种不可机判的说法）⇒ 现状红（用旧的）；
+- [ ] **AC2（四格真值表）** 4 个 fixture 覆盖上表四行，断言「覆盖 / 拒绝 / 指名字段级路径」；
+- [ ] **AC3（守卫）** 人为造一条与既有场景同名的 delta 场景 ⇒ 归档前拒绝并指名；
+      同一 fixture 下断言 `openspec validate --specs` **仍然绿**（pin 住「validate 抓不到」）；
+- [ ] **AC4（面 C · gate root）** worktree 内勾完 tasks.md ⇒ 归档门放行（现状读到 0 而拒 ⇒ 红）；
+- [ ] **AC5（可恢复）** 归档前目标 spec 已备份到 `.rddf/state/`，断言备份存在且可还原；
+- [ ] **AC6（lightweight 非回归）** 既有归档用例全绿；轻量路径不做同步（无 worktree）；
+- [ ] **AC7（门）** `./test.sh --full --regression` 全绿（或仅已登记的既有失败）；
+      `openspec validate --all --strict` valid。
+
+**变异演练（PR 证据，不进 AC checkbox）**：① 关掉同步 ⇒ AC1 红；② 关掉跨副本守卫 ⇒ AC3 红；
+③ 把 gate root 改回 `main_root` ⇒ AC4 红。
+
+## Capabilities
+
+- MUST: 归档所用的 change artifacts 与验收时的副本一致（面 B）。
+- MUST: 归档门读到**实现所在根**的 tasks.md（面 C）。
+- MUST: 冲突 fail-closed 并指名；同名 Scenario 必须被本地守卫拦下（openspec 查不出）。
+- MUST NOT: 用宽粒度同步把别的 change 的改动带进来；不得静默择一。
+
+## Impact
+
+| 面 | 影响 |
+|---|---|
+| `skills/rdd-builder/scripts/phase2_execute.sh` | 基线（per-file sha256）记录 |
+| `skills/rdd-builder/scripts/phase3_archive.sh` | 同步 + 守卫 + 备份的挂载点 |
+| `_lib/archive.sh` | 场景交集守卫 + gate root 统一 |
+| `.rddf/state/builder/<name>.json` | 基线与冲突证据的落点 |
+| 所有 worktree 模式的 change | 解除「归档用陈旧 artifacts / 勾完 tasks 仍被拒」两个死锁 |
+
+## 边界（design 必须逐条裁决）
+
+- **worktree 创建失败会静默退回主仓**（`phase2_execute.sh` 把 `WT_PATH` 设成 `$PROJECT_ROOT` 且**不更新 handoff 的 mode**）
+  ⇒ 同步逻辑会遇到 `src == dst`；
+- **worktree 目录被删 / `prune` 后仍注册** ⇒ `phase3_archive.sh` 早退（与同步无关，但同属可用性）；
+- **同名 Scenario 跨 requirement = 合法** ⇒ 守卫必须**按 requirement 作用域**，全局计数会误报；
+- **删除语义**：单向 `cp` 不删多余文件（DELETED / MODIFIED requirement）；
+- **并发**：两个 change 同时 worktree 模式 ⇒ `switch_to_default_branch` + 提交归属检查争用主仓 HEAD；
+- **`.rddf/state/` 在 worktree 里不存在** ⇒ 备份与基线必须落**主仓**的 canonical state 根；
+- **路径含空格** / worktree 落在 `.rddf/wt/`（现有两种做法并存）。

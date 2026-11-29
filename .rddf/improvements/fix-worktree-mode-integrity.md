@@ -5,7 +5,7 @@
 阶段: phase-3
 分类: quality-gate
 类型: fix
-状态: 部分落地（2026-11-29 面 A 段 1 已归档 = `fix-worktree-root-resolver-contract`；面 A 段 2（两份 capability 的 MODIFIED delta）与面 B/C（`fix-worktree-archive-artifact-integrity`）待做）· 批准于 planner 2026-11-29
+状态: 已拆分（2026-11-29）—— 面 A 段 1 = `fix-worktree-root-resolver-contract`（已归档）；面 A 段 2（两份 capability 的 MODIFIED delta）= 待 `fix-spec-delta-modified-body-duplication` 落地后另开 change；面 B + 面 C = `fix-worktree-archive-artifact-integrity`（已批准）· 批准于 planner 2026-11-29
 主题: worktree 模式的三个不可用面 —— 提交门恒红 / 归档读陈旧 artifacts / 门根不一致
 revision_count: 1
 last_feedback_id: feedback-20261128-001
