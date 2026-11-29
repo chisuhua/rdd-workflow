@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-11-29T05:01:23.189156+00:00",
-  "corpus_count": 317,
+  "generated_at": "2026-11-29T12:20:52.468151+00:00",
+  "corpus_count": 319,
   "shape_labels": {
-    "table_row": 1841,
-    "bullet": 11200,
-    "numbered": 1033,
-    "other": 14200
+    "table_row": 1860,
+    "bullet": 11254,
+    "numbered": 1044,
+    "other": 14322
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1231,6 +1231,24 @@
         "other": 47
       },
       "sha256": "30b065f5b52709852a319c60fdab276db03abd0feca1f9d7f01fc81bdc0d6e9a"
+    },
+    "fix-canonical-root-contract-spec": {
+      "labels": {
+        "table_row": 11,
+        "bullet": 34,
+        "numbered": 8,
+        "other": 67
+      },
+      "sha256": "c17e989e997115b25e1650025b1018905d9a38065f31568e1a5c7c21f3ada8ed"
+    },
+    "fix-canonical-root-wrapper-spec": {
+      "labels": {
+        "table_row": 8,
+        "bullet": 20,
+        "numbered": 3,
+        "other": 55
+      },
+      "sha256": "bcfc9a1ed4b815dce73df5f4df604e8d87ec5a05b0bbfea20d0a130c22385561"
     },
     "fix-cli-all-subcommands-dynamic-sync": {
       "labels": {
