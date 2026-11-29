@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-11-28T18:17:35.188457+00:00",
-  "corpus_count": 313,
+  "generated_at": "2026-11-29T00:59:12.876752+00:00",
+  "corpus_count": 314,
   "shape_labels": {
-    "table_row": 1782,
-    "bullet": 11111,
-    "numbered": 996,
-    "other": 13963
+    "table_row": 1820,
+    "bullet": 11143,
+    "numbered": 1019,
+    "other": 14067
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1871,6 +1871,15 @@
       },
       "sha256": "579570cc965c8c387ab832f23b07069da67346d6b74412ad67f333e96b97521c"
     },
+    "fix-spec-delta-modified-body-duplication": {
+      "labels": {
+        "table_row": 4,
+        "bullet": 18,
+        "numbered": 7,
+        "other": 42
+      },
+      "sha256": "81e96c218de73a8bd55e4f8aa03b392ccd7b26a6e32b41f2da414a9c3a65f10f"
+    },
     "fix-spec-residue-guard": {
       "labels": {
         "table_row": 47,
@@ -2035,12 +2044,12 @@
     },
     "fix-worktree-root-resolver-contract": {
       "labels": {
-        "table_row": 4,
-        "bullet": 21,
-        "numbered": 4,
-        "other": 41
+        "table_row": 38,
+        "bullet": 35,
+        "numbered": 20,
+        "other": 103
       },
-      "sha256": "23332d8bd19bb354cc50d5e4121b637b95dffa2597e2650d0175d5ecb30a74e7"
+      "sha256": "8ae4b49dd77c7ce81c2ee2d2b65b54b36642e56695b16128e8a46a61813be102"
     },
     "fix-wt-scanner-strip-bug-and-untracked-coverage": {
       "labels": {
