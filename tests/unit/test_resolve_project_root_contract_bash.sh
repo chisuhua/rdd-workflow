@@ -1,16 +1,23 @@
 #!/usr/bin/env bats
 # Verify skills/_lib/orchestrator_entry.sh::_resolve_project_root satisfies
-# the contract defined in skills/_lib/_resolve_project_root_contract.yaml
+# the contract defined in _lib/_resolve_project_root_contract.yaml
 # (per consolidate-resolve-project-root-helpers).
 #
 # All 4 contract invariants tested:
 #   - invariant_env_override (RDDF_PROJECT_ROOT env var)
-#   - invariant_git_probe (git rev-parse --show-toplevel, per ADR-0033)
+#   - invariant_git_probe (canonical root: main repo root for a main repo AND
+#     for a linked worktree; the submodule's own root inside a submodule —
+#     per ADR-0033. NOT the raw `git rev-parse --show-toplevel` output)
 #   - invariant_cwd_fallback (cwd as-is when no git repo)
 #   - invariant_function_signature (returns absolute path string)
 #
 # Strategy: source orchestrator_entry.sh in isolated env, invoke
 # _resolve_project_root, assert return value matches contract.
+#
+# Expected value comes from $CANONICAL_ROOT (test-side independent derivation
+# in tests/test_helper.bash) — NOT from ${PROJECT_ROOT}, which is the checkout
+# path (a linked worktree when the suite runs inside one) and was the reason
+# this file locked the wrong expectation. See fix-worktree-root-resolver-contract.
 
 load "../test_helper"
 
@@ -35,9 +42,10 @@ source_helper() {
     [ "$output" = "/explicit/override/path" ]
 }
 
-@test "bash helper: invariant_git_probe returns git toplevel" {
-    # Contract: if env var unset and cwd in git repo, return git toplevel.
-    # Run in a known git repo (this very repo).
+@test "bash helper: invariant_git_probe returns canonical root" {
+    # Contract: if env var unset and cwd in git repo, return the canonical root
+    # (main repo root — also when the cwd is a linked worktree).
+    # Run in a known git repo (this checkout).
     run bash -c "
         unset RDDF_PROJECT_ROOT
         cd '${PROJECT_ROOT}'
@@ -45,20 +53,23 @@ source_helper() {
         _resolve_project_root
     "
     [ "$status" -eq 0 ]
-    [ "$output" = "${PROJECT_ROOT}" ]
+    [ "$output" = "${CANONICAL_ROOT}" ]
 }
 
 @test "bash helper: invariant_cwd_fallback returns cwd when not in git" {
     # Contract: if env var unset and cwd NOT in git repo, return cwd as-is.
-    # Use /tmp which is typically not a git repo.
+    # Use a fresh temp dir (never /tmp — on CI / in a worktree /tmp may well
+    # be inside a git repo).
+    OUTSIDE="$(mktemp -d)"
     run bash -c "
         unset RDDF_PROJECT_ROOT
-        cd /tmp
+        cd '${OUTSIDE}'
         source '${HELPER_FILE}'
         _resolve_project_root
     "
     [ "$status" -eq 0 ]
-    [ "$output" = "/tmp" ]
+    [ "$output" = "${OUTSIDE}" ]
+    rm -rf "${OUTSIDE}"
 }
 
 @test "bash helper: invariant_function_signature returns absolute path string" {

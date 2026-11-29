@@ -43,7 +43,7 @@ Git submodule 物理上把 gitdir 存放在 superproject 的 `.git/modules/<name
 **架构依据**:
 - ADR 不存在先例 — `--show-superproject-working-tree` flag 在项目中从未使用
 - AGENTS.md §关键约定: "`main_repo_root()` 用 `git rev-parse --git-common-dir` 获取主仓库路径 (worktree 安全)" — 现有约定为 worktree 优化,需扩展
-- P0-8 测试 `tests/integration/test_execute_main_root.bats`: 锁定 worktree 主 repo 契约
+- P0-8 测试 `tests/_lib/test_worktree.bats`: 锁定 worktree 主 repo 契约
 - 2026-07-20 `add-rddf-cli-v1` 设计选择: v1 CLI 优先 worktree 安全
 
 ### 用户语义期望调研
@@ -76,6 +76,9 @@ Submodule 用户期望两种行为之一:
 **In Scope**:
 - `_lib/worktree.sh:67` `main_repo_root()` — 添加 submodule 检测优先分支
 - `_lib/cli/__main__.py:39` `resolve_project_root()` — 添加 submodule 检测优先分支
+- `skills/_lib/orchestrator_entry.sh` + `_lib/orchestrator_entry.sh`（同一份的两处副本）`_resolve_project_root` ——
+  bash 层补齐同一语义：worktree 内返回主仓根而非 worktree 根（2026-11-29 补登记；此前只有两个 Python 实现对齐，
+  bash 层仍用 `--show-toplevel`，导致 orchestrator 的 `.rddf/state` 落在 worktree）
 - `_lib/cli/__main__.py:82` `_is_in_worktree()` — submodule 内直接返回 False(否则会错误判定为非 worktree)
 - `_lib/cli/validate_cmd.py:63` — `--git-dir` → `--show-toplevel`
 - `skills/execute/scripts/select_worktree.sh:52,54` — containment check 在 submodule 项目下用 `--show-toplevel`
@@ -217,5 +220,5 @@ def resolve_project_root() -> str:
 - Git 文档: [`git rev-parse --show-superproject-working-tree`](https://git-scm.com/docs/git-rev-parse#Documentation/git-rev-parse.txt---show-superproject-working-tree)
 - 相关 ADR:
   - 暂无 — 本 ADR 是首个 submodule 主题决策
-- 相关测试: `tests/integration/test_execute_main_root.bats`(P0-8 现有契约),新建 `tests/integration/test_submodule_root_resolution.bats`
+- 相关测试: `tests/_lib/test_worktree.bats`(P0-8 现有契约),`tests/integration/test_submodule_root_resolution.bats`
 - 实战证据: PTX-EMU `/workspace/project/CppTLM/external/PTX-EMU/` 2026-08-25

@@ -38,8 +38,11 @@ invariants:
   - id: invariant_git_probe
     semantics: |
       If RDDF_PROJECT_ROOT env var unset/empty AND cwd is inside a git
-      repo, return `git rev-parse --show-toplevel` output (submodule-aware
-      per ADR-0033).
+      repo, return the canonical project root: the main repo root for a
+      main repo AND for a linked worktree, and the submodule's own
+      working tree root inside a submodule (submodule-aware per ADR-0033).
+      The canonical root is NOT the raw `git rev-parse --show-toplevel`
+      output when the cwd is a linked worktree.
     applies_to: [bash_helper, python_wrapper, python_cli]
     references: [ADR-0033]
 

@@ -57,6 +57,36 @@ assert_cmd_succeeds() {
   "$@" >/dev/null 2>&1 || { echo "expected command to succeed: $*" >&2; return 1; }
 }
 
+# Canonical root (test-side independent implementation — do NOT source the
+# code under test). Mirrors the ADR-0033 three-branch semantics:
+#   submodule            => the submodule's own working tree root
+#   main repo / worktree => the main repo root
+#   non-git directory    => the start directory
+# The expected value for "resolve_project_root" assertions must come from
+# here, not from ${PROJECT_ROOT} (which is the checkout path — a linked
+# worktree when the suite runs inside one).
+canonical_root() {
+  local start="${1:-$PWD}"
+  local superproject
+  superproject=$(git -C "$start" rev-parse --show-superproject-working-tree 2>/dev/null) || superproject=""
+  if [ -n "$superproject" ]; then
+    git -C "$start" rev-parse --show-toplevel 2>/dev/null || { printf '%s\n' "$start"; return; }
+    return
+  fi
+  local common_dir
+  common_dir=$(git -C "$start" rev-parse --git-common-dir 2>/dev/null) || { printf '%s\n' "$start"; return; }
+  case "$common_dir" in
+    /*) ;;
+    *) common_dir="$start/$common_dir" ;;
+  esac
+  case "$common_dir" in
+    */.git) dirname "$common_dir" ;;
+    */.git/worktrees/*) dirname "$(dirname "$common_dir")" ;;
+    *) dirname "$common_dir" ;;
+  esac
+}
+export CANONICAL_ROOT="$(cd "$(canonical_root "$REPO_ROOT")" 2>/dev/null && pwd -P || printf '%s' "$REPO_ROOT")"
+
 # Common setup runs before every @test in files that load this helper.
 # Keep it idempotent and fast.
 setup() {

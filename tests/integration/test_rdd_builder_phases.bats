@@ -120,6 +120,9 @@ test fixture
 ## Capabilities
 - MUST fixture
 
+**delta**: added test-change
+**语义要求**: fixture requirement | fixture body | fixture scenario | fixture when | fixture then
+
 ## Impact
 none
 IMPROVEMENT

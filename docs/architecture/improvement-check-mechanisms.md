@@ -498,6 +498,6 @@ extensions = {'.go', '.rs', '.java', '.rb', '.sh', '.cpp', '.h', '.hpp',
 - [`_lib/cli/issue_cmd.py`](../../_lib/cli/issue_cmd.py) — `rddf issue` 子命令(150 行)
 - [`skills/rdd-builder/scripts/phase2_5_review.sh`](../../skills/rdd-builder/scripts/phase2_5_review.sh) — Phase 2.5 helper
 - [`skills/rdd-builder/scripts/phase3_archive.sh`](../../skills/rdd-builder/scripts/phase3_archive.sh) — Lightweight close hook
-- [`.rddf/issues/`](../../.rddf/issues/) — 实际捕获的 8 个 issue 样本
+- `.rddf/issues/` — 实际捕获的 8 个 issue 样本（**运行时产物，未入库**；故此处不做链接 —— 链接到 gitignored 目录会让 markdown 漂移门在 worktree / fresh checkout 里红）
 
 **Oracle 复核记录**: 2026-08-24, 9m32s 深度审计 (含 G1-G8 验证 + 6-PR 序列 + 3 架构风险)。
