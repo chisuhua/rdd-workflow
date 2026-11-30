@@ -83,18 +83,76 @@ EXEC_MODE_REASON=""
 BRANCH_BASE_SHA=""
 BRANCH="openspec/$CHANGE_NAME"
 
-# Carry the change's artifacts into the execution directory:
+# Carry the change's artifacts into the execution directory.
+#
 # `git worktree add` builds from HEAD, so files that were never committed are
 # absent there. Without this, P2 fails with "plan file missing" for exactly the
 # changes that are not committed yet.
 #
-# Two edge cases this must handle:
-#   - dst already exists (the change WAS committed → worktree already has it):
-#     copy the CONTENTS, not the directory itself — plain `cp -R src dst` would
-#     create `dst/src` (a nested <name>/<name>/).
-#   - src == dst (lightweight mode, or a worktree creation that fell back to the
-#     main repo): `cp -R a a` fails with "cannot copy a directory into itself",
-#     and `set -e` would abort P2.
+# REENTRANCY CONTRACT (P2 may be re-run — a retry after a failed pre-check, or
+# resuming the same change): carry is idempotent and NEVER overwrites an
+# existing destination file whose content differs. The worktree is the
+# AUTHORITATIVE copy (it is what gets implemented and verified) — clobbering it
+# with the main repo's stale copy silently discards worktree edits. This is the
+# most damaging for `.rddf/plans/<name>.md`, whose checkboxes are ticked during
+# execution: a re-run would reset `[x]` back to `[ ]` and roll completion back.
+#
+# Rule: copy only when the destination is MISSING. When it exists and is
+# identical ⇒ no-op. When it exists and differs ⇒ keep it, report the path on
+# stderr (never silent, never fatal). Files that exist only in the worktree are
+# never touched (we iterate the SOURCE side).
+#
+# The overwrite decision does NOT read the sha256 baseline: it is safe even
+# when no baseline exists (no fail-open), and it leaves the archive-time
+# four-cell truth table's inputs (main vs baseline vs worktree) untouched. This
+# function must not refresh the baseline; `record_artifact_baseline` keeps its
+# own idempotency.
+#
+# Single-process assumption: no lock. Two concurrent P2 runs for the same
+# change are out of scope.
+#
+# Edge cases:
+#   - src == dst (lightweight mode, or a worktree creation that fell back):
+#     same location — nothing to carry over.
+#   - source is a directory: judge per-file (don't create empty dirs specially).
+#   - source is a regular file (.rddf/plans/<name>.md): single-file carry.
+#   - source shape conflicts with an existing non-file destination, or the
+#     source is not a regular file/dir (e.g. a symlink): report the path, never
+#     abort P2 with a cryptic error.
+#   - symlinks are not carried (`find -type f` skips them); they do not crash.
+_carry_one() {
+    local _src="$1" _dst="$2" _label="$3"
+    local _f _rel _dstfile
+    local -a _skipped=()
+    if [ -d "$_src" ]; then
+        while IFS= read -r -d '' _f; do
+            _rel="${_f#"$_src"/}"
+            _dstfile="$_dst/$_rel"
+            if [ ! -e "$_dstfile" ]; then
+                mkdir -p "$(dirname "$_dstfile")"
+                cp -p "$_f" "$_dstfile"
+            elif ! cmp -s "$_f" "$_dstfile"; then
+                _skipped+=("$_label/$_rel")
+            fi
+        done < <(find "$_src" -type f -print0)
+    elif [ -f "$_src" ]; then
+        if [ ! -e "$_dst" ]; then
+            mkdir -p "$(dirname "$_dst")"
+            cp -p "$_src" "$_dst"
+        elif ! cmp -s "$_src" "$_dst"; then
+            _skipped+=("$_label")
+        fi
+    else
+        # Shape conflict / non-regular source: report, never abort.
+        _skipped+=("$_label")
+    fi
+    if [ "${#_skipped[@]}" -gt 0 ]; then
+        # stderr only — stdout carries P2's structured output.
+        echo "⚠️  P2 carry：worktree 内已存在且内容不同 ⇒ 不覆盖（worktree 是权威副本）：" >&2
+        printf '     - %s\n' "${_skipped[@]}" >&2
+    fi
+}
+
 _carry_artifacts() {
     local _rel _src _dst
     for _rel in "openspec/changes/$CHANGE_NAME" ".rddf/plans/$CHANGE_NAME.md"; do  # isolation-ok: 相对片段，稍后分别与 $PROJECT_ROOT / $EXEC_DIR 拼接
@@ -104,13 +162,7 @@ _carry_artifacts() {
         if [ "$_src" = "$_dst" ] || { [ -e "$_dst" ] && [ "$_src" -ef "$_dst" ]; }; then
             continue  # same location — nothing to carry over
         fi
-        mkdir -p "$(dirname "$_dst")"
-        if [ -d "$_src" ]; then
-            mkdir -p "$_dst"
-            cp -R "$_src/." "$_dst/"
-        else
-            cp -R "$_src" "$_dst"
-        fi
+        _carry_one "$_src" "$_dst" "$_rel"
     done
 }
 

@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-11-30T08:08:03.684096+00:00",
+  "generated_at": "2026-11-30T12:07:26.123713+00:00",
   "corpus_count": 325,
   "shape_labels": {
-    "table_row": 1929,
-    "bullet": 11366,
-    "numbered": 1074,
-    "other": 14640
+    "table_row": 1928,
+    "bullet": 11391,
+    "numbered": 1075,
+    "other": 14656
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1252,12 +1252,12 @@
     },
     "fix-carry-artifacts-overwrites-worktree-edits": {
       "labels": {
-        "table_row": 10,
-        "bullet": 16,
-        "numbered": 6,
-        "other": 46
+        "table_row": 9,
+        "bullet": 41,
+        "numbered": 7,
+        "other": 62
       },
-      "sha256": "00fec38e6047fd7c99224a89879c804a1f69b2084b689f15e921c3398f7d92b8"
+      "sha256": "48993c12d73c6e920d78af412963008d7c2e8ea2c1f8aa21175c098b7d33e904"
     },
     "fix-cli-all-subcommands-dynamic-sync": {
       "labels": {
