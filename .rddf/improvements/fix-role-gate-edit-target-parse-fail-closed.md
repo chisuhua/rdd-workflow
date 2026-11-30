@@ -1,16 +1,45 @@
 ---
 优先级: P2
-来源: 2026-11-29 change `fix-worktree-root-resolver-contract` 实施期实测 —— `role-gate` 对两次**合法**的 edit 调用报「无法从 edit 的参数解析目标路径」⇒ fail-closed 拒绝写盘
+来源: 2026-11-29 change fix-worktree-root-resolver-contract 实施期实测 —— 现象（role-gate 拒绝两次**合法**的 edit 调用）属实；但本稿的根因假设（长 oldString/newString）已于 2026-11-30 被现场数据证伪，权威根因与修法见 ~/.config/opencode/.rddf/improvements/role-gate-edit-tool-contract-drift.md
 阶段: phase-3
 分类: quality-gate
 类型: fix
-状态: 待审查
-主题: role-gate 从 edit 参数解析目标路径失败即 fail-closed 拒绝 —— 长 oldString/newString 时误拒合法写盘，报错文案还误指「工具契约变更」
+状态: 已取代（superseded by ~/.config/opencode/.rddf/improvements/role-gate-edit-tool-contract-drift.md）
+主题: 【已取代】role-gate 误拒合法写盘的真正根因 = 宿主 tool-input-repair 按 additionalProperties=false 删除路径别名键（与参数体大小/字符无关）—— 权威提案见 ~/.config/opencode/.rddf/improvements/role-gate-edit-tool-contract-drift.md
 ---
 
-**优先级**: P2 | **来源**: 实施期实测（2 次） | **阶段**: phase-3 | **分类**: quality-gate | **类型**: fix
+> ## ⚠️ 本提案已被取代（2026-11-30）—— **请勿按本稿实施**
+>
+> **权威提案**：`~/.config/opencode/.rddf/improvements/role-gate-edit-tool-contract-drift.md`
+> （治理仓 `~/.config/opencode`，状态 `待审查`；该稿已按下方更正后的根因重写，并经 metis 1 轮审稿）。
+>
+> **现象仍成立**：2026-11-29 两次 `edit` 调用确实被 `role-gate` fail-closed 拒绝 —— 现场记录见
+> `~/.local/share/opencode/opencode.db` 的 `session_part`（`ses_dddc01d58ffedeJD3UYYfyHuRW`，
+> 2026-11-29 01:20:49 / 01:53:08）。
+>
+> **但本稿的根因假设已被证伪**：
+> - ❌「长 `oldString`/`newString` 时误拒」—— 现场 payload 仅 ~250–300 字节；本轮实测
+>   短文本 / 全角括号引号 / `**`+多行 / **≈2.7KB 大参数体** 四种 `edit` **全部放行**。
+> - ❌「与路径无关」—— 恰恰**与路径键拼写强相关**：失败调用的 `input` 键是 `file_path`
+>   （另有 `filePath`、`file`），成功调用一律是 `path`。
+>
+> **真正的根因（权威稿已确证到机制级）**：宿主的 `edit`/`write` input JSON Schema 是
+> `additionalProperties: false`，而核心插件 `tool-input-repair` 挂在**同一个** `execute.before`、
+> 注册早于本仓用户插件，会 `delete` 掉**未声明的键** ⇒ 别名键在到达门控前已被删除 ⇒
+> `extractWriteTarget` 取不到路径 ⇒ fail-closed；报错文案把原因误归「工具契约变更」。
+>
+> **因此本稿的「In Scope」「验收标准」全部按错误根因写成**（例如「长参数体导致」、
+> 「让 `extractWriteTarget` 对可恢复形态降级」），**照此实施会走偏**。
+> 另注：**扩充路径键词表不是修法**（键在门控之前已被删除；且键词表是开集）。
 
-**主题**: role-gate 解析目标路径失败即 fail-closed 拒绝 —— 长 oldString/newString 时误拒合法写盘，报错文案还误指「工具契约变更」
+**优先级**: P2 | **来源**: 实施期实测（2 次） | **阶段**: phase-3 | **分类**: quality-gate | **类型**: fix
+> **状态**: 已取代（2026-11-30）—— 权威提案见 `~/.config/opencode/.rddf/improvements/role-gate-edit-tool-contract-drift.md`
+
+**主题**: role-gate 解析目标路径失败即 fail-closed 拒绝 —— ~~长 oldString/newString 时误拒合法写盘~~ **（根因已更正：见上方取代说明）**
+
+> ⛔ **以下全部内容基于「长 `oldString`/`newString` 导致误拒」这一已被证伪的假设**，保留仅供考古
+> （现场记录与现象描述仍属实）。**实施请看权威提案**：
+> `~/.config/opencode/.rddf/improvements/role-gate-edit-tool-contract-drift.md`
 
 ## 架构依据
 
