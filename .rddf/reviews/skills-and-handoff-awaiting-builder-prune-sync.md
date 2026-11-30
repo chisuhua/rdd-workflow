@@ -59,11 +59,15 @@
 
 ## 遗留（只登记，不在本次处理）
 
-- **既有漂移（另一份主题文档）**：`docs/architecture/workflow-phases.md:146` 仍写
+- **既有漂移（已单独立项处理）**：`docs/architecture/workflow-phases.md:145-146` 当时仍写
   `.planner-handoff.json (schema v1.1, ...)`，而实现里的 schema 串是 `planner-handoff-v1` /
   `version: 1`（`_lib/planner_handoff.py:63-64`），模块 docstring 又称内部版本为 v1.2
-  ⇒ 三处口径不一致。**不在本次范围**（本次只同步 `skills-and-handoff.md`），且修正它需要再走一轮
-  oracle 审稿 ⇒ 另案（backlog：workflow-phases 的 handoff 版本口径）。
+  ⇒ 三处口径不一致。**本条已于 2026-11-30 单独立项修掉**（另走一轮 oracle 审稿，
+  报告见 `.rddf/reviews/workflow-phases-schema-version-label-drift.md`）。
+  ⚠️ **口径纠正（oracle 第 2 轮指出本报告的旧措辞有误）**：本报告原写「本次只同步
+  `skills-and-handoff.md`」并暗示 `workflow-phases.md` 是**唯一**漂移点 —— 该前提**不成立**：
+  仓内共有 **8 处**同类漂移（把 schema 文件的散文版本名当成载荷字段值），已在
+  `fix-schema-version-label-drift-in-theme-docs` 里登记统一清理。
 - **实施侧的遗留注记待更新**（builder 面文件，不在 architect 的写集内）：
   `.rddf/improvements/fix-planner-handoff-awaiting-builder-prune.md` 的「遗留」段仍写着
   「主题文档未同步 … 另案（backlog：…）」⇒ 本次同步完成后该条已兑现 ⇒ 需在 builder 角色下把该注记

@@ -142,8 +142,8 @@ Excluded from `state_revision` semantic hash (advisory recompute alone must not 
   - New `.rddf/improvements/<name>.md` files.
   - Updated `improvement-suggestions.md` / `improvement-approved.md`.
   - Updated `roadmap.md` + `.rddf/roadmap/features/*.md` (NEW in v4.0.1).
-  - `.rddf/state/.planner-state.json` (schema v1.1, includes `recommended_route`).
-  - `.rddf/state/.planner-handoff.json` (schema v1.1, includes `recommended_route` + `awaiting_builder`).
+  - `.rddf/state/.planner-state.json` (no `schema` key; `version: 1`; includes `recommended_route`).
+  - `.rddf/state/.planner-handoff.json` (`planner-handoff-v1`, `version: 1`; includes `recommended_route` + `awaiting_builder` + `active_objectives`).
   - (Optional) feedback channel: `.rddf/state/.planner-feedback.json` (advisory, per [ADR-0042](../adr/ADR-0042-rdd-arch-rdd-planner-bidirectional-feedback.md)).
 
 ### Two-tier content review (inherited from v3.0)
