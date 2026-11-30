@@ -30,6 +30,19 @@
 
 > 说明：上一次（改动前启动的）全量回归里唯一的「新增」是 `end to end: the worktree's delta is the one applied` —— 那是后台运行期间该用例正被我改到第三版，bats 读到了中间版本；最终 tip 的回归里它已绿。
 
+## 归档后复核（2026-11-30 · master @ `4c968e75`）
+
+归档把新 capability 的 spec 写进 `openspec/specs/`（tracked 面），因此归档后又跑了一次全量回归确认没有新增红：
+
+| 检查 | 结果 |
+|---|---|
+| `./test.sh --full --regression` | rc=1；**已知失败 4 / 新增失败 8** —— 与归档前在分支 tip 上的 8 条**逐条相同**（hook-provider ×2、scan_queue ×2、skill-layer1 ×1、skip ×3）⇒ 归档引入的回归 = **0** |
+| pytest unit / integration | ✅ 均 OK |
+| 4 道本地门 + doctor structural + markdown drift + ADR shape | ✅ |
+| `openspec validate --all` | **170 passed / 0 failed**（spec 数 169 → 170，新 capability valid） |
+
+归档过程本身被门抓到两处**必须同提交更新**的冻结量：`test_v4_residue_check.py` 的 spec 文件数（169 → 170，hits/blocks/files 不变）与 `proposals_corpus_snapshot.json`（improvement 改动后刷新）。
+
 ## 面 B + 面 C 的净效果（实测）
 
 | 面 | 修前 | 修后 |
