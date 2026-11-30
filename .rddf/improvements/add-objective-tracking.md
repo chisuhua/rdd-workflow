@@ -8,6 +8,7 @@
 roadmap_ref:
   project_id: 流程定制层
   phase: phase-3
+状态: "✅ **已完成并归档**（2026-09-22 归档）"
 ---
 
 **优先级**: P1 | **来源**: 2026-09-22 用户发起 — 借鉴 HydraForge Master Plan 跟踪文档思路，新增第 3 类工件 `objective`（跨 sprint 复杂目标跟踪）

@@ -1,6 +1,7 @@
 ---
 issue_ref: 10
 gh_repo: chisuhua/rdd-workflow
+状态: "✅ **已完成并归档**（2026-09-02 归档）"
 ---
 # rfc-rddf-project-yaml-config-i10
 

@@ -4,6 +4,7 @@
 阶段: v2.3
 分类: arch-design
 类型: feature
+状态: "✅ **已实施**（2026-11-05 完成）"
 特性: __ungrouped__
 ---
 **优先级**: P2 | **来源**: ChipForge 2026-10-18/19 governance window 实战 + 用户观察 4 个 scope 切换场景 (governance → ip/cache → tests/soc → tests/cpu) agent 缺乏显式 work-focus 状态, 跨 session drift 风险 + 用户 2026-10-19 显式请求"其他项目如何更新 AGENTS.md 配置 scope 内容, 是否提供一个命令, 用 LLM 分析项目同时和用户讨论如何划分 scope"

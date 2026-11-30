@@ -12,6 +12,7 @@
 分类: refactor
 类型: refactor
 主题: 跨项目 CLI 契约一致性
+状态: "✅ **已完成并归档**（2026-09-28 归档）"
 依赖: >-
   skills/_lib/orchestrator_entry.sh::_resolve_project_root (shipped),
   skills/_lib/_python_resolve_project_root.py::resolve_project_root (shipped commit 281423d),

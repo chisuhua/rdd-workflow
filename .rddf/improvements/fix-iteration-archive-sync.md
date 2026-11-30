@@ -5,6 +5,7 @@
 分类: governance
 类型: bugfix
 主题: 2026-08-26 文档与代码一致性审计后续修复
+状态: "✅ **已完成并归档**（2026-08-27 归档）"
 ---
 **优先级**: P0 | **来源**: 2026-08-27 ship audit (openspec archive hook 未同步 iteration.json, root cause of reconcile-iteration-after-archive)
 **阶段**: phase-3 | **分类**: governance

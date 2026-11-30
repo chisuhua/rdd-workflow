@@ -8,7 +8,7 @@ priority: P1
 分类: governance
 类型: improvement
 主题: rddf 布局单一真源 —— .rddf/ 机读清单 + layout 子命令 + doctor layout category + 散文由清单派生
-状态: approved
+状态: "✅ **已完成并归档**（2026-11-16 归档） · 原记录：approved"
 approved_at: 2026-11-16
 approved_by: rdd-planner
 review_notes: "s → y: 5 段审核通过 + 2 轮审稿处置闭合（metis 13 条 finding 全部采纳；build 侧证据核对 4 BLOCKER + 9 SHOULD_FIX 全部处置）—— 逐条处置见正文「审稿记录」段"

@@ -6,6 +6,7 @@ category: architecture-governance
 type: improvement
 依赖: 无（独立）
 主题: v4 stage-merge 修订 — rdd-arch 完全脱离 roadmap + rdd-planner 完全接管 roadmap + rdd-builder P0 触发 rdd-quick（per user design intent 2026-09-09）
+状态: "✅ **已实施**（2026-09-09 完成）"
 ---
 
 # adr-0048-v4-stage-merge-revision

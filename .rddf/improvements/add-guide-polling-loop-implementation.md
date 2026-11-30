@@ -12,6 +12,7 @@
 roadmap_ref:
   project_id: 完整多会话支持
   phase: phase-1
+状态: "✅ **已完成并归档**（2026-09-23 归档）"
 revision_count: 1
 last_feedback_id: feedback-20260923-001
 last_feedback_at: '2026-09-23T10:10:44+00:00'

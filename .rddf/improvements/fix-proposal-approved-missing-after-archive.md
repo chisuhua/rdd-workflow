@@ -4,6 +4,7 @@
 阶段: v2.2
 分类: rdd-workflow
 类型: bugfix
+状态: "✅ **已完成并归档**（2026-08-09 归档）"
 ---
 **优先级**: P1 | **来源**: 2026-08-08 archive-cleanup-plan-files-extension 复盘
 **阶段**: v2.2 | **分类**: rdd-workflow | **类型**: bugfix

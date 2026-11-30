@@ -4,6 +4,7 @@
 阶段: v2.2
 分类: feature
 类型: feature
+状态: "✅ **已完成并归档**（2026-10-07 归档）"
 特性: rdd-doctor-roadmap-coverage
 ---
 **优先级**: P1 | **来源**: 用户调研（"现在 rdd-doctor 可以诊断 roadmap 的所有问题了吗？"）后盘点出的覆盖空白

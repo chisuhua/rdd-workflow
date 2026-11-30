@@ -4,7 +4,7 @@ priority: P1
 phase: phase-3
 category: ux-improvements
 type: feature
-状态: approved
+状态: "✅ **已完成并归档**（2026-09-21 归档） · 原记录：approved"
 依赖: fix-skill-post-install-discoverability
 主题: 流程定制层
 approved_at: 2026-09-22

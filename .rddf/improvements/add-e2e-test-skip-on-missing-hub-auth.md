@@ -4,6 +4,7 @@
 阶段: v2.2
 分类: infra-setup / 测试基建
 类型: bug fix / robustness
+状态: "✅ **已完成并归档**（2026-09-01 归档）"
 ---
 **优先级**: P1 | **来源**: 2026-08-31 ship 阶段回归门发现 — `test_cross_repo_e2e_real.bats` setup_file 因网络/gh 认证偶发失败
 **阶段**: v2.2 | **分类**: infra-setup / 测试基建

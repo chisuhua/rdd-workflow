@@ -4,6 +4,7 @@
 阶段: v2.1
 分类: core
 类型: feature
+状态: "✅ **已完成并归档**（2026-07-23 归档）"
 ---
 **优先级**: P1 | **来源**: .omo/plans/rddf-session-improvement-plan.md — W1-1
 **阶段**: v2.1 | **分类**: core

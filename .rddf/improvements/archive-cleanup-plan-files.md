@@ -4,6 +4,7 @@
 阶段: v2.2
 分类: core
 类型: bugfix
+状态: "✅ **已完成并归档**（2026-07-29 归档）"
 ---
 **优先级**: P2 | **来源**: PTX-EMU add-cudart-unit-tests archive 复盘 2026-07-24
 **阶段**: v2.2 | **分类**: core

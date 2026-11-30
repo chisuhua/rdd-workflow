@@ -4,6 +4,7 @@
 阶段: default
 分类: core-test
 类型: refactor
+状态: "✅ **已完成并归档**（2026-08-04 归档）"
 ---
 **优先级**: P3 | **来源**: 2026-08-03 HydraForge guide-ship 会话复盘
 **阶段**: default | **分类**: core-test

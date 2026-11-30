@@ -74,6 +74,8 @@ modifies: proposal-lifecycle-sync
 
 ### Requirement: Dashboard pending filter MUST skip archived changes
 
+modifies: proposal-lifecycle-sync
+
 The dashboard pending pool SHALL classify each improvement's lifecycle status from its leading marker using a single definition point, and that vocabulary MUST treat the registry's completion tokens — including `已落地`, `已拆分` and `已取代` — as terminal. Archived and approved names SHALL be removed from the pending pool only AFTER classification, and an archived-or-approved entry whose recorded status is not terminal MUST be reported as a stale-status diagnostic rather than disappearing from every view. That diagnostic MUST distinguish a **missing** status (the front matter carries no `状态` field, or an empty one) from a **stale** one (a recorded status that is not terminal): a missing status MUST be reported as a missing-status diagnostic, so that a bulk remediation script can tell "never recorded" from "recorded but no longer true".
 
 #### Scenario: Archived change is NOT in pending

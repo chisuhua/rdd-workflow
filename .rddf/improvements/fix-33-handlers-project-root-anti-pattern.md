@@ -8,6 +8,7 @@
 分类: refactor
 类型: refactor
 主题: 跨项目 CLI 契约一致性
+状态: "✅ **已完成并归档**（2026-09-26 归档）"
 依赖: fix-cmd-help-handling (已 ship 2026-09-25, commit 200efdd), `rddf-workflow-e2e` test
   rddf_cli_all_subcommands.bats setup() cd to RDD_WORKFLOW_REPO (已 ship PR #1 commit efe89dd)
 ---

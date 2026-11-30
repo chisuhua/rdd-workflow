@@ -5,6 +5,7 @@
 分类: governance
 类型: refactor
 主题: 流程定制层
+状态: "✅ **已完成并归档**（2026-09-15 归档）"
 ---
 **优先级**: P0 | **来源**: ADR-0051 (commit a65c243) + Oracle review `ses_f5bf53e0bffemcDQZvdcZQmweW`
 **阶段**: phase-3 | **分类**: governance | **类型**: refactor

@@ -4,6 +4,7 @@
 阶段: v4.x
 分类: docs
 类型: documentation
+状态: "✅ **已完成并归档**（2026-08-12 归档）"
 ---
 # sync-changelog-unreleased
 

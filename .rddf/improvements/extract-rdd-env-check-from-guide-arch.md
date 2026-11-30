@@ -4,6 +4,7 @@
 阶段: default
 分类: arch-design
 类型: refactor
+状态: "✅ **已完成并归档**（2026-08-03 归档）"
 ---
 **优先级**: P1 | **来源**: 2026-08-03 HydraForge guide-arch 会话
 **阶段**: default | **分类**: arch-design

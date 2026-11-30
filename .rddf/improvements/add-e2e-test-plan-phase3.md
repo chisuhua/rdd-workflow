@@ -5,6 +5,7 @@
 阶段: v4.1 follow-up
 分类: core-test
 类型: feature
+状态: "✅ **已完成并归档**（2026-09-08 归档）"
 ---
 # add-e2e-test-plan-phase3 (C-layer 4 skills 36 scenarios)
 

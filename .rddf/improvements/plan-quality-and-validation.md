@@ -4,6 +4,7 @@
 阶段: default
 分类: core-impl
 类型: improvement
+状态: "✅ **已完成并归档**（2026-08-05 归档）"
 ---
 **优先级**: P0 | **来源**: 2026-08-04 session 复盘
 **阶段**: default | **分类**: core-impl

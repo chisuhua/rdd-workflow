@@ -6,7 +6,7 @@ priority: P2
 阶段: phase-2
 分类: bugfix
 类型: bugfix
-状态: approved
+状态: "✅ **已完成并归档**（2026-11-17 归档） · 原记录：approved"
 approved_at: 2026-11-16
 approved_by: rdd-planner
 review_notes: "metis 1 轮（2026-11-16，5 份合并调用，每份 1 轮在预算内）；4 处 P0 采纳并重写草案，逐条处置见正文「## 审稿记录」；7 段 + 主题校验 PASS；已 attach 到 阶段步骤化执行/phase-2"

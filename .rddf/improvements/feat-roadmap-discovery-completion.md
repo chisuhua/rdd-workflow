@@ -5,6 +5,7 @@
 分类: governance
 类型: improvement
 主题: 完成 improve-roadmap-feature-discovery 提案（AC-4/AC-5/AC-8）
+状态: "✅ **已完成并归档**（2026-09-22 归档）"
 ---
 
 **优先级**: P1 | **来源**: 2026-09-22 improve-roadmap-feature-discovery 提案 deferred items

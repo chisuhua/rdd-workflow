@@ -5,6 +5,7 @@
 阶段: v4.1 follow-up
 分类: arch-design
 类型: feature
+状态: "✅ **已完成并归档**（2026-09-23 归档）"
 ---
 # feat-guide-orchestrator-session-event-bus: 跨 OpenCode 窗口的 guide 主入口 + 事件总线
 

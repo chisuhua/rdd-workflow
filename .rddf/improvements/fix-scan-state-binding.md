@@ -4,6 +4,7 @@
 阶段: v2.1
 分类: core
 类型: feature
+状态: "✅ **已完成并归档**（2026-07-26 归档）"
 ---
 **优先级**: P0 | **来源**: 设计规范前置依赖: docs/superpowers/specs/2026-07-20-dashboard-design.md §Prerequisite
 **阶段**: v2.1 | **分类**: core

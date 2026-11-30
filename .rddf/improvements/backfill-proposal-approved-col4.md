@@ -4,6 +4,7 @@
 阶段: v2.2
 分类: quality
 类型: debt
+状态: "✅ **已完成并归档**（2026-08-16 归档）"
 ---
 **优先级**: P2 | **来源**: rdd-doctor 诊断 2026-08-16 — proposal-table 类别 150 WARNING
 **阶段**: v2.2 | **分类**: quality

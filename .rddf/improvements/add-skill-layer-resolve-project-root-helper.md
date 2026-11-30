@@ -10,6 +10,7 @@
 分类: refactor
 类型: refactor
 主题: 跨项目 CLI 契约一致性
+状态: "✅ **已完成并归档**（2026-09-27 归档）"
 依赖: fix-skill-layer-project-root-anti-pattern (shipped commit c217cde),
   skills/_lib/orchestrator_entry.sh:_resolve_project_root (bash reference impl),
   _lib/cli/__main__.py:resolve_project_root (Python reference impl per ADR-0033)

@@ -6,7 +6,7 @@ priority: P2
 阶段: phase-2
 分类: tech-debt
 类型: tech-debt
-状态: 待立项（2026-11-24 已按磁盘实测重算基线数字：63 份 ADR / 163 findings / missing_verification 56；本项为多 commit 重实施，立项后分批推进）
+状态: "✅ **已完成并归档**（2026-11-24 归档） · 原记录：待立项（2026-11-24 已按磁盘实测重算基线数字：63 份 ADR / 163 findings / missing_verification 56；本项为多 commit 重实施，立项后分批推进）"
 
 生成时间: 2026-11-17
 roadmap_ref:

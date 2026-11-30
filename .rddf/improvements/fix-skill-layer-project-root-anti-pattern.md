@@ -14,6 +14,7 @@
 分类: refactor
 类型: refactor
 主题: 跨项目 CLI 契约一致性
+状态: "✅ **已完成并归档**（2026-09-26 归档）"
 依赖: >-
   fix-33-handlers-project-root-anti-pattern (shipped commit ab5ded7), ADR-0033
   submodule-aware project_root resolution

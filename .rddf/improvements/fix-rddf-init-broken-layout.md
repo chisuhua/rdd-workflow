@@ -3,6 +3,7 @@
 阶段: infra-setup
 分类: infra-setup
 类型: refactor + bugfix
+状态: "✅ **已完成并归档**（2026-08-06 归档）"
 ---
 > **状态**: Proposed
 > **日期**: 2026-08-05

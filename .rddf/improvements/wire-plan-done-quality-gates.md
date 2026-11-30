@@ -4,6 +4,7 @@
 阶段: default
 分类: core-impl
 类型: improvement
+状态: "✅ **已完成并归档**（2026-08-10 归档）"
 ---
 **优先级**: P0 | **来源**: 现有 plan-done 质量检查未接入正常 guide-plan 执行路径
 **阶段**: default | **分类**: core-impl

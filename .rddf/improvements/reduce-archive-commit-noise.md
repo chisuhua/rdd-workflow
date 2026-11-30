@@ -4,6 +4,7 @@
 阶段: v2.2
 分类: infra-setup / archive
 类型: refactor
+状态: "✅ **已完成并归档**（2026-09-01 归档）"
 ---
 **优先级**: P2 | **来源**: 2026-08-31 ship 阶段复盘 — 每个 change archive 产生 4-5 个 commit，git history 噪音大
 **阶段**: v2.2 | **分类**: infra-setup / archive

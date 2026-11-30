@@ -4,6 +4,7 @@
 阶段: default
 分类: core-impl
 类型: feature
+状态: "✅ **已完成并归档**（2026-09-15 归档）"
 关联 ADR: ADR-0027 §1.0 双平面架构, ADR-0029 issue-driven proposal, ADR-0048 §Decision 2
 关联变更: add-workflow-reflect-engine (原提案，遗漏 plan-done hook)
 ---

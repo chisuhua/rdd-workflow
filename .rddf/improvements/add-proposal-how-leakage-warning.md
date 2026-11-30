@@ -4,6 +4,7 @@
 阶段: v2.1
 分类: quality
 类型: feature
+状态: "✅ **已完成并归档**（2026-08-10 归档）"
 ---
 **优先级**: P1 | **来源**: 质量设计审查 — improvement/proposal 的 WHY/WHAT 与 design/plan HOW 边界缺少语义提示
 **阶段**: v2.1 | **分类**: quality

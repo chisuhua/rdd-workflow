@@ -4,6 +4,7 @@
 阶段: v2.1
 分类: planning
 类型: refactor
+状态: "✅ **已完成并归档**（2026-08-07 归档）"
 ---
 **优先级**: P0 | **来源**: Session 复盘 2026-08-07 — guide-design 双源扫描误判已批准 proposal 为待审（可能导致重复批准 / 重复创建 openspec/changes/<name>/ / 污染 improvement-approved.md）
 **阶段**: v2.1 | **分类**: planning
