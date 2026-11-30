@@ -101,7 +101,14 @@ setup() {
 # new preflight is a read-only guard (it copies the target spec into
 # `.rddf/state/spec-backup/` and refuses a malformed delta) — it never writes
 # into `skills/` or `.rddf/improvements/`, so the zero-pollution invariant holds.
-LOCKED_ARCHIVE_SH="aaba42b7cc0de61e9208f622cec7898046c1b05fc7c38f9beed0b21d1c69682b"
+# Note (2026-11-30, fix-planner-handoff-awaiting-builder-prune): LOCKED_ARCHIVE_SH recaptured.
+# The change adds ONE read-only bookkeeping step to `_lib/archive.sh`:
+# `prune_planner_handoff_awaiting` removes the archived change from
+# `.planner-handoff.json::awaiting_builder` (it writes only that state file,
+# never into `skills/` or `.rddf/improvements/`). It is a no-op for rdd-quick
+# (whose queue is derived from disk, not from the handoff) => the
+# zero-pollution invariant holds.
+LOCKED_ARCHIVE_SH="0a3e334fda4d4365b9ce5d9570643b7bdf8c164401bb0314dcc3576271277bc2"
 # Note (2026-11-18, fix-path-anchoring-residue): recaptured (10th time). The only
 # change to _lib/archive.sh is the SKIP_RDD_VERIFIER bypass audit: it now pins
 # RDDF_PROJECT_ROOT to the canonical project root (${state_root:-$tasks_root})

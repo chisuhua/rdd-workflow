@@ -106,27 +106,22 @@ JSON
   [ ! -d ".rddf/wt/add-x/openspec/changes/add-x/add-x" ]
 }
 
-@test "phase2: carry-over is skipped when worktree creation falls back to the main repo" {
-  # When `git worktree add` fails (branch already exists) the script falls
-  # back to the main repo, so source == target. `cp -R a a` fails with
-  # "cannot copy a directory into itself" and `set -e` would abort P2.
-  cat > .rddf/state/builder/add-x.json <<'JSON'
-{
-  "schema": "builder-handoff-v1",
-  "version": 1,
-  "owner": "rdd-builder",
-  "change_name": "add-x",
-  "current_phase": "phase-2"
-}
-JSON
-  git branch openspec/add-x
-  run _run_phase2
-  [ "$status" -eq 0 ]
-  [[ "$output" == *"Phase 2 worktree setup complete"* ]]
-  # The fallback ran (execution dir == main repo), and the carry-over was
-  # skipped instead of aborting P2 on "cannot copy a directory into itself".
-  [[ "$output" == *"dir=$TEST_REPO"* ]]
-  [ ! -d "openspec/changes/add-x/add-x" ]
+@test "phase2: the carry-over skips the same location (execution dir IS the main repo)" {
+    # `cp -R a a` fails with "cannot copy a directory into itself" and `set -e`
+    # would abort P2 => the carry-over must detect source == target and skip.
+    #
+    # 该场景原先由「worktree 建树失败 => 回落主仓」产生；那条回落已按
+    # fix-phase2-worktree-fallback-runs-in-main-repo 改为 **fail-closed**
+    # （建树失败 => exit 3，不在主仓里偷偷执行 —— 见
+    # tests/integration/test_phase2_worktree_creation_fail_closed.bats）。
+    # 但**同址情形本身仍然存在**：lightweight 模式的 EXEC_DIR 就是主仓本身
+    # （本文件的 setup 即 lightweight 模式）。
+    run _run_phase2
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Phase 2 worktree setup complete"* ]]
+    # 执行目录 == 主仓 => carry-over 走「同址跳过」而不是自拷贝报错。
+    [[ "$output" == *"dir=$TEST_REPO"* ]]
+    [ ! -d "openspec/changes/add-x/add-x" ]
 }
 
 @test "archive: check_worktree_commits still refuses a branch with no new commits" {

@@ -335,6 +335,32 @@ print(d['mode'], '|', d['reason'])
     [ "$status" -eq 0 ]
 }
 
+@test "P3 lightweight: the archived change is pruned from planner-handoff.awaiting_builder" {
+    # `awaiting_builder` 是 builder P0 的入队名单（SKILL.md 让 agent 查它确认
+    # change 在列）⇒ 归档后必须剪掉，否则会诱导对**已归档**的 change 重跑 P0。
+    _handoff_lightweight
+    _commit_impl_on_branch
+    _write_cache "$(git rev-parse openspec/demo)"
+    mkdir -p .rddf/state
+    cat > .rddf/state/.planner-handoff.json <<'JSON'
+{"schema": "planner-handoff-v1", "version": 1, "owner": "rdd-planner",
+ "current_sprint": "sprint-2026-11", "proposals_ready": [], "proposals_approved_count": 0,
+ "features_active": [], "awaiting_builder": ["demo", "other-change"],
+ "recommended_route": "complex", "active_objectives": []}
+JSON
+
+    _phase3
+    [ "$status" -eq 0 ]
+
+    run python3 -c "
+import json
+d = json.load(open('.rddf/state/.planner-handoff.json'))
+assert d['awaiting_builder'] == ['other-change'], d['awaiting_builder']
+assert d['recommended_route'] == 'complex', d
+"
+    [ "$status" -eq 0 ]
+}
+
 @test "P3 lightweight: the refusal path leaves HEAD on the default branch" {
     _handoff_lightweight
     # Realistic state: P2 left HEAD on the implementation branch.

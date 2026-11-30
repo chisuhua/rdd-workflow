@@ -4,7 +4,7 @@
 阶段: phase-3
 分类: quality-gate
 类型: fix
-状态: 待审查
+状态: 已落地（2026-11-30 · 用户直接指令执行 · 未走 openspec change：P2 主 worktree 分支建树失败由「回落主仓继续」改为 **fail-closed**（exit 3 + 指名分支 + 给出解除办法），与降级分支的既有约束对齐）
 主题: P2 主 worktree 分支建树失败时回落主仓继续执行，handoff 仍声称 worktree 模式 ⇒ 实现位置与记录不一致（语义失真）
 ---
 
@@ -99,3 +99,32 @@ into 'run in the main repo', because the handoff would then claim a mode that th
 | `skills/rdd-builder/scripts/phase2_execute.sh`（降级分支） | 参照实现（已 fail-closed） |
 | builder handoff / iteration 记录 | 不再出现失真条目 |
 | `fix-worktree-archive-artifact-integrity` 的归档期同步 | 前提更可靠（不再依赖失真记录） |
+
+## 实施记录（2026-11-30 · 用户直接指令执行 · 未走 openspec change）
+
+| AC | 判定 | 证据 |
+|---|---|---|
+| AC1（红→绿） | **pass** | `bats tests/integration/test_phase2_worktree_creation_fail_closed.bats` ⇒ 3/3 绿。**变异**：把 fail-closed 临时退回旧的回落逻辑 ⇒ 前 2 条**变红**（判别力已验证），随后按 sha 校验恢复原文件 |
+| AC2（无失真） | **pass** | 同一用例断言：中止后**没有**建出 worktree（`.rddf/wt/add-x` 不存在）、artifacts 没被搬进主仓、handoff 的 `execution_mode_decision.mode` 仍是 `worktree`（没有被伪装成「已在主仓执行」） |
+| AC3（正常路径不回归） | **pass** | 同一文件第 3 条：分支名可用时 P2 照旧建出 worktree 且分支为 `openspec/add-x` |
+| AC4（门） | **pass** | `./test.sh --full --regression` ⇒ 新增失败 0 |
+
+**改法**（`skills/rdd-builder/scripts/phase2_execute.sh` 的主 worktree 分支）：
+
+```bash
+git worktree add "$WT_PATH" -b "$BRANCH" 2>/dev/null || {
+    echo "❌ P2 中止：无法在 '$WT_PATH' 创建 worktree（分支 '$BRANCH' 可能已被占用或指向其它提交）" >&2
+    echo "   请先删除或改名残留分支 '$BRANCH'，然后重跑 P2。" >&2
+    echo "   （不回落主仓：handoff 声称的 worktree 模式必须与实际执行位置一致）" >&2
+    exit 3
+}
+```
+
+**为什么 exit 3 而不是别的码**：与降级分支（`lightweight → worktree` 建树失败）**同码同语义** ——
+两者都是「前置条件不满足 ⇒ 需要人工解除残留分支」，调用方（`rdd-builder` P2 / skill 编排）
+按同一分支处理。
+
+**注意（与本次实施相关的一处耦合）**：`phase2_execute.sh` 的**降级分支**本来就 fail-closed，
+且 `tests/integration/test_lightweight_branch_and_archive.bats` 里已有用例
+「an existing branch pointing elsewhere fails closed to worktree」⇒ 本次把主分支对齐到同一行为，
+**没有**新增语义类别。

@@ -88,6 +88,55 @@ def read_planner_handoff(project_root: str) -> dict:
         return json.load(f)
 
 
+def prune_awaiting_builder(project_root: str, change_name: str) -> bool:
+    """Remove ``change_name`` from ``.planner-handoff.json::awaiting_builder``.
+
+    Called **after a successful archive**: the change is no longer "waiting for
+    builder", and leaving it there misleads whoever reads the handoff
+    (``skills/rdd-builder/SKILL.md`` tells the agent to check exactly this
+    array before running P0 — a stale entry invites re-running P0 on an
+    archived change).
+
+    Contract:
+      * **idempotent** — pruning an absent name is a no-op (returns False);
+      * **never raises** — a missing / corrupt / unwritable file is a no-op
+        (the archive itself must not fail because of a bookkeeping file);
+      * **atomic** — the file is replaced via ``os.replace`` so a concurrent
+        reader never sees a half-written document.
+
+    Returns:
+        True when the file was rewritten (the name was present), else False.
+    """
+    if not change_name:
+        return False
+    handoff_path = Path(project_root) / ".rddf" / "state" / ".planner-handoff.json"
+    if not handoff_path.is_file():
+        return False
+    try:
+        with open(handoff_path) as f:
+            doc = json.load(f)
+    except (json.JSONDecodeError, OSError, UnicodeDecodeError):
+        return False
+    if not isinstance(doc, dict):
+        return False
+    awaiting = doc.get("awaiting_builder")
+    if not isinstance(awaiting, list) or change_name not in awaiting:
+        return False
+    doc["awaiting_builder"] = [n for n in awaiting if n != change_name]
+    try:
+        tmp_path = handoff_path.with_name(handoff_path.name + ".tmp")
+        with open(tmp_path, "w") as f:
+            json.dump(doc, f, indent=2)
+        os.replace(tmp_path, handoff_path)
+    except OSError:
+        try:
+            tmp_path.unlink()
+        except OSError:
+            pass
+        return False
+    return True
+
+
 if __name__ == "__main__":
     project_root = os.environ.get("PROJECT_ROOT", os.getcwd())
     proposals_ready = [p for p in os.environ.get("PROPOSALS_READY", "").split(",") if p.strip()]

@@ -1280,6 +1280,7 @@ archive_change() {
     # itself also short-circuits when openspec_tracked=false (see L795+).
     cleanup_worktree_and_branch "$name" "$main_root" "$wt_path" "$branch" || true
     mark_iteration_archived "$name" "$main_root" ""
+    prune_planner_handoff_awaiting "$name" "$main_root"
     # Post-archive cleanup must run on THIS branch too. Until now it only ran
     # at step 9 of the tracked path, so in a tracked=false project (this repo)
     # it never ran at all: `.rddf/plans/<name>.md` survived its own archive —
@@ -1339,6 +1340,7 @@ archive_change() {
   local archive_commit_sha=""
   archive_commit_sha=$(git -C "$main_root" rev-parse HEAD 2>/dev/null || echo "")
   mark_iteration_archived "$name" "$main_root" "$archive_commit_sha"
+  prune_planner_handoff_awaiting "$name" "$main_root"
 
   # 8.7 Tasks completion gate (enforce-tasks-completion-before-archive):
   # warn when tasks.md is < 100% complete; STRICT_TASKS_GATE=yes blocks;
@@ -1430,6 +1432,39 @@ except Exception:
 #   Path resolution: `skills/_lib/iteration.py` is a sibling of this
 #   script, so the parent of $_LIB_DIR is the directory that contains
 #   the `skills/` package. We insert that parent on sys.path.
+# prune_planner_handoff_awaiting <name> <main_root>
+#
+# 归档成功后，把该 change 从 `.planner-handoff.json::awaiting_builder` 里剪掉。
+# 为什么：`skills/rdd-builder/SKILL.md` 让 agent「查 awaiting_builder 确认 change 在列」
+# 才进 P0 ⇒ 归档后仍留在名单里，会诱导对**已归档**的 change 重跑 P0。
+# 契约：best-effort（失败不影响归档）、幂等、文件不存在/损坏时静默跳过。
+prune_planner_handoff_awaiting() {
+  local name="${1:-}" main_root="${2:-}"
+  [[ -z "$name" || -z "$main_root" ]] && return 0
+
+  # 包根 = **包含 _lib/ 的目录**（不是仓库根）：本文件位于 <pkg>/_lib/ 下。
+  local pkg_root
+  pkg_root="$(cd "$_LIB_DIR/.." 2>/dev/null && pwd)"
+  [[ -d "$pkg_root/_lib" ]] || return 0
+
+  PKG_ROOT="$pkg_root" MAIN_ROOT="$main_root" CHANGE_NAME="$name" python3 -c '
+import os, sys
+sys.path.insert(0, os.environ["PKG_ROOT"])
+try:
+    from _lib.planner_handoff import prune_awaiting_builder
+except ImportError as exc:            # pragma: no cover - 布局异常时降级为跳过
+    print(f"ℹ️  planner-handoff 剪枝跳过（模块不可用：{exc}）", file=sys.stderr)
+    sys.exit(0)
+try:
+    pruned = prune_awaiting_builder(os.environ["MAIN_ROOT"], os.environ["CHANGE_NAME"])
+    if pruned:
+        print(f"♻️  planner-handoff: 已从 awaiting_builder 移除 {os.environ['CHANGE_NAME']}")
+except Exception as exc:              # pragma: no cover - 记账失败不影响归档
+    print(f"ℹ️  planner-handoff 剪枝跳过：{exc}", file=sys.stderr)
+' || true
+  return 0
+}
+
 mark_iteration_archived() {
   local name="${1:-}" main_root="${2:-}" archive_commit_sha="${3:-}"
   [[ -z "$name" || -z "$main_root" ]] && return 0

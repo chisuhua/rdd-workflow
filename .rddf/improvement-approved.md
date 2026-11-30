@@ -254,6 +254,8 @@
 
 
 ## 已实施
+| [fix-phase2-worktree-fallback-runs-in-main-repo](improvements/fix-phase2-worktree-fallback-runs-in-main-repo.md) | P1 | 2026-11-30 | 已实施 |
+| [fix-planner-handoff-awaiting-builder-prune](improvements/fix-planner-handoff-awaiting-builder-prune.md) | P2 | 2026-11-30 | 已实施 |
 | [fix-verifier-discovery-stale-assertions](improvements/fix-verifier-discovery-stale-assertions.md) | P1 | 2026-11-30 | 已实施 |
 | [fix-rdd-planner-skill-external-docs-ref](improvements/fix-rdd-planner-skill-external-docs-ref.md) | P2 | 2026-11-30 | 已实施 |
 | [adr-index-auto-sync](improvements/adr-index-auto-sync.md) | P1 | 2026-09-10 | 已实施 |

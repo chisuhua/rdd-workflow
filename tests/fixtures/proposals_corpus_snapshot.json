@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-11-30T03:35:16.060432+00:00",
-  "corpus_count": 323,
+  "generated_at": "2026-11-30T04:59:33.812374+00:00",
+  "corpus_count": 324,
   "shape_labels": {
-    "table_row": 1898,
-    "bullet": 11333,
-    "numbered": 1065,
-    "other": 14542
+    "table_row": 1909,
+    "bullet": 11350,
+    "numbered": 1071,
+    "other": 14603
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1567,10 +1567,10 @@
     },
     "fix-phase2-worktree-fallback-runs-in-main-repo": {
       "labels": {
-        "table_row": 5,
+        "table_row": 10,
         "bullet": 15,
         "numbered": 6,
-        "other": 49
+        "other": 67
       },
       "sha256": "de458a7457add64fc5980e1d10450bd8b75558eb8872f082a5004656e1f9068d"
     },
@@ -1609,6 +1609,15 @@
         "other": 58
       },
       "sha256": "2f0d41530271661d26ca19eeef697111960c9556a5d2612fe6289e7b574c23d1"
+    },
+    "fix-planner-handoff-awaiting-builder-prune": {
+      "labels": {
+        "table_row": 6,
+        "bullet": 17,
+        "numbered": 6,
+        "other": 43
+      },
+      "sha256": "9ffc3136fbb5c91c1aeba15a4ca3b4bb0b70cfdbf19fded56de3a01f6574f029"
     },
     "fix-post-flow-classifier-ordering": {
       "labels": {

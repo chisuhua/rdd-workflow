@@ -161,9 +161,19 @@ if [ "$EXEC_MODE" = "worktree" ]; then
     WT_PATH="$PROJECT_ROOT/.rddf/wt/$CHANGE_NAME"
     if [ ! -d "$WT_PATH" ]; then
         _p2_prereq_check
+        # 建树失败 ⇒ **fail-closed**（不再回落主仓）。
+        #
+        # 为什么不能回落：回落会让实现**实际发生在主仓**，而 handoff 仍写
+        # execution_mode=worktree / worktree_path=<主仓> ⇒ 实现位置与记录不一致
+        # （下游「worktree 是权威副本」的机制会按错误前提工作）。
+        # 降级分支（lightweight → worktree）对同一情形早已 fail-closed，
+        # 并写明「a worktree that cannot be created must not silently degrade
+        # into 'run in the main repo'」⇒ 同一条约束，主路径与降级路径必须一致。
         git worktree add "$WT_PATH" -b "$BRANCH" 2>/dev/null || {
-            echo "worktree creation failed at $WT_PATH (branch may already exist)" >&2
-            WT_PATH="$PROJECT_ROOT"  # fallback to main repo
+            echo "❌ P2 中止：无法在 '$WT_PATH' 创建 worktree（分支 '$BRANCH' 可能已被占用或指向其它提交）" >&2
+            echo "   请先删除或改名残留分支 '$BRANCH'，然后重跑 P2。" >&2
+            echo "   （不回落主仓：handoff 声称的 worktree 模式必须与实际执行位置一致）" >&2
+            exit 3
         }
     fi
     EXEC_DIR="$WT_PATH"
