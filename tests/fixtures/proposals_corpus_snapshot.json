@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-11-30T15:34:04.085395+00:00",
+  "generated_at": "2026-11-30T16:27:09.487447+00:00",
   "corpus_count": 327,
   "shape_labels": {
     "table_row": 1944,
     "bullet": 11454,
     "numbered": 1088,
-    "other": 15008
+    "other": 15035
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1804,7 +1804,7 @@
         "table_row": 7,
         "bullet": 15,
         "numbered": 2,
-        "other": 43
+        "other": 70
       },
       "sha256": "baef47f8d1b3711801d5c81cee249f117f527431a89382d4454ae0c3b6462a18"
     },
