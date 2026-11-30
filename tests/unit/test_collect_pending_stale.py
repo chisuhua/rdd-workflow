@@ -249,3 +249,44 @@ def test_status_view_labels_the_two_classes_apart(tmp_path, monkeypatch, capsys)
     assert "stale-four: stale status" in out
     assert "missing status" in out.split("stale status lines")[0]
 
+
+# --- the STRUCTURED form (the shared verdict for doctor + migrate) ----------
+
+
+def test_structured_diagnostics_carry_kind_and_delivery_facts(tmp_path):
+    """`status_diagnostics` is the machine-readable twin of the error strings.
+
+    The doctor category and `rddf migrate-improvement-status` both read it
+    ⇒ the finding and the fix cannot drift apart.
+    """
+    _make_project(tmp_path, {"stale-five": "🟢 已批准·待立项",
+                              "no-status-five": None},
+                  archived=["stale-five", "no-status-five"])
+    snap = collect_pending(str(tmp_path))
+
+    by_name = {d.name: d for d in snap.status_diagnostics}
+    assert set(by_name) == {"stale-five", "no-status-five"}
+    assert by_name["stale-five"].kind == "stale"
+    assert by_name["no-status-five"].kind == "missing"
+    # archived ⇒ delivered (a terminal marker may be written)
+    assert by_name["stale-five"].delivered is True
+    assert by_name["stale-five"].source == "archived"
+    assert by_name["stale-five"].date == "2026-11-01"
+    # the rendered message equals the string in `errors`
+    assert by_name["stale-five"].message in snap.errors
+
+
+def test_approved_but_not_implemented_is_not_delivered(tmp_path):
+    """An approved proposal awaiting implementation is NOT delivered.
+
+    Writing a terminal marker for it would state a falsehood ⇒ the
+    structured diagnostic must say `delivered=False`.
+    """
+    _make_project(tmp_path, {"approved-not-done": None}, approved=["approved-not-done"])
+    snap = collect_pending(str(tmp_path))
+
+    diag = [d for d in snap.status_diagnostics if d.name == "approved-not-done"]
+    assert len(diag) == 1, snap.errors
+    assert diag[0].delivered is False
+    assert diag[0].source == "approved"
+

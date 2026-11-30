@@ -23,7 +23,7 @@ metadata:
 ## 调用
 
 ```bash
-bash skills/rdd-doctor/scripts/doctor.sh [--json] [--category {state,plan-tdd,roadmap-meta,proposal-table,proposal-section,tasks-checkbox,migration-residue,roadmap-refs,roadmap-feature,roadmap-md-integrity,roadmap-phases,docs-consistency,ai-context-bootstrap,gitignore,bypass-audit,improvement-frontmatter-consistency,objective-lifecycle,objective-structure,arch-audit,review-debt,roadmap-backup,baseline-freshness,v4-residue,layout,openspec-quota,deferral-registration,commit-gate}] [--quiet] [--help] [--version]
+bash skills/rdd-doctor/scripts/doctor.sh [--json] [--category {state,plan-tdd,roadmap-meta,proposal-table,proposal-section,tasks-checkbox,migration-residue,roadmap-refs,roadmap-feature,roadmap-md-integrity,roadmap-phases,docs-consistency,ai-context-bootstrap,gitignore,bypass-audit,improvement-frontmatter-consistency,improvement-status,objective-lifecycle,objective-structure,arch-audit,review-debt,roadmap-backup,baseline-freshness,v4-residue,layout,openspec-quota,deferral-registration,commit-gate}] [--quiet] [--help] [--version]
 ```
 
 ## 何时该跑
@@ -68,6 +68,7 @@ bash skills/rdd-doctor/scripts/doctor.sh [--json] [--category {state,plan-tdd,ro
 | `gitignore` | `.rddf/project.yaml` `git.openspec_tracked` × `.gitignore` 排除项一致性（add-gitignore-hard-protection）。两种合法形态：`openspec/`（整树）或 `openspec/changes/`（只挡归档路径，per ADR-0036 修订）。false+两种都缺 → WARNING（建议追加 + 混合状态提示 `git rm -r --cached`）；true+任一存在 → 反向不一致 WARNING；只挡归档路径但 `openspec/specs/` 未入库 → INFO（保护依赖它被跟踪） |  |
 | `bypass-audit` | `.rddf/state/.bypass-audit.jsonl` 旁路使用统计（per `bypass-audit-mechanism` P2 改进）；ARCHIVE_ON_MAIN > 3/月 → WARNING，> 6/月 → CRITICAL |  |
 | `improvement-frontmatter-consistency` | `.rddf/improvements/*.md` frontmatter 分隔符存在 + **YAML 可解析**。不可解析（多行 plain scalar 里含 `: `）⇒ 该文件的 priority / phase / category / status 全部丢失，`rddf status` 渲染成「待讨论」+ 空列 |  |
+| `improvement-status` | 已交付（change 已归档 / 台账 `## 已实施` 段）的 improvement，其 front matter `状态` 是否记录了**终态**标记。缺字段 ⇒ `missing status`；有值但非终态 ⇒ `stale status`（**WARNING**）。只读面；写侧 = `rddf migrate-improvement-status --apply`（终态标记的日期取自归档目录名 / 台账完成时间，绝不臆造）。与 `improvement-frontmatter-consistency` 同族（都是 front matter 字段面），但判的是**内容**而非**可解析性** |  |
 | `objective-lifecycle` | `.rddf/roadmap/objectives/*.md` 生命周期（active → deferred → completed → archived）；`review_by` 超期 → WARNING（per ADR-0054 + add-objective-tracking）| ✅ |
 | `objective-structure` | `.rddf/roadmap/objectives/*.md` 结构 / frontmatter 必需字段 | ✅ |
 | `arch-audit` | rdd-arch 产物健康度：gap-analysis structural_ok（per ADR-0046 §5）+ completeness（draft/partial/complete）+ ADR inventory（count / latest / superseded / status 漂移）+ `.arch-handoff.json` sanity。advisory only，不阻断任何 gate。设计动机：把 `check_arch_done_gate.sh` 内嵌的 advisory 检查外提为可独立 query 的 doctor category |  |

@@ -601,7 +601,9 @@ def test_r4_repo_residue_constant():
     # 2026-11-30：`fix-worktree-archive-artifact-integrity` 归档新建 capability
     # `worktree-archive-artifact-integrity` ⇒ 169 → 170（hits/blocks/files **不变**，
     # 新 spec 不含任何 stage token）。
-    assert result.files_scanned == 170, result.files_scanned
+    # 同日 `add-improvement-status-migration` 归档新建 capability
+    # `improvement-status-migration` ⇒ 170 → 171（hits/blocks/files **不变**）。
+    assert result.files_scanned == 171, result.files_scanned
 
     unexempted = [h for h in result.hits if not h.category]
     assert len(unexempted) == 0, len(unexempted)

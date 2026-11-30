@@ -573,6 +573,7 @@ __all__ = [
     "ApprovedProposalEntry",
     "DashboardData",
     "PendingSnapshot",
+    "StatusDiagnostic",
     # public API
     "collect",
     "collect_pending",
@@ -589,6 +590,42 @@ __all__ = [
 
 
 @dataclass
+class StatusDiagnostic:
+    """One improvement whose ``状态`` line is missing or stale.
+
+    The **structured** form of the diagnostic strings that
+    :attr:`PendingSnapshot.errors` carries. It exists so that the
+    consumers of the diagnostic (the ``rddf status`` view, the
+    ``improvement-status`` doctor category and the
+    ``rddf migrate-improvement-status`` writer) all read the SAME
+    decision instead of re-deriving "is this one delivered?" on their own.
+
+    Attributes:
+        name: improvement file name (without ``.md``).
+        kind: ``"missing"`` (no ``状态`` field / empty) or ``"stale"``
+            (recorded, but not a terminal marker).
+        raw_status: the recorded status text (empty for ``missing``).
+        delivered: whether the work is **delivered** (archived change or
+            ledger ``## 已实施`` row) ⇒ a terminal marker may be written.
+            ``False`` for an approved-but-not-yet-implemented proposal:
+            its status line is not stale, it simply does not exist yet.
+        source: ``"archived"`` / ``"implemented"`` / ``"approved"``.
+        date: the delivery date (archive date / ledger completion time);
+            empty when unknown.
+        message: the rendered diagnostic line (identical to the string in
+            :attr:`PendingSnapshot.errors`).
+    """
+
+    name: str
+    kind: str
+    raw_status: str
+    delivered: bool
+    source: str
+    date: str
+    message: str
+
+
+@dataclass
 class PendingSnapshot:
     """改进提案状态的采集结果（纯磁盘读）。
 
@@ -596,28 +633,42 @@ class PendingSnapshot:
         suggestions: 非终态、未 approved、未归档的改进提案（待办池）。
         approved_proposals: ``improvement-approved.md`` 中的已批准提案。
         errors: 读不动 / 格式损坏的 improvement 文件（逐条降级，不炸全表）。
+        status_diagnostics: 「状态缺失 / 陈旧」的**结构化**诊断（``errors``
+            里对应那几行的结构化形态）。
     """
 
     suggestions: list[SuggestionEntry] = field(default_factory=list)
     approved_proposals: list[ApprovedProposalEntry] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
+    status_diagnostics: list[StatusDiagnostic] = field(default_factory=list)
+
+
+def _archived_change_dates(project_root: str) -> dict[str, list[str]]:
+    """Archived change name -> its archive dates (ascending).
+
+    A name may be archived more than once (re-work), so every date is
+    kept; the delivery date is the latest one.
+    """
+    archive_dir = os.path.join(project_root, "openspec", "changes", "archive")
+    dates: dict[str, list[str]] = {}
+    if not os.path.isdir(archive_dir):
+        return dates
+    try:
+        entries = os.listdir(archive_dir)
+    except OSError:
+        return dates
+    for entry in entries:
+        m = re.match(r"(\d{4}-\d{2}-\d{2})-(.+)", entry)
+        if m:
+            dates.setdefault(m.group(2), []).append(m.group(1))
+    for name in dates:
+        dates[name].sort()
+    return dates
 
 
 def _archived_change_names(project_root: str) -> set[str]:
     """Names of changes already archived under ``openspec/changes/archive/``."""
-    archive_dir = os.path.join(project_root, "openspec", "changes", "archive")
-    names: set[str] = set()
-    if not os.path.isdir(archive_dir):
-        return names
-    try:
-        entries = os.listdir(archive_dir)
-    except OSError:
-        return names
-    for entry in entries:
-        m = re.match(r"\d{4}-\d{2}-\d{2}-(.+)", entry)
-        if m:
-            names.add(m.group(1))
-    return names
+    return set(_archived_change_dates(project_root))
 
 
 def collect_pending(project_root: str) -> PendingSnapshot:
@@ -648,6 +699,14 @@ def collect_pending(project_root: str) -> PendingSnapshot:
     except Exception:
         approved_rows = []
     approved = {row.name for row in approved_rows}
+    # The ledger distinguishes "approved but not yet implemented" (its
+    # `## 已批准提案` section) from "approved and delivered" (its
+    # `## 已实施` section). Only the latter may be given a **terminal**
+    # marker — writing one for the former would state a falsehood.
+    implemented = {
+        row.name for row in approved_rows if row.section == "implemented"
+    }
+    ledger_dates = {row.name: (row.date or "") for row in approved_rows}
     for row in approved_rows:
         snap.approved_proposals.append(
             ApprovedProposalEntry(
@@ -664,7 +723,8 @@ def collect_pending(project_root: str) -> PendingSnapshot:
         snap.errors.append(f"read_improvement_entries failed: {exc}")
         improvement_entries = []
 
-    archived_names = _archived_change_names(project_root)
+    archived_dates = _archived_change_dates(project_root)
+    archived_names = set(archived_dates)
 
     for entry in improvement_entries:
         name = entry.get("name", "?")
@@ -705,16 +765,46 @@ def collect_pending(project_root: str) -> PendingSnapshot:
             # (a field that was never written) and left a bulk remediation
             # script unable to tell "never recorded" from "recorded but no
             # longer true".
+            #
+            # The same decision is recorded in STRUCTURED form
+            # (`snap.status_diagnostics`) so that the doctor category and
+            # the `rddf migrate-improvement-status` writer consume this
+            # verdict instead of re-deriving it.
+            archived = name in archived_names
+            delivered = archived or name in implemented
+            if archived:
+                source = "archived"
+                date = archived_dates[name][-1] if archived_dates[name] else ""
+            elif delivered:
+                source = "implemented"
+                date = ledger_dates.get(name, "")
+            else:
+                source = "approved"
+                date = ledger_dates.get(name, "")
             if raw_status.strip():
-                snap.errors.append(
+                kind = "stale"
+                message = (
                     f"{name}: stale status — 已归档/已批准，但状态行仍是"
                     f"「{clean_status_snippet(raw_status, 40)}」（非终态）"
                 )
             else:
-                snap.errors.append(
+                kind = "missing"
+                message = (
                     f"{name}: missing status — 已归档/已批准，"
                     f"但 front matter 缺「状态」字段（缺失或为空）"
                 )
+            snap.errors.append(message)
+            snap.status_diagnostics.append(
+                StatusDiagnostic(
+                    name=name,
+                    kind=kind,
+                    raw_status=raw_status,
+                    delivered=delivered,
+                    source=source,
+                    date=date,
+                    message=message,
+                )
+            )
             continue
         snap.suggestions.append(
             SuggestionEntry(

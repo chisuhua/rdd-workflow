@@ -125,7 +125,7 @@ def test_overlap_statuses_share_the_same_emoji() -> None:
 # ---------------------------------------------------------------------------
 _ARCHIVED_LITERAL = re.compile(r'==\s*"archived"|!=\s*"archived"')
 
-#: 明确**不改**的 3 处 —— 每条都带理由（改口径前先看这里）。
+#: 明确**不改**的 4 处 —— 每条都带理由（改口径前先看这里）。
 _ARCHIVED_LITERAL_EXEMPT = (
     (
         "_lib/cli/status_cmd.py",
@@ -141,6 +141,13 @@ _ARCHIVED_LITERAL_EXEMPT = (
         "_lib/roadmap_state.py",
         re.compile(r'frag\.status == "archived"'),
         "`frag.status` is a feature-fragment status, not a change status",
+    ),
+    (
+        "_lib/cli/migrate_improvement_status_cmd.py",
+        re.compile(r'if source == "archived":'),
+        "`source` is the DELIVERY-EVIDENCE kind of a status diagnostic "
+        "(archived / implemented / approved), not a change status — "
+        "`archived_partial` never reaches it",
     ),
 )
 

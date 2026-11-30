@@ -119,6 +119,7 @@ FROZEN_VERY_LONG: dict[str, list[str]] = {
     'project-setup-check': ['requirements[8]'],
     'proposal-lifecycle-sync': ['requirements[0]', 'requirements[1]', 'requirements[2]',
                                 'requirements[3]'],
+    'rdd-doctor-coverage-completion': ['requirements[1]'],
     'rdd-hub-bootstrap': ['requirements[2]'],
     'roadmap-feature-fragment': ['requirements[3]'],
     'roadmap-incremental': ['requirements[0]'],
@@ -158,7 +159,11 @@ FROZEN_INJECTED_VL: dict[str, list[str]] = {
 #: 2026-11-27：`fix-proposal-generator-output-fidelity` 归档（spec 合流）**未**增长 very-long 债
 #: —— 归档时把 `generator-scope-extraction` 的两条 requirement 缩短到阈值内（细节移入场景）
 #: ⇒ 总数保持 62。
-FROZEN_TOTAL = 60
+#: 2026-11-30：`add-improvement-status-migration` 把 `rdd-doctor-coverage-completion` 的
+#: 类别枚举从 22 条更正到 28 条（真值）⇒ 该 requirement 涨到 531 字符，60 → **61**。
+#: **可接受**：增长来自「类别清单本身变长」（单一真源就是那份枚举），不是新的注记形态
+#: ⇒ `_strip_injected` 无需扩展。
+FROZEN_TOTAL = 61
 FROZEN_INJECTED_TOTAL = 25
 
 _ANNOT_RE = re.compile(r"^<!-- v4-residue:allow=[a-z-]+ -->\s*$")
