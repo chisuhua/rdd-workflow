@@ -94,7 +94,7 @@ v2 加 `adr_regex`，v3 是当前写出版本；读者按 `version` 分支兼容
 ### `.planner-handoff.json` (schema `planner-handoff-v1`, ADR-0048) — **v4 活契约**
 
 `rdd-planner` 阶段出口写（`_lib/planner_handoff.py:33,77`），`rdd-builder` 读
-（`_lib/builder_deps.py:223,234` 读 `recommended_route`，供 P0 dispatch-quick 决策）。
+（`_lib/builder_deps.py:222,242` 读 `recommended_route`，供 P0 dispatch-quick 决策）。
 
 Top-level fields:
 ```json
@@ -118,6 +118,21 @@ Top-level fields:
 
 `recommended_route` 是 **advisory** 字段 —— 它被 `_lib/planner_state.py:56` 的
 `_SEMANTIC_HASH_EXCLUDE` 排除在 `state_revision` 语义哈希之外（advisory 重算**不** bump revision）。
+
+**归档后的剪枝**（2026-11-30）：change 经**归档路径**归档成功后，归档路径
+（`_lib/archive.sh::prune_planner_handoff_awaiting` → `_lib/planner_handoff.py::prune_awaiting_builder`）
+把它从 `awaiting_builder` 里移除 —— 该数组是 builder P0 的**入队名单**
+（`skills/rdd-builder/SKILL.md` 让 agent 查它确认 change 在列），留着已归档的 change
+会诱导对它重跑 P0。剪枝是 best-effort：**幂等**、**原子写**（`os.replace`）、
+文件缺失或损坏时静默跳过 ⇒ **失败不影响归档**（只改本文件，不影响 `.planner-state.json` 的
+`state_revision`）。
+
+三条调用点（均在 `mark_iteration_archived` 之后，即归档成功之后）：
+`_lib/archive.sh:1283`（tracked=false 分支）、`_lib/archive.sh:1343`（tracked 分支）、
+`skills/rdd-builder/scripts/phase3_archive.sh:286`（lightweight 路径）。
+⚠️ **绕过归档路径直接跑 `openspec archive` 的 change 不会被剪掉** —— 例如 rdd-quick 完成后
+`phase0_approval.sh:399` 提示的「直接 `openspec archive <change> --yes`（跳过 P1-P3）」；
+该路径不经 P3 ⇒ `awaiting_builder` 可能仍留着已归档的条目。
 
 ### `.planner-state.json` (v1)
 
