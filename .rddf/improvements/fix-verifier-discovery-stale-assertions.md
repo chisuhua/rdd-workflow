@@ -4,7 +4,7 @@
 阶段: phase-3
 分类: quality-gate
 类型: fix
-状态: 待审查
+状态: 已落地（2026-11-30 · 用户直接指令执行 · 未走 openspec change：只改 3 个测试文件的 fixture，把「只写 iteration.json」改成 disk 派生的 change 目录；7 条判据由红转绿）
 主题: verifier 队列发现的 8 条 bats 判据停留在「iteration.json 派生」时代，disk 派生后恒红
 ---
 
@@ -82,3 +82,26 @@ $ bash skills/rdd-verifier/scripts/scan_queue.sh
 | `tests/integration/test_rdd_verifier_skip.bats` | 3 条 |
 | `tests/integration/test_rdd_verifier_hook_provider.bats` | 2 条 |
 | 所有 change 的 archive 回归门 | 解除 8 条「新增失败」噪音 |
+
+## 实施记录（2026-11-30 · 用户直接指令执行 · 未走 openspec change）
+
+| AC | 判定 | 证据 |
+|---|---|---|
+| AC1（8 条全绿） | **pass**（本 change 覆盖其中 7 条 verifier 判据；第 8 条 skill-layer1 属另一 improvement） | `bats tests/integration/test_rdd_verifier_helpers.bats` 16/16、`test_rdd_verifier_skip.bats` 8/8、`test_rdd_verifier_hook_provider.bats` 7/7 |
+| AC2（不再列为新增失败） | **pass** | `./test.sh --full --regression` ⇒ 新增失败 **0**（原 8 条） |
+| AC3（变异必红） | **pass** | 变异副本（去掉 change 目录、只留 iteration.json）⇒ helpers 2 条 + skip 3 条 **变红**；hook_provider 去掉 tasks.md ⇒ 2 条变红 |
+| AC4（门） | **partial** | `--full --regression` 新增失败 0；`openspec validate --all` 170/0。⚠️ AC4 的 `openspec validate <change> --strict` **不适用**：本次未创建 openspec change（见下） |
+
+**实施方式**：只改 3 个**测试文件**的 fixture —— 把「只写 `.rddf/state/iteration.json`」改成
+**disk 派生**的真实形态（建 `openspec/changes/<name>/tasks.md` 并按需建 worktree），
+**未改任何实现代码**（`discover_eligible` / `derive_status` 一行未动）。
+
+**为什么没有 openspec change**：本次是纯测试 fixture 修正（判据与现行 `discover_eligible` 判据对齐），
+经用户直接指令执行；开 change 会额外引入 proposal/delta/spec 载体，对「让 7 条恒红判据恢复」这一目标
+没有增益。若后续要把它纳入正式 change 生命周期，可按本节证据补开。
+
+**判据与现行实现的一致性**（AC 的核心）：
+- eligible ⇔ `openspec/changes/<name>/tasks.md` 存在 + 任务全勾 + disk 状态 ∈ {`in_worktree`, `completed`}
+  （`_lib/verifier/discovery.py::discover_eligible` + `_lib/change_status.py::derive_status`）；
+- `iteration.json` 只用于**报告**两者不一致（notice），不参与纳入/排除；
+- 新用例覆盖两条 status 路径：`completed`（tasks 全勾）与 `in_worktree`（worktree 在 `openspec/<name>` 分支上）。

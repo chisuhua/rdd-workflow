@@ -4,7 +4,7 @@
 阶段: phase-3
 分类: quality-gate
 类型: fix
-状态: 待审查
+状态: 已落地（2026-11-30 · 用户直接指令执行 · 未走 openspec change：把 `skills/rdd-planner/SKILL.md` 指向仓库 `docs/` 的相对链接改成「随 skill 安装的 `_lib/deferral_registration.py` + 信息性提及」；skill-layer1 判据 3/3 绿）
 主题: rdd-planner 的 SKILL.md 引用仓库外部 docs/ ⇒ 违反 skill 层自包含，skill 单独安装到用户项目后链接失效
 ---
 
@@ -61,3 +61,20 @@ not ok 1 skill-layer1: no SKILL.md references ../docs/ or ../../docs/
 |---|---|
 | `skills/rdd-planner/SKILL.md:60` | 唯一命中点 |
 | `tests/integration/test_skill_layer1_self_contained.bats` | 判据（不改） |
+
+## 实施记录（2026-11-30 · 用户直接指令执行 · 未走 openspec change）
+
+| AC | 判定 | 证据 |
+|---|---|---|
+| AC1（红→绿） | **pass** | `bats tests/integration/test_skill_layer1_self_contained.bats` ⇒ **3/3**（原 1 红） |
+| AC2（无残留） | **pass** | `grep -rn '\.\./docs/\|\.\./\.\./docs/' skills/*/SKILL.md` ⇒ **无命中** |
+| AC3（门） | **pass** | `./test.sh --full --regression` ⇒ 新增失败 **0**（本项不再出现在列表里） |
+
+**改法**（In Scope 的第二个选项）：把 `skills/rdd-planner/SKILL.md` 的相对链接
+`[`docs/architecture/deferral-registration.md`](../../docs/architecture/deferral-registration.md)`
+改成「单一真源是 `_lib/deferral_registration.py`（**随 skill 一同安装**）+ 源码仓库另有一份展开说明
+`docs/architecture/deferral-registration.md`，但该文件不在 skill 包内 ⇒ 只作信息性提及，不作为依赖」。
+
+**为什么不复制清单进 SKILL.md**：同段落已写明「本文不复制清单（复制即漂移）」，
+而真源 `_lib/deferral_registration.py` 随 skill 分发（`install.sh` 复制 `_lib/`）⇒
+引用真源即自包含，无需内联。

@@ -56,9 +56,10 @@ role:
 没有目标的「另案」**不算立项**，并会被
 `rddf doctor --category deferral-registration` 报出（WARNING）。
 
-措辞清单与格式的**单一真源**是 `_lib/deferral_registration.py`，展开见
-[`docs/architecture/deferral-registration.md`](../../docs/architecture/deferral-registration.md)
+措辞清单与格式的**单一真源**是 `_lib/deferral_registration.py`（随 skill 一同安装，导入即可读）
 —— 本文不复制清单（复制即漂移）。
+源码仓库另有一份展开说明 `docs/architecture/deferral-registration.md`，但该文件**不在** skill 包内
+（用户项目里没有）⇒ 只作信息性提及，**不作为依赖**。
 
 
 ## Stage 1 Hook（强制前置步骤, per add-guide-polling-loop-implementation AC-7）

@@ -21,6 +21,10 @@ setup() {
     git commit -q -m "init"
     mkdir -p .rddf/state openspec/changes/test-change
     echo "x" > openspec/changes/test-change/proposal.md
+    # disk 派生的 eligibility（_lib/verifier/discovery.py::discover_eligible）：
+    # 没有 tasks.md ⇒ 没有 eligible ⇒ hook 根本不会被调用（队列恒空）。
+    # tasks.md 全部勾选 + 分支 openspec/test-change ⇒ 状态 in_worktree ⇒ eligible。
+    printf '## Tasks\n\n- [x] task one\n' > openspec/changes/test-change/tasks.md
     git add -A && git commit -q -m "seed"
     sha="$(git rev-parse HEAD)"
     git checkout -q -b openspec/test-change

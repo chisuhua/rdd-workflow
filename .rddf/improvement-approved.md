@@ -254,6 +254,8 @@
 
 
 ## 已实施
+| [fix-verifier-discovery-stale-assertions](improvements/fix-verifier-discovery-stale-assertions.md) | P1 | 2026-11-30 | 已实施 |
+| [fix-rdd-planner-skill-external-docs-ref](improvements/fix-rdd-planner-skill-external-docs-ref.md) | P2 | 2026-11-30 | 已实施 |
 | [adr-index-auto-sync](improvements/adr-index-auto-sync.md) | P1 | 2026-09-10 | 已实施 |
 | [changelog-usage-sync](improvements/changelog-usage-sync.md) | P1 | 2026-09-10 | 已实施 |
 | [add-e2e-test-plan-phase5](improvements/add-e2e-test-plan-phase5.md) | P1 | 2026-09-08 | 已实施 |

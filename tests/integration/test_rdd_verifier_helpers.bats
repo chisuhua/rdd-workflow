@@ -28,6 +28,27 @@ teardown() {
     rm -rf "$TEST_TMP"
 }
 
+# --- disk 派生的 fixture 助手 ---------------------------------------------
+# 发现逻辑已是 **disk 派生**（_lib/verifier/discovery.py::discover_eligible，
+# fix-verifier-discovery-disk-derive 2026-11-27）：eligible 由
+# `openspec/changes/<name>/tasks.md` 的勾选情况 + disk 状态决定，
+# iteration.json 不再参与 ⇒ 只写 iteration.json 的 fixture 恒空队列。
+#
+# _mk_change <name> <total> <done>：建一个 change 目录，tasks.md 含 total 个
+# 任务、其中 done 个已勾（勾选顺序在前 ⇒ 前 done 个是 [x]）。
+_mk_change() {
+    local name="$1" total="$2" done="$3" i line
+    mkdir -p "openspec/changes/$name"
+    {
+        echo "## Tasks"
+        echo
+        for ((i = 1; i <= total; i++)); do
+            if [ "$i" -le "$done" ]; then line="- [x] task $i"; else line="- [ ] task $i"; fi
+            echo "$line"
+        done
+    } > "openspec/changes/$name/tasks.md"
+}
+
 # === scan_queue.sh ===
 
 @test "scan_queue.sh: empty iteration.json returns empty stdout" {
@@ -38,14 +59,21 @@ teardown() {
 }
 
 @test "scan_queue.sh: filters implemented task-complete changes" {
-    cat > .rddf/state/iteration.json <<'EOF'
-{"version": 7, "changes": [
-  {"name": "a", "status": "completed", "tasks_done": 2, "tasks_total": 2},
-  {"name": "b", "status": "in_worktree", "tasks_done": 1, "tasks_total": 2},
-  {"name": "c", "status": "in_worktree", "tasks_done": 3, "tasks_total": 3},
-  {"name": "d", "status": "archived", "tasks_done": 1, "tasks_total": 1}
-]}
-EOF
+    # disk 派生（fix-verifier-discovery-disk-derive，2026-11-27）：
+    #   a = 2/2 已勾          ⇒ completed  ⇒ eligible
+    #   b = 1/2 已勾          ⇒ planned    ⇒ 任务未全勾 ⇒ 不可验
+    #   c = 3/3 已勾 + worktree ⇒ in_worktree ⇒ eligible
+    #   d = 已归档            ⇒ 住在 openspec/changes/archive/ ⇒ 按构造排除
+    _mk_change a 2 2
+    _mk_change b 2 1
+    _mk_change c 3 3
+    # `in_worktree` 的判据是「有 worktree 停在 openspec/<name> 分支上」——
+    # 与 tests/integration/test_rdd_verifier_self_contained.bats::_make_change 同一写法
+    # （主 worktree 停在该分支上即可，git worktree list 会列出它）。
+    git checkout -q -b openspec/c
+    mkdir -p openspec/changes/archive/2026-01-01-d
+    printf '## Tasks\n\n- [x] d1\n' > openspec/changes/archive/2026-01-01-d/tasks.md
+
     run bash "$REPO_ROOT/skills/rdd-verifier/scripts/scan_queue.sh"
     [ "$status" -eq 0 ]
     [ "$output" = "a c" ]
@@ -59,13 +87,9 @@ EOF
 }
 
 @test "scan_queue.sh: honors RDDF_VERIFIER_MAX_CHANGES" {
-    cat > .rddf/state/iteration.json <<'EOF'
-{"version": 7, "changes": [
-  {"name": "a", "status": "completed", "tasks_done": 1, "tasks_total": 1},
-  {"name": "b", "status": "completed", "tasks_done": 1, "tasks_total": 1},
-  {"name": "c", "status": "completed", "tasks_done": 1, "tasks_total": 1}
-]}
-EOF
+    _mk_change a 1 1
+    _mk_change b 1 1
+    _mk_change c 1 1
     export RDDF_VERIFIER_MAX_CHANGES=2
     run bash "$REPO_ROOT/skills/rdd-verifier/scripts/scan_queue.sh"
     [ "$status" -eq 0 ]

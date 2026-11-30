@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-11-30T00:00:07.519746+00:00",
-  "corpus_count": 319,
+  "generated_at": "2026-11-30T03:35:16.060432+00:00",
+  "corpus_count": 323,
   "shape_labels": {
-    "table_row": 1864,
-    "bullet": 11259,
-    "numbered": 1044,
-    "other": 14351
+    "table_row": 1898,
+    "bullet": 11333,
+    "numbered": 1065,
+    "other": 14542
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1250,6 +1250,15 @@
       },
       "sha256": "bcfc9a1ed4b815dce73df5f4df604e8d87ec5a05b0bbfea20d0a130c22385561"
     },
+    "fix-carry-artifacts-overwrites-worktree-edits": {
+      "labels": {
+        "table_row": 10,
+        "bullet": 16,
+        "numbered": 6,
+        "other": 46
+      },
+      "sha256": "00fec38e6047fd7c99224a89879c804a1f69b2084b689f15e921c3398f7d92b8"
+    },
     "fix-cli-all-subcommands-dynamic-sync": {
       "labels": {
         "table_row": 0,
@@ -1466,6 +1475,15 @@
       },
       "sha256": "a18eb957d06f2d373218e45b628d7bf506c45e6626a69403ecf072b60c616e9f"
     },
+    "fix-iteration-tasks-done-stale-after-archive": {
+      "labels": {
+        "table_row": 5,
+        "bullet": 21,
+        "numbered": 3,
+        "other": 44
+      },
+      "sha256": "6b51814b2a537d7fa32e5d98ced5f73b393af631bc76045595781a615377e113"
+    },
     "fix-iteration-tasks-total": {
       "labels": {
         "table_row": 34,
@@ -1546,6 +1564,15 @@
         "other": 21
       },
       "sha256": "5d0e6f451a3324f4812cbda28707efb3eb46aa5211af88f164c784ac08aedb24"
+    },
+    "fix-phase2-worktree-fallback-runs-in-main-repo": {
+      "labels": {
+        "table_row": 5,
+        "bullet": 15,
+        "numbered": 6,
+        "other": 49
+      },
+      "sha256": "de458a7457add64fc5980e1d10450bd8b75558eb8872f082a5004656e1f9068d"
     },
     "fix-phase3-cleanup-wiring": {
       "labels": {
@@ -1639,10 +1666,10 @@
     },
     "fix-rdd-planner-skill-external-docs-ref": {
       "labels": {
-        "table_row": 3,
+        "table_row": 7,
         "bullet": 9,
         "numbered": 0,
-        "other": 32
+        "other": 41
       },
       "sha256": "07b67efaefec64febd43b488352f7a06f0af6bcde56ac3402363db64a0b6e775"
     },
@@ -1898,6 +1925,15 @@
       },
       "sha256": "219da5e944133767c0883bc7cee8c2d46e064d104931a905d1e9df19b1c2d169"
     },
+    "fix-spec-backup-dir-unbounded-growth": {
+      "labels": {
+        "table_row": 5,
+        "bullet": 19,
+        "numbered": 6,
+        "other": 33
+      },
+      "sha256": "05507c3b14464522a71303c4a978aea2269371de914e18b7d9634e369f7c0693"
+    },
     "fix-spec-delta-generator-shape-and-semantics": {
       "labels": {
         "table_row": 7,
@@ -2017,10 +2053,10 @@
     },
     "fix-verifier-discovery-stale-assertions": {
       "labels": {
-        "table_row": 5,
-        "bullet": 13,
+        "table_row": 10,
+        "bullet": 16,
         "numbered": 2,
-        "other": 41
+        "other": 51
       },
       "sha256": "b87c840dc32d73b9e1b8675d9f52c1b915a17e14e9339021ad956693cf1abf75"
     },

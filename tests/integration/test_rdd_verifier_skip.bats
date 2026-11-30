@@ -24,6 +24,22 @@ teardown() {
     rm -rf "$TEST_TMP"
 }
 
+# --- disk 派生的 fixture 助手 ---------------------------------------------
+# 发现逻辑已是 **disk 派生**（_lib/verifier/discovery.py::discover_eligible）：
+# eligible 由 `openspec/changes/<name>/tasks.md` 决定，iteration.json 不再参与
+# ⇒ 只写 iteration.json 的 fixture 恒空队列。
+_mk_change() {
+    local name="$1" total="${2:-1}" done="${3:-1}" i
+    mkdir -p "openspec/changes/$name"
+    {
+        echo "## Tasks"
+        echo
+        for ((i = 1; i <= total; i++)); do
+            if [ "$i" -le "$done" ]; then echo "- [x] task $i"; else echo "- [ ] task $i"; fi
+        done
+    } > "openspec/changes/$name/tasks.md"
+}
+
 @test "skip: SKIP_RDD_VERIFIER=yes returns exit 3 (fail closed bypass)" {
     # v4 ADR-0034 §7.1 amended by ADR-0045: SKIP without RDDF_VERIFIER_BYPASS_REASON
     # is fail-closed (exit 3, requires audited bypass reason). v3 expected exit 2.
@@ -61,15 +77,8 @@ EOF
 }
 
 @test "skip: --max-changes 2 limits scan output to 2 changes" {
-    cat > .rddf/state/iteration.json <<'EOF'
-{"changes": [
-  {"name": "c1", "status": "completed", "tasks_done": 1, "tasks_total": 1},
-  {"name": "c2", "status": "completed", "tasks_done": 1, "tasks_total": 1},
-  {"name": "c3", "status": "completed", "tasks_done": 1, "tasks_total": 1},
-  {"name": "c4", "status": "completed", "tasks_done": 1, "tasks_total": 1},
-  {"name": "c5", "status": "completed", "tasks_done": 1, "tasks_total": 1}
-]}
-EOF
+    # disk 派生：5 个 change 目录，tasks.md 全部已勾 ⇒ 5 个 eligible ⇒ 取前 2 个
+    _mk_change c1; _mk_change c2; _mk_change c3; _mk_change c4; _mk_change c5
     run python3 "$REPO_ROOT/_lib/cli/rdd_verify_cmd.py" --dry-run --max-changes 2
     [ "$status" -eq 0 ]
     # v4 dry-run output: "[dry-run] Would verify N change(s):" then "  - <name>"
@@ -81,13 +90,7 @@ EOF
 }
 
 @test "skip: RDDF_VERIFIER_MAX_CHANGES env var honored as default" {
-    cat > .rddf/state/iteration.json <<'EOF'
-{"changes": [
-  {"name": "x1", "status": "completed", "tasks_done": 1, "tasks_total": 1},
-  {"name": "x2", "status": "completed", "tasks_done": 1, "tasks_total": 1},
-  {"name": "x3", "status": "completed", "tasks_done": 1, "tasks_total": 1}
-]}
-EOF
+    _mk_change x1; _mk_change x2; _mk_change x3
     RDDF_VERIFIER_MAX_CHANGES=2 run python3 "$REPO_ROOT/_lib/cli/rdd_verify_cmd.py" --dry-run
     [ "$status" -eq 0 ]
     [[ "$output" == *"Would verify 2 change"* ]]
@@ -97,13 +100,7 @@ EOF
 }
 
 @test "skip: --max-changes CLI flag overrides env var" {
-    cat > .rddf/state/iteration.json <<'EOF'
-{"changes": [
-  {"name": "y1", "status": "completed", "tasks_done": 1, "tasks_total": 1},
-  {"name": "y2", "status": "completed", "tasks_done": 1, "tasks_total": 1},
-  {"name": "y3", "status": "completed", "tasks_done": 1, "tasks_total": 1}
-]}
-EOF
+    _mk_change y1; _mk_change y2; _mk_change y3
     RDDF_VERIFIER_MAX_CHANGES=5 run python3 "$REPO_ROOT/_lib/cli/rdd_verify_cmd.py" \
         --dry-run --max-changes 1
     [ "$status" -eq 0 ]
