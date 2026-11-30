@@ -6,7 +6,7 @@
   `.planner-state.json` **根本没有 `schema` 键**、`.planner-handoff.json` 的载荷字段值是
   `planner-handoff-v1` + `version: 1`（把 schema 文件的**散文版本名**当成了**载荷字段值**）
 - **范围边界**：只改该文档这两行；不动其它章节、不动其它文档、**不引入新决策**；
-  不动模块 docstring 的「v1.2」内部版本口径（属代码面，另案）
+  不动模块 docstring 的「v1.2」内部版本口径（属代码面，另案（backlog：planner-handoff 模块 docstring 的内部版本口径））
 - **审查域**：其他审查（非 `~/.config/opencode/**` 路径）
 - **审查者**：oracle（主题文档同步 ⇒ 只 oracle，不走 critic）
 - **判定**：`判定: APPROVE`（无 BLOCKER；1 条可选加严已采纳）

@@ -92,6 +92,11 @@
 
 ## 遗留
 
-- **主题文档未同步**：`docs/architecture/skills-and-handoff.md` 的「写方/读方」段未加「归档后剪枝」
-  一句 —— 该文件属**架构文档面**（`arch_paths` / fallback 目录集），由 architect 角色产出，
-  builder 只改代码与实施工件 ⇒ 另案（backlog：skills-and-handoff 补 awaiting_builder 剪枝）。
+- ~~**主题文档未同步**~~ ⇒ **已同步（2026-11-30，architect 角色，另走一轮 oracle 审稿）**：
+  `docs/architecture/skills-and-handoff.md` 的 `.planner-handoff.json` 段已补「归档后的剪枝」
+  （时机 / 触发者 / 契约 / 三条调用点），并显式排除「绕过归档路径直接跑 `openspec archive`」
+  的手工路径（rdd-quick 完成后那条）。审稿报告：
+  `.rddf/reviews/skills-and-handoff-awaiting-builder-prune-sync.md`（oracle 判定 `APPROVE`）。
+- **同源漂移另案（已登记：fix-schema-version-label-drift-in-theme-docs）**（oracle 在审 `workflow-phases.md` 时发现）：仓内还有 **8 处**同类「把 schema 文件的
+  散文版本名当成载荷字段值」的写法 + 同文档 `:128` 一处 ⇒ 登记为
+  `fix-schema-version-label-drift-in-theme-docs`（本次只修了 `workflow-phases.md:145-146` 两行）。
