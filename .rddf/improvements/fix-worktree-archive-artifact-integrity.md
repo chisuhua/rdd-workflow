@@ -170,6 +170,10 @@ worktree 与主仓**各有一份** `openspec/changes/<name>/`，两人都可能�
   过去的主仓副本顶掉）。本 change 只让基线记录**幂等**（已有基线不重记），**没有**修这件事；两者耦合 ——
   修 S3 时必须同时把基线语义改成显式幂等（否则基线会随 carry 漂移）。**本次不做**。
 - **S6（既有缺陷）**：`spec-backup` 备份目录无清理策略（每次归档一份，长期累积）。**本次不做**。
+- **观察（既有机制，普遍存在）**：`sync_iteration_after_archive` 对 `tasks_done` / `tasks_total` 采用
+  「已存在则不覆盖」⇒ 立项时登记为 0 的条目归档后仍显示 0/N。实测本仓 **382 条 archived 中 78 条**如此
+  （本条归档后为 0/5）。`status=archived` 正确，且 `discover_eligible` 只认 `in_worktree`/`completed`
+  ⇒ **无功能影响，仅展示失真**；`.rddf/state/iteration.json` 是 `rddf` CLI 单写 ⇒ 未手改。**本次不做**。
 - **观察（既有缺陷，主 worktree 分支）**：`phase2_execute.sh` 的主 worktree 分支在 `git worktree add` 失败时
   把 `WT_PATH` 回落成 `$PROJECT_ROOT`（主仓）并**继续**按 worktree 模式记录 handoff —— 而**降级分支**明确禁止
   这种「handoff 声称 worktree、实际跑在主仓」的形态。本 change 只补了降级路径的基线记录，主分支的这条回落
