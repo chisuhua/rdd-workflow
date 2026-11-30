@@ -679,8 +679,9 @@ def collect_pending(project_root: str) -> PendingSnapshot:
         # the old order dropped archived / approved names before their status
         # was ever looked at ⇒ a stale status line vanished from every view
         # (not pending, not an error, nowhere).
+        raw_status = entry.get("status") or ""
         try:
-            terminal, label = classify_improvement_status(entry.get("status") or "")
+            terminal, label = classify_improvement_status(raw_status)
         except Exception as exc:
             # Per-entry degradation: a single malformed front-matter must
             # not blank the whole table (the old `except Exception: pass`
@@ -695,10 +696,25 @@ def collect_pending(project_root: str) -> PendingSnapshot:
             # Archived / approved but the recorded status is not terminal ⇒
             # the status line is stale. Report it instead of hiding it
             # (read-only: the fix belongs to the project side).
-            snap.errors.append(
-                f"{name}: stale status — 已归档/已批准，但状态行仍是"
-                f"「{clean_status_snippet(entry.get('status') or '', 40)}」（非终态）"
-            )
+            #
+            # TWO classes, deliberately kept apart (spec
+            # `proposal-lifecycle-sync` → "Dashboard pending filter MUST
+            # skip archived changes"): a MISSING status field is not a
+            # "stale" line — there is no line to be stale. Reporting both
+            # under one label made the diagnostic misname the dominant case
+            # (a field that was never written) and left a bulk remediation
+            # script unable to tell "never recorded" from "recorded but no
+            # longer true".
+            if raw_status.strip():
+                snap.errors.append(
+                    f"{name}: stale status — 已归档/已批准，但状态行仍是"
+                    f"「{clean_status_snippet(raw_status, 40)}」（非终态）"
+                )
+            else:
+                snap.errors.append(
+                    f"{name}: missing status — 已归档/已批准，"
+                    f"但 front matter 缺「状态」字段（缺失或为空）"
+                )
             continue
         snap.suggestions.append(
             SuggestionEntry(

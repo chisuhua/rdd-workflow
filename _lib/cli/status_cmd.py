@@ -366,10 +366,10 @@ def _mode_a(project_root: str) -> int:
 
     if snapshot.errors:
         print()
-        # Two classes land here: metadata problems (unreadable / invalid front
-        # matter) and stale status lines (archived or approved, but the
-        # recorded status is not terminal) — the header must not mislabel the
-        # second one.
+        # Four classes land here: metadata problems (unreadable / invalid
+        # front matter), a missing `状态` field (archived or approved, but the
+        # front matter never carried one) and a stale status line (recorded,
+        # but not terminal) — the header must not mislabel the latter two.
         #
         # The list is NOT silently truncated (fix-status-issue-list-truncation):
         # the old `[:5]` printed the true count in the heading but only five
@@ -380,11 +380,13 @@ def _mode_a(project_root: str) -> int:
         rest = len(snapshot.errors) - len(shown)
         if rest:
             print(f"⚠️ {len(snapshot.errors)} improvement issue(s) "
-                  f"(unreadable / invalid front matter / stale status lines) "
+                  f"(unreadable / invalid front matter / missing status / "
+                  f"stale status lines) "
                   f"— 列出前 {len(shown)}，其余 {rest} 条见 `rddf dashboard`")
         else:
             print(f"⚠️ {len(snapshot.errors)} improvement issue(s) "
-                  f"(unreadable / invalid front matter / stale status lines)")
+                  f"(unreadable / invalid front matter / missing status / "
+                  f"stale status lines)")
         for err in shown:
             print(f"   - {err}")
         if rest:

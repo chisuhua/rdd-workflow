@@ -74,7 +74,7 @@ modifies: proposal-lifecycle-sync
 
 ### Requirement: Dashboard pending filter MUST skip archived changes
 
-The dashboard pending pool SHALL classify each improvement's lifecycle status from its leading marker using a single definition point, and that vocabulary MUST treat the registry's completion tokens — including `已落地`, `已拆分` and `已取代` — as terminal. Archived and approved names SHALL be removed from the pending pool only AFTER classification, and an archived-or-approved entry whose recorded status is not terminal MUST be reported as a stale-status diagnostic rather than disappearing from every view.
+The dashboard pending pool SHALL classify each improvement's lifecycle status from its leading marker using a single definition point, and that vocabulary MUST treat the registry's completion tokens — including `已落地`, `已拆分` and `已取代` — as terminal. Archived and approved names SHALL be removed from the pending pool only AFTER classification, and an archived-or-approved entry whose recorded status is not terminal MUST be reported as a stale-status diagnostic rather than disappearing from every view. That diagnostic MUST distinguish a **missing** status (the front matter carries no `状态` field, or an empty one) from a **stale** one (a recorded status that is not terminal): a missing status MUST be reported as a missing-status diagnostic, so that a bulk remediation script can tell "never recorded" from "recorded but no longer true".
 
 #### Scenario: Archived change is NOT in pending
 - **GIVEN** `improvements/archive-cleanup-plan-files-extension.md` exists
@@ -104,6 +104,14 @@ The dashboard pending pool SHALL classify each improvement's lifecycle status fr
 
 - **WHEN** an improvement has an archived copy, its `状态` is not terminal, and the dashboard snapshot is collected
 - **THEN** the name is absent from the pending pool and appears in the snapshot's stale-status diagnostics
+
+#### Scenario: Archived improvement without a status field is reported as a missing-status diagnostic
+
+- **GIVEN** an improvement's front matter carries no `状态` field (or an empty one)
+- **AND** the improvement has an archived copy (or is listed in the approved ledger)
+- **WHEN** the dashboard snapshot is collected
+- **THEN** the name is absent from the pending pool
+- **AND** the snapshot's diagnostics report it as a **missing** status — not as a stale status
 
 ### Requirement: `plan-done` gate MUST warn on dirty `improvement-approved.md`
 

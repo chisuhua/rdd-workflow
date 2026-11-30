@@ -175,3 +175,77 @@ def test_status_view_shows_the_stale_entry(tmp_path, capsys, monkeypatch):
     out = capsys.readouterr().out
     assert "stale-three" in out
     assert "stale status" in out
+
+
+# --- missing status: a field that was never written is NOT a stale line -----
+
+
+def test_archived_without_status_field_is_reported_as_missing_status(tmp_path):
+    """No `状态` field ⇒ "missing status", not "stale status".
+
+    A stale line is a line that says something untrue; a missing field has
+    no line at all. Reporting both under one label misnamed the dominant
+    case and left a bulk remediation script unable to tell them apart.
+    """
+    _make_project(tmp_path, {"no-status": None}, archived=["no-status"])
+    snap = collect_pending(str(tmp_path))
+
+    assert [s.name for s in snap.suggestions] == []
+    missing = [e for e in snap.errors if "missing status" in e]
+    assert len(missing) == 1, snap.errors
+    assert "no-status" in missing[0]
+    # The stale class must not absorb it.
+    assert not [e for e in snap.errors if "stale status" in e]
+
+
+def test_approved_without_status_field_is_reported_as_missing_status(tmp_path):
+    _make_project(tmp_path, {"no-status-two": None}, approved=["no-status-two"])
+    snap = collect_pending(str(tmp_path))
+
+    assert [s.name for s in snap.suggestions] == []
+    assert any("missing status" in e and "no-status-two" in e for e in snap.errors)
+    assert not [e for e in snap.errors if "stale status" in e]
+
+
+def test_blank_status_value_counts_as_missing(tmp_path):
+    """`状态:` with an empty value is a missing field, not an empty stale line."""
+    imp_dir = tmp_path / ".rddf" / "improvements"
+    imp_dir.mkdir(parents=True, exist_ok=True)
+    (imp_dir / "blank-status.md").write_text(
+        "---\n优先级: P1\n状态:\n---\n\n# blank-status\n", encoding="utf-8"
+    )
+    d = tmp_path / "openspec" / "changes" / "archive" / "2026-11-01-blank-status"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "tasks.md").write_text("- [x] a\n", encoding="utf-8")
+
+    snap = collect_pending(str(tmp_path))
+
+    assert any("missing status" in e and "blank-status" in e for e in snap.errors)
+    assert not [e for e in snap.errors if "stale status" in e]
+
+
+def test_pending_improvement_without_status_is_not_an_error(tmp_path):
+    """Not archived / not approved ⇒ "待讨论" pending row, no diagnostic."""
+    _make_project(tmp_path, {"fresh": None})
+    snap = collect_pending(str(tmp_path))
+
+    assert [s.name for s in snap.suggestions] == ["fresh"]
+    assert snap.suggestions[0].status == "待讨论"
+    assert not snap.errors
+
+
+def test_status_view_labels_the_two_classes_apart(tmp_path, monkeypatch, capsys):
+    """`rddf status` must let a remediation script tell the classes apart."""
+    from _lib.cli.status_cmd import cmd_status
+
+    _make_project(tmp_path, {"stale-four": "🟢 已批准·待立项",
+                              "no-status-four": None},
+                  archived=["stale-four", "no-status-four"])
+    monkeypatch.setenv("RDDF_PROJECT_ROOT", str(tmp_path))
+
+    assert cmd_status([]) == 0
+    out = capsys.readouterr().out
+    assert "no-status-four: missing status" in out
+    assert "stale-four: stale status" in out
+    assert "missing status" in out.split("stale status lines")[0]
+
