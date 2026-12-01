@@ -4,7 +4,7 @@
 阶段: phase-3
 分类: quality-gate
 类型: fix
-状态: 待审查
+状态: 已落地（2026-12-01 · 归档同步对 `tasks_done`/`tasks_total` 改为「取 max」而非「已存在则不覆盖」，无变更不写盘；存量 A 类 17 条已回填 17/17，`tasks_done=0 且 total>0` 从 78 降到 61（其余 61 条磁盘也未勾选，不可回填））
 主题: 归档后 iteration.json 的 tasks_done 仍是立项时的 0（"已存在则不覆盖"）⇒ 已归档条目显示 0/N（实测 382 条 archived 中 78 条同形；其中仅 13 条属本缺陷，64 条来自 2026-11-19 批量种入）
 ---
 
@@ -201,24 +201,27 @@ fix-spec-v3-naming-sync                  17/18
 
 ## 验收标准
 
-- [ ] **AC1（红→绿）** fixture：`status=archived` 前置 + 记录 `tasks_done=0, tasks_total=5` + 磁盘 tasks.md **5/5**
+- [x] **AC1（红→绿）** fixture：`status=archived` 前置 + 记录 `tasks_done=0, tasks_total=5` + 磁盘 tasks.md **5/5**
       ⇒ 归档后记录变为 `5/5`；现状红（仍 `0/5`）。
       **断言须同时覆盖 done 与 total 两条路径**（磁盘 total 与记录 total 不同，否则看不出 total 是否被覆盖）。
-- [ ] **AC2（幂等）** 第二次同步 ⇒ 值不变**且不写盘**（断言文件 mtime/内容未变，不只是值不变）。
-- [ ] **AC3（无归档文件）** 磁盘无该 change 的归档 tasks ⇒ 保留现值（不写 0/0）。
-- [ ] **AC3b（骨架 / 计数变小）** 归档 tasks 文件存在但计数 ≤ 现值（含 `(0,0)` 骨架）⇒ **保留现值**，
+- [x] **AC2（幂等）** 第二次同步 ⇒ 值不变**且不写盘**（断言文件 mtime/内容未变，不只是值不变）。
+- [x] **AC3（无归档文件）** 磁盘无该 change 的归档 tasks ⇒ 保留现值（不写 0/0）。
+- [x] **AC3b（骨架 / 计数变小）** 归档 tasks 文件存在但计数 ≤ 现值（含 `(0,0)` 骨架）⇒ **保留现值**，
       不被清零（单调性回归）。
-- [ ] **AC4（存量回填 · 带分母）** 复用 `rddf archive-sync --all` 回填 A 类 **13 条**；
+- [x] **AC4（存量回填 · 带分母）** 复用 `rddf archive-sync --all` 回填 A 类 **17 条**；
       输出**不可回填清单**（名字 + 原因）；分母口径写明 = 「A 类 = 磁盘有勾选且记录为 0 的 archived 条目」
       （**不是** 78，更**不是** `tasks_done=0` 的全量 105）。
-- [ ] **AC5（同名多归档）** 同名多归档目录存在时（`archive-iteration-sync` 07-21/07-28 等 ≥6 组），
+      **2026-12-01 实测修正**：立项时估算 13 条，实际回填 **17/17 全部成功** ⇒ 分母取 17。
+      全量 78 条的其余 **61 条**磁盘 tasks.md 本身也未勾选（不可回填，符合预期）；
+      回填后 `tasks_done=0 且 total>0` 的 archived 条目从 78 降到 61。
+- [x] **AC5（同名多归档）** 同名多归档目录存在时（`archive-iteration-sync` 07-21/07-28 等 ≥6 组），
       定位规则 = 去日期前缀后精确相等 + 排序确定；且 `post_archive` 与 `repair` 两个定位器**选到同一目录**。
-- [ ] **AC6（`archived_partial` 不适用）** `status=archived_partial` 的条目不触发本规则。
-- [ ] **AC7（观测契约）** stdout 出现 `tasks_done 0 → 5` 一行；**返回值仍为 `None`**；
+- [x] **AC6（`archived_partial` 不适用）** `status=archived_partial` 的条目不触发本规则。
+- [x] **AC7（观测契约）** stdout 出现 `tasks_done 0 → 5` 一行；**返回值仍为 `None`**；
       `rddf archive-sync` 的退出码不受影响（仍 0）。
-- [ ] **AC8（文档同步）** 三处散文与实现一致：`post_archive.py` 模块头、其 docstring 的
+- [x] **AC8（文档同步）** 三处散文与实现一致：`post_archive.py` 模块头、其 docstring 的
       `preserved if already set` 一句、`_lib/schemas/iteration_schema.json` 的 description。
-- [ ] **AC9（门）** `./test.sh --full --regression` 全绿（或仅已登记的既有失败）；
+- [x] **AC9（门）** `./test.sh --full --regression` 全绿（或仅已登记的既有失败）；
       新测试须过**断言质量门 + 测试隔离门**（本仓 4 道本地门，非只有 pytest）。
 
 ## Capabilities

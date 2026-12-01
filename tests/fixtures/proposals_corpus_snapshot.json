@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-01T02:55:52.281006+00:00",
-  "corpus_count": 328,
+  "generated_at": "2026-12-01T04:02:54.245099+00:00",
+  "corpus_count": 329,
   "shape_labels": {
-    "table_row": 1994,
-    "bullet": 11521,
-    "numbered": 1105,
-    "other": 15219
+    "table_row": 2015,
+    "bullet": 11551,
+    "numbered": 1109,
+    "other": 15319
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1498,9 +1498,9 @@
         "table_row": 24,
         "bullet": 46,
         "numbered": 8,
-        "other": 121
+        "other": 124
       },
-      "sha256": "1b13026cba56401627e6eeab7baed8bf59e44e9bf8fd0685051e342990649329"
+      "sha256": "cdcc1a29639d814f8cc80788a1a449c5b3d986c24fd7c3783585a1f391c873f6"
     },
     "fix-iteration-tasks-total": {
       "labels": {
@@ -1627,6 +1627,15 @@
         "other": 59
       },
       "sha256": "2f0d41530271661d26ca19eeef697111960c9556a5d2612fe6289e7b574c23d1"
+    },
+    "fix-planner-feedback-theme-ref-key-compat": {
+      "labels": {
+        "table_row": 16,
+        "bullet": 22,
+        "numbered": 4,
+        "other": 87
+      },
+      "sha256": "fd4336f98e4ccafdf4d3d1982c3938444bb635508352604a78331ebddeef2ac4"
     },
     "fix-planner-handoff-awaiting-builder-prune": {
       "labels": {
@@ -1869,7 +1878,7 @@
         "numbered": 6,
         "other": 55
       },
-      "sha256": "90ae3b40b357307cb8a3e6f67046ea6b0785865546f893241091d8ad1e7a769e"
+      "sha256": "3a563b4c169f43a3218a67123960c9fef67b1a878e2ca9afbd245a4a1df0dccc"
     },
     "fix-script-project-root-anchoring": {
       "labels": {
@@ -1963,12 +1972,12 @@
     },
     "fix-spec-backup-dir-unbounded-growth": {
       "labels": {
-        "table_row": 5,
-        "bullet": 19,
+        "table_row": 10,
+        "bullet": 27,
         "numbered": 6,
-        "other": 33
+        "other": 43
       },
-      "sha256": "05507c3b14464522a71303c4a978aea2269371de914e18b7d9634e369f7c0693"
+      "sha256": "84e8f6ea0e3f1c1eefff8e8d2ab1133d9fde3bf4cfd952577a49511df0dc1026"
     },
     "fix-spec-delta-generator-shape-and-semantics": {
       "labels": {
