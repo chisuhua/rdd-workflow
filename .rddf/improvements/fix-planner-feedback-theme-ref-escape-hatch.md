@@ -4,7 +4,7 @@
 阶段: phase-3
 分类: governance
 类型: fix
-状态: 待审查
+状态: 已落地（2026-12-02 · `suggested_action` 改为 "reference a roadmap theme, or write `不适用（reason）` if this proposal belongs to no roadmap theme"；判据逻辑未动。判别力已验证：回退旧文案 ⇒ 3 个测试红。7 份「不适用」仍不被命中（回归），且 `不适用` 不带理由也接受 —— 强制理由属新增判据，本稿明确不做）
 主题: 流程定制层
 ---
 
@@ -116,25 +116,25 @@ if not imp["theme_ref"]:                     # 只判空
 
 ## 验收标准
 
-- [ ] **AC1（出口说出来了）** `suggested_action` 文案含「不适用」出口，
+- [x] **AC1（出口说出来了）** `suggested_action` 文案含「不适用」出口，
       且不再出现「matching Phase Skeleton theme」这种暗示必须匹配的表述；
-- [ ] **AC2（防回退）** 有一条测试钉住 AC1（把文案改回只提 theme ⇒ 测试红）；
-- [ ] **AC3（判据不变）** 7 份「不适用」的提案仍**不被** `unmapped_proposal` 命中
+- [x] **AC2（防回退）** 有一条测试钉住 AC1（把文案改回只提 theme ⇒ 测试红）；
+- [x] **AC3（判据不变）** 7 份「不适用」的提案仍**不被** `unmapped_proposal` 命中
       （回归断言，证明本稿没动判据）；
-- [ ] **AC4（真正的空仍报）** 无主题的提案仍报（其中 P0/P1 ⇒ critical），
+- [x] **AC4（真正的空仍报）** 无主题的提案仍报（其中 P0/P1 ⇒ critical），
       且提示文案含新出口；
-- [ ] **AC5（门）** `./test.sh --full --regression` 全绿（或仅已登记的既有失败）。
+- [x] **AC5（门）** `./test.sh --full --regression` 全绿（或仅已登记的既有失败）。
 
 ## Acceptance
 
 > 与上方 `## 验收标准` 同内容（`add-improve` 的 7 段结构要求 `## Acceptance` 一段）。
 > 生成器优先取 `验收标准` ⇒ 上面那份是**生效版本**，本段仅为满足结构校验器。
 
-- [ ] **AC1（出口说出来了）** 文案含「不适用」出口，不再暗示必须匹配集合。
-- [ ] **AC2（防回退）** 测试钉住文案。
-- [ ] **AC3（判据不变）** 7 份「不适用」仍不被命中。
-- [ ] **AC4（真正的空仍报）** 无主题仍报，提示含新出口。
-- [ ] **AC5（门）** `--full --regression` 全绿。
+- [x] **AC1（出口说出来了）** 文案含「不适用」出口，不再暗示必须匹配集合。
+- [x] **AC2（防回退）** 测试钉住文案。
+- [x] **AC3（判据不变）** 7 份「不适用」仍不被命中。
+- [x] **AC4（真正的空仍报）** 无主题仍报，提示含新出口。
+- [x] **AC5（门）** `--full --regression` 全绿。
 
 ## Capabilities
 

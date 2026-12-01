@@ -490,7 +490,10 @@ def compute_planner_feedback(
                 theme="",
                 related_adr_ids=[],
                 message=f"proposal '{imp['name']}' ({imp['priority']}) lacks theme_ref",
-                suggested_action="add theme_ref to frontmatter or add matching Phase Skeleton theme",
+                suggested_action=(
+                    "reference a roadmap theme, or write "
+                    "`不适用（reason）` if this proposal belongs to no roadmap theme"
+                ),
                 created_at=now_iso,
                 last_seen_at=now_iso,
                 acknowledged_at=None,

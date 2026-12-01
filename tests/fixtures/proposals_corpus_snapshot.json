@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-01T14:44:17.724892+00:00",
+  "generated_at": "2026-12-01T16:01:16.216206+00:00",
   "corpus_count": 332,
   "shape_labels": {
     "table_row": 2082,
@@ -1653,7 +1653,7 @@
         "numbered": 4,
         "other": 71
       },
-      "sha256": "9a8288366f66f2e57086e569186be136d4335a053463758a457e468bfb0d825b"
+      "sha256": "7c1f7e6c878a4c5964f52f77a956acbc83e770439121f396cb985f7102038dca"
     },
     "fix-planner-feedback-theme-ref-key-compat": {
       "labels": {
