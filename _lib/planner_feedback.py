@@ -403,32 +403,27 @@ def _next_feedback_id(date_prefix: str, prior_entries: List[Dict[str, Any]]) -> 
 
 
 def _scan_improvements(project_root: str) -> List[Dict[str, str]]:
-    """Parse .rddf/improvements/*.md frontmatter → list of {name, priority, theme_ref}."""
-    improvements_dir = os.path.join(project_root, ".rddf", "improvements")
-    if not os.path.isdir(improvements_dir):
-        return []
+    """Parse .rddf/improvements/*.md frontmatter → list of {name, priority, theme_ref}.
+
+    Uses :func:`_lib.state_reader.read_improvement_entries` — the SINGLE
+    definition point that normalizes the English/Chinese key aliases
+    (``priority`` / ``优先级``).
+
+    This function used to parse the front matter itself and read only the
+    English keys. The repo's front matter is mostly **Chinese** (``优先级``),
+    so every proposal fell back to the default ``P3`` ⇒ the severity rule
+    ("critical if P0/P1") never fired for the 218 real P0/P1 proposals, and
+    ``theme_ref`` was read from a key nobody writes (the Chinese key is
+    ``主题``). Two readers of the same files, two different answers.
+    """
+    from _lib.state_reader import read_improvement_entries
+
     results = []
-    for fname in sorted(os.listdir(improvements_dir)):
-        if not fname.endswith(".md"):
-            continue
-        fpath = os.path.join(improvements_dir, fname)
-        try:
-            with open(fpath) as f:
-                content = f.read()
-        except OSError:
-            continue
-        m = re.match(r"^---\n(.*?)\n---", content, re.DOTALL)
-        if not m:
-            continue
-        fm = {}
-        for line in m.group(1).splitlines():
-            if ":" in line:
-                k, v = line.split(":", 1)
-                fm[k.strip()] = v.strip()
+    for entry in read_improvement_entries(project_root):
         results.append({
-            "name": fm.get("name", fname[:-3]),
-            "priority": fm.get("priority", "P3"),
-            "theme_ref": fm.get("theme_ref", ""),
+            "name": entry.get("name", ""),
+            "priority": entry.get("priority") or "P3",
+            "theme_ref": entry.get("theme_ref", "") or entry.get("主题", "") or "",
         })
     return results
 
