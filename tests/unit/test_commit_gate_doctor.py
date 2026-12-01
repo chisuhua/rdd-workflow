@@ -1,8 +1,11 @@
-"""rdd-doctor category `commit-gate` —— 声明的**可用性三面**（design D-4）。
+"""rdd-doctor category `commit-gate` —— 声明的**可用性四面**。
 
-判据真源：`openspec/changes/add-commit-gate-declaration-bootstrap/proposal.md` 的 AC3–AC5。
-⚠ 三面**互斥**（按 未声明 → 空壳 → 未 tracked 判，最多一条 finding）；⚠ 只报 WARNING（检测 ≠ 拦截）。
+判据真源：`_lib/commit_gate_declaration.py`。
+⚠ 四面**互斥**（按 未声明 → 空壳/解析失败 → 未 tracked → 裸入口 判，最多一条 finding）；
+⚠ 只报 WARNING（检测 ≠ 拦截）。
+⚠ 面 ④（裸入口）只报**结构**事实，不断言「它是假的」——裸调用是否真的验证不可静态判定。
 """
+
 from __future__ import annotations
 
 import json
@@ -62,12 +65,68 @@ def test_untracked_declaration_is_reported(tmp_path):
     assert "git add" in findings[0].fix_hint
 
 
+def _commit_decl(root: Path) -> None:
+    subprocess.run(["git", "add", ".rddf/commit-gate.json"], cwd=root, check=True)
+    subprocess.run(["git", "commit", "-q", "-m", "decl"], cwd=root, check=True)
+
+
 def test_tracked_non_shell_declaration_is_silent(tmp_path):
+    """tracked + 非空壳 + **显式 argv** ⇒ 静默（面 ①–④ 都不命中）。"""
+    _git_init(tmp_path)
+    _write_decl(tmp_path, {"verify_commands": [["./test.sh", "--gates"]]})
+    _commit_decl(tmp_path)
+    assert run(tmp_path) == []
+
+
+# --- 面 ④：裸脚本入口 -------------------------------------------------------
+
+
+def test_bare_script_entry_is_reported(tmp_path):
+    """`[["./test.sh"]]` —— 裸脚本入口，无法静态判定是否真的验证。
+
+    注意：这一面之前，同样的声明是**静默**的（只判到「tracked 且非空壳」为止）。
+    """
     _git_init(tmp_path)
     _write_decl(tmp_path, {"verify_commands": [["./test.sh"]]})
-    subprocess.run(["git", "add", ".rddf/commit-gate.json"], cwd=tmp_path, check=True)
-    subprocess.run(["git", "commit", "-q", "-m", "decl"], cwd=tmp_path, check=True)
+    _commit_decl(tmp_path)
+    findings = run(tmp_path)
+    assert len(findings) == 1
+    assert "./test.sh" in findings[0].snippet
+    assert "裸脚本入口" in findings[0].fix_hint
+    # 只报结构事实 —— 不得断言「它是假的」
+    assert "无法静态判定" in findings[0].fix_hint
+
+
+def test_explicit_argv_entry_is_not_reported(tmp_path):
+    """`[["./test.sh","--gates"]]` —— 显式 argv，不是裸入口（AC2 的反例）。"""
+    _git_init(tmp_path)
+    _write_decl(tmp_path, {"verify_commands": [["./test.sh", "--gates"]]})
+    _commit_decl(tmp_path)
     assert run(tmp_path) == []
+
+
+def test_toolchain_entry_is_not_reported(tmp_path):
+    """工具链全量入口**零误报**（AC1 的反例）：pytest / go / cargo / npm test。"""
+    for argv in (["python3", "-m", "pytest"], ["go", "test", "./..."],
+                 ["cargo", "test"], ["npm", "test"], ["make", "test"]):
+        root = tmp_path / argv[0].replace("/", "_")
+        root.mkdir()
+        _git_init(root)
+        _write_decl(root, {"verify_commands": [argv]})
+        _commit_decl(root)
+        assert run(root) == [], f"{argv} must not be reported"
+
+
+def test_bare_entry_face_is_one_finding_even_with_many_entries(tmp_path):
+    """汇总成**一条** finding —— 保持本 category「每面最多一条」的契约。"""
+    _git_init(tmp_path)
+    _write_decl(tmp_path, {
+        "verify_commands": [["./a.sh"], ["./b.sh"], ["./c.sh"], ["./d.sh"]],
+    })
+    _commit_decl(tmp_path)
+    findings = run(tmp_path)
+    assert len(findings) == 1
+    assert "另有 1 条" in findings[0].fix_hint
 
 
 def test_faces_are_mutually_exclusive(tmp_path):

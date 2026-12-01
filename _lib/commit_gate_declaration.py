@@ -89,6 +89,56 @@ def _makefile_has_test_target(path: Path) -> bool:
     return re.search(r"^test\s*:", text, re.MULTILINE) is not None
 
 
+#: 声明条目的可机判分类（**枚举**，禁「之类」）。
+#:
+#: 判据只看**结构**（argv 形态 + 仓内既有文件），**从不读脚本正文**：
+#: 「裸调用是否真的执行验证」不可静态判定，本分类只回答「它是不是裸入口」。
+#:
+#: - ``toolchain``     — argv 命中了 `CANDIDATES`（pytest / go / cargo 的全量调用）；
+#: - ``bare_script``   — 单元素 argv，且该路径是本仓既有的脚本入口（`./test.sh`）；
+#: - ``explicit_argv`` — 其余多元素 argv，或与 `SCRIPT_ENTRY_EVIDENCE` 的**多段** hint
+#:   逐字相等（`npm test` / `make test`）——作者给了完整命令，不是裸入口；
+#: - ``unknown``       — 空 argv 等无法归类的形态。
+ENTRY_KINDS: tuple[str, ...] = ("toolchain", "bare_script", "explicit_argv", "unknown")
+
+
+def classify_declared_entry(argv: list[str], project_root: str | Path) -> str:
+    """Classify ONE `verify_commands` entry by structure. Never reads scripts.
+
+    ``project_root`` is accepted for symmetry with the other helpers and for
+    future existence checks; the current rules are structural only.
+
+    Deliberate non-goals (each would be a false positive the proposal forbids):
+
+    - ``npm test`` / ``make test`` are treated as ``explicit_argv`` (NOT
+      ``bare_script``): they are multi-segment commands the author wrote in
+      full, and the proposal requires zero false positives on them.
+    - a toolchain command is never flagged, even when the repo has no test
+      files — that case is `detect_unresolved_entries`' job, not this one.
+    """
+    del project_root  # structural rules only today
+    if not isinstance(argv, list) or not argv:
+        return "unknown"
+
+    joined = _normalize(argv)
+    for candidate in CANDIDATES:
+        if _normalize(list(candidate["argv"])) == joined:
+            return "toolchain"
+
+    # Multi-segment hints (`npm test` / `make test`) are complete commands.
+    for entry in SCRIPT_ENTRY_EVIDENCE:
+        hint_parts = entry["hint"].split()
+        if len(hint_parts) > 1 and _normalize(hint_parts) == joined:
+            return "explicit_argv"
+
+    # A single path element (`./test.sh`) is the bare-entry shape: whether it
+    # actually verifies anything cannot be decided statically.
+    if len(argv) == 1:
+        return "bare_script"
+
+    return "explicit_argv"
+
+
 def detect_unresolved_entries(project_root: str | Path) -> list[str]:
     """仓内**存在、但无法自动推导**的入口（可读提示）；空列表 ⇒ 什么入口都没探到。
 
@@ -180,8 +230,10 @@ def shell_commands_display() -> str:
 
 __all__ = [
     "CANDIDATES",
+    "ENTRY_KINDS",
     "TEST_FILE_GLOBS",
     "SCRIPT_ENTRY_EVIDENCE",
+    "classify_declared_entry",
     "detect_unresolved_entries",
     "DECLARATION_REL",
     "SHELL_COMMANDS",

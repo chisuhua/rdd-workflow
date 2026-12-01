@@ -1,17 +1,20 @@
-"""rdd-doctor category: `commit-gate` —— 声明的**可用性**三面检测。
+"""rdd-doctor category: `commit-gate` —— 声明的**可用性**四面检测。
 
 `ADR-commit-verification-gate` D3 明文决策：仓库未声明 `.rddf/commit-gate.json` ⇒ 三判据**不设门禁**。
-⇒ 使用方仓「门禁根本没跑」这件事对 agent **不可见**（commit 照样过）。本 category 让三种不可用状态**可见**：
+⇒ 使用方仓「门禁根本没跑」这件事对 agent **不可见**（commit 照样过）。本 category 让四种不可用状态**可见**：
 
 | 面 | 判据 | 结论 |
 |---|---|---|
 | ① 未声明 | 声明文件**不存在** | 门禁三判据不设门禁（D3）⇒ 给 `rddf commit-gate init` |
 | ② 空壳 | 声明存在且 `is_shell_declaration(...)`（恰好 1 条且命令 ∈ `SHELL_COMMANDS`） | 形同虚设 ⇒ 给非平凡示例 |
 | ③ 未 tracked | 声明存在、非空壳，但 `git ls-files --error-unmatch` 失败 | worktree 内无门禁（D3 要求声明须 git-tracked）⇒ 给 `git add` |
+| ④ 裸入口 | 声明存在、可用且 tracked，但某条 `verify_commands` 是**裸脚本入口**（`classify_declared_entry` = `bare_script`） | 无法静态判定它是否真的验证 ⇒ 给「改成显式 argv」提示 |
 
 ⚠ **检测 ≠ 拦截**：本 category 只报 WARNING，**不改** D3 决策、不改声明、不代提交。
-⚠ **三面互斥**（按 ① → ② → ③ 的顺序判，最多一条 finding）。
-⚠ 判据单一真源 = `_lib/commit_gate_declaration.py`（非平凡枚举与声明读法都不在此复制）。
+⚠ **四面互斥**（按 ① → ② → ③ → ④ 的顺序判，最多一条 finding）。
+⚠ 判据单一真源 = `_lib/commit_gate_declaration.py`（非平凡枚举、入口分类与声明读法都不在此复制）。
+⚠ **面 ④ 只报结构事实**：它说的是「这是裸入口」，**不是**「这是假的」——
+裸调用是否真的执行验证不可静态判定（本仓实测：裸 `./test.sh` rc=0 / 打印 40 行 help / 0 用例）。
 """
 from __future__ import annotations
 
@@ -29,6 +32,7 @@ if str(_PKG_ROOT) not in sys.path:
 
 from _lib.commit_gate_declaration import (  # noqa: E402
     DECLARATION_REL,
+    classify_declared_entry,
     is_shell_declaration,
     read_declaration,
     shell_commands_display,
@@ -122,6 +126,35 @@ def run(project_root: Path | str | None = None) -> List[Finding]:
                 fix_hint=(
                     "声明未 git-tracked ⇒ worktree 内无门禁（ADR D3 要求声明须 tracked，否则静默无门禁）"
                     f" ⇒ git add {DECLARATION_REL}"
+                ),
+            )
+        ]
+
+    # ④ 裸脚本入口（前三面已排除「不可用」形态 ⇒ 这里声明是可用的）
+    #
+    # 只报**结构**事实：一条不带参数的脚本路径，无法静态判定它是否真的
+    # 执行验证。不是断言「它是假的」—— 那需要读脚本正文，而本判据禁止。
+    # 汇总成**一条** finding，保持本 category「每面最多一条」的契约。
+    bare_entries = [
+        argv
+        for argv in (verify_commands if isinstance(verify_commands, list) else [])
+        if classify_declared_entry(argv, root) == "bare_script"
+    ]
+    if bare_entries:
+        shown = " / ".join(" ".join(argv) for argv in bare_entries[:3])
+        extra = f"（另有 {len(bare_entries) - 3} 条）" if len(bare_entries) > 3 else ""
+        return [
+            Finding(
+                severity=Severity.WARNING,
+                category=_CATEGORY,
+                file=DECLARATION_REL,
+                line=None,
+                snippet=shown,
+                fix_hint=(
+                    f"{len(bare_entries)} 条裸脚本入口：只有脚本路径、没有参数，"
+                    "无法静态判定它是否真的执行验证（本仓实测：裸 ./test.sh rc=0、"
+                    "只打印 help、0 个用例）⇒ 改成显式 argv（如 ./test.sh --gates），"
+                    f"或确认该脚本无参时确实跑全量验证{extra}"
                 ),
             )
         ]

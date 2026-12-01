@@ -138,3 +138,41 @@ def test_registry_help_renders_the_same_enumeration():
     text = _SUBCOMMAND_DESCRIPTION["commit-gate"]
     for cmd in SHELL_COMMANDS:
         assert cmd in text, (cmd, text)
+
+
+# --- classify_declared_entry：面 ④ 的判据真源 -------------------------------
+
+
+@pytest.mark.parametrize(
+    "argv,expected",
+    [
+        # 工具链全量入口 —— 提案要求**零误报**
+        (["python3", "-m", "pytest"], "toolchain"),
+        (["go", "test", "./..."], "toolchain"),
+        (["cargo", "test"], "toolchain"),
+        # 裸脚本入口 = 单元素脚本路径（是否真的验证不可静态判定）
+        (["./test.sh"], "bare_script"),
+        (["scripts/verify.sh"], "bare_script"),
+        # 显式 argv：作者给了参数，或写了完整的多段命令
+        (["./test.sh", "--gates"], "explicit_argv"),
+        (["npm", "test"], "explicit_argv"),
+        (["make", "test"], "explicit_argv"),
+        # 无法归类
+        ([], "unknown"),
+    ],
+)
+def test_classify_declared_entry(argv, expected):
+    from _lib.commit_gate_declaration import classify_declared_entry
+
+    assert classify_declared_entry(argv, ".") == expected
+
+
+def test_every_entry_kind_is_reachable():
+    """枚举不是装饰 —— 每个 kind 都有能产出它的输入。"""
+    from _lib.commit_gate_declaration import ENTRY_KINDS, classify_declared_entry
+
+    produced = {
+        classify_declared_entry(argv, ".")
+        for argv in ([], ["./test.sh"], ["./test.sh", "--gates"], ["go", "test", "./..."])
+    }
+    assert produced == set(ENTRY_KINDS), produced

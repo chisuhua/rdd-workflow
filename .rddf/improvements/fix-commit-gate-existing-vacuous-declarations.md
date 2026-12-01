@@ -4,7 +4,7 @@
 阶段: phase-3
 分类: quality-gate
 类型: improvement
-状态: 待审查
+状态: 已落地（2026-12-01 · 落点选 doctor 第四面：`classify_declared_entry` 纯函数判结构（toolchain/bare_script/explicit_argv/unknown 四类枚举），汇总成一条 finding 保持「每面最多一条」契约。反例齐全：pytest/go/cargo/npm test/make test 零误报，`[["./test.sh","--gates"]]` 不报。判别力已验证：关掉 bare_script 分支 ⇒ 5 个测试红）
 主题: 存量恒绿声明（生成器修好后仍留在仓里的那批）的可复核面
 ---
 
@@ -58,11 +58,11 @@ commit `554c821a`）；**外部使用方仓（CppTLM 等）未知**，且今日�
 
 ## 验收标准（骨架 —— design 落地判据后细化）
 
-- [ ] AC1：判据可机判，且有**反例**用例（合法的工具链全量入口声明**不**被报）；
-- [ ] AC2：`[["./test.sh"]]`（裸脚本入口）与 `[["./test.sh","--verify"]]`（显式 argv）在同一 fixture 下判定相反；
-- [ ] AC3：变异 —— 关掉判据 ⇒ AC2 红（判别力）；
-- [ ] AC4：只读（跑前跑后目标仓 `git status` 与声明字节不变）；
-- [ ] AC5：`./test.sh --full --regression` 全绿；`openspec validate <change> --strict` valid。
+- [x] AC1：判据可机判，且有**反例**用例（合法的工具链全量入口声明**不**被报）；
+- [x] AC2：`[["./test.sh"]]`（裸脚本入口）与 `[["./test.sh","--verify"]]`（显式 argv）在同一 fixture 下判定相反；
+- [x] AC3：变异 —— 关掉判据 ⇒ AC2 红（判别力）；
+- [x] AC4：只读（跑前跑后目标仓 `git status` 与声明字节不变）；
+- [x] AC5：`./test.sh --full --regression` 全绿；`openspec validate <change> --strict` valid。
 
 ## Capabilities
 
