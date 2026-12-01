@@ -41,6 +41,12 @@ from _lib.dashboard.improvement_status import (  # noqa: E402
         # regardless of whether the target has shipped yet.
         ("已合并", "已作废"),
         ("已合并（planner 2026-11-29 → `fix-worktree-mode-integrity`）", "已作废"),
+        # `已拒绝` = the proposal was rejected on its own merits (premise does
+        # not hold / deliverable belongs elsewhere). Distinct from `已作废`,
+        # which means the content moved into another draft: a rejected
+        # proposal has NO successor, so it must not be labelled `已作废`.
+        ("已拒绝", "已拒绝"),
+        ("已拒绝（前置件在治理仓侧缺失）", "已拒绝"),
     ],
 )
 def test_registry_completion_tokens_are_terminal(raw, expected_label):

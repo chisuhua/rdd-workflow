@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-01T09:56:54.519759+00:00",
+  "generated_at": "2026-12-01T11:31:16.330084+00:00",
   "corpus_count": 331,
   "shape_labels": {
-    "table_row": 2054,
+    "table_row": 2059,
     "bullet": 11621,
     "numbered": 1121,
-    "other": 15448
+    "other": 15457
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -64,10 +64,10 @@
     },
     "add-commit-gate-baseline-doctor-carrier": {
       "labels": {
-        "table_row": 10,
+        "table_row": 15,
         "bullet": 36,
         "numbered": 9,
-        "other": 70
+        "other": 79
       },
       "sha256": "e85efcce696a6bf09bb48fdbf402a5d629b80d7a7e4b0c06423213df5cb19b19"
     },

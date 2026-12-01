@@ -48,6 +48,15 @@ TERMINAL_MARKERS: tuple[tuple[str, str], ...] = (
     # delivery — the merge is terminal regardless of whether the target has
     # shipped yet, exactly as `已拆分` is.
     ("已合并", "已作废"),
+    # `已拒绝` = the proposal itself was rejected (its premise does not hold,
+    # or the deliverable belongs elsewhere). Distinct from `已作废` (which
+    # means the content moved/was split into another draft): here there is
+    # no successor — the draft is closed on its own merits.
+    #
+    # The token is not new to the repo: `_lib/adr_index_generator.py` and
+    # `_lib/change_alignment.py` already read `已拒绝` for ADR / change
+    # status, with the same meaning. What was missing was this table.
+    ("已拒绝", "已拒绝"),
     # English markers. The 2026-11-17/18 batch writes `状态: implemented
     # (2026-11-17)`; without these the item was classified non-terminal and
     # rendered as pending with a truncated label ("implemented (202").

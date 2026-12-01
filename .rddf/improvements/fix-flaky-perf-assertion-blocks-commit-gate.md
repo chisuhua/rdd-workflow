@@ -4,7 +4,7 @@
 阶段: phase-4
 分类: quality-gate
 类型: fix
-状态: 待审查
+状态: 已落地（2026-12-01 · 度量从墙钟改为 CPU 时间 `time.process_time` + 250ms 预算 + warmup。满载对照：墙钟 110.6-707.3ms（6.40x）vs CPU 95.9-104.7ms（1.09x）。同一高负载下旧断言 1/5 红、新断言 5/5 绿。检测力由 `test_perf_budget_still_catches_a_slow_query` 钉住；顺带修正三处互不相同的数字）
 主题: 测试隔离与仓库卫生
 ---
 

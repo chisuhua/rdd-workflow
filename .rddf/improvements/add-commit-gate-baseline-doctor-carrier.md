@@ -4,7 +4,7 @@
 阶段: phase-3
 分类: quality-gate
 类型: improvement
-状态: 待审查
+状态: 已拒绝（2026-12-01 · 前置件在治理仓侧缺失 —— 载体提取器只覆盖 `bun test` / `format.sh --check`，用 pytest/go/cargo/npm/bats 的仓恒 SKIP ⇒ AC2 不可达；且载体须在声明所在仓 git-tracked ⇒ 无法随 skill 分发。球踢回治理仓侧）
 主题: 流程定制层
 ---
 
@@ -14,6 +14,26 @@
 
 > 主题取自 `.rddf/roadmap.md` 的 `## Phase Skeleton`（phase-3 / 流程定制层）。
 > 本稿的具体议题 = 使用方仓的 commit-gate baseline 巡检载体（spoke side inspection carrier）。
+
+## ⛔ 2026-12-01 拒绝：前置件在治理仓侧缺失
+
+**本稿不实施。** 事实依据（全部实测，见下方「架构依据」）：
+
+| # | 事实 | 后果 |
+|---|---|---|
+| 1 | 治理仓载体的 `extractorFor()` **只认 2 种命令形态**：`bun test`（`(fail) <name>` 行）与 `format.sh --check`（待格式化文件） | 用 `pytest` / `go test` / `cargo test` / `npm test` / `bats` / 自定义 `test.sh` 的仓 **全部无提取器 ⇒ 恒 SKIP** ⇒ **AC2「载体产出 PASS/RED/SKIP 且可判」对绝大多数仓根本不可达** |
+| 2 | `inspectionUsable()` 用 `isTracked(workRoot, insp.carrier)` 判载体 ⇒ 载体必须在**声明所在仓** git-tracked、非 symlink | 「随 skill 分发」不成立（`~/.agents/skills/` 不在仓内）⇒ 每个使用方仓都得自备一份 |
+| 3 | 治理仓**自己没配** `inspection` / `known_failures`（其声明只有 `verify_commands` + `timeout_ms`） | 该机制**从未被真实使用过** ⇒ 无参照实现可移植 |
+| 4 | 本仓 `.rddf/commit-gate.json` 无 `known_failures`，门禁全绿 | 本仓**不需要** baseline |
+
+**结论**：让机制可用的**前置件（通用提取器）在治理仓侧缺失**。本仓做载体无法让它可用 ——
+本稿是一个「前置条件不在本仓」的错位交付物，**不是想法错了，是不可交付**。
+
+**去向**：把「载体提取器通用化（至少覆盖 pytest / bats）」作为**治理仓侧**议题推进。
+治理仓补齐提取器后，本稿可重开（届时 AC2 才可达）。
+
+**保留全文的理由**：下方 4 条裁决 + 硬约束分析（治理仓载体的实际行为、`isTracked`/`isSymlink`
+实现、治理仓自己没配）是实测挖出来的资产，删掉会让后来者重踩一遍。
 
 ## Why
 
