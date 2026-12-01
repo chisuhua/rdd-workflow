@@ -79,7 +79,7 @@
           "tasks_done": {
             "type": "integer",
             "minimum": 0,
-            "description": "Number of completed tasks in tasks.md. Updated by execute hook."
+            "description": "Number of completed tasks in tasks.md. Updated by execute hook. The archive sync RAISES this value to the archive directory's real count when the disk count is higher (fix-iteration-tasks-done-stale-after-archive) — never lowers it, so a skeleton tasks.md cannot zero out a good value."
           },
           "tasks_total": {
             "type": "integer",

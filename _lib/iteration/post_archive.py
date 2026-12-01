@@ -8,7 +8,9 @@ Extracted per fix-archive-iteration-sync (P0, 2026-08-05):
       - Sets archived_at (preserves existing if already set — idempotent)
       - Sets archive_commit_sha (preserves existing if already set — idempotent)
       - Sets tasks_done AND tasks_total (both counted from the archive
-        tasks.md.archived-snapshot, falling back to tasks.md)
+        tasks.md.archived-snapshot, falling back to tasks.md); each is
+        RAISED to the disk count when the disk count is higher — never
+        lowered (fix-iteration-tasks-done-stale-after-archive)
       - Sets plan_path (.rddf/plans/<name>.md)
 
     Returns:
@@ -98,33 +100,52 @@ def _find_archive_tasks_md(project_root: str, change_name: str) -> Optional[str]
       1. openspec/changes/archive/<*>-<name>/<candidate>
       2. openspec/changes/archive/<name>/<candidate>
 
+    fix-iteration-tasks-done-stale-after-archive: the directory lookup now
+    goes through ``repair.find_archive_dirs`` — the SAME helper the
+    reconcile path uses. The two used to disagree (suffix match vs exact
+    match; sorted vs unsorted), and under the "always raise tasks_done"
+    rule that disagreement makes every sync potentially change the value.
+
+    When several directories match the same name (the repo has changes
+    archived under a reused slug — e.g. three ``auto-wave-scheduler``
+    directories with 51/51, 0/25 and 5/5), the NEWEST one wins: it is the
+    change's final delivered state. Picking the highest COUNT instead
+    would select an OLDER directory (51/51 beats the newest 5/5) — the
+    count is then compared against the recorded value by the max rule
+    downstream, which is where "don't lower a good value" belongs.
+
     Returns:
         Path to the tasks file if found, else None.
     """
-    archive_dir = Path(project_root) / "openspec" / "changes" / "archive"
-    if not archive_dir.is_dir():
-        return None
+    from skills._lib.iteration.repair import find_archive_dirs
 
-    def _pick(change_dir: Path) -> Optional[str]:
+    for change_dir in reversed(find_archive_dirs(project_root, change_name)):
         for name in _ARCHIVE_TASKS_CANDIDATES:
-            candidate = change_dir / name
+            candidate = Path(change_dir) / name
             if candidate.is_file():
                 return str(candidate)
-        return None
-
-    # Date-prefixed pattern: 2026-08-05-<name>
-    for child in sorted(archive_dir.iterdir()):
-        if child.is_dir() and child.name.endswith(f"-{change_name}"):
-            found = _pick(child)
-            if found:
-                return found
-
-    # No prefix
-    direct = archive_dir / change_name
-    if direct.is_dir():
-        return _pick(direct)
 
     return None
+
+
+def _has_effective_change(existing: dict, fields: dict) -> bool:
+    """True when applying ``fields`` would actually change the entry.
+
+    ``fields`` may carry a value equal to the recorded one (e.g. a
+    re-derived ``tasks_total`` that matches what is already stored) —
+    writing in that case is a pure rewrite of the file.
+
+    fix-iteration-tasks-done-stale-after-archive: idempotency must mean
+    "no rewrite", not just "same value afterwards". Under
+    ``rddf archive-sync --all`` an unconditional save would rewrite every
+    archived entry on every run (382 entries in this repo).
+    """
+    for key, value in fields.items():
+        if key == "name":
+            continue
+        if existing.get(key) != value:
+            return True
+    return False
 
 
 def sync_iteration_after_archive(
@@ -144,8 +165,12 @@ def sync_iteration_after_archive(
       - archived_at: preserved if already set (NOT overwritten)
       - archive_commit_sha: preserved if already set (NOT overwritten)
       - status: set to 'archived' (was 'proposed'/'in_worktree'/etc.)
-      - tasks_done: derived from archive tasks.md; preserved if already set
+      - tasks_done: raised to the archive's real count when the disk count is
+        HIGHER (fix-iteration-tasks-done-stale-after-archive); never lowered,
+        so a skeleton tasks.md cannot zero out a good value
+      - tasks_total: raised to the archive's real count the same way
       - plan_path: set to .rddf/plans/<name>.md if not already set
+      - no effective change ⇒ the file is NOT rewritten at all
 
     Args:
         project_root: Absolute path to the project root.
@@ -217,17 +242,38 @@ def sync_iteration_after_archive(
         fields["archive_commit_sha"] = archive_commit_sha
 
     # tasks_done / tasks_total: derive from the archive tasks file if present.
-    # Each has its OWN guard so an entry that already records `done` can still
-    # receive `total` — before fix-iteration-tasks-total only `done` was
-    # written here, which made `done == total` unreachable for archived
-    # entries and left the verifier's eligible set empty.
+    #
+    # fix-iteration-tasks-done-stale-after-archive: the old guard wrote each
+    # field ONLY when it was absent ("已存在则不覆盖"). The entry is registered
+    # at propose time (tasks_done=0, tasks_total=N) ⇒ the archive's real
+    # count was blocked by that guard ⇒ archived entries showed 0/N forever.
+    #
+    # The new rule takes the MAX of recorded vs disk, never a plain replace:
+    #   - disk > recorded ⇒ adopt disk (the fix: a correct value may land);
+    #   - disk <= recorded ⇒ keep recorded (monotonic; a skeleton tasks.md
+    #     counts (0,0) and must NOT zero out a good value — the exact
+    #     regression the sidecar note above warns about);
+    #   - unchanged ⇒ no write at all (idempotency means "no rewrite", so
+    #     `rddf archive-sync --all` does not rewrite 382 files for nothing).
+    # This mirrors writer.py's "never walk a recorded count backwards".
+    #
+    # `archived_partial` is exempt: partial means "done < total" BY
+    # DEFINITION, so the max rule would fight its own semantics.
     tasks_file = _find_archive_tasks_md(project_root, change_name)
     counts = count_tasks_file(tasks_file) if tasks_file else None
-    if counts is not None:
+    if counts is not None and existing.get("status") != "archived_partial":
         done, total = counts
-        if "tasks_done" not in existing:
+        recorded_done = existing.get("tasks_done")
+        recorded_total = existing.get("tasks_total")
+
+        if not isinstance(recorded_done, int) or done > recorded_done:
             fields["tasks_done"] = done
-        if "tasks_total" not in existing:
+            if isinstance(recorded_done, int):
+                print(
+                    f"📊 tasks_done {recorded_done} → {done}"
+                    f"（{change_name} · 归档目录计数）"
+                )
+        if not isinstance(recorded_total, int) or total > recorded_total:
             fields["tasks_total"] = total
 
     # plan_path: standard convention
@@ -235,15 +281,21 @@ def sync_iteration_after_archive(
         fields["plan_path"] = f".rddf/plans/{change_name}.md"
 
     # Apply mutation via store (handles lock + schema validation + atomic write)
-    try:
-        new_data = store.add_or_update_change(data, **fields)
-        store.save(project_root, new_data)
-    except Exception as exc:
-        msg = (
-            f"sync_iteration_after_archive: failed to persist for "
-            f"{change_name}: {exc}"
-        )
-        logger.warning(msg)
-        return msg
+    #
+    # fix-iteration-tasks-done-stale-after-archive: skip the write entirely
+    # when nothing changes. Idempotency here means "no rewrite", not just
+    # "same value" — under `rddf archive-sync --all` an unconditional save
+    # would rewrite every archived entry on every run.
+    if _has_effective_change(existing, fields):
+        try:
+            new_data = store.add_or_update_change(data, **fields)
+            store.save(project_root, new_data)
+        except Exception as exc:
+            msg = (
+                f"sync_iteration_after_archive: failed to persist for "
+                f"{change_name}: {exc}"
+            )
+            logger.warning(msg)
+            return msg
 
     return None

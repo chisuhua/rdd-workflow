@@ -42,6 +42,12 @@ TERMINAL_MARKERS: tuple[tuple[str, str], ...] = (
     ("已落地", "已落地"),
     ("已拆分", "已作废"),
     ("已取代", "已作废"),
+    # `已合并` = the draft was merged into ANOTHER proposal and is no longer
+    # worked on by itself. Same shape as `已拆分` / `已取代`: the content
+    # lives elsewhere, THIS draft is closed. The merge target tracks its own
+    # delivery — the merge is terminal regardless of whether the target has
+    # shipped yet, exactly as `已拆分` is.
+    ("已合并", "已作废"),
     # English markers. The 2026-11-17/18 batch writes `状态: implemented
     # (2026-11-17)`; without these the item was classified non-terminal and
     # rendered as pending with a truncated label ("implemented (202").

@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-11-30T16:27:09.487447+00:00",
+  "generated_at": "2026-12-01T01:54:15.145574+00:00",
   "corpus_count": 327,
   "shape_labels": {
-    "table_row": 1944,
-    "bullet": 11454,
-    "numbered": 1088,
-    "other": 15035
+    "table_row": 1963,
+    "bullet": 11479,
+    "numbered": 1093,
+    "other": 15112
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1486,12 +1486,12 @@
     },
     "fix-iteration-tasks-done-stale-after-archive": {
       "labels": {
-        "table_row": 5,
-        "bullet": 21,
-        "numbered": 3,
-        "other": 44
+        "table_row": 24,
+        "bullet": 46,
+        "numbered": 8,
+        "other": 121
       },
-      "sha256": "6b51814b2a537d7fa32e5d98ced5f73b393af631bc76045595781a615377e113"
+      "sha256": "1b13026cba56401627e6eeab7baed8bf59e44e9bf8fd0685051e342990649329"
     },
     "fix-iteration-tasks-total": {
       "labels": {

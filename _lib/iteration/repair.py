@@ -29,6 +29,65 @@ from typing import Optional
 _DATE_PREFIX_RE = re.compile(r"^\d{4}-\d{2}-\d{2}-")
 
 
+def strip_date_prefix(dir_name: str) -> str:
+    """Return the change name carried by an archive directory name.
+
+    The archive layout is ``<date>-<change-name>``; the legacy layout has no
+    date prefix at all (the name is then the whole directory name).
+
+    Single definition point for that rule — the shell side has its own copy
+    (``_lib/archive.sh`` reconcile loop) and the Python side has two
+    (``repair._find_archive_dir`` and ``post_archive._find_archive_tasks_md``).
+    fix-iteration-tasks-done-stale-after-archive: the two Python lookups
+    disagreed (suffix match vs exact match, sorted vs unsorted), and under
+    the "always raise tasks_done" rule that disagreement makes every sync
+    potentially change the value.
+    """
+    m = _DATE_PREFIX_RE.match(dir_name)
+    return dir_name[m.end():] if m else dir_name
+
+
+def find_archive_dirs(project_root: str, change_name: str) -> list:
+    """All archive directories belonging to ``change_name``, in a stable order.
+
+    Matched by stripping the date prefix and comparing the remainder
+    EXACTLY — a suffix match (``endswith``) mis-matches: the change name
+    ``iteration-sync`` would match ``2026-07-21-archive-iteration-sync``.
+
+    Ordered OLDEST → NEWEST (by directory name), so the LAST element is the
+    most recent archive. Every caller resolves the same directory for a
+    change that was archived more than once.
+
+    fix-iteration-tasks-done-stale-after-archive: the repo has changes
+    archived under a reused slug (e.g. three ``archive-iteration-sync``
+    directories). The two lookups disagreed on both the match rule and the
+    order — under the "always raise tasks_done" rule that disagreement
+    makes every sync potentially change the value.
+    """
+    archive_base = os.path.join(project_root, "openspec", "changes", "archive")
+    if not os.path.isdir(archive_base):
+        return []
+    try:
+        entries = sorted(os.listdir(archive_base))
+    except OSError:
+        return []
+
+    found = []
+    for entry in entries:
+        if strip_date_prefix(entry) != change_name:
+            continue
+        full = os.path.join(archive_base, entry)
+        if os.path.isdir(full):
+            found.append(full)
+
+    # Backward-compat: the legacy no-date-prefix form is also a match.
+    legacy = os.path.join(archive_base, change_name)
+    if os.path.isdir(legacy) and legacy not in found:
+        found.append(legacy)
+
+    return found
+
+
 def _find_archive_dir(project_root: str, change_name: str) -> Optional[str]:
     """Locate the archive directory for a change.
 
@@ -42,32 +101,20 @@ def _find_archive_dir(project_root: str, change_name: str) -> Optional[str]:
     whose names happened to end with the suffix (e.g. wrong-name
     "08-16-foo" matched real dir "2026-08-16-foo" because the dir
     ends with ``-08-16-foo``). See P0 fix-iteration-phantom-from-deps.
+
+    fix-iteration-tasks-done-stale-after-archive: now delegates to the
+    shared :func:`find_archive_dirs`, so this locator and
+    ``post_archive._find_archive_tasks_md`` resolve the SAME directory for
+    a change that was archived more than once (the repo has ≥6 such
+    changes) — they used to disagree on both the match rule and the order.
+
+    The NEWEST directory wins (the last element of the oldest→newest
+    ordering): the most recent archive is the change's final delivered
+    state, and it agrees with the max-count pick the tasks lookup makes.
     """
-    archive_base = os.path.join(project_root, "openspec", "changes", "archive")
-    if not os.path.isdir(archive_base):
-        return None
-    try:
-        entries = os.listdir(archive_base)
-    except OSError:
-        return None
-    for entry in entries:
-        m = _DATE_PREFIX_RE.match(entry)
-        if not m:
-            continue
-        # Strip the date prefix and compare exactly to change_name.
-        # This is the only correct way — suffix matching would re-introduce
-        # the suffix-overlap bug we just fixed.
-        remainder = entry[m.end():]
-        if remainder == change_name:
-            full = os.path.join(archive_base, entry)
-            if os.path.isdir(full):
-                return full
-    # Backward-compat: also check the no-date-prefix form
-    # ``openspec/changes/archive/<name>/`` (used by some legacy entries).
-    legacy = os.path.join(archive_base, change_name)
-    if os.path.isdir(legacy):
-        return legacy
-    return None
+    dirs = find_archive_dirs(project_root, change_name)
+    return dirs[-1] if dirs else None
+
 
 
 def force_mark_archived(

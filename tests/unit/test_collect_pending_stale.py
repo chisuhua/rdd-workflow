@@ -101,6 +101,21 @@ def test_registry_token_is_terminal_and_not_pending(tmp_path):
     assert not [e for e in snap.errors if "stale status" in e]
 
 
+def test_merged_token_is_terminal_and_not_pending(tmp_path):
+    """A draft merged into another proposal is closed — it is not pending.
+
+    The merge target tracks its own delivery, so the merge itself is terminal
+    even when the target has not shipped yet.
+    """
+    _make_project(tmp_path, {
+        "merged-one": "已合并（planner 2026-11-29 → `other-proposal`）",
+    })
+    snap = collect_pending(str(tmp_path))
+
+    assert [s.name for s in snap.suggestions] == []
+    assert not [e for e in snap.errors if "stale status" in e]
+
+
 def test_real_pending_item_is_still_pending(tmp_path):
     _make_project(tmp_path, {"open-one": "待立项"})
     snap = collect_pending(str(tmp_path))
@@ -138,7 +153,7 @@ def test_help_renders_every_terminal_marker(capsys):
 
 #: The distinctive Chinese tokens — a copy of the vocabulary table would
 #: necessarily contain them (the English ones are ordinary words elsewhere).
-_DISTINCTIVE_MARKERS = ("已落地", "已拆分", "已取代")
+_DISTINCTIVE_MARKERS = ("已落地", "已拆分", "已取代", "已合并")
 
 
 def test_vocabulary_has_no_second_definition_point():

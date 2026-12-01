@@ -34,6 +34,13 @@ from _lib.dashboard.improvement_status import (  # noqa: E402
         ("已落地", "已落地"),
         ("已拆分", "已作废"),
         ("已取代", "已作废"),
+        # `已合并` = the draft was merged into another proposal and is no
+        # longer worked on by itself — the same shape as `已拆分` / `已取代`
+        # (the content lives elsewhere; THIS draft is closed). The merge
+        # target tracks its own delivery, so the merge itself is terminal
+        # regardless of whether the target has shipped yet.
+        ("已合并", "已作废"),
+        ("已合并（planner 2026-11-29 → `fix-worktree-mode-integrity`）", "已作废"),
     ],
 )
 def test_registry_completion_tokens_are_terminal(raw, expected_label):

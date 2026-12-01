@@ -173,6 +173,255 @@ def test_sync_iteration_after_archive_missing_iteration_returns_warning(tmp_path
 
 
 # ---------------------------------------------------------------------------
+# fix-iteration-tasks-done-stale-after-archive
+#
+# The recorded `tasks_done` was registered at propose time (0) and the
+# "only write when the field is absent" guard kept the stale 0 even though
+# the archive directory holds the real (checked) count.
+#
+# The fix takes the MAX of recorded vs disk — never plain-replace, so a
+# skeleton tasks.md (count (0,0)) cannot zero out a good value, and the
+# writer.py monotonic contract stays intact.
+# ---------------------------------------------------------------------------
+
+
+def _entry(project_root, name):
+    iter_data = json.loads(
+        Path(project_root, ".rddf", "state", "iteration.json").read_text()
+    )
+    return next(c for c in iter_data["changes"] if c["name"] == name)
+
+
+def _set_entry(project_root, name, **fields):
+    iter_path = Path(project_root, ".rddf", "state", "iteration.json")
+    data = json.loads(iter_path.read_text())
+    for c in data["changes"]:
+        if c["name"] == name:
+            c.update(fields)
+    iter_path.write_text(json.dumps(data), encoding="utf-8")
+
+
+def test_sync_iteration_after_archive_overwrites_stale_zero_tasks_done(
+    project_root, archive_dir
+):
+    """AC1: a recorded tasks_done=0 must become the archive's real count.
+
+    The fixture pre-registers tasks_done=0 (the propose-time value) and a
+    tasks_total that DIFFERS from disk, so the assertion covers both the
+    `done` and the `total` write paths.
+    """
+    from skills._lib.iteration.post_archive import sync_iteration_after_archive
+
+    _set_entry(project_root, "test-change-success", tasks_done=0, tasks_total=3)
+
+    result = sync_iteration_after_archive(project_root, "test-change-success")
+    assert result is None, f"unexpected warning: {result}"
+
+    entry = _entry(project_root, "test-change-success")
+    assert entry["tasks_done"] == 5, entry
+    assert entry["tasks_total"] == 5, entry
+
+
+def test_sync_iteration_after_archive_keeps_larger_recorded_count(
+    project_root, archive_dir
+):
+    """AC3b: disk count <= recorded ⇒ keep the recorded value (monotonic).
+
+    A skeleton tasks.md yields (0,0); plain-replace would zero out a good
+    value — the exact regression post_archive.py's sidecar comment warns
+    about.
+    """
+    from skills._lib.iteration.post_archive import sync_iteration_after_archive
+
+    _set_entry(project_root, "test-change-success", tasks_done=5, tasks_total=5)
+
+    result = sync_iteration_after_archive(project_root, "test-change-success")
+    assert result is None, f"unexpected warning: {result}"
+
+    entry = _entry(project_root, "test-change-success")
+    assert entry["tasks_done"] == 5, entry
+
+
+def test_sync_iteration_after_archive_does_not_zero_out_on_skeleton(
+    project_root, tmp_path
+):
+    """AC3b: an archive tasks.md with no checkboxes must not clear the value."""
+    from skills._lib.iteration.post_archive import sync_iteration_after_archive
+
+    archive_path = tmp_path / "openspec" / "changes" / "archive" / "2026-08-27-test-change-success"
+    archive_path.mkdir(parents=True)
+    (archive_path / "tasks.md").write_text("# archived skeleton\n", encoding="utf-8")
+
+    _set_entry(project_root, "test-change-success", tasks_done=4, tasks_total=5)
+
+    result = sync_iteration_after_archive(project_root, "test-change-success")
+    assert result is None, f"unexpected warning: {result}"
+
+    entry = _entry(project_root, "test-change-success")
+    assert entry["tasks_done"] == 4, entry
+
+
+def test_sync_iteration_after_archive_second_run_does_not_rewrite(
+    project_root, archive_dir
+):
+    """AC2: idempotency means "no change ⇒ no write", not just "same value".
+
+    An unconditional store.save() would keep the value stable while
+    rewriting the file 382 times under `rddf archive-sync --all`.
+    """
+    from skills._lib.iteration.post_archive import sync_iteration_after_archive
+
+    _set_entry(project_root, "test-change-success", tasks_done=0, tasks_total=3)
+    assert sync_iteration_after_archive(project_root, "test-change-success") is None
+
+    iter_path = Path(project_root, ".rddf", "state", "iteration.json")
+    first = iter_path.read_bytes()
+    first_mtime = iter_path.stat().st_mtime_ns
+
+    assert sync_iteration_after_archive(project_root, "test-change-success") is None
+
+    assert iter_path.read_bytes() == first
+    assert iter_path.stat().st_mtime_ns == first_mtime
+
+
+def test_sync_iteration_after_archive_reports_the_correction(
+    project_root, archive_dir, capsys
+):
+    """AC7: the correction must be observable on stdout.
+
+    `logger.info` is invisible here (no basicConfig anywhere ⇒ root logger
+    defaults to WARNING), and the return value is a FAILURE signal (str)
+    — so the observation belongs on stdout.
+    """
+    from skills._lib.iteration.post_archive import sync_iteration_after_archive
+
+    _set_entry(project_root, "test-change-success", tasks_done=0, tasks_total=3)
+
+    result = sync_iteration_after_archive(project_root, "test-change-success")
+    assert result is None, "the return value stays a success signal"
+
+    out = capsys.readouterr().out
+    assert "tasks_done" in out, out
+    assert "0" in out and "5" in out, out
+
+
+def test_sync_iteration_after_archive_is_silent_when_nothing_changes(
+    project_root, archive_dir, capsys
+):
+    """AC7: no change ⇒ no observation line (keeps --all output readable)."""
+    from skills._lib.iteration.post_archive import sync_iteration_after_archive
+
+    _set_entry(project_root, "test-change-success", tasks_done=5, tasks_total=5)
+
+    assert sync_iteration_after_archive(project_root, "test-change-success") is None
+
+    out = capsys.readouterr().out
+    assert "tasks_done" not in out, out
+
+
+def test_sync_iteration_after_archive_skips_archived_partial(
+    project_root, archive_dir
+):
+    """AC6: archived_partial means "done < total" BY DEFINITION.
+
+    Applying the max rule to it would fight its own semantics (partial's
+    definition IS done < total). Its `tasks_done` must stay untouched.
+
+    (The `status` field is not asserted here: `sync_iteration_after_archive`
+    hardcodes status="archived" — pre-existing behaviour, and nothing in
+    the repo writes `archived_partial` today.)
+    """
+    from skills._lib.iteration.post_archive import sync_iteration_after_archive
+
+    _set_entry(project_root, "test-change-success",
+               status="archived_partial", tasks_done=1, tasks_total=5)
+
+    assert sync_iteration_after_archive(project_root, "test-change-success") is None
+
+    entry = _entry(project_root, "test-change-success")
+    assert entry["tasks_done"] == 1, entry
+
+
+# ---------------------------------------------------------------------------
+# AC5: the two archive-directory lookups must agree
+# ---------------------------------------------------------------------------
+
+
+def test_archive_dir_lookup_matches_exactly_not_by_suffix(project_root, tmp_path):
+    """AC5: a change name must not match a directory that merely ends with it.
+
+    ``endswith("-iteration-sync")`` would match the directory
+    ``2026-07-21-archive-iteration-sync`` for the change ``iteration-sync``.
+    """
+    from skills._lib.iteration.repair import find_archive_dirs
+
+    archive = tmp_path / "openspec" / "changes" / "archive"
+    (archive / "2026-07-21-archive-iteration-sync").mkdir(parents=True)
+    (archive / "2026-07-21-iteration-sync").mkdir(parents=True)
+
+    found = find_archive_dirs(str(tmp_path), "iteration-sync")
+
+    assert [p.rsplit("/", 1)[-1] for p in found] == ["2026-07-21-iteration-sync"], found
+
+
+def test_archive_dir_lookup_is_deterministic_for_duplicate_archives(
+    project_root, tmp_path
+):
+    """AC5: a change archived twice resolves to the SAME directory everywhere.
+
+    The repo has several changes archived under a reused slug (e.g.
+    auto-wave-scheduler on 07-21 / 07-26 / 07-28). The two lookups
+    disagreed on both the match rule and the order — under "always raise
+    tasks_done" that makes every sync potentially change the value.
+
+    The NEWEST directory wins: it is the change's final delivered state.
+    """
+    from skills._lib.iteration.post_archive import _find_archive_tasks_md
+    from skills._lib.iteration.repair import _find_archive_dir
+
+    archive = tmp_path / "openspec" / "changes" / "archive"
+    for date in ("2026-07-21", "2026-07-28"):
+        d = archive / f"{date}-archive-iteration-sync"
+        d.mkdir(parents=True)
+        (d / "tasks.md").write_text("- [x] a\n- [ ] b\n", encoding="utf-8")
+
+    repair_dir = _find_archive_dir(str(tmp_path), "archive-iteration-sync")
+    tasks_md = _find_archive_tasks_md(str(tmp_path), "archive-iteration-sync")
+
+    assert repair_dir is not None and tasks_md is not None
+    assert tasks_md.startswith(repair_dir), (repair_dir, tasks_md)
+    assert repair_dir.endswith("2026-07-28-archive-iteration-sync"), repair_dir
+
+
+def test_sync_iteration_after_archive_uses_the_newest_duplicate_archive(
+    project_root, tmp_path
+):
+    """AC5: with duplicate archives, the count comes from the NEWEST one.
+
+    The newest archive is the change's final delivered state; picking the
+    highest count instead would select an OLDER directory.
+    """
+    from skills._lib.iteration.post_archive import sync_iteration_after_archive
+
+    archive = tmp_path / "openspec" / "changes" / "archive"
+    for date, done in (("2026-07-21", 4), ("2026-07-28", 2)):
+        d = archive / f"{date}-test-change-success"
+        d.mkdir(parents=True)
+        (d / "tasks.md").write_text(
+            "".join(f"- [{'x' if i < done else ' '}] t{i}\n" for i in range(4)),
+            encoding="utf-8",
+        )
+
+    _set_entry(project_root, "test-change-success", tasks_done=0, tasks_total=4)
+    assert sync_iteration_after_archive(project_root, "test-change-success") is None
+
+    entry = _entry(project_root, "test-change-success")
+    # The newest archive (07-28) holds 2/4 ⇒ raised to 2 — NOT 4, which
+    # lives in the older 07-21 directory.
+    assert entry["tasks_done"] == 2, entry
+
+
+# ---------------------------------------------------------------------------
 # Test: add_or_update_change supports archived status + tasks_done
 # ---------------------------------------------------------------------------
 
