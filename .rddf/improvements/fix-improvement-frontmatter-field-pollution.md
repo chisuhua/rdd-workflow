@@ -104,28 +104,28 @@ front matter 的**键归一**已有单一真源：`_lib/state_reader.read_improv
 
 ## 验收标准
 
-- [ ] **AC1（值域合规）** 4 份的 `优先级` 读出值 ∈ `{P0, P1, P2, P3}`
+- [x] **AC1（值域合规）** 4 份的 `优先级` 读出值 ∈ `{P0, P1, P2, P3}`
       （用 `read_improvement_entries` 实测，不靠肉眼看）；
-- [ ] **AC2（字段拆分）** `proposal-approval-pipeline` 的 `来源` / `分类` 可独立读出，
+- [x] **AC2（字段拆分）** `proposal-approval-pipeline` 的 `来源` / `分类` 可独立读出，
       `category` 不再是空串；
-- [ ] **AC3（不丢信息）** 3 份的「↑ from P2, 2026-08-28 per feat-fix-archive-gaps-v2」历史
+- [x] **AC3（不丢信息）** 3 份的「↑ from P2, 2026-08-28 per feat-fix-archive-gaps-v2」历史
       仍能在文件里查到（正文小节或独立字段，位置不限）；
-- [ ] **AC4（状态不变）** 4 份的 `状态` 字段未被改动 ⇒ 仍判终态、仍不进 pending；
-- [ ] **AC5（语料快照）** `tests/unit/test_generate_full_proposal_corpus.py` 绿
+- [x] **AC4（状态不变）** 4 份的 `状态` 字段未被改动 ⇒ 仍判终态、仍不进 pending；
+- [x] **AC5（语料快照）** `tests/unit/test_generate_full_proposal_corpus.py` 绿
       （快照与树一致）；
-- [ ] **AC6（门）** `./test.sh --full --regression` 全绿（或仅已登记的既有失败）。
+- [x] **AC6（门）** `./test.sh --full --regression` 全绿（或仅已登记的既有失败）。
 
 ## Acceptance
 
 > 与上方 `## 验收标准` 同内容（`add-improve` 的 7 段结构要求 `## Acceptance` 一段）。
 > 生成器优先取 `验收标准` ⇒ 上面那份是**生效版本**，本段仅为满足结构校验器。
 
-- [ ] **AC1（值域合规）** 4 份的 `优先级` 读出值 ∈ `{P0,P1,P2,P3}`。
-- [ ] **AC2（字段拆分）** `proposal-approval-pipeline` 的 `来源`/`分类` 可独立读出，`category` 非空。
-- [ ] **AC3（不丢信息）** 3 份的优先级变更历史仍可查到。
-- [ ] **AC4（状态不变）** 4 份 `状态` 未改动，仍判终态。
-- [ ] **AC5（语料快照）** 语料 golden snapshot 用例绿。
-- [ ] **AC6（门）** `./test.sh --full --regression` 全绿（或仅已登记的既有失败）。
+- [x] **AC1（值域合规）** 4 份的 `优先级` 读出值 ∈ `{P0,P1,P2,P3}`。
+- [x] **AC2（字段拆分）** `proposal-approval-pipeline` 的 `来源`/`分类` 可独立读出，`category` 非空。
+- [x] **AC3（不丢信息）** 3 份的优先级变更历史仍可查到。
+- [x] **AC4（状态不变）** 4 份 `状态` 未改动，仍判终态。
+- [x] **AC5（语料快照）** 语料 golden snapshot 用例绿。
+- [x] **AC6（门）** `./test.sh --full --regression` 全绿（或仅已登记的既有失败）。
 
 ## Capabilities
 

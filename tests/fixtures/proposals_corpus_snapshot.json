@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-01T07:52:59.048654+00:00",
+  "generated_at": "2026-12-01T09:38:36.720273+00:00",
   "corpus_count": 331,
   "shape_labels": {
     "table_row": 2048,
-    "bullet": 11618,
+    "bullet": 11621,
     "numbered": 1121,
-    "other": 15429
+    "other": 15434
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -686,9 +686,9 @@
     "adr-index-auto-sync": {
       "labels": {
         "table_row": 0,
-        "bullet": 24,
+        "bullet": 25,
         "numbered": 3,
-        "other": 92
+        "other": 93
       },
       "sha256": "97afc65abaff79b424ef7ad2ddd910fce4730bc8382c7fa9c13de0e21fa43088"
     },
@@ -848,9 +848,9 @@
     "changelog-usage-sync": {
       "labels": {
         "table_row": 0,
-        "bullet": 17,
+        "bullet": 18,
         "numbered": 0,
-        "other": 110
+        "other": 111
       },
       "sha256": "0f3053efa7c4e47f7f08534c4aa88a094e107881f082f45c238fb18870252fae"
     },
@@ -1500,7 +1500,7 @@
         "numbered": 6,
         "other": 57
       },
-      "sha256": "fea46bcbdd878dc0cce616f3087a5b55b855ea281cf800456ff97bbbedac5f34"
+      "sha256": "1e94dff01b88ea8a16b5abcbeabb2797281ccf1516ac305b136a3e870a4a01ca"
     },
     "fix-iteration-archive-sync": {
       "labels": {
@@ -2551,7 +2551,7 @@
         "table_row": 0,
         "bullet": 35,
         "numbered": 0,
-        "other": 14
+        "other": 16
       },
       "sha256": "db5b4b7107cb1c04ad3f2f9dd92a4ccdba49726b43bf050137bde30f3a9b1528"
     },
@@ -2909,9 +2909,9 @@
     "verifier-archive-gate-clarification": {
       "labels": {
         "table_row": 5,
-        "bullet": 32,
+        "bullet": 33,
         "numbered": 6,
-        "other": 49
+        "other": 50
       },
       "sha256": "2e4fb8398d4b1c8a8982e8e5befc997cbdd733809e572b6cf4eabd949886e167"
     },
