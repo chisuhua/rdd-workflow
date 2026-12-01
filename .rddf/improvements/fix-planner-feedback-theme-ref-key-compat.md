@@ -114,25 +114,25 @@ dashboard 走它 ⇒ 正常；`planner_feedback` 绕过它自己写 ⇒ 失效�
 
 ## 验收标准
 
-- [ ] **AC1（红→绿）** fixture：中文键 front matter（`优先级: P0`）⇒ `_scan_improvements` 返回 `P0`
+- [x] **AC1（红→绿）** fixture：中文键 front matter（`优先级: P0`）⇒ `_scan_improvements` 返回 `P0`
       （修复前返回默认 `P3`）；英文键（`priority: P1`）⇒ 返回 `P1`。
-- [ ] **AC2（severity 联动）** 上述 P0 fixture 缺 `theme_ref` ⇒ 判据的 severity 为 `critical`
+- [x] **AC2（severity 联动）** 上述 P0 fixture 缺 `theme_ref` ⇒ 判据的 severity 为 `critical`
       （修复前为 `warning`）。
-- [ ] **AC3（中文主题键）** 带 `主题` 的 front matter ⇒ 扫描器读到该主题 ⇒ 不被报「缺 theme_ref」。
-- [ ] **AC4（单一真源）** `_scan_improvements` 不再自带 front matter 解析
+- [x] **AC3（中文主题键）** 带 `主题` 的 front matter ⇒ 扫描器读到该主题 ⇒ 不被报「缺 theme_ref」。
+- [x] **AC4（单一真源）** `_scan_improvements` 不再自带 front matter 解析
       （用例断言其不再直接读 `priority` 英文键路径，或断言其调用了 `read_improvement_entries`）。
-- [ ] **AC5（门）** `./test.sh --full --regression` 全绿（或仅已登记的既有失败）。
+- [x] **AC5（门）** `./test.sh --full --regression` 全绿（或仅已登记的既有失败）。
 
 ## Acceptance
 
 > 与上方 `## 验收标准` 同内容（`add-improve` 的 7 段结构要求 `## Acceptance` 一段）。
 > 生成器优先取 `验收标准` ⇒ 上面那份是**生效版本**，本段仅为满足结构校验器。
 
-- [ ] **AC1（红→绿）** 中文键 `优先级: P0` ⇒ 读到 `P0`；英文键 `priority: P1` ⇒ 读到 `P1`。
-- [ ] **AC2（severity 联动）** 中文键 P0 且缺 `theme_ref` ⇒ severity 为 `critical`（修复前 `warning`）。
-- [ ] **AC3（中文主题键）** 带 `主题` 的 front matter ⇒ 扫描器读到该主题 ⇒ 不被报「缺 theme_ref」。
-- [ ] **AC4（单一真源）** `_scan_improvements` 不再自带 front matter 解析。
-- [ ] **AC5（门）** `./test.sh --full --regression` 全绿（或仅已登记的既有失败）。
+- [x] **AC1（红→绿）** 中文键 `优先级: P0` ⇒ 读到 `P0`；英文键 `priority: P1` ⇒ 读到 `P1`。
+- [x] **AC2（severity 联动）** 中文键 P0 且缺 `theme_ref` ⇒ severity 为 `critical`（修复前 `warning`）。
+- [x] **AC3（中文主题键）** 带 `主题` 的 front matter ⇒ 扫描器读到该主题 ⇒ 不被报「缺 theme_ref」。
+- [x] **AC4（单一真源）** `_scan_improvements` 不再自带 front matter 解析。
+- [x] **AC5（门）** `./test.sh --full --regression` 全绿（或仅已登记的既有失败）。
 
 ## Capabilities
 

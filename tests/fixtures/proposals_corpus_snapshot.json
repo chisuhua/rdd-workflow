@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-01T04:02:54.245099+00:00",
+  "generated_at": "2026-12-01T04:51:50.471293+00:00",
   "corpus_count": 329,
   "shape_labels": {
     "table_row": 2015,
@@ -1635,7 +1635,7 @@
         "numbered": 4,
         "other": 87
       },
-      "sha256": "fd4336f98e4ccafdf4d3d1982c3938444bb635508352604a78331ebddeef2ac4"
+      "sha256": "d1fc425e2d9fdde321c51e7371703d1f54261f64e66665fd06234d36502c4840"
     },
     "fix-planner-handoff-awaiting-builder-prune": {
       "labels": {
