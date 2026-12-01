@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-01T04:51:50.471293+00:00",
-  "corpus_count": 329,
+  "generated_at": "2026-12-01T07:52:59.048654+00:00",
+  "corpus_count": 331,
   "shape_labels": {
-    "table_row": 2015,
-    "bullet": 11551,
-    "numbered": 1109,
-    "other": 15319
+    "table_row": 2048,
+    "bullet": 11618,
+    "numbered": 1121,
+    "other": 15429
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1448,6 +1448,15 @@
       },
       "sha256": "e12b2d40e2ed06760dac20ec5540080508ab6a1da375e9615fd09fb084db5c37"
     },
+    "fix-flaky-perf-assertion-blocks-commit-gate": {
+      "labels": {
+        "table_row": 17,
+        "bullet": 32,
+        "numbered": 6,
+        "other": 53
+      },
+      "sha256": "34fc2991381e0d091c77dada9f374e969560a17ab1ee7d568fc7f32a965ecb26"
+    },
     "fix-flow-drift-batch-1": {
       "labels": {
         "table_row": 0,
@@ -1483,6 +1492,15 @@
         "other": 19
       },
       "sha256": "5daa9c309a0e07f047f79cb3381c1de23177d27c13c28f369976fc9429e0f636"
+    },
+    "fix-improvement-frontmatter-field-pollution": {
+      "labels": {
+        "table_row": 16,
+        "bullet": 35,
+        "numbered": 6,
+        "other": 57
+      },
+      "sha256": "fea46bcbdd878dc0cce616f3087a5b55b855ea281cf800456ff97bbbedac5f34"
     },
     "fix-iteration-archive-sync": {
       "labels": {
