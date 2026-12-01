@@ -112,8 +112,9 @@ jobs:
           python3 tests/scripts/check_md_links.py --adr-refs docs/architecture
           python3 tests/scripts/check_md_links.py --versions docs/architecture
           python3 tests/scripts/check_md_links.py --guide-names docs/architecture
+          python3 tests/scripts/check_md_links.py --schema-labels
           python3 _lib/adr_index_generator.py --check
-          echo "✅ No markdown drift (links / ADR refs / versions / old stage names / ADR index)"
+          echo "✅ No markdown drift (links / ADR refs / versions / old stage names / schema labels / ADR index)"
 
       # ADR 形态门 —— **增量模式**（per fix-adr-shape-debt-convergence）。
       # 存量 163 项形态债已冻结进 docs/adr/.adr-shape-baseline.json（56 项

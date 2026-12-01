@@ -258,11 +258,12 @@ run_doctor_structural_gate() {
 # 断链 / ADR 交叉引用 / 版本与计数派生三类断言。2026-11-17 修了 10 处断链，
 # 但发现工具留在 /tmp —— 工具入库后这类漂移不必再等人工审查。
 run_md_links_gate() {
-  run_step "markdown drift gate (links / ADR refs / versions / stage names / ADR index)" \
+  run_step "markdown drift gate (links / ADR refs / versions / stage names / schema labels / ADR index)" \
     bash -c 'python3 tests/scripts/check_md_links.py --all && \
              python3 tests/scripts/check_md_links.py --adr-refs docs/architecture && \
              python3 tests/scripts/check_md_links.py --versions docs/architecture && \
              python3 tests/scripts/check_md_links.py --guide-names docs/architecture && \
+             python3 tests/scripts/check_md_links.py --schema-labels && \
              python3 _lib/adr_index_generator.py --check'
 }
 

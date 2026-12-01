@@ -56,6 +56,145 @@ _VERSION_RE = re.compile(r"(?<![\w.])(v?)(\d+\.\d+\.\d+)(?![\w.])")
 _COUNT_RE = re.compile(r"(?<![\w-])(\d+)\s+(skills|ADRs?)(?![\w-])")
 _GUIDE_NAME_RE = re.compile(r"guide-(?:arch|design|plan|ship)")
 
+# --- schema version labels (fix-schema-version-label-drift-in-theme-docs) ---
+#
+# Two different things share a version-looking token:
+#   - the schema FILE's descriptive version name (e.g. "planner_state_schema.json
+#     ... v1.1") — legitimate, it names the file;
+#   - the PAYLOAD's ``schema`` field value (e.g. ".planner-handoff.json
+#     (schema v1.1)") — a lie: the payload says ``"planner-handoff-v1"``, and
+#     the planner-state payload has no ``schema`` key at all.
+#
+# The drift is the second kind: a reader cannot tell what the format
+# identifier of the state file actually is.
+#
+# The payload values are the ground truth (``_lib/schemas/*.json`` ``const``).
+_SCHEMA_PAYLOAD_VERSION_RE = re.compile(
+    r"(?<![\w.-])(?:schema\s+)?v\d+\.\d+(?![\w.])", re.IGNORECASE
+)
+
+#: A line that names a schema FILE is talking about the file's own version.
+_SCHEMA_FILE_RE = re.compile(r"[A-Za-z0-9_-]*schema\.json", re.IGNORECASE)
+
+#: The payload field values that exist (single source: the schemas' ``const``).
+_KNOWN_PAYLOAD_SCHEMAS = ("planner-handoff-v1", "builder-handoff-v1")
+
+#: The state files whose format identifier this check is about. A bare
+#: ``v1.0`` elsewhere (openspec CLI version, workflow lineage, a JSON
+#: payload's own ``version`` field) is a DIFFERENT concept — reporting it
+#: would drown the real finding in noise (measured: 598 vs 15).
+_STATE_FILE_RE = re.compile(
+    r"\.planner-state\.json|\.planner-handoff\.json|builder/<[^>]+>\.json|"
+    r"builder/change\.json|builder/<name>\.json",
+    re.IGNORECASE,
+)
+
+#: A version HISTORY ("schema v1 → v1.1", "v1.1 -> v1.2") is a record of a
+#: change, not a claim about the current format identifier.
+_VERSION_HISTORY_RE = re.compile(
+    r"\bv?\d+(?:\.\d+)?\s*(?:→|->|=>)\s*v?\d+(?:\.\d+)?\b"
+)
+
+#: The workflow lineage versions (v2.0 / v4.0 / v4.0.1) — a different
+#: concept from a state file's format identifier.
+_WORKFLOW_VERSION_RE = re.compile(r"\bv[234]\.\d+(?:\.\d+)?\b")
+
+#: Files/places where a version-looking token is NOT a schema payload claim.
+#: Product lineage (historical-evolution.md) and the openspec CLI version are
+#: unrelated concepts — counting them as drift would be nonsense.
+_SCHEMA_LABEL_SKIP_FILES = ("historical-evolution.md", "CHANGELOG.md")
+
+#: Directories whose content states the PAST — the same scope rule the
+#: version report uses ("ADRs, audit reports, superpowers plans and the
+#: CHANGELOG state the past"). A design plan written in 2026-09 may record
+#: the contract as it was then; rewriting it would falsify the record.
+_SCHEMA_LABEL_SKIP_DIRS = (
+    "docs/adr",
+    "docs/audit",
+    "docs/superpowers",
+    "docs/migration",
+    "docs/legacy",
+)
+
+
+def _is_schema_payload_claim(raw_line: str) -> bool:
+    """True when the line asserts a version AS a payload's schema field.
+
+    Three conditions must hold together, or the line is not about this:
+
+    1. it names one of the state files whose format identifier we track —
+       checked on the RAW line, because docs habitually put the path in
+       inline code (`` `.planner-handoff.json` ``) and the masked line
+       would have it blanked out;
+    2. it carries a bare ``vN.N`` (the schema FILE's descriptive version);
+    3. it does NOT name a schema FILE (that would be the file's own
+       version — legitimate) and does NOT already state a real payload
+       value.
+    """
+    if not _STATE_FILE_RE.search(raw_line):
+        return False
+    if _SCHEMA_FILE_RE.search(raw_line):
+        return False
+    # A version HISTORY ("schema v1 → v1.1") records a change; it does not
+    # claim what the current format identifier is.
+    if _VERSION_HISTORY_RE.search(raw_line):
+        return False
+    # The real payload values are never a bare "vN.N" — mentioning one means
+    # the line already states the truth.
+    if any(value in raw_line for value in _KNOWN_PAYLOAD_SCHEMAS):
+        return False
+    match = _SCHEMA_PAYLOAD_VERSION_RE.search(raw_line)
+    if not match:
+        return False
+    # The workflow lineage (v2.0 / v4.0) is a different concept from a
+    # state file's format identifier.
+    if _WORKFLOW_VERSION_RE.fullmatch(match.group(0).strip()):
+        return False
+    return True
+
+
+def check_schema_version_labels(files: list[Path]) -> list[str]:
+    """Schema FILE versions must not be written as payload field values.
+
+    Code blocks are NOT stripped here: a fenced block can carry the drift
+    too (the ``v4-pipeline-data-flow.md`` flow diagram is one). The
+    ``_STATE_FILE_RE`` + bare-``vN.N`` combination is specific enough that
+    a JSON payload sample does not match it (a sample writes
+    ``"schema": "planner-handoff-v1"`` — a real value, not ``vN.N``).
+    """
+    findings: list[str] = []
+    for path in files:
+        if path.name in _SCHEMA_LABEL_SKIP_FILES:
+            continue
+        if _in_history_dir(path):
+            continue
+        body = path.read_text(encoding="utf-8", errors="replace")
+        for lineno, raw_line in enumerate(body.splitlines(), 1):
+            if not _is_schema_payload_claim(raw_line):
+                continue
+            match = _SCHEMA_PAYLOAD_VERSION_RE.search(raw_line)
+            findings.append(
+                f"{_rel(path)}:{lineno}: schema version written as a payload "
+                f"field value: {match.group(0)!r} — name the schema file's "
+                f"version, or the payload's `schema` value "
+                f"({' / '.join(_KNOWN_PAYLOAD_SCHEMAS)})"
+            )
+    return findings
+
+
+def _in_history_dir(path: Path) -> bool:
+    """True when the path sits under one of the past-stating directories.
+
+    Matched on the path parts, not on a repo-relative prefix — a targeted
+    scan may point outside the repo, and the exemption must still apply
+    (the relative form would then never match).
+    """
+    parts = set(path.parts)
+    for skip in _SCHEMA_LABEL_SKIP_DIRS:
+        if set(Path(skip).parts) <= parts:
+            return True
+    return False
+
 
 def _strip_code_blocks(text: str) -> str:
     """Blank out fenced code blocks (keep line count so line numbers stay true)."""
@@ -344,10 +483,22 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--versions", action="store_true", help="list version / count claims")
     parser.add_argument("--adr-refs", action="store_true", help="check ADR references")
     parser.add_argument("--guide-names", action="store_true", help="check old guide-* stage names")
+    parser.add_argument(
+        "--schema-labels",
+        action="store_true",
+        help="check schema FILE versions not written as payload field values",
+    )
     parser.add_argument("paths", nargs="*", help="scan only these files/dirs")
     args = parser.parse_args(argv)
 
-    if not args.all and not args.versions and not args.adr_refs and not args.guide_names and not args.paths:
+    if (
+        not args.all
+        and not args.versions
+        and not args.adr_refs
+        and not args.guide_names
+        and not args.schema_labels
+        and not args.paths
+    ):
         parser.error("nothing to do: pass --all / --versions / --adr-refs / paths")
 
     files = _iter_files(args.paths) if args.paths else _default_files()
@@ -365,6 +516,8 @@ def main(argv: list[str] | None = None) -> int:
         findings.extend(check_adr_refs(files))
     if args.guide_names:
         findings.extend(check_guide_names(files))
+    if args.schema_labels:
+        findings.extend(check_schema_version_labels(files))
 
     for f in findings:
         print(f"❌ {f}")

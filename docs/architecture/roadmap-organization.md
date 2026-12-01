@@ -61,7 +61,7 @@ Roadmap 通过 **5 个正交维度** 组织复杂项目的实施路径:
 │   ├── phases/phase-N.md                  # 单 phase 详情 fragment (per add-hierarchical-roadmap-structure)
 │   └── features/feat-<name>.md            # 跨阶段 feature fragment
 └── state/
-    ├── .planner-state.json                # 当前 sprint 视图 (schema v1.1, 含 recommended_route)
+    ├── .planner-state.json                # 当前 sprint 视图 (`version: 1`, 含 recommended_route；无 `schema` 键)
     ├── .roadmap-state.json                # 阶段/分类计数(由 action_update_roadmap 自动维护)
     └── .planner-history.jsonl             # sprint 历史(append-only)
 ```

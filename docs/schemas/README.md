@@ -55,7 +55,7 @@
 | [`builder_retry_schema.json`](../../_lib/schemas/builder_retry_schema.json) | v1 | `.rddf/state/builder/<change>.retry.json` | `rdd-verifier` 失败回路由 | `rdd-builder` P1/P2 重试 |
 | [`rfc_draft_schema.json`](../../_lib/schemas/rfc_draft_schema.json) | v1 | RFC draft 工件 | `rdd-planner`（D3 设计产物, per ADR-0032） | `rdd-planner` approve 流程 |
 
-> ⚠️ **ADR-0044 Wave 3 hard removal**：`design_handoff` 和 `plan_handoff` 已 RETIRE，v4 现写 `.planner-handoff.json`（schema v1.1）+ `.rddf/state/builder/<change>.json`。Wave 1 共存期内保留 legacy schema 读取作为 fallback。
+> ⚠️ **ADR-0044 Wave 3 hard removal**：`design_handoff` 和 `plan_handoff` 已 RETIRE，v4 现写 `.planner-handoff.json`（载荷字段 `schema: "planner-handoff-v1"`, `version: 1`）+ `.rddf/state/builder/<change>.json`（载荷字段 `schema: "builder-handoff-v1"`, `version: 1`）。Wave 1 共存期内保留 legacy schema 读取作为 fallback。
 
 ---
 
@@ -143,6 +143,6 @@
 - [`../adr/ADR-0018-arch-quality-gate.md`](../adr/ADR-0018-arch-quality-gate.md) — arch 质量门（含 schema validation）
 - [`../adr/ADR-0042-rdd-arch-rdd-planner-bidirectional-feedback.md`](../adr/ADR-0042-rdd-arch-rdd-planner-bidirectional-feedback.md) — planner feedback schema
 - [`../adr/ADR-0044-v4-stage-merge-wave3-hard-removal.md`](../adr/ADR-0044-v4-stage-merge-wave3-hard-removal.md) — legacy handoff RETIRE
-- [`../adr/ADR-0048-v4-stage-merge-revision.md`](../adr/ADR-0048-v4-stage-merge-revision.md) — `.planner-handoff.json` v1.1 schema 新增 `recommended_route`
+- [`../adr/ADR-0048-v4-stage-merge-revision.md`](../adr/ADR-0048-v4-stage-merge-revision.md) — `.planner-handoff.json` 的载荷字段 `schema: "planner-handoff-v1"` 新增 `recommended_route`
 - [`../adr/ADR-0045-inline-ac-verifier-into-rdd-verifier.md`](../adr/ADR-0045-inline-ac-verifier-into-rdd-verifier.md) — ac_verdict_cache v2
 - `cross-repo-schemas.md` — 跨 repo 协议补充说明

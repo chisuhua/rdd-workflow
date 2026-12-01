@@ -123,13 +123,13 @@ rdd-arch (slim, 单门控 per ADR-0048) → rdd-planner (Phase 0 roadmap-bootstr
 **Stage entry** (run after rdd-arch done):
 ```bash
 bash skills/rdd-planner/scripts/planner_stage_entry.sh [change-name]
-# Writes .rddf/state/.planner-handoff.json (schema v1.1, per ADR-0048)
+# Writes .rddf/state/.planner-handoff.json (payload `schema: "planner-handoff-v1"`, `version: 1`, per ADR-0048)
 ```
 
 **Stage exit** (run before rdd-builder starts):
 ```bash
 bash skills/rdd-planner/scripts/planner_stage_exit.sh [change-name]
-# Emits .planner-handoff.json v1.1 with:
+# Emits .planner-handoff.json (`schema: "planner-handoff-v1"`, `version: 1`) with:
 #   - proposals_ready
 #   - features_active
 #   - awaiting_builder

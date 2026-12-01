@@ -61,7 +61,7 @@ flowchart TD
     SyncHeuristic -.->|.planner-state.json<br/>recommended_route| PlannerSkill
 
     %% planner -> builder (handoff)
-    PlannerSkill -->|.planner-handoff.json v1.1<br/>+ recommended_route| Phase0
+    PlannerSkill -->|.planner-handoff.json<br/>schema planner-handoff-v1 + recommended_route| Phase0
 
     %% builder P0 5-option
     Phase0 -->|1 approve| BuilderSkill
@@ -78,7 +78,7 @@ flowchart TD
 
     %% builder internal
     BuilderSkill -->|P1 → P1.5 → P2 → P2.5 → P3| VerifierSkill
-    BuilderSkill -.->|.rddf/state/builder/change.json<br/>v1.1 + dispatch_quick_* fields| BuilderSkill
+    BuilderSkill -.->|.rddf/state/builder/change.json<br/>schema builder-handoff-v1 + dispatch_quick_* fields| BuilderSkill
 
     %% verifier -> archive or retry
     VerifierSkill -->|all AC pass| Archive[(openspec archive<br/>changes/archive/)]
@@ -221,7 +221,7 @@ This section walks through the **happy path** end-to-end, step by step. All file
 [Step 2.8] Phase 6 planner-done:
           - bash skills/rdd-planner/scripts/planner_stage_exit.sh <change-name>
             reads RECOMMENDED_ROUTE from planner-state
-            writes .planner-handoff.json (schema v1.1)
+            writes .planner-handoff.json (schema `planner-handoff-v1`, version 1)
             env vars: PROPOSALS_READY, PROPOSALS_APPROVED_COUNT,
                        FEATURES_ACTIVE, CURRENT_SPRINT, AWAITING_BUILDER,
                        RECOMMENDED_ROUTE (NEW per ADR-0048)
@@ -236,12 +236,12 @@ This section walks through the **happy path** end-to-end, step by step. All file
 - `.rddf/roadmap/features/*.md` (NEW in v4.0.1)
 - `.rddf/improvements/<name>.md` (new / updated via planner_attach)
 - `improvement-suggestions.md` / `improvement-approved.md`
-- `.rddf/state/.planner-state.json` (schema v1.1, includes `recommended_route`)
+- `.rddf/state/.planner-state.json` (`version: 1`, includes `recommended_route`; no `schema` key)
 - `.rddf/state/.planner-history.jsonl`
 - `.rddf/state/.planner-feedback.json` (optional, per ADR-0042)
-- `.rddf/state/.planner-handoff.json` (schema v1.1)
+- `.rddf/state/.planner-handoff.json` (schema `planner-handoff-v1`, version 1)
 
-**Handoff output** (`.planner-handoff.json` v1.1):
+**Handoff output** (`.planner-handoff.json` — schema `planner-handoff-v1`, version 1):
 ```json
 {
   "schema": "planner-handoff-v1",
@@ -391,7 +391,7 @@ This section walks through the **happy path** end-to-end, step by step. All file
 - `openspec/changes/<change>/proposal.md` (via generate_full_proposal.py or skeleton)
 - `openspec/changes/<change>/tasks.md`
 - `openspec/specs/<change>/spec.md` (if proposal includes it)
-- `.rddf/state/builder/<change>.json` (per-change state, v1.1)
+- `.rddf/state/builder/<change>.json` (per-change state; schema `builder-handoff-v1`, version 1)
 - `.rddf/plans/<change>.md`
 - `.rddf/wt/<change>/` (worktree mode only)
 
@@ -400,7 +400,7 @@ This section walks through the **happy path** end-to-end, step by step. All file
 - `.rddf/state/builder/<change>.json::approval_status="dispatched_to_quick"`
 - `.rddf/state/builder/<change>.json::dispatch_quick_at` (timestamp)
 
-**Builder-handoff schema v1.1 (per-change)**:
+**Builder-handoff schema (per-change — payload field `schema: "builder-handoff-v1"`, `version: 1`)**:
 ```json
 {
   "schema": "builder-handoff-v1",
@@ -545,13 +545,13 @@ planner_sync._compute_recommended_route (heuristic)
         │   priority P3 + no complex keywords → "simple"
         │   empty active_projects → "unknown"
         ▼
-planner_state.json (schema v1.1, recommended_route REQUIRED)
+planner_state.json (`version: 1`, recommended_route REQUIRED)
         │
         ▼
 planner_stage_exit.sh (reads planner-state, writes handoff)
         │ env var RECOMMENDED_ROUTE
         ▼
-planner-handoff.json (schema v1.1, recommended_route REQUIRED)
+planner-handoff.json (schema `planner-handoff-v1`, version 1, recommended_route REQUIRED)
         │
         ▼
 builder P0 (reads planner-handoff.json::recommended_route)

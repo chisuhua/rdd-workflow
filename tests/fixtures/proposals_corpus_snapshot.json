@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-01T01:54:15.145574+00:00",
+  "generated_at": "2026-12-01T02:30:43.321402+00:00",
   "corpus_count": 327,
   "shape_labels": {
-    "table_row": 1963,
-    "bullet": 11479,
-    "numbered": 1093,
-    "other": 15112
+    "table_row": 1976,
+    "bullet": 11485,
+    "numbered": 1096,
+    "other": 15134
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1855,12 +1855,12 @@
     },
     "fix-schema-version-label-drift-in-theme-docs": {
       "labels": {
-        "table_row": 20,
-        "bullet": 15,
-        "numbered": 3,
-        "other": 33
+        "table_row": 33,
+        "bullet": 21,
+        "numbered": 6,
+        "other": 55
       },
-      "sha256": "56363d7e1f8f2351bdd8978c9d5615770c385ef59395aa23140179887312ba5a"
+      "sha256": "90ae3b40b357307cb8a3e6f67046ea6b0785865546f893241091d8ad1e7a769e"
     },
     "fix-script-project-root-anchoring": {
       "labels": {

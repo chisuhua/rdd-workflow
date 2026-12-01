@@ -296,7 +296,7 @@ P0 (5-option approval) → P1 (plan) → P1.5 (deps + exec_mode) → P2 (execute
 
 - **Inputs**: `.planner-handoff.json` (now includes `recommended_route` advisory) + `openspec/changes/<name>/` (created during planner approval).
 - **Outputs**:
-  - 6-phase internal transitions + per-change `.rddf/state/builder/<name>.json` (v1.1: adds `dispatch_quick_at` + `dispatch_quick_outcome` fields).
+  - 6-phase internal transitions + per-change `.rddf/state/builder/<name>.json` (schema `builder-handoff-v1`, version 1: adds `dispatch_quick_at` + `dispatch_quick_outcome` fields).
   - `.rddf/plans/<name>.md` (TDD 5-step plan).
   - Worktree at `.rddf/wt/<name>/` (worktree mode) or commits directly on branch (lightweight mode).
   - `openspec/specs/<name>/spec.md` (when approved proposal includes it).
@@ -420,7 +420,7 @@ The P4 escalation recommendation **changed from** `skill_use("rdd-planner")` (pr
 | Stage | Entry skill | Handoff out | Hard gate(s) | Human load |
 |-------|-------------|-------------|---------------|------------|
 | arch | `rdd-arch` | `.arch-handoff.json` | arch-done: ADR ≥ 1 (single-gate, no roadmap check) | high |
-| planner | `rdd-planner` | `.planner-handoff.json` (v1.1, includes `recommended_route`) | planner-done: roadmap.md exists AND recommended_route ≠ unknown (dual-gate) | medium |
+| planner | `rdd-planner` | `.planner-handoff.json` (schema `planner-handoff-v1`, version 1, includes `recommended_route`) | planner-done: roadmap.md exists AND recommended_route ≠ unknown (dual-gate) | medium |
 | builder | `rdd-builder` | archive event | per-phase: P0 approval (5-option HARD), P1 plan quality, P1.5 deps, P2 worktree+COMMIT, P2.5 review, P3 archive | medium → low |
 | verifier | `rdd-verifier` | (no handoff out — gate to archive) | verify-done: all AC pass + retry ≤ 3 | low |
 | _bypass_ | `rdd-quick` | `.quick-history.jsonl` (audit only) | n/a (in-place) | medium |
@@ -440,7 +440,7 @@ The `rdd-quick` bypass deliberately skips the stage chain — it has its own ent
 | **arch-done gate** | ADR ≥ 1 AND roadmap.md exists (dual) | **ADR ≥ 1 only** (single) |
 | **rdd-planner phases** | 5 (1-5) | **6** (0 roadmap-bootstrap + 1-5) |
 | **rdd-planner Phase 5 gate** | single (state_revision bump) | **dual** (roadmap exists + recommended_route) |
-| **recommended_route field** | optional, dead field | **required** (planner-state + planner-handoff schemas v1.1) |
+| **recommended_route field** | optional, dead field | **required** (planner-state: `version: 1`, no `schema` key; planner-handoff: schema `planner-handoff-v1`) |
 | **rdd-builder P0** | 4-option (approve/reject/defer/revise) | **5-option** (+ dispatch-quick) |
 | **rdd-quick entry** | `rddf guide` CLI only (self-triage) | **rddf guide + builder P0 选项 5** (with planner advisory) |
 | **rdd-quick upgrade** | → rdd-planner (loop risk) | **→ rdd-builder P0** (no loop) |
