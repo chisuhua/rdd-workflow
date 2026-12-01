@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-01T09:38:36.720273+00:00",
+  "generated_at": "2026-12-01T09:56:54.519759+00:00",
   "corpus_count": 331,
   "shape_labels": {
-    "table_row": 2048,
+    "table_row": 2054,
     "bullet": 11621,
     "numbered": 1121,
-    "other": 15434
+    "other": 15448
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1450,12 +1450,12 @@
     },
     "fix-flaky-perf-assertion-blocks-commit-gate": {
       "labels": {
-        "table_row": 17,
+        "table_row": 23,
         "bullet": 32,
         "numbered": 6,
-        "other": 53
+        "other": 67
       },
-      "sha256": "34fc2991381e0d091c77dada9f374e969560a17ab1ee7d568fc7f32a965ecb26"
+      "sha256": "1209c942b1d657d145c2b00c4f51fefce5a237fa757c6ee7e37685645ba10a3d"
     },
     "fix-flow-drift-batch-1": {
       "labels": {

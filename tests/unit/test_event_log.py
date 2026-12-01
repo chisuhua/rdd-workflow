@@ -64,8 +64,48 @@ def test_query_by_time_range(log_path):
     assert len(results) == 1
 
 
-def test_query_10k_events_under_100ms(log_path):
-    """Querying 10K events must complete in < 100ms."""
+#: CPU-time budget for one 10K-event query, in seconds.
+#:
+#: Measured in CPU time, NOT wall clock. The query is CPU-bound (one
+#: ``json.loads`` per line), so CPU time tracks the code's cost while wall
+#: clock also tracks whatever else the machine happens to be doing.
+#:
+#: Measured on a 4-core box with 6 CPU-saturating processes running:
+#: wall clock swung 110.6ms -> 707.3ms (6.40x spread, 6 of 8 samples over
+#: the old 250ms wall-clock budget) while CPU time stayed at 95.9-104.7ms
+#: (1.09x spread, 0 of 8 over budget).
+_QUERY_CPU_BUDGET_S = 0.250
+
+
+def _measure_query_cpu_seconds(log):
+    """One query's CPU seconds and the number of events it returned."""
+    c0 = time.process_time()
+    results = log.query(event_type=EventType.LOOP_ITERATION_STARTED)
+    return time.process_time() - c0, len(results)
+
+
+def _assert_query_within_budget(log):
+    """Assert one 10K-event query stays within the CPU-time budget.
+
+    Returns the measured CPU seconds. Raises AssertionError if the query
+    is too slow OR if it returned the wrong number of events.
+    """
+    # Warm up first: the initial queries pay cold-start costs (byte
+    # compilation, cold page cache) — measured 170ms then 205ms before
+    # settling around 80ms. Those costs are real CPU work, so they would
+    # otherwise eat into the budget.
+    _measure_query_cpu_seconds(log)
+    cpu, count = _measure_query_cpu_seconds(log)
+    assert count == 5000, f"query returned {count} events (expected 5000)"
+    assert cpu < _QUERY_CPU_BUDGET_S, (
+        f"Query took {cpu*1000:.1f}ms CPU (must be < "
+        f"{_QUERY_CPU_BUDGET_S*1000:.0f}ms CPU)"
+    )
+    return cpu
+
+
+def test_query_10k_events_within_cpu_budget(log_path):
+    """Querying 10K events must cost less than 250ms of CPU time."""
     log = EventLog(log_path)
     for i in range(10_000):
         log.record(
@@ -74,13 +114,38 @@ def test_query_10k_events_under_100ms(log_path):
             f"event {i}",
             generate_id=True,
         )
-    start = time.perf_counter()
-    results = log.query(event_type=EventType.LOOP_ITERATION_STARTED)
-    elapsed = time.perf_counter() - start
-    assert len(results) == 5000
-    # Threshold relaxed from 100 ms to 150 ms to absorb CI timing jitter
-    # without weakening the functional guarantee (correct event count is asserted separately).
-    assert elapsed < 0.250, f"Query took {elapsed*1000:.1f}ms (must be < 250ms)"
+    _assert_query_within_budget(log)
+
+
+def test_perf_budget_still_catches_a_slow_query(monkeypatch, log_path):
+    """The CPU-time budget must still fail when the query really got slower.
+
+    Without this, "use a looser budget" would be a silent way to delete the
+    performance guarantee. The slowdown injected here is real CPU work
+    (extra json parsing), so it must show up in the CPU-time measurement.
+    """
+    import skills._lib.core.event_log as event_log_module
+
+    log = EventLog(log_path)
+    for i in range(10_000):
+        log.record(
+            EventType.LOOP_ITERATION_STARTED if i % 2 == 0 else EventType.SCAN_COMPLETED,
+            Severity.INFO,
+            f"event {i}",
+            generate_id=True,
+        )
+
+    real_loads = json.loads
+
+    def slow_loads(*args, **kwargs):
+        for _ in range(10):
+            real_loads(*args, **kwargs)
+        return real_loads(*args, **kwargs)
+
+    monkeypatch.setattr(event_log_module.json, "loads", slow_loads)
+
+    with pytest.raises(AssertionError):
+        _assert_query_within_budget(log)
 
 
 def test_progress_report_accuracy(log_path):

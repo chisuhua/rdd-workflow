@@ -2,7 +2,11 @@
 
 Stored at `.rddf/state/event-log.jsonl`. Each line is one event. Writes
 are protected by a file lock for safety. The log is read on every query;
-for 10K+ events the read is < 100ms (see test_query_10k_events_under_100ms).
+for 10K+ events the read costs < 250ms of CPU time (see
+test_query_10k_events_within_cpu_budget). The budget is measured in CPU
+time, not wall clock: the query is CPU-bound (json.loads per line), so
+CPU time tracks the code while wall clock also tracks whatever else the
+machine is doing.
 
 Event ID format: `evt_YYYYMMDD_HHMMSS_NNN` where NNN is a per-process
 sequence counter to guarantee uniqueness even within the same second.
