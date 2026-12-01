@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-01T02:30:43.321402+00:00",
-  "corpus_count": 327,
+  "generated_at": "2026-12-01T02:55:52.281006+00:00",
+  "corpus_count": 328,
   "shape_labels": {
-    "table_row": 1976,
-    "bullet": 11485,
-    "numbered": 1096,
-    "other": 15134
+    "table_row": 1994,
+    "bullet": 11521,
+    "numbered": 1105,
+    "other": 15219
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -62,12 +62,21 @@
       },
       "sha256": "1027b370111ad1d2023ce7a92d21d8b25d7ac09180bfc9b8ac90db331c9e1cb5"
     },
+    "add-commit-gate-baseline-doctor-carrier": {
+      "labels": {
+        "table_row": 10,
+        "bullet": 36,
+        "numbered": 9,
+        "other": 70
+      },
+      "sha256": "e85efcce696a6bf09bb48fdbf402a5d629b80d7a7e4b0c06423213df5cb19b19"
+    },
     "add-commit-gate-baseline-known-failures": {
       "labels": {
-        "table_row": 12,
+        "table_row": 20,
         "bullet": 34,
         "numbered": 5,
-        "other": 44
+        "other": 59
       },
       "sha256": "3b393647a0538135f4d4197998479afecfee1848ebcf1ca081824b9cdc788338"
     },

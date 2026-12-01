@@ -4,7 +4,7 @@
 阶段: phase-3
 分类: quality-gate
 类型: improvement
-状态: 已批准（planner 2026-11-27）· **SU 前置已满足**（治理仓 `ADR-commit-verification-gate` Status Update **Accepted** 2026-11-27，判据见 D10 + Verification V20–V25）· **实现载体迁到治理仓**（§9.4 归属仓 = 治理仓；本稿的 AC 需按「治理仓 bun test + rdd-workflow 巡检载体」两仓重排后方可立项）
+状态: 已落地（**治理仓 2026-11-28 归档** `2026-11-28-commit-gate-baseline-known-failures` · AC1–AC9 全过 · 决策 = 治理仓 `ADR-commit-verification-gate` **SU 2026-11-27（D10）Accepted**）· 治理仓 ADR 的「关联 backlog」行明载：本条 backlog **指针仅作沿革**，其草稿状态行 / AC 仍是**实施前快照（未同步）** —— 本行即该同步
 主题: commit-gate 声明支持 baseline / known_failures —— 有存量红的仓也能声明门禁
 ---
 
@@ -20,6 +20,39 @@
 
 
 **主题**: commit-gate 声明支持 baseline / known_failures
+
+## 落地状态同步（2026-12-01 复核）
+
+本稿**已交付**，交付面在**治理仓**（§9.4 归属仓 = 治理仓），本仓只剩「状态行同步」这一步：
+
+| 项 | 状态 |
+|---|---|
+| 决策（判据语义） | 治理仓 `ADR-commit-verification-gate` **SU 2026-11-27（D10）Accepted**（oracle 1 轮 ⇒ BLOCK 全采纳；critic 2 轮 ⇒ REJECT ⇒ 复审 `APPROVE_WITH_CONDITIONS` 0 BLOCKER） |
+| 实现（判据 + 插件 + 巡检） | 治理仓 `openspec/changes/archive/2026-11-28-commit-gate-baseline-known-failures/` —— **AC1–AC9 全勾**（AC 表 = ADR Verification V20–V25 的映射；AC6 = D9⑰ 四面登记） |
+| 治理仓草稿副本 | `~/.config/opencode/.rddf/improvements/commit-gate-baseline-known-failures.md` —— 状态行仍是「已批准·待实施」，**同样未同步**（治理仓侧，本仓无权代改） |
+| 本仓残留 | **使用方仓的巡检载体** —— 见下方「残留拆出」 |
+
+### 残留拆出
+
+治理仓的实现**只对治理仓自己有效**：`scripts/commit-gate-baseline-doctor.ts` 读 `process.cwd()` 下的
+`.rddf/commit-gate.json`，而 ADR D10② 要求 `inspection.carrier` 在**声明所在仓** git-tracked
+⇒ **每个要声明 `known_failures` 的使用方仓必须自带巡检载体**。
+
+⇒ 本仓的残留（spoke 侧巡检载体 + 命名裁决）**已拆成独立提案**：
+`add-commit-gate-baseline-doctor-carrier`（待审查）—— 本稿不再承载该范围。
+
+### ⚠ 命名撞车（未在本稿解决，须由 architect 裁决）
+
+两个「baseline / known_failures」语义不同、却同名：
+
+| 位置 | 语义 | 形态 |
+|---|---|---|
+| 治理仓 `commit-gate.json::known_failures` | **commit-gate 声明字段**：某条验证命令的**已知失败豁免** | `{command, match:{pattern}}` |
+| 本仓 `tests/KNOWN_FAILURES.txt` | **bats 测试名基线**：已知失败的**测试用例**清单 | 每行一个测试名 + `# reason` |
+
+本稿的 metis 段早已警告（「同名不同义必被误用」），而治理仓的实现**恰好就用了 `known_failures` 这个名字**
+⇒ 撞车已从「风险」变成「事实」。裁决（命名 / 载体形态 / 与 `add-known-failures-baseline.md` 的复用关系）
+归 `add-commit-gate-baseline-doctor-carrier` 提案的 design 阶段，**须 architect 参与**。
 
 ## 架构依据
 
