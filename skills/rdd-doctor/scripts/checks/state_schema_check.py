@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 from typing import List
 
@@ -10,6 +11,16 @@ from referencing import Registry, Resource
 
 from doctor_render import Finding, Severity
 from path_resolver import LibPathNotFoundError, resolve_real_lib_path
+
+# ADR-0064: the doctor must validate sessions.json the same way the reader
+# does (normalize legacy field names before schema validation). The package
+# root (the directory that holds `_lib/`) is 4 levels above this file:
+# skills/rdd-doctor/scripts/checks/state_schema_check.py
+_PACKAGE_ROOT = Path(__file__).resolve().parents[4]
+if str(_PACKAGE_ROOT) not in sys.path:
+    sys.path.insert(0, str(_PACKAGE_ROOT))
+
+from _lib.session_normalize import normalize_sessions_document  # noqa: E402
 
 
 # Map state file basename → schema basename
@@ -244,6 +255,14 @@ def run(project_root: Path | None = None) -> List[Finding]:
                 fix_hint="re-run rdd-builder to regenerate state, or restore from backup",
             ))
             continue
+
+        # ADR-0064 Decision 5: sessions.json records written before the field
+        # rename still carry ``owner_opencode_session_id``; the schema's
+        # ``additionalProperties: false`` + ``required`` would reject them.
+        # Normalize **before** validating (same pure function the reader uses;
+        # nothing is written back).
+        if state_file.name == "sessions.json" and isinstance(data, dict):
+            data = normalize_sessions_document(data)
 
         registry = _build_schema_registry(schema_path)
         validator = jsonschema.Draft7Validator(schema, registry=registry)

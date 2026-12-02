@@ -207,3 +207,52 @@ def test_jsonl_file_not_misreported(tmp_path: Path):
     assert not extra_data, (
         f"JSONL misreported as Extra data: {[f.snippet for f in extra_data]}"
     )
+
+# ── ADR-0064 Decision 5 / AC-2：doctor 与读取入口共用同一归一化 ─────────────
+_REPO_SCHEMA = Path(__file__).parent.parent.parent / "_lib" / "schemas" / "sessions_schema.json"
+
+
+def _setup_sessions_schema(tmp_path: Path) -> None:
+    target = tmp_path / "_lib" / "schemas" / "sessions_schema.json"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(_REPO_SCHEMA.read_text(encoding="utf-8"), encoding="utf-8")
+
+
+def _legacy_session_record() -> dict:
+    return {
+        "session_id": "rds_aaaabbbbcccc",
+        "kind": "stage_plan",
+        "owner_opencode_session_id": "ses_legacy",
+        "state": "active",
+        "started_at": "2026-12-02T00:00:00+00:00",
+        "last_heartbeat": "2026-12-02T00:05:00+00:00",
+    }
+
+
+def test_sessions_with_legacy_field_name_is_not_critical(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """存量旧字段名不得被 schema 拒（否则 doctor 会对健康项目报 CRITICAL）。"""
+    _setup_sessions_schema(tmp_path)
+    _write_state(tmp_path, "sessions.json", {"version": 1, "sessions": [_legacy_session_record()]})
+    monkeypatch.setenv("RDDF_PROJECT_ROOT", str(tmp_path))
+    findings = run_check(project_root=tmp_path)
+    assert findings == []
+
+
+def test_sessions_missing_required_field_still_critical(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """归一化不得把真错静音：缺 required 字段仍然 CRITICAL。"""
+    _setup_sessions_schema(tmp_path)
+    bad = _legacy_session_record()
+    del bad["kind"]
+    _write_state(tmp_path, "sessions.json", {"version": 1, "sessions": [bad]})
+    monkeypatch.setenv("RDDF_PROJECT_ROOT", str(tmp_path))
+    findings = run_check(project_root=tmp_path)
+    assert any(f.severity == Severity.CRITICAL for f in findings)
+
+
+def test_sessions_document_missing_sessions_key_is_critical(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """文档级 required 门不被归一化掩盖：缺 `sessions` 键仍 CRITICAL。"""
+    _setup_sessions_schema(tmp_path)
+    _write_state(tmp_path, "sessions.json", {"version": 1})
+    monkeypatch.setenv("RDDF_PROJECT_ROOT", str(tmp_path))
+    findings = run_check(project_root=tmp_path)
+    assert any(f.severity == Severity.CRITICAL for f in findings)

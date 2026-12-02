@@ -4,6 +4,12 @@
 
 
 > **状态**: ✅ 已采纳 + 已实施（v2.0 轻量 + v2.1 完整 + ADR-0017 rddf-session 用户层）
+>
+> **2026-12-03 注记（ADR-0064）**: 本篇的 `SessionCoordinator` / `SessionManager` / `SessionStats` 实现
+> （`_lib/session.py` / `_lib/session_manager.py` / `_lib/session_base.py` / `_lib/session_stats.py`）
+> **已退役** —— 它们从未被生产代码调用（仅 import 契约测试引用）。多会话的用户层真实现是
+> `rddf-session`（ADR-0017）+ `skills/rddf-session/scripts/rddf_session_pkg/`；并发权威归治理面槽位。
+> 本 ADR 的**需求与设计结论**仍然有效，仅实现落点变更。
 > **日期**: 2026-06-22
 > **决策者**: sisyphus
 > **依据**: ADR-0004 (Loop 引擎核心设计), ADR-0006 (状态向量与事件流设计)

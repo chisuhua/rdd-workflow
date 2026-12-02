@@ -30,7 +30,7 @@
       "required": [
         "session_id",
         "kind",
-        "owner_opencode_session_id",
+        "execution_session_id",
         "state",
         "started_at",
         "last_heartbeat"
@@ -47,9 +47,23 @@
           "enum": ["stage_arch", "stage_design", "stage_plan", "stage_ship", "stage_guide", "stage_builder", "stage_verify", "stage_quick"],
           "description": "Stage driver: arch / design / plan / ship / guide-orchestrator / builder / verifier / quick (per v2.1 four-phase; v3 adds stage_guide per feat-guide-orchestrator-session-event-bus; v4 adds stage_builder/verify/quick per complete-guide-orchestrator-flow Step A.1 / D6)."
         },
-        "owner_opencode_session_id": {
+        "execution_session_id": {
           "type": ["string", "null"],
-          "description": "OpenCode session ID that owns this rddf-session, or null after abandonment."
+          "description": "OpenCode session ID of the session that EXECUTES this rddf-session (renamed from owner_opencode_session_id per ADR-0064 Decision 5: the field records the execution body, not the initiator), or null after abandonment."
+        },
+        "front_session_id": {
+          "type": ["string", "null"],
+          "description": "Upstream session in the delegation chain (the front/plan session that dispatched the executor), or null when the session was not created by a delegate backend. Present only for execution_scope=delegate."
+        },
+        "owner_source": {
+          "type": ["string", "null"],
+          "enum": ["env", "pair_lookup", "cache", "opencode-session-aware", "proc", "trap-shell-pid", "shell_pid", null],
+          "description": "How execution_session_id was resolved (ADR-0064 Decision 2). Non-env values are low-confidence and MUST NOT be treated as authoritative identity."
+        },
+        "execution_scope": {
+          "type": "string",
+          "enum": ["delegate", "local"],
+          "description": "Frozen at creation time: 'delegate' = the executor is the governance slot occupant (pair.json); 'local' = ordinary session. delegate records are exempt from heartbeat-timeout orphaning (ADR-0064 Decision 4)."
         },
         "parent_session_id": {
           "type": ["string", "null"],

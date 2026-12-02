@@ -62,7 +62,7 @@ SHARED_IN_LIB = {
     "state.sh", "state_vector.py", "state_vector_schema.json",
     "worktree.sh", "archive.sh", "discover-arch-artifacts.sh", "iteration.py",
     "gate.py", "tribunal.py", "sanitizer.py",
-    "memory.py", "session_manager.py", "agents.py",
+    "memory.py", "agents.py",
     "detectors.py", "actions.py", "event_log.py", "event_types.py",
     "lock.py", "atomic_write.py", "plugin_loader.py",
     "defaults.py", "roadmap_state.py",

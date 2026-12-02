@@ -101,10 +101,7 @@
 | `roadmap_state.py` | Roadmap long-term state management | — |
 | `roadmap_state_wrapper.py` | Thin env-var consuming wrapper for roadmap_state CLI invocations | — |
 | `roadmap_validate.py` | validate_fragment_refs: 8 rules R1-R8 for roadmap fragment integrity | — |
-| `session.py` | SessionCoordinator — lightweight v2.0 sequential session coordination | — |
-| `session_base.py` | Shared session infrastructure for v2.0 and v2.1 session managers | — |
-| `session_manager.py` | SessionManager — parallel session execution (ADR-0010 v2.1) | ADR-0010 |
-| `session_stats.py` | Session stats tracking for developer experience observability | — |
+| `session_normalize.py` | sessions.json 存量记录字段归一化（旧 `owner_opencode_session_id` → `execution_session_id`；纯函数、幂等、不写回） | ADR-0064 |
 | `state_reader.py` | Shared read-only data layer for all CLI subcommands | — |
 | `subagent_strategy.py` | Subagent orchestrator execution strategy | — |
 | `sync_usage_banner.py` | CHANGELOG ↔ USAGE.md sync check | — |

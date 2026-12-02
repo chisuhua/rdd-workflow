@@ -49,9 +49,8 @@
 
 | Helper | 导入 / 调用 | 用途 |
 |---|---|---|
-| `session_manager.py` | `from _lib.session_manager import ...` | 并行会话管理（ADR-0010） |
-| `session_stats.py` | `from _lib.session_stats import ...` | 会话统计 |
 | `recommender.py` | `from _lib.recommender import ...` | 阶段推荐阶梯唯一实现（ADR-0062） |
+| `session_normalize.py` | `from _lib.session_normalize import ...` | sessions.json 存量记录字段归一化（ADR-0064） |
 | `loop_engine.py` | `from _lib.loop_engine import ...` | Loop Engine（ADR-0003） |
 | `trigger_engine.py` / `trigger_registry.py` | `from _lib.trigger_engine import ...` | flow.yaml 触发判定（ADR-0012） |
 | `dependency_scheduler.py` / `wave_compute.py` | `from _lib.dependency_scheduler import ...` | 依赖图 / 波次计算（ADR-0024） |

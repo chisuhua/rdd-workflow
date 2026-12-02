@@ -150,7 +150,7 @@ bats tests/integration/test_global_install_external_project.bats   # 全绿
 _lib/                          # ⭐ 真实实现层 (commit c3a90fe "flatten package layout")
   state.sh / worktree.sh / archive.sh / discover-arch-artifacts.sh / env_checks.sh / parallel_throttle.sh / resolve_skill_name.sh / sessions_count.sh / ship_execution_mode.sh / ship_parallel.sh / skill_root.sh / wave_scheduler_hooks.sh / discover_ship_changes.sh / discover_roadmap_fragments.sh / post_archive_cleanup.sh / check_project_setup.sh / orchestrator_entry.sh / post_flow_wrap.sh  # bash 工具
   cli/                         # `rddf` 子命令实现 (ac_verify/archive/cleanup/contract_check/dashboard/deps/discover_ship_changes/doctor/feature/guide/init/issue/iteration_strict/l2_trend/migrate_improvements/monitor/orchestrate/rdd_hub_bootstrap/report_issue/roadmap/sessions/status/sync_hub/validate/version/watch_hub/archive_sync 等)
-  gate.py / roadmap_state.py / config.py / session.py / session_base.py / session_manager.py / session_stats.py  # 跨切核心模块 (会话 + 状态)
+  gate.py / roadmap_state.py / config.py / session_normalize.py  # 跨切核心模块 (状态 + 会话字段归一化 ADR-0064)
   recommender.py           # ⭐ 阶段推荐阶梯的唯一实现 (ADR-0062) — `rddf guide` 与 `rddf monitor` 共用
   arch_quality_gate.py / change_alignment.py / dependency_scheduler.py / event_context.py / rate_limiter.py / roadmap_sprint.py / trigger_engine.py / trigger_registry.py / triggers.py / validate_delta_targets.py / validate_report.py  # 其余顶层模块
   adr_catalog.py / cleanup_plan_handoff.py / contract_diff.py / cross_repo_audit.py / cross_repo_deps.py / cross_repo_deps_cache.py / cross_repo_gate.py / cross_repo_state.py / gh_hub_client.py / hub_issue.py  # P1-1a 迁移的跨 repo 模块

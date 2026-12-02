@@ -47,7 +47,7 @@ def test_stage_guide_create_session_succeeds(tmp_path):
     session = coord.find_session(sid)
     assert session is not None
     assert session.kind == "stage_guide"
-    assert session.owner_opencode_session_id == "ses_test"
+    assert session.execution_session_id == "ses_test"
     assert session.goal.get("intent") == "guide-orchestrator"
     assert session.goal.get("last_seen_offset") == 0
 
@@ -112,10 +112,10 @@ def test_list_sessions_owner_scoped_filter(tmp_path, monkeypatch):
     )
     a_sessions = coord.list_sessions(owner_opencode_session_id="ses_A")
     assert len(a_sessions) == 3
-    assert all(s.owner_opencode_session_id == "ses_A" for s in a_sessions)
+    assert all(s.execution_session_id == "ses_A" for s in a_sessions)
     b_sessions = coord.list_sessions(owner_opencode_session_id="ses_B")
     assert len(b_sessions) == 2
-    assert all(s.owner_opencode_session_id == "ses_B" for s in b_sessions)
+    assert all(s.execution_session_id == "ses_B" for s in b_sessions)
 
 
 def test_list_sessions_state_filter(tmp_path):
@@ -198,3 +198,22 @@ def test_check_heartbeat_timeouts_per_kind_default_when_config_default(tmp_path)
         "stage_guide with default config should use 8h per-kind timeout, "
         "not 30min module default"
     )
+
+def test_schema_uses_execution_session_id_and_allows_new_optionals():
+    """ADR-0064 Decision 5：字段正名 + 3 个可选字段（不 bump version 整数）。"""
+    import json as _json
+    from pathlib import Path as _Path
+
+    schema = _json.loads(
+        (_Path(__file__).resolve().parents[2] / "_lib" / "schemas" / "sessions_schema.json")
+        .read_text(encoding="utf-8")
+    )
+    sess = schema["$defs"]["Session"]
+    assert "execution_session_id" in sess["required"]
+    assert "owner_opencode_session_id" not in sess["required"]
+    assert "owner_opencode_session_id" not in sess["properties"]
+    for field in ("front_session_id", "owner_source", "execution_scope"):
+        assert field in sess["properties"], f"schema 缺可选字段 {field}"
+    # version 整数不 bump（既有整数已被 v1→v4 能力谱系占用）
+    assert schema["properties"]["version"]["type"] == "integer"
+    assert schema["properties"]["version"]["minimum"] == 1

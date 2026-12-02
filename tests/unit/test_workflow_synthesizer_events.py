@@ -485,3 +485,18 @@ class TestHeartbeatTaskProgress:
         cp = rec.child_progress[0]
         # Falls back to phase ratio 1/1 (original Wave 2 behavior)
         assert cp.detail == "stage_builder 完成 1/1", f"got: {cp.detail}"
+
+# ── ADR-0064 AC-3：owner 过滤必须走新字段名（改名后不得静默空白）────────────
+def test_active_session_matches_execution_session_id(monkeypatch):
+    """`s.get(...)` 型消费者改名后不报错、只是恒 None —— 用断言锁住。"""
+    from _lib.workflow_synthesizer import _active_session
+
+    monkeypatch.setenv("OPENCODE_SESSION_ID", "ses_me")
+    sessions = [{"session_id": "rds_a", "state": "active",
+                 "execution_session_id": "ses_me"}]
+    assert _active_session(sessions) == "rds_a"
+
+    # 旧字段名（未经归一化的原始记录）不再被当作匹配依据
+    legacy = [{"session_id": "rds_b", "state": "active",
+               "owner_opencode_session_id": "ses_me"}]
+    assert _active_session(legacy) is None

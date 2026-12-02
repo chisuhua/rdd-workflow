@@ -49,7 +49,7 @@ def _run_hook_entry(kind: str, intent: str, owner: str):
     env = os.environ.copy()
     env["OPENCODE_SESSION_ID"] = owner
     env["RDDF_OWNER"] = owner
-    env["RDDF_OWNER_FROM"] = "shell-pid"
+    env["RDDF_OWNER_FROM"] = "shell_pid"
     return subprocess.run(
         cmd, capture_output=True, text=True, env=env, cwd=str(REPO_ROOT)
     )
@@ -64,7 +64,7 @@ def _run_hook_close(kind: str, intent: str, owner: str):
     env = os.environ.copy()
     env["OPENCODE_SESSION_ID"] = owner
     env["RDDF_OWNER"] = owner
-    env["RDDF_OWNER_FROM"] = "shell-pid"
+    env["RDDF_OWNER_FROM"] = "shell_pid"
     return subprocess.run(
         cmd, capture_output=True, text=True, env=env, cwd=str(REPO_ROOT)
     )

@@ -111,7 +111,7 @@ def _resolve_capture_mode() -> str:
 
 
 def _get_session_id() -> str:
-    """Read rddf-session owner_opencode_session_id or generate a fresh UUID.
+    """Read rddf-session execution_session_id or generate a fresh UUID.
 
     Per ADR-0017 fallback: try sessions.json first, then env, then fresh UUID.
     """
@@ -121,7 +121,7 @@ def _get_session_id() -> str:
         try:
             data = json.loads(sessions_path.read_text())
             current = data.get("current", {})
-            sid = current.get("owner_opencode_session_id")
+            sid = current.get("execution_session_id")
             if sid:
                 return sid
         except (OSError, json.JSONDecodeError, KeyError):

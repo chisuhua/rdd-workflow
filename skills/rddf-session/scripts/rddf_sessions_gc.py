@@ -2,6 +2,11 @@
 """Garbage collection for stale rddf-sessions."""
 import json, os, sys, datetime
 
+# 允许直接执行本脚本时 import 仓库根的 `_lib/`（同其它 scripts/ 入口）。
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
+
 def gc_sessions(project_root: str, dry_run: bool = True, max_age_days: int = 7) -> int:
     path = os.path.join(project_root, ".rddf", "state", "sessions.json")
     if not os.path.exists(path):
@@ -10,12 +15,17 @@ def gc_sessions(project_root: str, dry_run: bool = True, max_age_days: int = 7) 
     with open(path) as f:
         data = json.load(f)
 
+    # ADR-0064 Decision 5: normalize legacy field names before reading them
+    # (pure function, nothing is written back by this read).
+    from skills._lib.session_normalize import normalize_sessions_document
+    data = normalize_sessions_document(data)
+
     cutoff = datetime.datetime.utcnow() - datetime.timedelta(days=max_age_days)
     remaining = []
     removed = []
 
     for session in data.get("sessions", []):
-        owner = session.get("owner_opencode_session_id", "")
+        owner = session.get("execution_session_id", "")
         status = session.get("status", "")
         started = session.get("started_at", "")
 

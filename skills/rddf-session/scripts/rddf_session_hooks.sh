@@ -44,12 +44,122 @@
 #
 # 跨 bash 调用持久化机制: 探测成功后将 owner+source 写入 ~/.cache/rddf-session-owner
 # (per-host, 0600, TTL 1h). 后续 fallback 在 env var 缺失时优先读此文件.
+# ── ADR-0064 Decision 2 —— stateRoot 解析 ──────────────────────────────
+# 与治理面 canonicalRoot 同算法：
+#   1. submodule ⇒ superproject 工作树
+#   2. dirname(abs(git rev-parse --git-common-dir))
+#   3. --git-common-dir 不可得 ⇒ 退回 workRoot
+#   4. 非 git 目录 ⇒ 路径本身
+# ⚠ 不得复用 PROJECT_ROOT：那是 worktree 根（sessions.json 落点），
+#   worktree 场景下与 stateRoot（pair.json 落点）**必然不同** ⇒ 复用会让反查恒不命中。
+_rddf_resolve_state_root() {
+  local root="${PROJECT_ROOT:-$(pwd)}"
+  if ! command -v git >/dev/null 2>&1; then
+    printf '%s' "$root"
+    return 0
+  fi
+  local super=""
+  super=$(git -C "$root" rev-parse --show-superproject-working-tree 2>/dev/null || true)
+  if [ -n "$super" ]; then
+    printf '%s' "$super"
+    return 0
+  fi
+  local common=""
+  common=$(git -C "$root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)
+  if [ -z "$common" ]; then
+    common=$(git -C "$root" rev-parse --git-common-dir 2>/dev/null || true)
+    case "$common" in
+      /*) : ;;
+      "") common="" ;;
+      *) common="${root%/}/${common#./}" ;;
+    esac
+  fi
+  if [ -n "$common" ] && [ -d "$common" ]; then
+    printf '%s' "$(dirname "$common")"
+    return 0
+  fi
+  printf '%s' "$root"
+}
+
+# ── ADR-0064 Decision 2 —— 治理面占槽条目反查（fail-open） ──────────────
+# 读 <stateRoot>/.rddf/state/pair.json，找本工作树且 state ∈ {dispatching, active}
+# 的条目（多条目取迭代顺序第一个，与治理面 slotHolder 一致）。
+# 命中 ⇒ 输出 "session_id\nfront_session_id"；未命中/任何失败 ⇒ **无输出**。
+# ⚠ fail-open：文件不存在 / 坏 JSON / 无权限一律按未命中处理，**绝不阻塞 hook**。
+_rddf_lookup_slot_occupant() {
+  local work_root="${PROJECT_ROOT:-$(pwd)}"
+  local state_root
+  state_root=$(_rddf_resolve_state_root)
+  local pair_file="${state_root}/.rddf/state/pair.json"
+  [ -f "$pair_file" ] || return 0
+  command -v python3 >/dev/null 2>&1 || return 0
+  python3 - "$pair_file" "$work_root" <<'PYEOF' 2>/dev/null || true
+import json
+import sys
+
+try:
+    path, work_root = sys.argv[1], sys.argv[2]
+    with open(path, encoding="utf-8") as f:
+        doc = json.load(f)
+except Exception:
+    sys.exit(0)
+pairs = (doc or {}).get("pairs")
+if not isinstance(pairs, dict):
+    sys.exit(0)
+for sid, entry in pairs.items():
+    if not isinstance(entry, dict):
+        continue
+    if entry.get("work_root") != work_root:
+        continue
+    if entry.get("state") not in ("dispatching", "active"):
+        continue
+    print(sid)
+    print(entry.get("front_session_id") or "")
+    sys.exit(0)
+sys.exit(0)
+PYEOF
+}
+
+# ── ADR-0064 Decision 2 —— 委托链上下文（scope / front） ────────────────
+# delegate 场景 ⇔ 当前 owner **命中**占槽条目。env 命中但与占槽条目不等
+# ⇒ 当前会话不是该执行体（主会话场景）⇒ scope=local、front=null。
+_rddf_apply_slot_context() {
+  RDDF_FRONT_SESSION_ID=""
+  RDDF_EXECUTION_SCOPE="local"
+  if [ "${RDDF_SLOT_FOUND:-0}" = "1" ] && [ "$RDDF_OWNER" = "${RDDF_SLOT_SESSION_ID:-}" ]; then
+    RDDF_FRONT_SESSION_ID="${RDDF_SLOT_FRONT_SESSION_ID:-}"
+    RDDF_EXECUTION_SCOPE="delegate"
+  fi
+}
+
 _rddf_resolve_owner() {
+  # 0) 反查治理面占槽条目（**先做**）—— 命中与否都不阻塞（fail-open）
+  RDDF_SLOT_SESSION_ID=""
+  RDDF_SLOT_FRONT_SESSION_ID=""
+  RDDF_SLOT_FOUND=0
+  local _slot_out=""
+  _slot_out=$(_rddf_lookup_slot_occupant 2>/dev/null || true)
+  if [ -n "$_slot_out" ]; then
+    RDDF_SLOT_SESSION_ID=$(printf '%s\n' "$_slot_out" | sed -n '1p')
+    RDDF_SLOT_FRONT_SESSION_ID=$(printf '%s\n' "$_slot_out" | sed -n '2p')
+    RDDF_SLOT_FOUND=1
+  fi
+
   # 1. env var 优先 (平台真值, 方案 A)
   if [ -n "${OPENCODE_SESSION_ID:-}" ]; then
     RDDF_OWNER="$OPENCODE_SESSION_ID"
     RDDF_OWNER_FROM="env"
-    export RDDF_OWNER RDDF_OWNER_FROM
+    _rddf_apply_slot_context
+    export RDDF_OWNER RDDF_OWNER_FROM RDDF_FRONT_SESSION_ID RDDF_EXECUTION_SCOPE
+    return 0
+  fi
+
+  # 1.25 反查命中且 env 缺失 ⇒ owner = 治理面占槽执行体（pair_lookup）
+  if [ "${RDDF_SLOT_FOUND:-0}" = "1" ]; then
+    RDDF_OWNER="$RDDF_SLOT_SESSION_ID"
+    RDDF_OWNER_FROM="pair_lookup"
+    _rddf_apply_slot_context
+    export RDDF_OWNER RDDF_OWNER_FROM RDDF_FRONT_SESSION_ID RDDF_EXECUTION_SCOPE
     return 0
   fi
 
@@ -65,7 +175,8 @@ _rddf_resolve_owner() {
       if [ -n "$latest_session" ]; then
         RDDF_OWNER="$latest_session"
         RDDF_OWNER_FROM="opencode-session-aware"
-        export RDDF_OWNER RDDF_OWNER_FROM
+        _rddf_apply_slot_context
+        export RDDF_OWNER RDDF_OWNER_FROM RDDF_FRONT_SESSION_ID RDDF_EXECUTION_SCOPE
         return 0
       fi
     fi
@@ -86,9 +197,10 @@ _rddf_resolve_owner() {
     fi
     if [ "$cache_age" -lt 3600 ]; then
       RDDF_OWNER=$(awk -F'\t' 'NR==1{print $1; exit}' "$cache_file" 2>/dev/null)
-      RDDF_OWNER_FROM="cached-file"
+      RDDF_OWNER_FROM="cache"
       if [ -n "$RDDF_OWNER" ]; then
-        export RDDF_OWNER RDDF_OWNER_FROM
+        _rddf_apply_slot_context
+        export RDDF_OWNER RDDF_OWNER_FROM RDDF_FRONT_SESSION_ID RDDF_EXECUTION_SCOPE
         return 0
       fi
     fi
@@ -103,7 +215,7 @@ _rddf_resolve_owner() {
       cmdline=$(tr '\0' ' ' < "/proc/$cur_ppid/cmdline" 2>/dev/null || true)
       if echo "$cmdline" | grep -q "opencode"; then
         RDDF_OWNER="$(hostname -s)_${cur_ppid}"
-        RDDF_OWNER_FROM="proc-cmdline"
+        RDDF_OWNER_FROM="proc"
         # best-effort 写 cache
         if command -v mkdir >/dev/null 2>&1; then
           mkdir -p "$(dirname "$cache_file")" 2>/dev/null || true
@@ -111,7 +223,8 @@ _rddf_resolve_owner() {
           printf '%s\t%s\n' "$RDDF_OWNER" "$RDDF_OWNER_FROM" > "$cache_file" 2>/dev/null || true
           chmod 600 "$cache_file" 2>/dev/null || true
         fi
-        export RDDF_OWNER RDDF_OWNER_FROM
+        _rddf_apply_slot_context
+        export RDDF_OWNER RDDF_OWNER_FROM RDDF_FRONT_SESSION_ID RDDF_EXECUTION_SCOPE
         return 0
       fi
     fi
@@ -126,7 +239,7 @@ _rddf_resolve_owner() {
 
   # 4. shell PID 兜底
   RDDF_OWNER="$(hostname -s)_$$"
-  RDDF_OWNER_FROM="shell-pid"
+  RDDF_OWNER_FROM="shell_pid"
 
   # 5. (NEW, per fix-guide-close-owner-resolution) trap context 显式 $$ 兜底
   #    _rddf_resolve_owner 在 trap 上下文被调用时,RDDF_RESOLVE_OWNER_FROM_TRAP=yes
@@ -136,7 +249,8 @@ _rddf_resolve_owner() {
     RDDF_OWNER_FROM="trap-shell-pid"
   fi
 
-  export RDDF_OWNER RDDF_OWNER_FROM
+  _rddf_apply_slot_context
+  export RDDF_OWNER RDDF_OWNER_FROM RDDF_FRONT_SESSION_ID RDDF_EXECUTION_SCOPE
 }
 
 # _rddf_should_auto_archive <total_count> <keep> <threshold>
@@ -256,7 +370,7 @@ rddf_session_hook_entry() {
   PROJECT_ROOT="${PROJECT_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
   _rddf_resolve_owner
   OPENCODE_SESSION_ID="${OPENCODE_SESSION_ID:-${RDDF_OWNER:-}}"
-  OPENCODE_SESSION_ID_FROM="${OPENCODE_SESSION_ID_FROM:-${RDDF_OWNER_FROM:-shell-pid}}"
+  OPENCODE_SESSION_ID_FROM="${OPENCODE_SESSION_ID_FROM:-${RDDF_OWNER_FROM:-shell_pid}}"
   export OPENCODE_SESSION_ID_FROM
 
   if [ -z "${RDDF_WORKFLOW_GROUP:-}" ]; then
@@ -278,6 +392,9 @@ rddf_session_hook_entry() {
   WORKFLOW_GROUP="$RDDF_WORKFLOW_GROUP" \
   PROJECT_ROOT="$PROJECT_ROOT" \
   OPENCODE_SESSION_ID="$OPENCODE_SESSION_ID" \
+  FRONT_SESSION_ID="${RDDF_FRONT_SESSION_ID:-}" \
+  OWNER_SOURCE="${RDDF_OWNER_FROM:-}" \
+  EXECUTION_SCOPE="${RDDF_EXECUTION_SCOPE:-local}" \
   python3 <<'PYEOF'
 import os, sys
 sys.path.insert(0, os.environ["PROJECT_ROOT"])
@@ -313,6 +430,10 @@ try:
         goal={"intent": intent, "subject": subject, "expected_outcome": expected_outcome},
         parent_session_id=parent_id,
         context_pointer=context_pointer,
+        # ADR-0064 Decision 2/4：委托链信息在**创建时冻结**
+        front_session_id=os.environ.get("FRONT_SESSION_ID") or None,
+        owner_source=os.environ.get("OWNER_SOURCE") or None,
+        execution_scope=os.environ.get("EXECUTION_SCOPE") or "local",
     )
     if workflow_group:
         data = coord._store.read_unlocked()
@@ -371,31 +492,49 @@ rddf_session_hook_close() {
   PROJECT_ROOT="${PROJECT_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
   _rddf_resolve_owner
   OPENCODE_SESSION_ID="${OPENCODE_SESSION_ID:-${RDDF_OWNER:-}}"
-  OPENCODE_SESSION_ID_FROM="${OPENCODE_SESSION_ID_FROM:-${RDDF_OWNER_FROM:-shell-pid}}"
+  OPENCODE_SESSION_ID_FROM="${OPENCODE_SESSION_ID_FROM:-${RDDF_OWNER_FROM:-shell_pid}}"
   export OPENCODE_SESSION_ID_FROM
 
   local sessions_file="${PROJECT_ROOT}/.rddf/state/sessions.json"
+  # ADR-0064 Decision 4：执行结果唯一写者是治理面 ledger.jsonl（stateRoot，
+  # 不是 workRoot —— worktree 场景两者不同）。projection 只读它，不回写。
+  local ledger_file
+  ledger_file="$(_rddf_resolve_state_root)/.rddf/state/ledger.jsonl"
 
   KIND="$kind" \
   END_REASON="$end_reason" \
   INTENT="$intent" \
   PROJECT_ROOT="$PROJECT_ROOT" \
   OPENCODE_SESSION_ID="$OPENCODE_SESSION_ID" \
+  LEDGER_FILE="$ledger_file" \
+  FRONT_SESSION_ID="${RDDF_FRONT_SESSION_ID:-}" \
+  OWNER_SOURCE="${RDDF_OWNER_FROM:-}" \
+  EXECUTION_SCOPE="${RDDF_EXECUTION_SCOPE:-local}" \
   python3 <<'PYEOF'
 import os, sys
 sys.path.insert(0, os.environ["PROJECT_ROOT"])
 from skills.rddf_session.scripts.rddf_session import RddfSessionCoordinator
+from skills.rddf_session.scripts.rddf_session_pkg._commands import (
+    latest_delegate_outcome,
+    project_outcome_to_state,
+)
 
 project_root = os.environ["PROJECT_ROOT"]
 kind = os.environ["KIND"]
 end_reason = os.environ["END_REASON"]
 intent = os.environ["INTENT"]
 opencode_sid = os.environ["OPENCODE_SESSION_ID"]
+ledger_file = os.environ.get("LEDGER_FILE", "")
 
 sessions_file = os.path.join(project_root, ".rddf", "state", "sessions.json")
 if not os.path.exists(sessions_file):
     print("rddf-session: sessions.json not found, skipping close")
     sys.exit(0)
+
+# 治理面 outcome → 工作流状态（查不到 ⇒ 维持原有 completed + 本地 reason）
+outcome, blocked_reason = latest_delegate_outcome(ledger_file, opencode_sid)
+state, projected_reason = project_outcome_to_state(outcome, blocked_reason)
+final_reason = projected_reason if projected_reason is not None else end_reason
 
 coord = RddfSessionCoordinator(sessions_file=sessions_file)
 try:
@@ -403,9 +542,12 @@ try:
         kind=kind,
         owner_opencode_session_id=opencode_sid,
         goal={"intent": intent},
+        front_session_id=os.environ.get("FRONT_SESSION_ID") or None,
+        owner_source=os.environ.get("OWNER_SOURCE") or None,
+        execution_scope=os.environ.get("EXECUTION_SCOPE") or "local",
     )
-    coord.update_session_status(sid, "completed", end_reason=end_reason)
-    print(f"rddf-session: {sid} -> completed ({end_reason})")
+    coord.update_session_status(sid, state, end_reason=final_reason)
+    print(f"rddf-session: {sid} -> {state} ({final_reason})")
     # v3: write phase_completed event (best-effort)
     try:
         from skills.rddf_session.scripts.events_log import EventsLog
@@ -414,7 +556,7 @@ try:
             EventsLog(events_log_path).append_event(
                 event_type="phase_completed",
                 severity="info",
-                message=f"rddf-session: {sid} -> completed ({end_reason})",
+                message=f"rddf-session: {sid} -> {state} ({final_reason})",
                 session_id=sid,
                 kind=kind,
                 parent_session_id=None,
@@ -450,7 +592,7 @@ rddf_session_hook_heartbeat() {
   PROJECT_ROOT="${PROJECT_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
   _rddf_resolve_owner
   OPENCODE_SESSION_ID="${OPENCODE_SESSION_ID:-${RDDF_OWNER:-}}"
-  OPENCODE_SESSION_ID_FROM="${OPENCODE_SESSION_ID_FROM:-${RDDF_OWNER_FROM:-shell-pid}}"
+  OPENCODE_SESSION_ID_FROM="${OPENCODE_SESSION_ID_FROM:-${RDDF_OWNER_FROM:-shell_pid}}"
   export OPENCODE_SESSION_ID_FROM
 
   KIND="$kind" \
@@ -555,7 +697,7 @@ rddf_session_hook_attach() {
   PROJECT_ROOT="${PROJECT_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
   _rddf_resolve_owner
   OPENCODE_SESSION_ID="${OPENCODE_SESSION_ID:-${RDDF_OWNER:-}}"
-  OPENCODE_SESSION_ID_FROM="${OPENCODE_SESSION_ID_FROM:-${RDDF_OWNER_FROM:-shell-pid}}"
+  OPENCODE_SESSION_ID_FROM="${OPENCODE_SESSION_ID_FROM:-${RDDF_OWNER_FROM:-shell_pid}}"
   export OPENCODE_SESSION_ID_FROM
 
   KIND="$kind" \
@@ -607,7 +749,7 @@ rddf_session_hook_detach() {
   PROJECT_ROOT="${PROJECT_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
   _rddf_resolve_owner
   OPENCODE_SESSION_ID="${OPENCODE_SESSION_ID:-${RDDF_OWNER:-}}"
-  OPENCODE_SESSION_ID_FROM="${OPENCODE_SESSION_ID_FROM:-${RDDF_OWNER_FROM:-shell-pid}}"
+  OPENCODE_SESSION_ID_FROM="${OPENCODE_SESSION_ID_FROM:-${RDDF_OWNER_FROM:-shell_pid}}"
   export OPENCODE_SESSION_ID_FROM
 
   KIND="$kind" \

@@ -159,7 +159,7 @@ class SessionEntry:
     session_id: str
     kind: str
     state: str
-    owner_opencode_session_id: Optional[str] = None
+    execution_session_id: Optional[str] = None
     goal: Optional[str] = None
     started_at: Optional[str] = None
     last_heartbeat: Optional[str] = None
@@ -371,7 +371,7 @@ def collect(project_root: str) -> DashboardData:
         if owner_id:
             owned = [
                 s for s in sessions
-                if s.get("owner_opencode_session_id") == owner_id
+                if s.get("execution_session_id") == owner_id
                 and s.get("state") != "abandoned"
             ]
             owned.sort(key=lambda s: s.get("started_at") or "", reverse=True)
@@ -387,7 +387,7 @@ def collect(project_root: str) -> DashboardData:
                     session_id=s.get("session_id", "?"),
                     kind=s.get("kind", "?"),
                     state=s.get("state", "?"),
-                    owner_opencode_session_id=s.get("owner_opencode_session_id"),
+                    execution_session_id=s.get("execution_session_id"),
                     goal=_goal_to_str(s.get("goal")),
                     started_at=s.get("started_at"),
                     last_heartbeat=s.get("last_heartbeat"),

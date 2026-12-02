@@ -31,7 +31,7 @@ graph TB
     GT[gate]
     TR[tribunal]
     LO[loop_engine]
-    SE[session_manager<br/>rddf-session]
+    SE[rddf_session_pkg<br/>rddf-session]
     end
 
     subgraph Surface[Surface]
@@ -111,7 +111,7 @@ graph TB
 | `_lib/gate.py` | Plugin-style quality gate; error/warning levels. |
 | `_lib/loop/tribunal.py` | Multi-agent cross-validation; weighted scoring + sanitization. |
 | `_lib/loop_engine.py` | Goal → Plan → Execute → Verify → Adapt orchestrator. |
-| `_lib/session.py` / `session_manager.py` | rddf-session lifecycle (ADR-0017). |
+| `skills/rddf-session/scripts/rddf_session_pkg/` | rddf-session lifecycle + persistence (ADR-0017, ADR-0064). |
 | `_lib/arch_quality_gate.py` | 4 warning checks on architecture artefacts + opt-in ADR shape budget (`ARCH_SHAPE_CHECK=yes`, per ADR-0060). |
 | `_lib/change_alignment.py` | 3 warning checks on change-vs-architecture alignment. |
 | `_lib/validate_delta_targets.py` | Validates spec delta `## ADDED/MODIFIED/REMOVED` paths. |

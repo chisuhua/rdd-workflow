@@ -31,7 +31,6 @@ MOVED_MODULES = [
 SHARED_MODULES = [
     "skills._lib.iteration",
     "skills._lib.gate",
-    "skills._lib.session_manager",
     "skills._lib.roadmap_state",
 ]
 
@@ -64,13 +63,10 @@ LOOP_MODULES = [
 TOPLEVEL_MODULES = [
     "skills._lib.iteration",
     "skills._lib.gate",
-    "skills._lib.session_manager",
     "skills._lib.roadmap_state",
     "skills._lib.roadmap_sprint",
     "skills._lib.config",
     "skills._lib.event_context",
-    "skills._lib.session",
-    "skills._lib.session_base",
     "skills._lib.arch_quality_gate",
     "skills._lib.change_alignment",
     "skills._lib.dependency_scheduler",
@@ -197,4 +193,25 @@ def test_phase3_moved_modules_not_at_old_flat_path(old_path):
     assert spec is None, (
         f"FAIL: {old_path} still importable — "
         f"module was moved to _lib/core/ or _lib/loop/"
+    )
+
+# ── ADR-0064 Decision 5 / V-11：僵尸层退役 ────────────────────────────────
+# ADR-0010 的 SessionCoordinator/SessionManager 部分**从未被任何生产代码调用**
+# （仅 import 契约测试引用）。`rddf-session` 的真实现是
+# `skills/rddf-session/scripts/rddf_session_pkg/` ⇒ 这四个模块退役后不得复活。
+ZOMBIE_SESSION_MODULES = [
+    "skills._lib.session",
+    "skills._lib.session_base",
+    "skills._lib.session_manager",
+    "skills._lib.session_stats",
+]
+
+
+@pytest.mark.parametrize("module_path", ZOMBIE_SESSION_MODULES)
+def test_zombie_session_modules_removed(module_path):
+    """僵尸层退役后仓内不再可导入这些模块（防止被重新加回）。"""
+    spec = importlib.util.find_spec(module_path)
+    assert spec is None, (
+        f"FAIL: {module_path} 仍可导入 — ADR-0064 已退役该僵尸层；"
+        f"真实现位于 skills/rddf-session/scripts/rddf_session_pkg/"
     )

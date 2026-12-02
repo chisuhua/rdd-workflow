@@ -307,3 +307,114 @@ class TestRddfSessionConcurrency:
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
+
+
+# ── ADR-0064 Decision 3：并发让位（占槽态条目 + 会话命中，双条件）────────────
+def _write_pair(pair_file, work_root, state, sid="ses_backend_1", front="ses_front_1"):
+    """写一份最小 pair.json 形态（治理面真源的字段子集）。"""
+    pair_file.parent.mkdir(parents=True, exist_ok=True)
+    pair_file.write_text(json.dumps({
+        "version": "pair-v2",
+        "pairs": {sid: {
+            "front_session_id": front,
+            "work_root": work_root,
+            "state": state,
+        }},
+    }))
+
+
+class TestStageSingletonYieldToSlot:
+    """阶段单例只在「本会话是占槽执行体」时让位给治理面槽位。"""
+
+    def _coord(self, tmp_path, monkeypatch, *, work_root, pair_file):
+        from skills.rddf_session.scripts.rddf_session import RddfSessionCoordinator
+
+        monkeypatch.setenv("RDDF_WORK_ROOT", str(work_root))
+        if pair_file is None:
+            monkeypatch.delenv("RDDF_PAIR_FILE", raising=False)
+        else:
+            monkeypatch.setenv("RDDF_PAIR_FILE", str(pair_file))
+        return RddfSessionCoordinator(sessions_file=str(tmp_path / "sessions.json"))
+
+    def test_slot_occupant_yields_to_governance_slot(self, tmp_path, monkeypatch):
+        """① 占槽条目 + owner 命中 ⇒ 跨阶段并存（治理面槽位是唯一并发控制）。"""
+        work_root = tmp_path / "wt"
+        pair_file = tmp_path / "state" / "pair.json"
+        _write_pair(pair_file, str(work_root), "active")
+        coord = self._coord(tmp_path, monkeypatch, work_root=work_root, pair_file=pair_file)
+
+        coord.create_session(kind="stage_plan", owner_opencode_session_id="ses_other",
+                            goal={"intent": "rdd-planner"})
+        sid = coord.create_session(
+            kind="stage_builder", owner_opencode_session_id="ses_backend_1",
+            goal={"intent": "rdd-builder"}, execution_scope="delegate",
+            front_session_id="ses_front_1", owner_source="pair_lookup",
+        )
+        assert sid.startswith("rds_")
+
+    def test_idle_residue_does_not_yield(self, tmp_path, monkeypatch):
+        """② 仅 idle 残留条目 ⇒ 阶段单例仍拦（护栏：不留并发真空）。"""
+        work_root = tmp_path / "wt"
+        pair_file = tmp_path / "state" / "pair.json"
+        _write_pair(pair_file, str(work_root), "idle")
+        coord = self._coord(tmp_path, monkeypatch, work_root=work_root, pair_file=pair_file)
+
+        coord.create_session(kind="stage_plan", owner_opencode_session_id="ses_other",
+                            goal={"intent": "rdd-planner"})
+        with pytest.raises(Exception, match="stage-level singleton"):
+            coord.create_session(
+                kind="stage_builder", owner_opencode_session_id="ses_backend_1",
+                goal={"intent": "rdd-builder"},
+            )
+
+    def test_non_slot_owner_does_not_yield(self, tmp_path, monkeypatch):
+        """③ 占槽条目在，但当前会话不是该执行体（主会话）⇒ 仍拦。"""
+        work_root = tmp_path / "wt"
+        pair_file = tmp_path / "state" / "pair.json"
+        _write_pair(pair_file, str(work_root), "active")
+        coord = self._coord(tmp_path, monkeypatch, work_root=work_root, pair_file=pair_file)
+
+        coord.create_session(kind="stage_plan", owner_opencode_session_id="ses_other",
+                            goal={"intent": "rdd-planner"})
+        with pytest.raises(Exception, match="stage-level singleton"):
+            coord.create_session(
+                kind="stage_builder", owner_opencode_session_id="ses_main_session",
+                goal={"intent": "rdd-builder"},
+            )
+
+    def test_other_work_root_entry_does_not_yield(self, tmp_path, monkeypatch):
+        """条目的 work_root 不是本工作树 ⇒ 与本槽位无关，仍拦。"""
+        pair_file = tmp_path / "state" / "pair.json"
+        _write_pair(pair_file, "/somewhere/else", "active")
+        coord = self._coord(tmp_path, monkeypatch, work_root=tmp_path / "wt", pair_file=pair_file)
+
+        coord.create_session(kind="stage_plan", owner_opencode_session_id="ses_other",
+                            goal={"intent": "rdd-planner"})
+        with pytest.raises(Exception, match="stage-level singleton"):
+            coord.create_session(
+                kind="stage_builder", owner_opencode_session_id="ses_backend_1",
+                goal={"intent": "rdd-builder"},
+            )
+
+    def test_missing_pair_file_does_not_break(self, tmp_path, monkeypatch):
+        """pair.json 缺失 ⇒ fail-open，维持现状软单例（护栏 G-6）。"""
+        coord = self._coord(tmp_path, monkeypatch, work_root=tmp_path / "wt", pair_file=None)
+        coord.create_session(kind="stage_plan", owner_opencode_session_id="ses_other",
+                            goal={"intent": "rdd-planner"})
+        with pytest.raises(Exception, match="stage-level singleton"):
+            coord.create_session(kind="stage_builder", owner_opencode_session_id="ses_x",
+                                goal={"intent": "rdd-builder"})
+
+    def test_yield_needs_only_the_two_adr_conditions(self, tmp_path, monkeypatch):
+        """让位判据就是 Decision 3 的双条件本身，不额外要求调用方传 scope 标记。"""
+        work_root = tmp_path / "wt"
+        pair_file = tmp_path / "state" / "pair.json"
+        _write_pair(pair_file, str(work_root), "dispatching")
+        coord = self._coord(tmp_path, monkeypatch, work_root=work_root, pair_file=pair_file)
+
+        coord.create_session(kind="stage_plan", owner_opencode_session_id="ses_other",
+                            goal={"intent": "rdd-planner"})
+        assert coord.create_session(
+            kind="stage_builder", owner_opencode_session_id="ses_backend_1",
+            goal={"intent": "rdd-builder"},
+        ).startswith("rds_")

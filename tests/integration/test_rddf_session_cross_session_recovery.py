@@ -140,7 +140,7 @@ class TestRddfSessionCrossSessionRecovery:
 
         session = coord.find_session(session_id)
         assert session is not None
-        assert session.owner_opencode_session_id == "owner_A"
+        assert session.execution_session_id == "owner_A"
 
         # Wait for timeout
         time.sleep(0.4)
@@ -163,7 +163,7 @@ class TestRddfSessionCrossSessionRecovery:
         # Verify owner B now owns the session
         session = coord.find_session(session_id)
         assert session is not None
-        assert session.owner_opencode_session_id == "owner_B"
+        assert session.execution_session_id == "owner_B"
         assert session.state == "active"
 
     def test_cross_session_recovery_workflow(self, tmp_path: Path):
@@ -215,7 +215,7 @@ class TestRddfSessionCrossSessionRecovery:
         # Verify owner changed
         session = coord.find_session(session_a_id)
         assert session is not None
-        assert session.owner_opencode_session_id == "opencode_session_B"
+        assert session.execution_session_id == "opencode_session_B"
         assert session.state == "active"
 
         # Step 6: Session B continues work with heartbeat
@@ -227,7 +227,7 @@ class TestRddfSessionCrossSessionRecovery:
 
         assert len(active) == 1
         assert active[0].session_id == session_a_id
-        assert active[0].owner_opencode_session_id == "opencode_session_B"
+        assert active[0].execution_session_id == "opencode_session_B"
 
 
 if __name__ == "__main__":

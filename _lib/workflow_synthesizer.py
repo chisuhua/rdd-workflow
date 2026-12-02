@@ -361,7 +361,7 @@ def _active_session(sessions: Optional[list]) -> Optional[str]:
     """Find the active session bound to ``OPENCODE_SESSION_ID``.
 
     Returns the ``rds_id`` of the first session with
-    ``state="active"`` and ``owner_opencode_session_id`` matching the
+    ``state="active"`` and ``execution_session_id`` matching the
     ``OPENCODE_SESSION_ID`` environment variable. Returns ``None``
     when the env var is unset, no sessions exist, or no match.
     """
@@ -374,7 +374,7 @@ def _active_session(sessions: Optional[list]) -> Optional[str]:
         if (
             isinstance(s, dict)
             and s.get("state") == "active"
-            and s.get("owner_opencode_session_id") == owner
+            and s.get("execution_session_id") == owner
             and s.get("session_id")
         ):
             return s["session_id"]
@@ -649,7 +649,7 @@ def _build_all_options(
                 continue
             skind = s.get("kind", "?")
             sstate = s.get("state", "?")
-            sowner = s.get("owner_opencode_session_id") or "<none>"
+            sowner = s.get("execution_session_id") or "<none>"
 
             if sstate == "orphaned":
                 short_id = sid_rds[:8] if len(sid_rds) > 8 else sid_rds
