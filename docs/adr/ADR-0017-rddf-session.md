@@ -3,7 +3,7 @@
 > **v3.0.0 note**: Originally authored as "spec-workflow". Renamed to "rdd-workflow" in v3.0.0 (2026-07-22). See ADR-0023.
 
 
-> **状态**: ✅ 已采纳（已实施）
+> **状态**: ✅ 已采纳（已实施）；owner 解析 / 并发判定 / schema 字段 / 术语四处条款 2026-12-02 起由 [ADR-0064](ADR-0064-session-layering-contract.md) 增补（见文末修订段）
 > **日期**: 2026-07-09
 > **决策者**: sisyphus
 > **依据**: ADR-0003 (三阶段架构), ADR-0010 (多会话管理), ADR-0016 (arch discovery contract)
@@ -115,6 +115,15 @@ completed  failed    orphaned
 ### Rollback
 
 删除 `rddf_session.py`、`sessions_schema.json`、`rddf-session.md`，撤销 3 个 guide 技能入口修改。sessions.json 保留无影响（仅不被读取）。
+
+## 修订 2026-12-02（会话四层分离）
+
+本篇的四处条款由 [ADR-0064](ADR-0064-session-layering-contract.md) 增补（**不取代**本篇其余决策）：`owner` 的解析与身份语义、并发判定的权威归属、`sessions.json` 的 schema 字段集、术语约定。
+
+1. **owner 解析**：本篇 Decision §3 与 Schema 段隐含的 owner 解析链（实现载体 `skills/rddf-session/scripts/rddf_session_hooks.sh`：env → 1.5 层 `RDDF_OPENCODE_SESSION_AWARE` 探测（opt-in）→ `~/.cache/rddf-session-owner` → `/proc` 探测 → trap 上下文 shell PID）保留，但**owner 的语义更正为「执行体」**；新增委托链反查 —— 执行体身份以治理面 `pair.json` 中本工作树的**占槽条目**（`state ∈ {dispatching, active}`）为准，delegate 场景下 `front_session_id` 才是发起者。解析来源与场景标记随记录落盘（`owner_source` / `execution_scope`），降级链命中不得被当作确定身份。
+2. **并发判定**：本文隐含的「同 kind 阶段单例」不再是对并发控制的唯一权威 —— 让位需**两条同时满足**：治理面存在本工作树的**占槽态**条目，**且**当前会话的 owner 解析命中该条目（本会话正是该占槽执行体）。仅「存在本工作树条目」不构成让位依据（delegate 完成后条目必然残留 `idle`，且槽位管不到主会话）。
+3. **schema 字段**：`sessions_schema.json` 的字段集更名 `owner_opencode_session_id` → `execution_session_id`（语义正名：该字段记执行体，非发起者），新增可选字段 `front_session_id` / `owner_source` / `execution_scope`；读时归一化兼容旧字段名，写只写新字段名；**不 bump 版本号**（版本号为能力谱系描述，既有整数已被占用）。
+4. **术语**：本篇的 "session" 一律指**工作流会话**（workflow session）；与平台会话 / 治理面工程会话的区分见 ADR-0064 Decision 6 与 `docs/architecture/multi-session.md` 术语表。
 
 ## References
 

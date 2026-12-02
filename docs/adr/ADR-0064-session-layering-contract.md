@@ -1,0 +1,182 @@
+# ADR-0064: 会话四层分离 —— 执行身份归治理面、工作流状态归项目层
+
+> **Status**: 已采纳，未实施（2026-12-02，oracle + critic 双审通过，复审 APPROVE_WITH_CONDITIONS；待立项 change 后实施）
+> **Date**: 2026-12-02
+> **Author**: architect
+> **Amends**: ADR-0017 的四处条款 —— Decision §3（心跳与超时）、Schema (v1) 段（字段集）、并发判定的隐含前提，以及 `skills/rddf-session/scripts/rddf_session_hooks.sh` 的 owner 解析链（**不取代** ADR-0017 其余决策；ADR-0017 同步一段增补说明）
+> **关联 change**: improvement `align-rddf-session-delegate-identity`（`.rddf/improvements/align-rddf-session-delegate-identity.md`，2026-12-02 已批准）；openspec change 由 **rdd-builder P0** 生成（本篇不预建）。该 improvement 拆 **2 个 change**：`align-rddf-session-delegate-identity`（执行身份对齐，共享同一数据面 ⇒ 原子落地）+ `rename-rdd-session-bootstrap-to-boot-brief`（改名 + 术语，零代码耦合 ⇒ 独立回滚）
+> **AC 映射**: 本篇 V-1 ~ V-11 ⇒ improvement `AC-1 ~ AC-13`（V-1⇒AC-1/AC-2、V-2⇒AC-1、V-3⇒AC-4、V-4⇒AC-4/AC-9、V-5⇒AC-6、V-6⇒AC-7、V-7⇒AC-8、V-8⇒（并入 AC-2 门禁）、V-9⇒AC-12、V-10⇒AC-11、V-11⇒AC-10/AC-13；反向：improvement AC-3 直读消费者 / AC-5 pair.json fail-open 为 ADR 之外的新增判据）。**change 级 AC 编号待 P0 生成 proposal.md 后回填**
+> **审稿报告**: `.rddf/reviews/adr-0064.md`
+> **跨仓关联**: 治理仓（opencode 配置仓）的执行身份台账 = `lib/delegate-core.ts`（`pair.json` / `ledger.jsonl`）与 `docs/MULTI-AGENT-DESIGN.md`。本篇只定义项目侧与之对齐的消费契约，**治理仓文件零改动**（见「影响范围」）
+
+## 背景
+
+### 四类会话共用一个词
+
+| 概念 | 载体 | 归属 |
+|---|---|---|
+| platform session（opencode 原生会话，含 subagent 子会话） | opencode 会话树（子会话带 parentID） | 平台 |
+| backend session（delegate 工程 session） | `<stateRoot>/.rddf/state/pair.json` + `ledger.jsonl` | 治理面 |
+| workflow session（rddf-session） | `<project>/.rddf/state/sessions.json` | 本项目 |
+| boot brief（会话引导产物） | `rdd-session-bootstrap` 输出 | 本项目 |
+
+四者都用 "session"，且 `rddf-session` 与 `rdd-session-bootstrap` 名字相邻 ⇒ 读者无法从名字判断「这是哪一类会话、状态存在哪、谁能写」。
+
+### 实测缺口
+
+1. **身份分裂**：`rddf-session` 假定 `owner == 发起者`，owner 从进程环境探测（`skills/rddf-session/scripts/rddf_session_hooks.sh` 的 env → 1.5 层 opt-in 探测 → 缓存 → `/proc` → trap 上下文 PID 链）；delegate 架构里**发起者（front/plan）≠ 执行者（backend）**，后端 shell 的 `$OPENCODE_SESSION_ID` 即便注入也是后端自己的 id，与 pair.json 的 `front_session_id` 天然不等。
+2. **fallback 在多窗口必然错挂**：缓存文件与「最近的 opencode 进程」探测是 per-host 的，同机多窗口无法区分归属；解析来源不落盘 ⇒ 错挂不可审计。
+3. **并发控制双份**：治理面按 `work_root` 硬占槽（占槽态 = `dispatching` / `active`）；项目侧阶段单例是软提示（`skills/rddf-session/scripts/rddf_session_pkg/_commands.py` 的同 kind 比较与 stage-level singleton 分支）。两套互不知晓。
+4. **状态三份、无投影契约**：`sessions.json`（hooks 写）、`ledger.jsonl`（治理面插件写）、`events.jsonl`（hooks best-effort 写）各记一个切面，靠时间戳隐式对齐。
+5. **僵尸层**：ADR-0010 的 `_lib/session.py` / `_lib/session_manager.py` / `_lib/session_base.py` 无任何生产调用方（仅被 import 契约测试引用），但 `docs/architecture/multi-session.md` 的 backing 指针仍指向它们 ⇒ 「session」一词在仓内有两个候选真源。
+6. **命名债已产生实际代价**：`skills/rddf-session/` 的连字符使 Python 无法 `import skills.rddf_session`，被迫在 `_lib/cli/__init__.py` 与 `tests/conftest.py` 各维护一份 dash-bridge。
+
+### 为什么现在
+
+`sessions.json` 与其 schema 随 rdd-workflow 发布给 spoke 项目，字段语义变更的成本随版本上升；治理面 delegate 通道已在生产使用，两侧身份语义必须先对齐再叠加功能。
+
+## Decision
+
+**会话四层分离：每一类会话一个术语、一个权威载体、一个写入者。**
+
+### Decision 1 —— 身份分层：执行身份唯一权威在治理面
+
+- **执行身份**（谁在哪个工作树、以什么 role_class、权限如何定型）唯一权威 = 治理面 `pair.json`（条目字段：`front_session_id` / `owner_agent` / `work_root` / `state` / `role_class` / `claim_gen`）。项目侧**只读**，不写。
+- **工作流阶段状态**唯一权威 = 项目侧 `sessions.json`。
+- `sessions.json` **不再作为并发控制的权威**：并发权威归治理面槽位；项目侧**保留**阶段单例作为**非 delegate 场景**的准入拦截（让位条件见 Decision 3），并承担展示、恢复、审计三件事。
+
+### Decision 2 —— owner 解析：反查优先，平台 id 为真，降级链标记来源
+
+**项目侧 stateRoot 解析**（与治理面 `canonicalRoot` 同算法）：`dirname(abs(git rev-parse --git-common-dir))`；若 `git rev-parse --show-superproject-working-tree` 非空 ⇒ stateRoot = superproject 路径（submodule 场景）；若 `--git-common-dir` 不可得 ⇒ 退回 workRoot；非 git 目录 ⇒ stateRoot = 路径本身。⇒ **worktree 场景 stateRoot = 主仓**（本仓 rdd-builder 默认 worktree 模式，是主路径）。
+
+**判定顺序**：
+
+1. **反查 pair.json**：读 `<stateRoot>/.rddf/state/pair.json`，取 `work_root` 等于本工作树且 `state ∈ {dispatching, active}` 的条目 ⇒ 记 `occupant_entry`（同 `work_root` 多条目时取迭代顺序第一个，与治理面 `slotHolder` 一致；单槽约束下实际唯一）。
+2. **owner 取值**：
+   - `$OPENCODE_SESSION_ID` 存在 ⇒ `execution_session_id = $OPENCODE_SESSION_ID`（平台真值，**不得**被条目 id 覆盖）；`owner_source = env`。
+   - 不存在且 `occupant_entry` 命中 ⇒ `execution_session_id = occupant_entry.session_id`；`owner_source = pair_lookup`。
+   - 均不成立 ⇒ 降级链，**层序与实现真源一致**：`$OPENCODE_SESSION_ID` → 1.5 层 `RDDF_OPENCODE_SESSION_AWARE` 探测（opt-in）→ `~/.cache/rddf-session-owner` → `/proc` 探测 → shell PID 兜底（非 trap 默认层）；trap 上下文（`RDDF_RESOLVE_OWNER_FROM_TRAP=yes`）直接取当前 shell PID 并跳过上述层。`owner_source` 取对应来源。
+3. **委托链信息**：`occupant_entry` 命中**且** `execution_session_id == occupant_entry.session_id` ⇒ `front_session_id = occupant_entry.front_session_id`、`execution_scope = delegate`；否则 `front_session_id = null`、`execution_scope = local`。
+   ⇒ env 命中但与占槽条目不等 ⇒ 当前会话不是该执行体（主会话场景）；owner 仍是 env（正确），`execution_scope = local`。
+
+**`owner_source` 取值**：`env` | `pair_lookup` | `cache` | `opencode-session-aware` | `proc` | `trap-shell-pid` | `shell_pid`。落在降级链取值 ⇒ 属**低置信度 owner**（可统计、可审计）。**本表为词表真源**：bash 侧现有 `RDDF_OWNER_FROM` 取值（`cached-file` / `proc-cmdline` / `shell-pid` / `trap-shell-pid`）须**归一到本表**（`cache` / `proc` / `shell_pid` / `trap-shell-pid`）后再落盘。
+
+> pair.json 可能不存在（从未派发过后端）⇒ 反查未命中属正常，走 env 或降级链。
+
+### Decision 3 —— 并发判定收敛为一条（会话级）
+
+**让位条件（两条同时满足才让位）**：
+
+- (a) `pair.json` 中存在 `work_root` 等于本工作树且 `state ∈ {dispatching, active}` 的条目；
+- (b) 当前会话的 owner 解析**命中该条目**（`execution_session_id == 条目.session_id`，即本会话正是该占槽执行体）。
+
+满足 ⇒ 治理面槽位是**唯一**并发控制，项目侧阶段单例跳过；否则维持现状软单例。`RDDF_ALLOW_CROSS_STAGE_PARALLEL` 的语义随之收窄为「仅非 delegate 场景」。
+
+理由：
+
+- delegate 完成后条目**必然残留为 `idle`**（治理面终态语义：pair/ledger 已写下 outcome/state=idle）⇒ 只看「存在条目」会让已释放的槽位继续解除项目侧并发约束 ⇒ 真空。
+- 槽位只约束 delegate 写入者，**管不到主会话** ⇒ 让位必须**会话级**（本会话正是占槽执行体），否则主会话的并发约束被误解除。
+- 占槽态词表与治理面 `slotOccupants` 逐字对齐（`dispatching` / `active`）。
+
+### Decision 4 —— 状态单向投影与写者契约
+
+- 写者契约：`sessions.json` = 工作流状态唯一写者；`ledger.jsonl` = 执行结果唯一写者；`events.jsonl` 降级为**可重建的派生事件流**（本体保留，与 ADR-0063 Decision 7 一致，只是不再承担状态权威）。
+- 投影映射（由 close hook 一次性写入）：`succeeded → completed`；`unverified → completed` + `end_reason=unverified`；`blocked → failed` + `end_reason=blocked:<reason>`。
+- **delegate 场景的记录不参与心跳超时**：判据 = 记录内 `execution_scope == "delegate"`（Decision 2 第 3 步冻结于**记录创建时**，心跳检查时**不再回读 pair.json**）。
+  - 成本：创建时多一次 pair.json 读 + 一个字段。
+  - 失败模式：创建时 pair.json 未就绪 / 条目未落 ⇒ `execution_scope` 误判为 `local` ⇒ 长任务记录仍可能被心跳标 orphaned（与改动前一致，不更坏）。
+- 审查预算（critic 每 change 2 轮、verifier 每 change 3 轮）**不并入** `sessions.json`（属审查配对域）。**关联方向**：工作流记录可通过 `context_pointer` 指向预算台账路径以便查阅；**本篇只定该关联方向，具体落点（`skills/rdd-verifier/` 入口写入）由后续 change 承担**，本篇不改 `skills/rdd-verifier/`（见「影响范围」Out of Scope）。
+
+### Decision 5 —— schema 字段正名 + 兼容读（不 bump 版本号）
+
+字段集：
+
+| 字段 | 变更 | 语义 |
+|---|---|---|
+| `owner_opencode_session_id` | **更名为 `execution_session_id`** | 执行体会话 id（不再暗示「发起者」） |
+| `front_session_id` | 新增（可选） | 委托链上游；非 delegate 场景 = `null` |
+| `owner_source` | 新增（可选） | owner 解析来源（见 Decision 2 取值表） |
+| `execution_scope` | 新增（可选） | `delegate` \| `local`，冻结于创建时 |
+
+**版本号不 bump（理由）**：盘上 `sessions_schema.json` 的 `properties.version` 是**能力谱系描述**（v1 原始 → v2 加 `sub_phase`/`workflow_group` → v3 加 `stage_guide` → v4 加 builder/verify/quick kinds），既有整数已被占用；代码实际写出的数据 `version` 恒为 `1`。真正的格式门是 `additionalProperties: false` + `required` ⇒ **兼容读必须在归一化之后校验**，否则新字段会被 `additionalProperties` 拒绝、旧字段会被 `required` 拒绝。故本篇只改字段集与校验顺序，**不新增版本号语义**（`properties.version.description` 补记本次字段扩展即可）。
+
+**兼容读落点（选定方案 (a) 读时归一化）**：`_store.read_unlocked()` 在 jsonschema 校验**之前**做字段归一化（旧字段名 → `execution_session_id`；旧记录无 `front_session_id` / `owner_source` / `execution_scope` 时补默认值），schema 保持单字段形态（`additionalProperties: false` + `required` 含 `execution_session_id`）；写入只写新字段名。
+
+- 理由：schema 保持单一形态 ⇒ 不出现「双字段 anyOf」的长期歧义；归一化是幂等纯函数，可单测。
+- **须同步的受影响面**（字段名即序列化名，逐处核对）：
+  - `RddfSession` dataclass 字段与 `to_dict()`（`_types.py`）；
+  - 同 kind 冲突比较键（`_commands.py` 的 `existing["owner_opencode_session_id"] != owner_opencode_session_id`）；
+  - `_binding.py` 的 owner 比较与过滤（`find_current_binding` / `find_next_recommendation` / `detect_conflict`，共 5 处 owner 引用；`transfer_ownership` 在 `_commands.py`）；
+  - `transfer_ownership` 与 `list_sessions(owner=…)` 的 owner 参数语义同步为执行体 id（ADR-0017 原语义不变，只是字段名与语义对齐）。
+- `sessions.json` 是 gitignored 的本地态（非分发数据）⇒ 无外部数据面 breaking；schema 文件在仓内版本化，破坏面由既有 bump 流程承接。
+
+### Decision 6 —— 术语契约与 skill 名对齐
+
+- 四类会话固定术语：**platform session / backend session / workflow session / boot brief**；跨系统文档**禁止写裸 "session"**，一律带限定词。术语表落 `docs/architecture/multi-session.md`。
+- `rdd-session-bootstrap` → **`rdd-boot-brief`**（PoC 窗口内改名）。理由：该 skill 产出的是启动简报而非会话管理，与 `rddf-session` 正交。
+  - **实测改名面**：skill 自身 4 文件（`SKILL.md` / `README.md` / `rdd-session-bootstrap.sh` / `templates/profile.toml.example`）+ 仓内活性引用 6 处（`package.json` / `skills/INSTALL.md` / `README.md` / `docs/architecture/overview.md` / `.rddf/improvements/rddf-layout-manifest.md` / `.rddf/roadmap/features/feat-fix-skill-manifest-drift.md`）。
+  - **不改集合**：历史审稿记录（`.rddf/reviews/**`，实测 4 文件）与归档 change（`openspec/changes/archive/**`，实测 9 文件）—— 属历史记录，不追溯改写。
+  - **breaking 事实**：安装器只对现存 skill `ln -sf` 并清理 broken symlink，**无 alias 机制**；`SKILL.md` 自身的示例即 `bash ~/.agents/skills/rdd-session-bootstrap/…` 绝对路径 ⇒ spoke 侧该调用形态**即断**。⇒ 归类为 **accepted breaking**，须在 `docs/migration/` 补迁移说明并在 `skills/INSTALL.md` 标注。
+- `rddf-session` **不改名**：其实现与引用面 **78** 个 py/sh/bats 文件（实测口径：`grep -rln "rddf-session\|rddf_session" --include="*.py" --include="*.sh" --include="*.bats" .`）+ schema + CLI（`rddf sessions`）+ 安装布局 + spoke 使用习惯，改名收益低于成本；语义澄清由 Decision 1/2 承担。
+
+### 影响范围
+
+**In Scope（本仓）**：`skills/rddf-session/`（`rddf_session_pkg` + `scripts/rddf_session_hooks.sh`）、`_lib/schemas/sessions_schema.json`、`_lib/cli/sessions_cmd.py`、`skills/rdd-session-bootstrap/`（改名）、`docs/architecture/multi-session.md`（术语表 + backing 指针修正）、`_lib/session.py` / `_lib/session_manager.py` / `_lib/session_base.py` 及其单测与 import 契约清单（`tests/integration/test_phase2_python_imports.py`）（僵尸层清理）、`docs/adr/ADR-0017-rddf-session.md`（增补说明）、`docs/adr/ADR-0010-multi-session-management.md`（Status 注记：僵尸层退役后标注其 `SessionCoordinator`/`SessionManager` 部分不再实施 —— **随清理落地时改写，不预先声明**）、`docs/migration/`（改名迁移说明）、ADR 索引。
+
+**Out of Scope**：治理仓 `lib/**` 与 `plugins/**` 全部文件（pair.json 格式、槽位语义、role_class 均不变，本篇只对齐消费侧）；opencode 平台注入行为；`events.jsonl` 本体与 `rddf monitor`（ADR-0063 Decision 7 保留）；治理仓 `docs/MULTI-AGENT-DESIGN.md` 的术语同步（属治理面文件，需在治理仓另案并走该侧审稿通道）；`skills/rdd-verifier/` 的 `context_pointer` 写入落点（Decision 4 已降级为后续 change）；`sessions.json` 之外的历史数据迁移脚本。
+
+## 备选方案
+
+| 方案 | 结论 | 理由 |
+|---|---|---|
+| **A. 四层分离：执行身份归治理面、工作流状态归项目层，术语固定**（选中） | 采用 | 与 delegate 架构既有分工一致（治理面已实现并门控）；消除并发双份与状态三份；项目侧只读消费，治理仓零改动 |
+| B. `sessions.json` 升格、收编 `pair.json` | 拒绝 | 违反单一写者：项目侧脚本要写治理面状态文件；治理面的权限定型、角色租约、`claim_gen` 防丢更新与本仓耦合深；两仓生命周期不同步 |
+| C. 维持双权威，各补文档说明差异 | 拒绝 | 并发双份、身份分裂、三份状态的根因全部保留；文档不能替代判定收敛 |
+| D. 给 `sessions.json` 加强锁、替代治理面槽位 | 拒绝 | 等于重造 pair.json，且丢失 role_class / 租约 / 槽位释放语义；跨仓两套槽位更糟 |
+| E. 让位条件只看「存在本工作树条目」，不要求占槽态与会话匹配 | 拒绝 | delegate 完成后条目残留 `idle` ⇒ 并发控制真空；且槽位管不到主会话 ⇒ 主会话并发约束被误解除 |
+| F. 等平台修好 `$OPENCODE_SESSION_ID` 注入后再对齐 | 拒绝 | 平台修复只提升第 ① 层可靠性，解决不了「发起者 ≠ 执行者」的结构性分裂 |
+| G. 两个状态机合并为一个枚举 | 拒绝 | `unverified` 在工作流生命周期无对应物，合并会丢掉「需 verifier 跟进」的审查挂接语义；单向投影更安全 |
+| H. schema bump 到下一个整数版本号 | 拒绝 | `properties.version` 的既有整数已被占用（v1 → v4 能力谱系），bump 会与既有语义撞车；实际写出的数据 version 恒为 `1`，真正的格式门是 `additionalProperties` + `required` ⇒ 归一化优先 |
+
+## 后果 / 代价
+
+### 正面
+
+- 并发判定与状态写入各归一处 ⇒ 双权威消失；delegate 后端不再被主会话的软单例误拦。
+- owner 归属带来源与 scope 标记 ⇒ 多窗口错挂从「静默」变为「可审计、可统计」。
+- 字段语义正名 + 术语表 ⇒ 「session 是哪个」不再靠猜；跨仓协作两侧用同一套词。
+- 僵尸层退役 ⇒ 仓内「session」只剩一个实现真源。
+
+### 负面 / 风险
+
+- **行为变化**：delegate 场景下阶段软单例不再拦截，安全性改由槽位保证；判定依赖治理面条目的完整性与 `state` 正确性（存量条目缺 `work_root` 需回填，治理面已有回填机制）。
+- **兼容读依赖归一化位置**：归一化必须在 jsonschema 校验之前，否则 `required` / `additionalProperties` 会拒新格式；漏改一处即整文件读失败（读取即抛）。
+- **delegate scope 冻结时点**：`execution_scope` 在记录创建时冻结；创建后接管槽位的场景（如 resume）不刷新 ⇒ 极端时可能漏判（见 Decision 4 失败模式）。
+- **跨仓术语未同步**：治理仓文档仍用旧词 ⇒ 两侧术语短暂不一致；本篇不改治理仓文件。
+- **改名 breaking**：spoke 侧以绝对路径调用旧 skill 目录即断（无 alias 机制）⇒ 需迁移说明。
+- **僵尸层清理触及契约测试**：`_lib/session*.py` 在 import 契约清单中，删除须同步改该清单，否则测试必红。
+- **pair.json 缺失是常态**：非 delegate 环境（本项目当前即如此）永远走 env 或降级链 ⇒ 降级链的健壮性仍需维护。
+
+## Verification
+
+- [ ] **V-1** 新建 workflow session 后，`sessions.json` 记录含 `execution_session_id` / `front_session_id` / `owner_source` / `execution_scope` 四字段。
+- [ ] **V-2** 用**仅含旧字段名 `owner_opencode_session_id`** 的存量记录（数据 version 任意整数，盘上实际写出恒为 `1`）读取时解析成功且 `execution_session_id` 取到旧字段值；写入后的文件只含新字段名，且旧记录不会被 schema 的 `required` / `additionalProperties` 拒绝。
+- [ ] **V-3** delegate 场景下，workflow session 的 `execution_session_id` 等于 `pair.json` 中该 `work_root` 的占槽条目 `session_id`，`front_session_id` 等于该条目 `front_session_id`，`execution_scope == "delegate"`；**worktree 场景**（stateRoot = 主仓）同样成立。
+- [ ] **V-4** `owner_source` 取值落在 {env, pair_lookup, cache, opencode-session-aware, proc, trap-shell-pid, shell_pid} 内；降级链取值被标记为低置信度；**本仓代码对 `pair.json` 无写入路径**（只读消费）。
+- [ ] **V-5** 并发判定三例可复现：① 占槽条目 + 当前会话命中该条目 ⇒ 阶段单例不拦；② 仅存在 `idle` / `suspended` / `tombstone` 残留条目 ⇒ 阶段单例仍拦；③ 非 delegate 会话（owner 未命中占槽条目）⇒ 阶段单例仍拦。
+- [ ] **V-6** 投影映射三例可复现：治理面 outcome 为 `succeeded` / `unverified` / `blocked` 时，工作流状态分别为 `completed` / `completed` + `end_reason=unverified` / `failed` + `end_reason=blocked:*`。
+- [ ] **V-7** `execution_scope == "delegate"` 的记录超过其 kind 心跳阈值后仍不转 `orphaned`；`execution_scope == "local"` 的记录照常超时转 `orphaned`。
+- [ ] **V-8** 准入判定路径不读取 `events.jsonl`；事件流仍照常产出（派生流不丢）。
+- [ ] **V-9** `docs/architecture/multi-session.md` 含四类术语表：四类限定词（platform session / backend session / workflow session / boot brief）各命中 ≥1；本次触及的文档中不再出现不带限定词却指代具体实体的 "session"（**人工复核项**）。
+- [ ] **V-10** 改名后：skill 目录、manifest、README 树、INSTALL 表一致，无残留指向旧名的悬空引用；排除集 = `.rddf/reviews/**` 与 `openspec/changes/archive/**`（不改）；`docs/migration/` 有迁移说明；`rddf-session` 的目录名与 skill 名未被改动。
+- [ ] **V-11** `_lib/session.py` / `_lib/session_manager.py` / `_lib/session_base.py` 及其单测移除、import 契约清单同步、ADR-0010 Status 注记补齐后，全量测试无新增失败（对照 `tests/KNOWN_FAILURES.txt`）。
+
+## References
+
+- ADR-0017 —— rddf-session（用户视角工作流会话；本篇为其增补）
+- ADR-0010 —— 多会话管理（部分实施；其 `SessionCoordinator` 已成僵尸层）
+- ADR-0055 / ADR-0063 —— events 总线与其保留决策（Decision 4 的事件流定位依据）
+- ADR-0060 —— ADR 形态契约与门禁（行数预算、必备章节、备选表结论列）
+- ADR-0051 —— skill `description` 字段约定（Decision 6 的改名须同步 `description`）
+- 治理仓 `lib/delegate-core.ts` —— pair.json / 槽位 / role_class 真源（`canonicalRoot` / `slotOccupants` / `SLOT_OCCUPYING` / `slotHolder` / `readPairs` / `registerSession`）
+- 治理仓 `docs/MULTI-AGENT-DESIGN.md` —— 多 agent / 多角色现状（术语同步待另案）

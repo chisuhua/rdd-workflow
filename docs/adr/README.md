@@ -43,7 +43,7 @@
 | [ADR-0014](ADR-0014-review-phase-and-debt-reflow.md) | ADR-0014: Add execute-review phase and debt-reflow mechanism to three-phase workflow | 待定 | 2026-07-08 |
 | [ADR-0015](ADR-0015-integrate-openspec-validate-as-plan-critic.md) | ADR-0015: Integrate `openspec validate` as the plan-critic gate for plan_done | 已采纳 | 2026-07-08 |
 | [ADR-0016](ADR-0016-arch-artifact-discovery-contract.md) | ADR-0016: Arch 阶段工件发现契约 (Arch Artifact Discovery Contract) | 已采纳 | 2026-07-08 |
-| [ADR-0017](ADR-0017-rddf-session.md) | ADR-0017: rddf-session — 用户视角工作流会话 | ✅ 已采纳（已实施） | 2026-07-09 |
+| [ADR-0017](ADR-0017-rddf-session.md) | ADR-0017: rddf-session — 用户视角工作流会话 | ✅ 已采纳（已实施）；owner 解析 / 并发判定 / schema 字段 / 术语四处条款 2026-12-02 起由 [ADR-0064](ADR-0064-session-layering-contract.md) 增补（见文末修订段） | 2026-07-09 |
 | [ADR-0018](ADR-0018-arch-quality-gate.md) | ADR-0018: 架构质量门 — arch 阶段的定性检查 | ✅ 已采纳 | 2026-07-10 |
 | [ADR-0019](ADR-0019-change-arch-alignment.md) | ADR-0019: change_arch_alignment — change 提案与架构对齐检查 | ✅ 已采纳 | 2026-07-10 |
 | [ADR-0020](ADR-0020-incremental-skeleton-planning.md) | ADR-0020: Incremental Skeleton Planning | 已采纳（v2.0.2 archive 后切换） | 2026-07-08 |
@@ -90,6 +90,7 @@
 | [ADR-0061](ADR-0061-archive-gate-refuses-unmerged-branch.md) | ADR-0061: 合入门 —— 归档不代劳合并，但未合入不得归档 | 已采纳 (2026-11-17) | 2026-11-17 |
 | [ADR-0062](ADR-0062-recommender-single-implementation.md) | ADR-0062: 推荐器决策树收敛到单一实现 | 已采纳（2026-11-19，oracle + critic 双审通过） | 2026-11-19 |
 | [ADR-0063](ADR-0063-retire-guide-orchestrator.md) | ADR-0063: 退役 Guide-as-Orchestrator（取代 ADR-0055 / ADR-0056） | 已采纳（2026-11-19，oracle + critic 双审通过；**执行前置已于 2026-11-19 满足** —— 跨仓 D7 + `rddf-skills.sh` 修订已合入 opencode 仓 commit `82adaa6`） | 2026-11-19 |
+| [ADR-0064](ADR-0064-session-layering-contract.md) | ADR-0064: 会话四层分离 —— 执行身份归治理面、工作流状态归项目层 | 已采纳，未实施（2026-12-02，oracle + critic 双审通过，复审 APPROVE_WITH_CONDITIONS；待立项 change 后实施） | 2026-12-02 |
 <!-- ADR_INDEX_END -->
 
 ## 架构演进

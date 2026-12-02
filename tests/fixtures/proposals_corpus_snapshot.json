@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-01T16:01:16.216206+00:00",
-  "corpus_count": 332,
+  "generated_at": "2026-12-02T14:17:03.160756+00:00",
+  "corpus_count": 333,
   "shape_labels": {
-    "table_row": 2082,
-    "bullet": 11647,
-    "numbered": 1125,
-    "other": 15528
+    "table_row": 2107,
+    "bullet": 11705,
+    "numbered": 1138,
+    "other": 15579
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -700,6 +700,15 @@
         "other": 18
       },
       "sha256": "10596b67046b3d65430921436291d8cfef97280ad302c912bf5547dce14a5fa2"
+    },
+    "align-rddf-session-delegate-identity": {
+      "labels": {
+        "table_row": 25,
+        "bullet": 58,
+        "numbered": 13,
+        "other": 51
+      },
+      "sha256": "00b714b700d876239fa48c86103617a6b0a232ca05e6f92b8bc8143d23ff02d4"
     },
     "apply-adr-0051-skill-description-convention-bulk-rewrite": {
       "labels": {
