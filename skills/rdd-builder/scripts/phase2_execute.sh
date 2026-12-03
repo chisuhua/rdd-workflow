@@ -436,7 +436,7 @@ PYEOF
 # that makes a change verifier-eligible (`done == total > 0`). It is also the
 # last chance to record it — the archive sync only fills in what is missing.
 # Bookkeeping failure must not abort the phase.
-PKG_ROOT="$PKG_ROOT" PROJECT_ROOT="$PROJECT_ROOT" CHANGE_NAME="$CHANGE_NAME" python3 - <<'PYEOF' || true
+PKG_ROOT="$PKG_ROOT" PROJECT_ROOT="$PROJECT_ROOT" CHANGE_NAME="$CHANGE_NAME" EXEC_DIR="$EXEC_DIR" python3 - <<'PYEOF' || true
 import os, sys
 root = os.environ.get("PKG_ROOT") or ""
 if root:
@@ -447,7 +447,13 @@ if root:
 # ImportError (pre-existing; see the implementation record).
 from skills._lib.iteration.writer import record_tasks_snapshot
 msg = record_tasks_snapshot(
-    os.environ["PROJECT_ROOT"], os.environ["CHANGE_NAME"], phase="execute"
+    os.environ["PROJECT_ROOT"],
+    os.environ["CHANGE_NAME"],
+    phase="execute",
+    # EXEC_DIR is the **authoritative** root: the worktree in worktree mode,
+    # the project root in lightweight mode. Reading tasks.md from PROJECT_ROOT
+    # would see the stale P1 carry copy (0/8) and record a false 0/N.
+    tasks_root=os.environ.get("EXEC_DIR") or os.environ["PROJECT_ROOT"],
 )
 if msg:
     print("  ⚠️  " + msg, file=sys.stderr)

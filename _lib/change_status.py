@@ -32,6 +32,7 @@ import os
 import subprocess
 
 from _lib.tasks_count import count_tasks
+from _lib.worktree_paths import authoritative_tasks_path
 
 
 def has_worktree(project_root: str, name: str) -> bool:
@@ -100,8 +101,13 @@ def plan_committed_changes(project_root: str) -> set[str]:
 
 
 def tasks_complete(project_root: str, name: str) -> bool:
-    """True when the change has a ``tasks.md`` and every task is checked."""
-    path = os.path.join(project_root, "openspec", "changes", name, "tasks.md")
+    """True when the change has a ``tasks.md`` and every task is checked.
+
+    The ``tasks.md`` read is the **authoritative** copy (worktree → main repo
+    fallback) — see ``_lib/worktree_paths``. Reading the main repo's copy
+    here would see the stale P1 carry copy (0/8) in worktree mode.
+    """
+    path = authoritative_tasks_path(project_root, name)
     try:
         with open(path, encoding="utf-8") as fh:
             done, total = count_tasks(fh.read())

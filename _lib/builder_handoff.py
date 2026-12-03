@@ -221,8 +221,9 @@ def implementation_state(project_root: str, change_name: str) -> ImplementationS
     Never raises: a missing handoff or tasks file yields zeros.
     """
     from _lib.tasks_count import count_tasks
+    from _lib.worktree_paths import authoritative_tasks_path
 
-    tasks_path = Path(project_root) / "openspec" / "changes" / change_name / "tasks.md"
+    tasks_path = authoritative_tasks_path(project_root, change_name)
     done = total = 0
     try:
         done, total = count_tasks(tasks_path.read_text(encoding="utf-8"))

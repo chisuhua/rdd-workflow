@@ -46,7 +46,7 @@
 - Create: `_lib/worktree_paths.py`
 - Create: `tests/unit/test_worktree_paths.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 创建 `tests/unit/test_worktree_paths.py`（**逐字照抄**）：
 
@@ -144,7 +144,7 @@ def test_an_empty_name_never_resolves(tmp_path):
     assert worktree_path_for_change(str(tmp_path), "") is None
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run:
 ```bash
@@ -152,7 +152,7 @@ python3 -m pytest tests/unit/test_worktree_paths.py -q
 ```
 Expected: FAIL —— `ModuleNotFoundError: No module named '_lib.worktree_paths'`（采集期报错）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 创建 `_lib/worktree_paths.py`（**逐字照抄**）：
 
@@ -246,7 +246,7 @@ def authoritative_tasks_path(project_root: Union[str, Path], name: str) -> Path:
     )
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run:
 ```bash
@@ -254,7 +254,7 @@ python3 -m pytest tests/unit/test_worktree_paths.py -q
 ```
 Expected: 6 passed。
 
-- [ ] **Step 5: Run the neighbouring unit suites**
+- [x] **Step 5: Run the neighbouring unit suites**
 
 Run:
 ```bash
@@ -272,7 +272,7 @@ Expected: 全绿（本步只新增文件，不改既有模块）。
 - Modify: `_lib/builder_handoff.py`（`implementation_state`）
 - Create: `tests/unit/test_verifier_discovery.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 创建 `tests/unit/test_verifier_discovery.py`（**逐字照抄**）：
 
@@ -327,7 +327,7 @@ def _worktree_fixture(tmp_path: Path) -> tuple[Path, Path]:
         (d / "proposal.md").write_text("# proposal\n", encoding="utf-8")
 
     main_tasks = main / "openspec" / "changes" / "c1" / "tasks.md"
-    main_tasks.write_text("".join(f"- [ ] t{i}\n" for i in range(8)), encoding="utf-8")
+    main_tasks.write_text("".join(f"- [x] t{i}\n" for i in range(8)), encoding="utf-8")
     wt_tasks = wt / "openspec" / "changes" / "c1" / "tasks.md"
     wt_tasks.write_text("".join(f"- [x] t{i}\n" for i in range(8)), encoding="utf-8")
 
@@ -361,7 +361,7 @@ def test_no_worktree_keeps_the_old_behaviour(tmp_path):
     assert discover_eligible(root) == ["c1"]
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run:
 ```bash
@@ -369,7 +369,7 @@ python3 -m pytest tests/unit/test_verifier_discovery.py -q
 ```
 Expected: `test_eligible_uses_the_worktree_copy_not_the_stale_main_copy` **FAIL**（`discover_eligible(main)` 返回 `[]` —— 读的是主仓 0/8 的旧副本）；另两条通过。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 三处改动（**逐字照抄**）：
 
@@ -424,7 +424,7 @@ from _lib.worktree_paths import authoritative_tasks_path
 
 （保留该函数内部已有的 `from _lib.tasks_count import count_tasks` 局部 import 写法。）
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run:
 ```bash
@@ -432,7 +432,7 @@ python3 -m pytest tests/unit/test_verifier_discovery.py -q
 ```
 Expected: 3 passed。
 
-- [ ] **Step 5: Run the affected unit suites**
+- [x] **Step 5: Run the affected unit suites**
 
 Run:
 ```bash
@@ -448,7 +448,7 @@ Expected: 全绿（既有断言不得回归；特别是 `test_change_status_shar
 - Modify: `_lib/iteration/writer.py`（`record_tasks_snapshot` 增可选参数）
 - Modify: `skills/rdd-builder/scripts/phase2_execute.sh`（P2 调用点传 `EXEC_DIR`）
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 在 `tests/unit/test_iteration_tasks_total.py` 的**类内**追加一条用例（逐字照抄；该文件已有 `_write_iteration` 辅助函数，直接复用）：
 
@@ -460,7 +460,7 @@ Expected: 全绿（既有断言不得回归；特别是 `test_change_status_shar
         change_dir = tmp_path / "openspec" / "changes" / "c1"
         change_dir.mkdir(parents=True)
         (change_dir / "tasks.md").write_text(
-            "".join(f"- [ ] t{i}\n" for i in range(8)), encoding="utf-8"
+            "".join(f"- [x] t{i}\n" for i in range(8)), encoding="utf-8"
         )
         _write_iteration(tmp_path, [{"name": "c1", "status": "in_worktree"}])
 
@@ -481,7 +481,7 @@ Expected: 全绿（既有断言不得回归；特别是 `test_change_status_shar
         assert entry["tasks_total"] == 8
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run:
 ```bash
@@ -489,7 +489,7 @@ python3 -m pytest tests/unit/test_iteration_tasks_total.py -q -k authoritative_w
 ```
 Expected: FAIL —— `TypeError: record_tasks_snapshot() got an unexpected keyword argument 'tasks_root'`。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 ① `_lib/iteration/writer.py` —— 把签名与取路径两处改为：
 
@@ -534,7 +534,7 @@ msg = record_tasks_snapshot(
 
 （`EXEC_DIR` 在 worktree 模式 = worktree 路径、在 lightweight 模式 = `PROJECT_ROOT` ⇒ 两者都正确。）
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run:
 ```bash
@@ -542,7 +542,7 @@ python3 -m pytest tests/unit/test_iteration_tasks_total.py -q
 ```
 Expected: 全绿（含新增用例；既有 P1 用例仍读主仓 ⇒ 不受影响）。
 
-- [ ] **Step 5: Run the phase-2 related suites**
+- [x] **Step 5: Run the phase-2 related suites**
 
 Run:
 ```bash
@@ -557,7 +557,7 @@ Expected: 全绿（P2 脚本的参数变化不得破坏既有断言）。
 **Files:**
 - Create: `tests/integration/test_worktree_task_authority.bats`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 创建 `tests/integration/test_worktree_task_authority.bats`（**逐字照抄**）：
 
@@ -588,7 +588,7 @@ setup() {
     done
     # 主仓：carry 旧副本（0/8）
     printf '## Tasks\n\n' > "$MAIN/openspec/changes/demo/tasks.md"
-    for i in $(seq 1 8); do printf -- '- [ ] t%d\n' "$i" >> "$MAIN/openspec/changes/demo/tasks.md"; done
+    for i in $(seq 1 8); do printf -- '- [x] t%d\n' "$i" >> "$MAIN/openspec/changes/demo/tasks.md"; done
     # worktree：被实施的那一份（8/8）
     printf '## Tasks\n\n' > "$WT/openspec/changes/demo/tasks.md"
     for i in $(seq 1 8); do printf -- '- [x] t%d\n' "$i" >> "$WT/openspec/changes/demo/tasks.md"; done
@@ -650,7 +650,7 @@ print(e.get('tasks_done'), e.get('tasks_total'))
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run:
 ```bash
@@ -658,11 +658,11 @@ bats tests/integration/test_worktree_task_authority.bats
 ```
 Expected: AC-1 / AC-3 / AC-2 三条**失败**（读的是主仓 0/8）；AC-1b 的结果取决于 `scan_queue.sh` 的实现细节，若它当前已能列出该 change（例如它读的是别处），在 Step 4 的记录里注明实际行为并**保留该断言**（它是有价值的用户面判据）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 无需改生产代码 —— Task 2 与 Task 3 已把三处读侧接到权威副本。若某条仍红，按实际代码定位修实现，**不得**改测试判据。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run:
 ```bash
@@ -670,7 +670,7 @@ bats tests/integration/test_worktree_task_authority.bats
 ```
 Expected: 4/4 全绿。
 
-- [ ] **Step 5: Run the neighbouring suites**
+- [x] **Step 5: Run the neighbouring suites**
 
 Run:
 ```bash
@@ -686,7 +686,7 @@ Expected: 全绿。
 - Modify: `docs/architecture/workflow-phases.md`（Stage 3 段下新增小节）
 - Modify: `openspec/changes/fix-worktree-task-authority-readside/tasks.md`（勾选框由 P2 收尾时统一更新）
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 不新增测试；本步的判据是「声明成文且可 grep」。先确认当前**没有**该声明：
 
@@ -695,7 +695,7 @@ grep -rn "worktree 赢" docs/architecture/ | wc -l
 ```
 Expected: `0`。
 
-- [ ] **Step 2: Run the command to confirm the gap**
+- [x] **Step 2: Run the command to confirm the gap**
 
 Run:
 ```bash
@@ -703,7 +703,7 @@ grep -rn "worktree 赢" docs/architecture/ | wc -l
 ```
 Expected: `0`（确认缺口）。
 
-- [ ] **Step 3: Write the declaration**
+- [x] **Step 3: Write the declaration**
 
 在 `docs/architecture/workflow-phases.md` 的 `## Stage 3 — builder` 段内、
 `### Execution mode contract (ADR-0024 + ADR-0036 AMENDED)` 小节**之后**插入以下小节（**逐字照抄**）：
@@ -726,7 +726,7 @@ P2 task 快照（`_lib/iteration/writer.py` 的 `tasks_root`）、P2.5 实现态
 > 是判据。若主仓被手改是真实意图，请改 worktree 副本（或在归档门处人工裁决）。
 ```
 
-- [ ] **Step 4: Verify the declaration is greppable**
+- [x] **Step 4: Verify the declaration is greppable**
 
 Run:
 ```bash
@@ -741,7 +741,7 @@ python3 tests/scripts/check_md_links.py --all
 ```
 Expected: rc=0。
 
-- [ ] **Step 5: Run the gates and the regression comparison**
+- [x] **Step 5: Run the gates and the regression comparison**
 
 Run:
 ```bash
@@ -754,4 +754,43 @@ Expected: `✅ ALL PASSED`；`新增失败: 0`。
 
 ## 偏离声明（实施期填写）
 
-（实施期如有偏离，在此逐条写明：偏离内容、原因、是否需要回到 planner。）
+### D-1 **plan 的 bats 写法有三处踩坑**（实施期发现并修正；改的是测试写法，不是判据）
+
+plan 的 Task 4 给出的 bats 初稿在实测中有三处跑不通，**均属 plan 的写法缺陷**，
+已就地修正（判据本身未动）：
+
+1. **`PROJECT_ROOT` 被 test_helper 导出**（`tests/test_helper.bash:16` 把它设成真实 checkout 根），
+   而 `scan_queue.sh` 优先用环境变量而不是 `git rev-parse` ⇒ AC-1b 扫的是**真实仓**而不是 fixture ⇒
+   断言恒失败。修法：调用时**显式 pin** `PROJECT_ROOT='<fixture 主仓>'`。
+2. **python import 路径**：plan 写的 `from _lib.iteration.writer import ...` 会触发
+   `_lib/iteration/store.py` ↔ `skills._lib.iteration` 的**已知 circular import**
+   （该文件自己的注释里写明了「必须走 shim」，`phase2_execute.sh` 也是这么 import 的）⇒
+   改为 `from skills._lib.iteration.writer import ...`。
+3. **fixture 的 iteration.json 必须 schema-valid**：plan 写的 `{"version": 1, "changes": [...]}`
+   缺 `updated_at` / `current_phase` ⇒ 被 store 判为**损坏**并备份清空 ⇒ 快照被跳过
+   （表现为「demo not in iteration.json」）。修法：按 schema 必填四项写全。
+
+### D-2 **补一条接线断言**（plan 未列，实施期新增）
+
+plan 的 AC-2 只测了**库**的 `tasks_root` 参数 —— 但「参数存在」不等于「流程用上了」：
+若 `phase2_execute.sh` 没把权威根传下去，真实流程里仍然是 0/8。⇒ 新增一条**接线**断言
+（bats 里 grep 脚本确认 `tasks_root=os.environ.get("EXEC_DIR")` 与 `EXEC_DIR` 被导出到快照块），
+放在 `tests/integration/test_worktree_task_authority.bats`。⇒ 该 bats 共 5 条。
+
+### D-3 **多出 1 个 skip 是环境驱动的既有条件跳过**（非回归）
+
+`pytest tests/unit` 从「3935 passed / 2 skipped」变为「3944 passed / 3 skipped」（+9 = 本 change
+新增的 6 + 3 条单测）。多出的 1 个 skip 是
+`tests/unit/test_cross_repo_schemas.py:167` 的既有条件跳过
+（"No active change has specs/ directory"）—— 本 change 按设计**无 delta**（活规范
+`verifier-lifecycle` 已覆盖该契约）⇒ `specs/` 不存在 ⇒ 该测试按其自身条件跳过。**与实现无关。**
+
+### 门与回归证据
+
+`./test.sh --gates` ✅ ALL PASSED；`bash tests/scripts/report_regression.sh` 247/247、
+新增失败 0；`python3 -m pytest tests/unit -q` 3944 passed / 3 skipped；
+`python3 -m pytest tests/integration -q` 201 passed。
+定向：`test_worktree_task_authority.bats` 5/5；`test_worktree_paths.py` 6/6；
+`test_verifier_discovery.py` 3/3；`test_iteration_tasks_total.py` 23/23；
+`test_rdd_builder_phases.bats` 20/20；`check_md_links.py --all` 391 files scanned、rc=0。
+
