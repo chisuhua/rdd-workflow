@@ -51,7 +51,7 @@
 - Create: `_lib/session_normalize.py`
 - Create: `tests/unit/test_session_normalize.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 # tests/unit/test_session_normalize.py
@@ -77,12 +77,12 @@ def test_normalize_is_idempotent_and_pure():
     assert rec == {"owner_opencode_session_id": "ses_x"}   # 入参未被改写
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_session_normalize.py -v`
 Expected: FAIL with `ModuleNotFoundError: No module named '_lib.session_normalize'`
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 ```python
 # _lib/session_normalize.py
@@ -116,12 +116,12 @@ def normalize_sessions_document(doc: Dict[str, Any]) -> Dict[str, Any]:
     return out
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_session_normalize.py -v`
 Expected: PASS
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit；所有变更将在 archive 阶段统一提交。
 
@@ -132,7 +132,7 @@ Expected: PASS
 - Modify: `skills/rddf-session/scripts/rddf_session_pkg/_store.py`
 - Test: `tests/unit/test_sessions_schema_v3.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 # 追加到 tests/unit/test_sessions_schema_v3.py
@@ -151,22 +151,22 @@ def test_schema_requires_new_owner_field_and_allows_new_optionals():
         assert f in sess["properties"]
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_sessions_schema_v3.py -k new_owner_field -v`
 Expected: FAIL（`execution_session_id` not in required）
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 - `sessions_schema.json`：session 级 `properties` 中 `owner_opencode_session_id` 改名 `execution_session_id`，新增 `front_session_id`（`["string","null"]`）、`owner_source`（`string` enum 七值）、`execution_scope`（`string` enum `delegate|local`）；`required` 同步改名；**`version` 整数不动**。
 - `_store.py::read_unlocked`：json 载入后、jsonschema 校验前调用 `normalize_sessions_document(data)`；⚠ **不写回**（护栏 G-1）。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_sessions_schema_v3.py -v`
 Expected: PASS
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 ### Task 3: pkg 内迁移（dataclass / 冲突比较 / binding）
 
@@ -176,7 +176,7 @@ Expected: PASS
 - Modify: `skills/rddf-session/scripts/rddf_session_pkg/_binding.py`
 - Test: `tests/unit/test_rddf_session.py`, `tests/unit/test_rddf_binding.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 # 追加到 tests/unit/test_rddf_session.py
@@ -192,23 +192,23 @@ def test_session_record_uses_execution_session_id():
     assert d["execution_scope"] == "local"
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_rddf_session.py -k execution_session_id -v`
 Expected: FAIL（`TypeError: unexpected keyword argument 'execution_session_id'`）
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 - `_types.py`：`RddfSession` 字段改名 + 新增 3 个字段（默认 `None` / `None` / `"local"`）。
 - `_commands.py`：同 kind 冲突比较键、`transfer_ownership`、`list_sessions(owner=…)` 的内部字段改新名（**对外参数名保持 `owner`**）。
 - `_binding.py`：5 处 owner 引用改新名。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_rddf_session.py tests/unit/test_rddf_binding.py -v`
 Expected: PASS
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 ### Task 4: 直读消费者 + doctor + CLI
 
@@ -217,7 +217,7 @@ Expected: PASS
 - Modify: `skills/rdd-doctor/scripts/checks/state_schema_check.py`
 - Test: `tests/unit/test_rddf_session.py`, `tests/unit/test_doctor_main.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 # 追加到 tests/unit/test_rddf_session.py
@@ -239,23 +239,23 @@ def test_read_sessions_normalizes_legacy_owner_field(tmp_path, monkeypatch):
     assert sessions[0]["execution_session_id"] == "ses_x"
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_rddf_session.py -k read_sessions_normalizes -v`
 Expected: FAIL（读到的记录没有 `execution_session_id`）
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 - `_lib/state_reader.py::read_sessions`：接入 `normalize_sessions_document`（第二个读取入口 ⇒ 所有下游消费者语义自动正确）。
 - 各消费者：字段名改新名；`sessions_cmd.py` 的表格列与 show 输出同步。
 - `state_schema_check.py`：校验前复用同一归一化函数（存量 v1 记录不再被判 CRITICAL）。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_rddf_session.py tests/unit/test_doctor_main.py -v`
 Expected: PASS
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 ### Task 5: owner 解析（stateRoot + 反查 + 取值归一）
 
@@ -263,7 +263,7 @@ Expected: PASS
 - Modify: `skills/rddf-session/scripts/rddf_session_hooks.sh`
 - Test: `tests/integration/test_rddf_session_owner_stability.bats`, `tests/integration/test_rddf_session_owner_aware.bats`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```bash
 # 追加到 tests/integration/test_rddf_session_owner_stability.bats
@@ -276,24 +276,24 @@ Expected: PASS
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `bats tests/integration/test_rddf_session_owner_stability.bats`
 Expected: FAIL（实际为 `proc-cmdline`）
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 - 新增 stateRoot 解析函数（`--git-common-dir` → dirname；`--show-superproject-working-tree` 非空 ⇒ superproject；不可得 ⇒ workRoot；非 git ⇒ 路径本身）—— ⚠ **不得复用 `PROJECT_ROOT`**（护栏 G-5）。
 - 新增 pair.json 反查（`work_root` 相等 + `state ∈ {dispatching, active}`；多条目取第一个；**fail-open**，护栏 G-6）。
 - owner 取值：env > pair_lookup > 降级链；`RDDF_OWNER_FROM` / `OPENCODE_SESSION_ID_FROM` 字面量归一到七值词表。
 - 落盘 `front_session_id` 与 `execution_scope`（创建时冻结）。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `bats tests/integration/test_rddf_session_owner_stability.bats tests/integration/test_rddf_session_owner_aware.bats`
 Expected: PASS
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 ### Task 6: 并发让位（双条件）
 
@@ -301,7 +301,7 @@ Expected: PASS
 - Modify: `skills/rddf-session/scripts/rddf_session_pkg/_commands.py`
 - Test: `tests/integration/test_rddf_session_concurrency.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 # 追加到 tests/integration/test_rddf_session_concurrency.py
@@ -309,21 +309,21 @@ def test_idle_pair_entry_does_not_release_stage_singleton(...):
     """仅存在 idle 残留条目 ⇒ 阶段单例仍拦（护栏：不让并发控制真空）。"""
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/integration/test_rddf_session_concurrency.py -v`
 Expected: FAIL（当前无让位判定 / 行为不符）
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `_commands.py::create_session` 的 stage-level singleton 分支前插入让位判定：pair.json 有本 workRoot **占槽态**条目 **且** 当前会话 owner 命中该条目 ⇒ 跳过拦截；否则照旧。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/integration/test_rddf_session_concurrency.py -v`
 Expected: PASS
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 ### Task 7: 状态投影 + delegate 免心跳
 
@@ -332,7 +332,7 @@ Expected: PASS
 - Modify: `skills/rddf-session/scripts/rddf_session_pkg/_commands.py`
 - Test: `tests/unit/test_rddf_session.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 # 追加到 tests/unit/test_rddf_session.py
@@ -340,22 +340,22 @@ def test_delegate_scope_record_is_not_orphaned_by_heartbeat_timeout(...):
     """execution_scope == "delegate" 的记录超过心跳阈值仍不转 orphaned。"""
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_rddf_session.py -k delegate_scope -v`
 Expected: FAIL
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 - `check_heartbeat_timeouts`：过滤 `execution_scope == "delegate"` 的记录。
 - `rddf_session_hook_close`：按 owner 查治理面 `ledger.jsonl` 的 outcome ⇒ 映射 `succeeded`/`unverified`/`blocked`（查不到 ⇒ completed）。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_rddf_session.py -v`
 Expected: PASS
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 ### Task 8: 僵尸层清理
 
@@ -365,7 +365,7 @@ Expected: PASS
 - Delete: `tests/unit/test_session.py`, `tests/unit/test_session_manager.py`, `tests/unit/test_session_stats.py`, `tests/unit/test_session_metrics.py`
 - Test: `tests/integration/test_phase2_python_imports.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 # 追加到 tests/integration/test_phase2_python_imports.py
@@ -373,21 +373,21 @@ def test_zombie_session_modules_removed():
     """僵尸层退役后仓内不再有 skills._lib.session / session_base / session_manager / session_stats。"""
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/integration/test_phase2_python_imports.py -v`
 Expected: FAIL（模块仍存在）
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 删除 4 个模块 + 其单测；同步 import 契约清单、`skills/_lib/README.md` / `INDEX.md` 登记条目、`tools/phase2_path_migrator.py` 历史清单条目。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/integration/test_phase2_python_imports.py -v`
 Expected: PASS
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 ### Task 9: 第二份活规范 delta + validate
 
@@ -397,52 +397,52 @@ Expected: PASS
 - Modify: `docs/adr/ADR-0010-multi-session-management.md`（Status 注记）
 - Test: `openspec validate align-rddf-session-delegate-identity --strict`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Run: `openspec validate align-rddf-session-delegate-identity --strict`
 Expected: FAIL（`rddf-session-status` capability 的 delta 缺失 —— 主 spec 的 GIVEN 仍用旧字段名）
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 （同上）
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 - 按 D3 载体格式产出 `rddf-session-status` 的 `## MODIFIED Requirements`（需求正文替换 + **按场景名**保留既有场景）。
 - `multi-session.md`：backing 指针改指 `rddf_session_pkg`；落四类术语表 + events.jsonl 旧字段名的有意不对称声明。
 - `ADR-0010`：补 Status 注记（僵尸层退役后其 `SessionCoordinator`/`SessionManager` 部分不再实施）。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `openspec validate align-rddf-session-delegate-identity --strict`
 Expected: `Change 'align-rddf-session-delegate-identity' is valid`
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 ### Task 10: 收口自检（门 + 全量回归）
 
 **Files:**
 - Test: `./test.sh --gates`, `./test.sh --full --regression`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 （门禁自检：跑门看红）
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `./test.sh --gates`
 Expected: 失败项定位（ruff / mypy / doctor structural / 断言质量 / 隔离门）
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 修门禁暴露的问题（仅本 change 范围；范围外的历史遗留只记录）。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `./test.sh --gates` → 再 `./test.sh --full --regression`
 Expected: 全绿或仅 `tests/KNOWN_FAILURES.txt` baseline 内失败
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit；所有变更将在 archive 阶段统一提交。
 

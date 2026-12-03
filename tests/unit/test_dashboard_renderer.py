@@ -884,14 +884,14 @@ class TestCollectCurrentSession:
                 "session_id": "s1",
                 "kind": "plan",
                 "state": "active",
-                "owner_opencode_session_id": "owner_a",
+                "execution_session_id": "owner_a",
                 "started_at": "2026-07-21T10:00:00+00:00",
             },
             {
                 "session_id": "s2",
                 "kind": "ship",
                 "state": "active",
-                "owner_opencode_session_id": "owner_b",
+                "execution_session_id": "owner_b",
                 "started_at": "2026-07-21T11:00:00+00:00",
             },
         ]
@@ -908,14 +908,14 @@ class TestCollectCurrentSession:
                 "session_id": "s1",
                 "kind": "plan",
                 "state": "active",
-                "owner_opencode_session_id": "owner_a",
+                "execution_session_id": "owner_a",
                 "started_at": "2026-07-21T10:00:00+00:00",
             },
             {
                 "session_id": "s2",
                 "kind": "ship",
                 "state": "active",
-                "owner_opencode_session_id": "owner_b",
+                "execution_session_id": "owner_b",
                 "started_at": "2026-07-21T11:00:00+00:00",
             },
         ]

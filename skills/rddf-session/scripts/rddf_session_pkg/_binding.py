@@ -30,7 +30,7 @@ class RddfSessionBinding:
             matches = [
                 RddfSession(**s) for s in data["sessions"]
                 if s["state"] == "active"
-                and s["owner_opencode_session_id"] == owner_opencode_session_id
+                and s["execution_session_id"] == owner_opencode_session_id
             ]
             if not matches:
                 return None
@@ -78,7 +78,7 @@ class RddfSessionBinding:
             data = self._store.read_unlocked()
             for s in data["sessions"]:
                 if s["kind"] == kind and s["state"] == "active":
-                    if s["owner_opencode_session_id"] != owner_opencode_session_id:
+                    if s["execution_session_id"] != owner_opencode_session_id:
                         return RddfSession(**s)
             return None
         return self._store.with_file_lock(_do_detect)

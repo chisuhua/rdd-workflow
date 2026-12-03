@@ -44,7 +44,7 @@ def _run_hook(kind: str, intent: str, owner: str = "ac_g1_owner"):
     env = os.environ.copy()
     env["OPENCODE_SESSION_ID"] = owner
     env["RDDF_OWNER"] = owner
-    env["RDDF_OWNER_FROM"] = "shell-pid"
+    env["RDDF_OWNER_FROM"] = "shell_pid"
     return subprocess.run(
         cmd, capture_output=True, text=True, env=env, cwd=str(REPO_ROOT)
     )

@@ -70,7 +70,7 @@ teardown() {
   export OPENCODE_SESSION_ID="ses_platform_truth"
   # Even with a stale cache present, env wins (effective depth 1)
   mkdir -p "$HOME/.cache"
-  printf 'stale-cache-owner\tproc-cmdline\n' > "$HOME/.cache/rddf-session-owner"
+  printf 'stale-cache-owner\tproc\n' > "$HOME/.cache/rddf-session-owner"
   chmod 600 "$HOME/.cache/rddf-session-owner"
 
   _rddf_resolve_owner

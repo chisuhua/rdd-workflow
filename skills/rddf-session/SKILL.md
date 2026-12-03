@@ -72,7 +72,7 @@ hdr = f"{'session_id':<17} {'kind':<14} {'owner':<24} {'state':<11} {'last_heart
 print(hdr)
 print("-" * len(hdr))
 for s in sessions:
-    owner = s.owner_opencode_session_id or "<none>"
+    owner = s.execution_session_id or "<none>"
     print(f"{s.session_id:<17} {s.kind:<14} {owner:<24} {s.state:<11} {s.last_heartbeat:<26} {len(s.attached_changes):<8}")
 PYEOF
         PROJECT_ROOT_ARG="$PROJECT_ROOT" python3 - "$SESSIONS_FILE" "$PROJECT_ROOT"
@@ -205,7 +205,7 @@ if sessions:
     print(hdr)
     print("-" * len(hdr))
     for s in sorted(sessions, key=lambda x: (x.state != "active", x.started_at), reverse=True):
-        owner = s.owner_opencode_session_id or "<none>"
+        owner = s.execution_session_id or "<none>"
         changes_n = len(s.attached_changes)
         print(f"{s.session_id:<17} {s.kind:<12} {owner:<20.20} {s.state:<11} {s.started_at[:19]:<20} {changes_n:<8}")
 else:
@@ -311,13 +311,20 @@ esac
   `ConflictError` when any other-kind session is active. Set
   `RDDF_ALLOW_CROSS_STAGE_PARALLEL=yes` to opt into legacy cross-stage
   parallelism.
-- **Owner identity** (3-layer fallback, see .rddf/improvements/fix-rddf-session-owner-stability.md):
+- **Owner identity** (ADR-0064 layered resolution; fallback chain from
+  .rddf/improvements/fix-rddf-session-owner-stability.md):
+  0. Governance `pair.json` **slot reverse lookup** — `<stateRoot>/.rddf/state/pair.json`,
+     entry whose `work_root` equals this work tree and whose `state` is
+     `dispatching`/`active`. Only consulted when the env var is absent (env is the
+     truth); fail-open (missing/corrupt file ⇒ no slot).
   1. `$OPENCODE_SESSION_ID` env var (highest priority — OpenCode platform injection)
   2. `~/.cache/rddf-session-owner` cache file (per-host, 0600, TTL 1h, cross-bash-call persistence)
   3. `/proc/<shell-ppid>/cmdline` probe (depth ≤5, accept iff cmdline contains "opencode")
   4. `$(hostname -s)_$$` current shell PID (last resort fallback)
   - **DEPRECATED**: previous claim of "`$PPID` stable across bash tool calls" is FALSE; same OpenCode window produces different `$PPID` across consecutive bash tool calls (root cause: 2026-08-02 ship 复盘). The 3-layer chain above is the actual contract.
-  - Debug field `OPENCODE_SESSION_ID_FROM` records the fallback source (env | proc-cmdline | shell-pid | cached-file).
+  - Debug field `OPENCODE_SESSION_ID_FROM` (and the persisted `owner_source`) records the
+    source: `env` | `pair_lookup` | `opencode-session-aware` | `cache` | `proc` |
+    `trap-shell-pid` | `shell_pid`.
 - **Heartbeat**: refreshed on every `rdd-arch`/`rdd-planner`/`rdd-builder` phase call;
   30-minute timeout → orphaned
 

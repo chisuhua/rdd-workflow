@@ -123,7 +123,9 @@ teardown() {
         owners=$(python3 -c "
 import json
 d = json.load(open('$test_tmp/.rddf/state/sessions.json'))
-owners = sorted({s.get('owner_opencode_session_id') for s in d.get('sessions', [])})
+# ADR-0064: sessions.json 的 owner 字段已正名为 execution_session_id；
+# 旧字段名仍可能被存量记录携带 ⇒ 读时兼容（与 normalize 一致）。
+owners = sorted({(s.get('execution_session_id') or s.get('owner_opencode_session_id')) for s in d.get('sessions', [])})
 print(' '.join(o for o in owners if o))
 ")
         echo "$owners" | grep -q "ses_win_a"

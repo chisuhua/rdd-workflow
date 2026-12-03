@@ -50,14 +50,14 @@ def test_crash_then_resume(tmp_path, monkeypatch):
     sessions = coord.list_sessions()
     assert len(sessions) == 1
     assert sessions[0].state == "active"
-    assert sessions[0].owner_opencode_session_id == "crash_owner"
+    assert sessions[0].execution_session_id == "crash_owner"
 
     # 3. New owner resumes: transfer ownership + re-activate.
     coord.transfer_ownership(session_id, "new_owner")
     coord.update_session_status(session_id, "active")
 
     resumed = coord.find_session(session_id)
-    assert resumed.owner_opencode_session_id == "new_owner"
+    assert resumed.execution_session_id == "new_owner"
     assert resumed.state == "active"
 
     # 4. A follow-up create_session (new work) still works — store not corrupted.

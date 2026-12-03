@@ -127,7 +127,7 @@ def _render_monitor(project_root: str) -> None:
             sid = (s.get("session_id") or "?")[:30]
             kind = (s.get("kind") or "?")[:14]
             state = (s.get("state") or "?")[:10]
-            owner = (s.get("owner_opencode_session_id") or "-")[:24]
+            owner = (s.get("execution_session_id") or "-")[:24]
             print(f"{sid:<30} {kind:<14} {state:<10} {owner:<24}")
     print()
 

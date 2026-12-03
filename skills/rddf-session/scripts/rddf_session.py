@@ -80,10 +80,18 @@ class RddfSessionCoordinator:
         goal: Dict[str, Any],
         parent_session_id: Optional[str] = None,
         context_pointer: Optional[str] = None,
+        front_session_id: Optional[str] = None,
+        owner_source: Optional[str] = None,
+        execution_scope: str = "local",
     ) -> str:
+        # ADR-0064: the three delegate-chain fields are frozen at creation by
+        # the owner-resolution layer; the facade must forward them.
         return self._commands.create_session(
             kind, owner_opencode_session_id, goal,
             parent_session_id, context_pointer,
+            front_session_id=front_session_id,
+            owner_source=owner_source,
+            execution_scope=execution_scope,
         )
 
     def find_session(self, session_id: str) -> Optional[RddfSession]:

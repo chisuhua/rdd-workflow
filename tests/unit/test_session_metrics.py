@@ -34,8 +34,10 @@ def test_v2_entry_without_metrics_still_valid():
     assert 'kind' in SESSION_PROPS
     assert 'state' in SESSION_PROPS
     assert 'started_at' in SESSION_PROPS
-    # Verify all v2 fields are in v3 Session.properties
-    for k in v2_entry:
+    # ADR-0064 Decision 5: 旧字段名（owner_opencode_session_id）在读时归一化，
+    # 所以兼容性断言作用在归一化之后的对象上。
+    from _lib.session_normalize import normalize_session_record
+    for k in normalize_session_record(v2_entry):
         assert k in SESSION_PROPS, f"v2 field {k} not in v3 schema"
 
 def test_metrics_minimal_payload_validates():
@@ -56,5 +58,6 @@ def test_metrics_minimal_payload_validates():
         "parent_session_id": None,
         "metrics": {"started_at": "2026-09-01T08:00:00+00:00"}
     }
-    # No exception = valid
-    jsonschema.validate(payload, session_item_schema)
+    # No exception = valid（旧字段名先归一化，与 reading path 一致）
+    from _lib.session_normalize import normalize_session_record
+    jsonschema.validate(normalize_session_record(payload), session_item_schema)

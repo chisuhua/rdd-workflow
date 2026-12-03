@@ -8,6 +8,7 @@ import datetime
 import json
 import os
 import pathlib
+import subprocess
 
 from typing import Any, Dict, List, Optional
 
@@ -25,6 +26,157 @@ from ._types import (
 from ._store import RddfSessionStore
 
 
+# ── ADR-0064 Decision 3 —— 治理面占槽条目反查（只读，fail-open）────────────
+# 与 bash 侧 `_rddf_lookup_slot_occupant`（hooks.sh）同判据，与治理面
+# `slotHolder` / `SLOT_OCCUPYING` 逐字对齐。**本仓对 pair.json 无写入路径**
+# （护栏 G-3：治理面是执行身份唯一权威，项目侧只读消费）。
+_SLOT_OCCUPYING_STATES = ("dispatching", "active")
+
+
+def _slot_pair_file() -> Optional["pathlib.Path"]:
+    """pair.json 落点 = <stateRoot>/.rddf/state/pair.json。
+
+    stateRoot 与治理面 `canonicalRoot` 同算法（⚠ 不得复用 workRoot /
+    PROJECT_ROOT —— worktree 场景两者必然不同，护栏 G-5）。
+    测试/调用方可用 `RDDF_PAIR_FILE` 直接指定。
+    """
+    override = os.environ.get("RDDF_PAIR_FILE", "").strip()
+    if override:
+        return pathlib.Path(override)
+    root = os.environ.get("RDDF_STATE_ROOT", "").strip()
+    if not root:
+        root = _git_state_root()
+    if not root:
+        return None
+    return pathlib.Path(root) / ".rddf" / "state" / "pair.json"
+
+
+def _git_state_root() -> Optional[str]:
+    """dirname(abs(git --git-common-dir))；submodule ⇒ superproject。"""
+    work = os.environ.get("RDDF_WORK_ROOT", "").strip()
+    prefix = ["git", "-C", work] if work else ["git"]
+
+    def _run(args: "list[str]") -> str:
+        try:
+            out = subprocess.run(prefix + args, capture_output=True, text=True, timeout=5)
+        except (OSError, subprocess.SubprocessError):
+            return ""
+        return (out.stdout or "").strip()
+
+    super_ = _run(["rev-parse", "--show-superproject-working-tree"])
+    if super_:
+        return super_
+
+    common = _run(["rev-parse", "--path-format=absolute", "--git-common-dir"])
+    if not common:
+        return None
+    if not os.path.isabs(common):
+        common = os.path.join(work or os.getcwd(), common.lstrip("./"))
+    if not os.path.isdir(common):
+        return None
+    return os.path.dirname(common)
+
+
+def _slot_occupant_session_id() -> Optional[str]:
+    """本工作树的占槽执行体 session id；任何失败一律 None（护栏 G-6）。"""
+    path = _slot_pair_file()
+    if path is None or not path.is_file():
+        return None
+    work_root = _work_root()
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    pairs = doc.get("pairs") if isinstance(doc, dict) else None
+    if not isinstance(pairs, dict):
+        return None
+    for sid, entry in pairs.items():  # 迭代顺序第一个命中者（单槽约束下唯一）
+        if not isinstance(entry, dict):
+            continue
+        entry_root = entry.get("work_root")
+        if not isinstance(entry_root, str) or os.path.abspath(entry_root) != work_root:
+            continue
+        if entry.get("state") not in _SLOT_OCCUPYING_STATES:
+            continue
+        return sid if isinstance(sid, str) else None
+    return None
+
+
+# ── ADR-0064 Decision 4 —— 治理面 outcome 的单向投影（只读 ledger.jsonl）────
+def project_outcome_to_state(
+    outcome: Optional[str],
+    blocked_reason: Optional[str],
+) -> "tuple[str, Optional[str]]":
+    """治理面执行结果 → 工作流状态（单向，不回写治理面）。
+
+    返回 ``(state, end_reason)``；``end_reason`` 为 None 表示**沿用调用方
+    自己的 reason**（投影不覆盖本地语义）。词表外的 outcome 值不发明新状态，
+    只把原值留在 ``end_reason`` 里以便审计。
+    """
+    if outcome is None:
+        return ("completed", None)
+    if outcome == "succeeded":
+        return ("completed", None)
+    if outcome == "unverified":
+        return ("completed", "unverified")
+    if outcome == "blocked":
+        return ("failed", f"blocked:{blocked_reason or 'unknown'}")
+    return ("completed", f"delegate_outcome:{outcome}")
+
+
+def latest_delegate_outcome(
+    ledger_path: str,
+    backend_session_id: str,
+) -> "tuple[Optional[str], Optional[str]]":
+    """读 ledger.jsonl 中该执行体**最后一条**记录的 outcome / blocked_reason。
+
+    fail-open：文件缺失、坏行、无匹配、owner 为空 ⇒ ``(None, None)``。
+    坏行按行跳过（JSONL 允许局部损坏，不影响其余行取证）。
+    """
+    if not backend_session_id:
+        return (None, None)
+    result: "tuple[Optional[str], Optional[str]]" = (None, None)
+    try:
+        with open(ledger_path, "r", encoding="utf-8", errors="replace") as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    row = json.loads(line)
+                except ValueError:
+                    continue
+                if not isinstance(row, dict):
+                    continue
+                if row.get("backend_session_id") != backend_session_id:
+                    continue
+                outcome = row.get("outcome")
+                reason = row.get("blocked_reason")
+                result = (
+                    outcome if isinstance(outcome, str) else None,
+                    reason if isinstance(reason, str) else None,
+                )
+    except OSError:
+        return (None, None)
+    return result
+
+
+def _work_root() -> str:
+    """当前工作树根（sessions.json 落点），与 stateRoot 分工不同、不可混用。"""
+    env = os.environ.get("RDDF_WORK_ROOT", "").strip()
+    if env:
+        return os.path.abspath(env)
+    try:
+        out = subprocess.run(
+            ["git", "rev-parse", "--show-toplevel"],
+            capture_output=True, text=True, timeout=5,
+        )
+        top = (out.stdout or "").strip()
+    except (OSError, subprocess.SubprocessError):
+        top = ""
+    return os.path.abspath(top or os.getcwd())
+
+
 class RddfSessionCommands:
     """Business logic for each rddf-session subcommand."""
 
@@ -39,12 +191,20 @@ class RddfSessionCommands:
         goal: Dict[str, Any],
         parent_session_id: Optional[str] = None,
         context_pointer: Optional[str] = None,
+        front_session_id: Optional[str] = None,
+        owner_source: Optional[str] = None,
+        execution_scope: str = "local",
     ) -> str:
         """Create a new rddf-session and persist.
 
         Returns the new (or existing same-owner) session_id. Fails if an active
         session of the same kind exists with a DIFFERENT owner (raises
         ConflictError).
+
+        ADR-0064: ``owner_opencode_session_id`` 是**公开参数名**（保持不变以免
+        破坏调用方），其值落盘到 ``execution_session_id``（执行体语义）；
+        ``front_session_id`` / ``owner_source`` / ``execution_scope`` 由 owner
+        解析层在**创建时**冻结（Decision 2 / Decision 4）。
         """
         if kind not in _VALID_KINDS:
             raise RddfSessionError(
@@ -68,11 +228,11 @@ class RddfSessionCommands:
             data = self._store.read_unlocked()
             for existing in data["sessions"]:
                 if existing["kind"] == kind and existing["state"] == "active":
-                    if existing["owner_opencode_session_id"] != owner_opencode_session_id:
+                    if existing["execution_session_id"] != owner_opencode_session_id:
                         from ._types import ConflictError
                         raise ConflictError(
                             f"Active {kind} session {existing['session_id']} "
-                            f"owned by {existing['owner_opencode_session_id']}; "
+                            f"owned by {existing['execution_session_id']}; "
                             f"caller {owner_opencode_session_id} must resolve via "
                             f"4-option soft prompt"
                         )
@@ -89,7 +249,16 @@ class RddfSessionCommands:
             # mutually exclusive AND still blocks builder/verify/quick (they
             # own project-level state).
             _V4_NEW_KINDS = ("stage_builder", "stage_verify", "stage_quick")
-            if os.environ.get("RDDF_ALLOW_CROSS_STAGE_PARALLEL", "").lower() not in ("yes", "true", "1"):
+            # ADR-0064 Decision 3：让位需双条件同时成立 —— (a) 本工作树存在
+            # 占槽态条目（dispatching/active），由 _slot_occupant_session_id()
+            # 判定；(b) 本次创建的 owner 正是该占槽执行体。idle 残留、条目属于
+            # 别的工作树、或主会话场景一律不让位（否则并发控制真空）。
+            yields_to_slot = _slot_occupant_session_id() == owner_opencode_session_id
+            if (
+                not yields_to_slot
+                and os.environ.get("RDDF_ALLOW_CROSS_STAGE_PARALLEL", "").lower()
+                not in ("yes", "true", "1")
+            ):
                 for existing in data["sessions"]:
                     if existing["state"] == "active" and existing["kind"] != kind:
                         # v4 exemption: stage_builder/verify/quick can mix with each other
@@ -108,13 +277,16 @@ class RddfSessionCommands:
             session = RddfSession(
                 session_id=_new_id(),
                 kind=kind,
-                owner_opencode_session_id=owner_opencode_session_id,
+                execution_session_id=owner_opencode_session_id,
                 parent_session_id=parent_session_id,
                 goal=goal,
                 state="active",
                 context_pointer=context_pointer,
                 started_at=now,
                 last_heartbeat=now,
+                front_session_id=front_session_id,
+                owner_source=owner_source,
+                execution_scope=execution_scope,
             )
             data["sessions"].append(session.to_dict())
             data["updated_at"] = now
@@ -193,7 +365,7 @@ class RddfSessionCommands:
             if kind:
                 sessions = [s for s in sessions if s.kind == kind]
             if owner_opencode_session_id is not None:
-                sessions = [s for s in sessions if s.owner_opencode_session_id == owner_opencode_session_id]
+                sessions = [s for s in sessions if s.execution_session_id == owner_opencode_session_id]
             if state:
                 sessions = [s for s in sessions if s.state == state]
             sessions.sort(key=lambda s: s.started_at, reverse=True)
@@ -267,6 +439,11 @@ class RddfSessionCommands:
             for s in data["sessions"]:
                 if s["state"] != "active":
                     continue
+                # ADR-0064 Decision 4: delegate 执行体由治理面槽位/生命周期
+                # 管，不由项目侧心跳管。判据取记录内冻结的 execution_scope，
+                # **不回读 pair.json**（心跳是高频路径）。
+                if s.get("execution_scope") == "delegate":
+                    continue
                 last_hb = datetime.datetime.fromisoformat(s["last_heartbeat"])
                 if config_timeout != DEFAULT_HEARTBEAT_TIMEOUT_SECONDS:
                     timeout = config_timeout
@@ -296,7 +473,7 @@ class RddfSessionCommands:
                         raise RddfSessionError(
                             f"Cannot transfer non-active session (state={s['state']!r})"
                         )
-                    s["owner_opencode_session_id"] = new_owner
+                    s["execution_session_id"] = new_owner
                     s["last_heartbeat"] = _now()
                     data["updated_at"] = s["last_heartbeat"]
                     self._store.atomic_write(data)

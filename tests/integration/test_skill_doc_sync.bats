@@ -8,9 +8,10 @@ load "../test_helper"
   # 验证 4 层 source 都明确列出 (SKILL.md 用反引号包裹变量)
   grep -qE '\$OPENCODE_SESSION_ID.*env var' skills/rddf-session/SKILL.md
   grep -q '~/.cache/rddf-session-owner' skills/rddf-session/SKILL.md
-  grep -q 'proc-cmdline' skills/rddf-session/SKILL.md
-  grep -q 'shell-pid' skills/rddf-session/SKILL.md
-  grep -q 'cached-file' skills/rddf-session/SKILL.md
+  grep -q 'pair_lookup' skills/rddf-session/SKILL.md
+  grep -q 'proc' skills/rddf-session/SKILL.md
+  grep -q 'shell_pid' skills/rddf-session/SKILL.md
+  grep -q 'cache' skills/rddf-session/SKILL.md
 }
 
 @test "SKILL.md 显式 DEPRECATED 旧 \$PPID stable 承诺 (含 FALSE 标记)" {

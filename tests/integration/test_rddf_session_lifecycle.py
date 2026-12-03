@@ -131,7 +131,7 @@ def test_orphaned_recovery(project_root):
     found = coord.find_session(sid)
     assert found is not None
     assert found.state == "active"
-    assert found.owner_opencode_session_id == "ses_new"
+    assert found.execution_session_id == "ses_new"
 
 
 def test_history_archive(project_root):

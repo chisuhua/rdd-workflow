@@ -242,7 +242,6 @@ skill_use("rdd-workflow-writing-plans")
 | `skills/_lib/actions.py` | 384 | 7 个核心操作，涉及 worktree/plan/execute/archive |
 | `skills/_lib/tribunal.py` | 327 | 委员会裁决逻辑，多智能体共识 |
 | `skills/loop_engine.py` | 290 | 自动化引擎主入口（向后兼容 shim），振荡检测 + 断路器 |
-| `skills/_lib/session.py` | 266 | 多会话状态管理和协调 |
 | `skills/_lib/gate.py` | 249 | 门控条件校验逻辑 |
 | `skills/_lib/memory.py` | 231 | 记忆系统，执行记录管理 |
 | `skills/_lib/state_vector.py` | 219 | 状态向量核心，系统状态支柱 |
@@ -353,8 +352,6 @@ skills/_lib/lock.py                   — 文件锁
 skills/_lib/loop_state.py             — 循环状态
 skills/_lib/memory.py                 — 记忆系统
 skills/_lib/sanitizer.py              — 输入清洗
-skills/_lib/session.py                — 会话协调
-skills/_lib/session_manager.py        — 会话管理
 skills/_lib/state_vector.py           — 状态向量
 skills/_lib/step_pipeline.py          — 步骤管道
 skills/_lib/sync_state.py             — 状态同步

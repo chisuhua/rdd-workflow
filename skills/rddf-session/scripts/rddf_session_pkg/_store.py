@@ -11,6 +11,7 @@ import pathlib
 from typing import Any, Callable
 
 from ._types import RddfSessionError, SCHEMA_PATH
+from skills._lib.session_normalize import normalize_sessions_document
 
 
 class RddfSessionStore:
@@ -22,12 +23,20 @@ class RddfSessionStore:
 
     def read_unlocked(self) -> dict:
         """Read sessions.json. Returns empty structure if missing.
+
         Validates against schema when SCHEMA_PATH exists.
+
+        ADR-0064 Decision 5: records written before the field rename still
+        carry ``owner_opencode_session_id``; the schema's ``additionalProperties:
+        false`` + ``required`` would reject them. Normalization therefore runs
+        **after** JSON load and **before** validation. It is pure and never
+        writes back (guardrail G-1): the file on disk keeps its old shape.
         """
         if not self._sessions_file.exists():
             return {"version": 1, "sessions": []}
         with self._sessions_file.open("r") as f:
             data = json.load(f)
+        data = normalize_sessions_document(data)
         if SCHEMA_PATH.exists():
             import jsonschema
             with SCHEMA_PATH.open("r") as schema_f:

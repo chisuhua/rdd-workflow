@@ -54,6 +54,7 @@ import subprocess
 from typing import Optional
 
 from skills._lib.iteration.store import _read_unlocked, _read_unlocked_verbose
+from skills._lib.session_normalize import normalize_sessions_document
 
 logger = logging.getLogger(__name__)
 
@@ -189,6 +190,11 @@ def read_sessions(project_root: str) -> Optional[list[dict]]:
     function returns only the ``sessions`` list, or ``None`` if the file
     is missing, contains invalid JSON, or the ``sessions`` field is
     absent / not a list.
+
+    ADR-0064 Decision 5: records written before the field rename carry
+    ``owner_opencode_session_id``. Every direct consumer goes through this
+    reader, so the normalization happens **here** — consumers then read
+    ``execution_session_id``. Normalization is pure (never writes back).
     """
     path = _state_path(project_root, "sessions.json")
     try:
@@ -201,7 +207,8 @@ def read_sessions(project_root: str) -> Optional[list[dict]]:
     sessions = data.get("sessions")
     if not isinstance(sessions, list):
         return None
-    return sessions
+    normalized = normalize_sessions_document(data).get("sessions") or []
+    return normalized
 
 
 def read_roadmap_state(project_root: str) -> Optional[dict]:

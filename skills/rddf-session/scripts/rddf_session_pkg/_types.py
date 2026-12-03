@@ -105,11 +105,17 @@ def _now() -> str:
 
 @dataclass
 class RddfSession:
-    """A single rddf-session record (mirrors ADR-0017 schema)."""
+    """A single rddf-session record (mirrors ADR-0017 schema).
+
+    ADR-0064 Decision 5：``owner_opencode_session_id`` 更名为
+    ``execution_session_id`` —— 该字段记的是**执行体**会话（delegate 场景下
+    执行体 ≠ 发起者），不是「发起者」。字段名即序列化键名 ⇒ 落盘格式随之正名；
+    存量记录由 ``_lib/session_normalize.py`` 在读时归一化（不写回）。
+    """
 
     session_id: str
     kind: str
-    owner_opencode_session_id: Optional[str]
+    execution_session_id: Optional[str]
     parent_session_id: Optional[str] = None
     goal: Dict[str, Any] = field(default_factory=dict)
     state: str = "active"
@@ -121,6 +127,12 @@ class RddfSession:
     end_reason: Optional[str] = None
     sub_phase: Optional[str] = None
     workflow_group: Optional[str] = None
+    #: 委托链上游（front/plan 会话）；非 delegate 场景 = None
+    front_session_id: Optional[str] = None
+    #: owner 解析来源（env / pair_lookup / cache / opencode-session-aware / proc / trap-shell-pid / shell_pid）
+    owner_source: Optional[str] = None
+    #: 创建时冻结：delegate（治理面占槽执行体） | local
+    execution_scope: str = "local"
 
     def to_dict(self) -> dict:
         return asdict(self)

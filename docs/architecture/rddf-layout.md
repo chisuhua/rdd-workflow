@@ -93,7 +93,7 @@ ADR-0026 定义了 `.rddf/` 的命名约定与两类存储（`runtime-only` / `c
 
 ## 边界
 
-- 本清单描述**默认布局**。`RDDF_STATE_DIR` 环境变量重定向状态目录（`_lib/session_stats.py:24`、`_lib/rfc_interview_state.py:17`、`_lib/subagent_strategy.py:104`）**不在契约内** —— 清单描述的是路径约定，不是可重定向的运行时配置。
+- 本清单描述**默认布局**。`RDDF_STATE_DIR` 环境变量重定向状态目录（`_lib/rfc_interview_state.py:17`、`_lib/subagent_strategy.py:104`）**不在契约内** —— 清单描述的是路径约定，不是可重定向的运行时配置。
 - 清单与代码里的硬编码路径目前仍是**双写**。两条断言覆盖了 `defaults.DEFAULTS` 的路径类条目与 5 个模块常量（`STATE_VECTOR_PATH` / `EVENT_LOG_PATH` / `MEMORY_PATH` / `DETECTOR_PLUGIN_DIR` / `ACTION_PLUGIN_DIR`），但 `Path(root) / ".rddf" / X` 这类拼接形态**不在断言范围内**。不得声称「全覆盖」。
 - `_lib.core.rddf_layout` 的 **import 路径不是稳定 API**。第三方通过 `rddf layout --json` 消费。
 

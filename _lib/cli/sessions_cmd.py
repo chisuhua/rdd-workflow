@@ -162,7 +162,7 @@ def _list_sessions() -> int:
         sid = (s.session_id or "?")[:32]
         kind = (s.kind or "?")[:14]
         state = (s.state or "?")[:10]
-        owner = (s.owner_opencode_session_id or "-")[:24]
+        owner = (s.execution_session_id or "-")[:24]
         n_changes = len(s.attached_changes or [])
         print(f"{sid:<32} {kind:<14} {state:<10} {owner:<24} {n_changes:<8}")
 
@@ -287,7 +287,7 @@ def _show_session(session_id: str) -> int:
     print(f"session_id:                {s.session_id}")
     print(f"kind:                      {s.kind}")
     print(f"state:                     {s.state}")
-    print(f"owner_opencode_session_id: {s.owner_opencode_session_id or '-'}")
+    print(f"{'execution_session_id:':<27}{s.execution_session_id or '-'}")
     print(f"parent_session_id:         {s.parent_session_id or '-'}")
     goal = s.goal
     if isinstance(goal, dict):

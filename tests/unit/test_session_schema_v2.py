@@ -31,6 +31,17 @@ def test_workflow_group_field_optional():
 
 
 def test_v1_sessions_still_validate():
+    """ADR-0064 Decision 5: 兼容在读时归一化，不是在 schema 里保留旧字段名。
+
+    存量记录（旧字段名）**不再**直接通过 schema —— schema 的
+    ``additionalProperties: false`` + ``required`` 就是这条格式门；读取入口
+    （``_store.read_unlocked`` / ``state_reader.read_sessions``）在校验之前
+    先归一化，所以存量文件仍然可用。
+    """
+    import pytest
+
+    from _lib.session_normalize import normalize_sessions_document
+
     v1_session = {
         "session_id": "rds_aaaabbbbcccc",
         "kind": "stage_ship",
@@ -39,10 +50,15 @@ def test_v1_sessions_still_validate():
         "started_at": "2026-08-02T15:00:00+00:00",
         "last_heartbeat": "2026-08-02T15:30:00+00:00",
     }
-    jsonschema.validate(instance={"version": 2, "sessions": [v1_session]}, schema=SCHEMA)
+    raw = {"version": 2, "sessions": [v1_session]}
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate(instance=raw, schema=SCHEMA)
+    jsonschema.validate(instance=normalize_sessions_document(raw), schema=SCHEMA)
 
 
 def test_v2_sessions_with_sub_phase_validate():
+    from _lib.session_normalize import normalize_sessions_document
+
     v2_session = {
         "session_id": "rds_ddddddddeeee",
         "kind": "stage_ship",
@@ -53,4 +69,7 @@ def test_v2_sessions_with_sub_phase_validate():
         "sub_phase": "phase_3_archive_demo",
         "workflow_group": "rddf-session-batch",
     }
-    jsonschema.validate(instance={"version": 2, "sessions": [v2_session]}, schema=SCHEMA)
+    jsonschema.validate(
+        instance=normalize_sessions_document({"version": 2, "sessions": [v2_session]}),
+        schema=SCHEMA,
+    )

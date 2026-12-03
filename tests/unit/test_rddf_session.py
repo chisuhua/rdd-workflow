@@ -188,7 +188,7 @@ def test_detect_conflict_returns_session_when_different_owner(coordinator):
     coordinator.create_session(kind="stage_plan", owner_opencode_session_id="ses_a", goal={})
     result = coordinator.detect_conflict("stage_plan", owner_opencode_session_id="ses_b")
     assert result is not None
-    assert result.owner_opencode_session_id == "ses_a"
+    assert result.execution_session_id == "ses_a"
     assert result.state == "active"
 
 
@@ -197,7 +197,7 @@ def test_transfer_ownership(coordinator):
     sid = coordinator.create_session(kind="stage_plan", owner_opencode_session_id="ses_a", goal={})
     coordinator.transfer_ownership(sid, "ses_b")
     found = coordinator.find_session(sid)
-    assert found.owner_opencode_session_id == "ses_b"
+    assert found.execution_session_id == "ses_b"
 
 
 def test_transfer_ownership_terminal_blocked(coordinator):
@@ -448,3 +448,189 @@ def test_validate_invalid_field_type(sessions_file):
     c = RddfSessionCoordinator(sessions_file=str(sessions_file))
     with pytest.raises(jsonschema.ValidationError):
         c.list_sessions()
+
+def test_store_read_normalizes_legacy_owner_field_without_rewriting_file(sessions_file):
+    """ADR-0064 Decision 5：读时归一化（校验之前）且**不写回**文件。"""
+    from skills.rddf_session.scripts.rddf_session_pkg._store import RddfSessionStore
+
+    legacy = {
+        "version": 1,
+        "sessions": [
+            {
+                "session_id": "rds_abc123abc123",
+                "kind": "stage_plan",
+                "owner_opencode_session_id": "ses_legacy",
+                "state": "active",
+                "started_at": "2026-12-02T00:00:00Z",
+                "last_heartbeat": "2026-12-02T00:05:00Z",
+            }
+        ],
+    }
+    sessions_file.write_text(json.dumps(legacy))
+    before = sessions_file.read_bytes()
+    mtime_before = sessions_file.stat().st_mtime_ns
+
+    data = RddfSessionStore(sessions_file=str(sessions_file)).read_unlocked()
+
+    assert data["sessions"][0]["execution_session_id"] == "ses_legacy"
+    assert "owner_opencode_session_id" not in data["sessions"][0]
+    # 护栏 G-1：读时归一化**不得**写回文件
+    assert sessions_file.read_bytes() == before
+    assert sessions_file.stat().st_mtime_ns == mtime_before
+
+
+def test_session_record_uses_execution_session_id():
+    """ADR-0064 Decision 5：dataclass 字段名即序列化名 ⇒ 正名 + 3 个可选字段。"""
+    from skills.rddf_session.scripts.rddf_session_pkg._types import RddfSession
+
+    s = RddfSession(
+        session_id="rds_abc123abc123",
+        kind="stage_builder",
+        execution_session_id="ses_x",
+    )
+    d = s.to_dict()
+    assert d["execution_session_id"] == "ses_x"
+    assert "owner_opencode_session_id" not in d
+    assert d["front_session_id"] is None
+    assert d["owner_source"] is None
+    assert d["execution_scope"] == "local"
+
+
+def test_create_session_persists_execution_session_id(coordinator, sessions_file):
+    """落盘键必须正名（否则 schema required 拒绝 + 下游读不到 owner）。"""
+    coordinator.create_session(
+        kind="stage_plan", owner_opencode_session_id="ses_a", goal={"intent": "rdd-builder"}
+    )
+    raw = json.loads(sessions_file.read_text())
+    assert raw["sessions"][0]["execution_session_id"] == "ses_a"
+    assert "owner_opencode_session_id" not in raw["sessions"][0]
+
+
+def test_transfer_ownership_updates_execution_session_id(coordinator):
+    """转移所有权写新字段名。"""
+    sid = coordinator.create_session(
+        kind="stage_plan", owner_opencode_session_id="ses_a", goal={"intent": "rdd-builder"}
+    )
+    coordinator.transfer_ownership(sid, "ses_b")
+    assert coordinator.find_session(sid).execution_session_id == "ses_b"
+
+
+def _write_legacy_sessions(project_root):
+    """写一份只含旧字段名的 sessions.json（存量形态）。"""
+    state = project_root / ".rddf" / "state"
+    state.mkdir(parents=True, exist_ok=True)
+    (state / "sessions.json").write_text(json.dumps({
+        "version": 1,
+        "sessions": [{
+            "session_id": "rds_abc123abc123",
+            "kind": "stage_plan",
+            "owner_opencode_session_id": "ses_legacy",
+            "state": "active",
+            "goal": {"intent": "rdd-planner"},
+            "started_at": "2026-12-02T00:00:00Z",
+            "last_heartbeat": "2026-12-02T00:05:00Z",
+        }],
+    }))
+
+
+def test_read_sessions_normalizes_legacy_owner_field(tmp_path):
+    """ADR-0064：直读消费者共用的读取点必须归一化（否则 s.get() 静默 None）。"""
+    from _lib.state_reader import read_sessions
+
+    _write_legacy_sessions(tmp_path)
+    sessions = read_sessions(str(tmp_path))
+    assert sessions is not None
+    assert sessions[0]["execution_session_id"] == "ses_legacy"
+    assert "owner_opencode_session_id" not in sessions[0]
+
+
+def test_dashboard_session_rows_use_execution_session_id(tmp_path):
+    """dashboard 的 owner 过滤/行字段必须走新字段名（否则静默空值）。"""
+    from _lib.dashboard import collect
+
+    _write_legacy_sessions(tmp_path)
+    snapshot = collect(str(tmp_path))
+    rows = getattr(snapshot, "sessions", None)
+    assert rows is not None and rows, "dashboard 未产出 session 行"
+    assert rows[0].execution_session_id == "ses_legacy"
+
+
+# ── ADR-0064 Decision 4：delegate 记录不参与心跳超时 ──────────────────────
+def _seed_stale_session(coordinator, sessions_file, *, scope, kind="stage_builder"):
+    """写一条心跳已过期的 active 记录（直接改盘，绕开时间模拟）。"""
+    sid = coordinator.create_session(
+        kind=kind, owner_opencode_session_id="ses_backend_1",
+        goal={"intent": "rdd-builder"}, execution_scope=scope,
+    )
+    data = json.loads(sessions_file.read_text())
+    for s in data["sessions"]:
+        if s["session_id"] == sid:
+            s["last_heartbeat"] = "2020-01-01T00:00:00+00:00"
+    sessions_file.write_text(json.dumps(data))
+    return sid
+
+
+def test_delegate_scope_record_is_not_orphaned_by_heartbeat_timeout(coordinator, sessions_file):
+    """execution_scope == delegate ⇒ 超时判据整条跳过（不回读 pair.json）。"""
+    sid = _seed_stale_session(coordinator, sessions_file, scope="delegate")
+    assert coordinator.check_heartbeat_timeouts() == []
+    assert json.loads(sessions_file.read_text())["sessions"][0]["state"] == "active"
+
+
+def test_delegate_scope_record_is_not_reported_in_readonly_scan(coordinator, sessions_file):
+    """readonly 扫描同样不报（否则 scan-state.sh 仍会显示为超时）。"""
+    _seed_stale_session(coordinator, sessions_file, scope="delegate")
+    assert coordinator.check_heartbeat_timeouts(readonly=True) == []
+
+
+def test_local_scope_record_still_times_out(coordinator, sessions_file):
+    """execution_scope == local ⇒ 照常超时转 orphaned（AC-7 的另一半）。"""
+    sid = _seed_stale_session(coordinator, sessions_file, scope="local")
+    assert coordinator.check_heartbeat_timeouts() == [sid]
+    entry = json.loads(sessions_file.read_text())["sessions"][0]
+    assert entry["state"] == "orphaned"
+    assert entry["end_reason"] == "heartbeat-timeout"
+
+
+# ── ADR-0064 Decision 4：治理面 outcome → 工作流状态 单向投影 ───────────────
+def test_projection_maps_three_outcomes():
+    from skills.rddf_session.scripts.rddf_session_pkg._commands import project_outcome_to_state
+
+    assert project_outcome_to_state("succeeded", None) == ("completed", None)
+    assert project_outcome_to_state("unverified", None) == ("completed", "unverified")
+    assert project_outcome_to_state("blocked", "quota") == ("failed", "blocked:quota")
+
+
+def test_projection_missing_outcome_keeps_local_reason():
+    """查不到 ledger 行 ⇒ 维持原有 close 语义（completed + 调用方 reason）。"""
+    from skills.rddf_session.scripts.rddf_session_pkg._commands import project_outcome_to_state
+
+    assert project_outcome_to_state(None, None) == ("completed", None)
+    # 词表外的值：不发明新状态，但把原值留在 end_reason 里以便审计
+    assert project_outcome_to_state("busy", None) == ("completed", "delegate_outcome:busy")
+
+
+def test_latest_ledger_outcome_reads_last_matching_row(tmp_path):
+    from skills.rddf_session.scripts.rddf_session_pkg._commands import latest_delegate_outcome
+
+    ledger = tmp_path / "ledger.jsonl"
+    ledger.write_text("\n".join([
+        json.dumps({"backend_session_id": "ses_other", "outcome": "blocked", "blocked_reason": "x"}),
+        json.dumps({"backend_session_id": "ses_b", "outcome": "succeeded", "blocked_reason": None}),
+        "not-json{",
+        json.dumps({"backend_session_id": "ses_b", "outcome": "unverified", "blocked_reason": None}),
+        "",
+    ]))
+    assert latest_delegate_outcome(str(ledger), "ses_b") == ("unverified", None)
+
+
+def test_latest_ledger_outcome_fail_open(tmp_path):
+    """ledger 缺失 / 无匹配 / owner 为空 ⇒ (None, None)，绝不抛错（护栏 G-6）。"""
+    from skills.rddf_session.scripts.rddf_session_pkg._commands import latest_delegate_outcome
+
+    missing = tmp_path / "nope.jsonl"
+    assert latest_delegate_outcome(str(missing), "ses_b") == (None, None)
+    other = tmp_path / "ledger.jsonl"
+    other.write_text(json.dumps({"backend_session_id": "ses_x", "outcome": "succeeded"}) + "\n")
+    assert latest_delegate_outcome(str(other), "ses_b") == (None, None)
+    assert latest_delegate_outcome(str(other), "") == (None, None)

@@ -45,7 +45,7 @@ class TestSessionsListParallel:
                 self.session_id = sid
                 self.kind = kind
                 self.state = state
-                self.owner_opencode_session_id = owner
+                self.execution_session_id = owner
                 self.attached_changes = changes
                 self.workflow_group = group
 
