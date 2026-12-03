@@ -16,7 +16,12 @@ roadmap_ref:
 
 **主题**: 编排能力完善
 
-**delta**: 无（恢复既有契约在 worktree 模式的可达性，不改对外接口形态）
+> **delta**: 无 —— 恢复既有契约在 worktree 模式的可达性，不改对外接口形态。
+> 活规范 `openspec/specs/verifier-lifecycle/spec.md:10` 已明写「verifier queue SHALL be derived from
+> disk — the `openspec/changes/<name>/tasks.md` counter … MUST NOT consult `iteration.json`」⇒
+> 本稿是**实现缺口**（读侧解析了错误的副本），**活规范不需要变更** ⇒ 不声明 delta 载体。
+> （载体形态按 ADR-0065 的契约：需要 delta 时写粗体头行 `delta: added|modified <capability>` 加 `语义要求`；
+> 不需要 delta 时**省略该头行** —— 写成散文值（如「无（…）」）会被生成器误判为「已声明但缺语义要求」。）
 
 ## metis 结论（planner 阶段固定审查者 · 1 轮 · 覆盖本稿）
 
