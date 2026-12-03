@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-03T04:43:25.143643+00:00",
+  "generated_at": "2026-12-03T07:16:25.019160+00:00",
   "corpus_count": 340,
   "shape_labels": {
-    "table_row": 2188,
-    "bullet": 11941,
-    "numbered": 1146,
-    "other": 15764
+    "table_row": 2187,
+    "bullet": 11935,
+    "numbered": 1144,
+    "other": 15769
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1621,12 +1621,12 @@
     },
     "fix-p0-improvement-change-name-coupling": {
       "labels": {
-        "table_row": 15,
-        "bullet": 42,
-        "numbered": 5,
-        "other": 25
+        "table_row": 14,
+        "bullet": 36,
+        "numbered": 3,
+        "other": 30
       },
-      "sha256": "dd9ffc75e5b36d1ad5a584e7b41565540a0a01602b0a3309acd12a8552e0959f"
+      "sha256": "a93a28ebeee67285dfa99e10d17c2bca02e02db21628af36e2394dbfc959edef"
     },
     "fix-p3-verifier-gate": {
       "labels": {

@@ -1,12 +1,12 @@
 ---
 优先级: P2
-来源: 2026-12-03 change-2 立项实测（ADR-0064 的「一 improvement 拆 2 change」在 P0 无法表达）
+来源: 2026-12-03 change-2 立项实测 + ADR-0065 立契后的实施载体
 阶段: phase-2
 分类: core-impl
 类型: bugfix
 状态: pending
 主题: 编排能力完善
-依赖: ADR-0049, ADR-0050, ADR-0064
+依赖: ADR-0065, ADR-0049, ADR-0050
 roadmap_ref:
   project_id: 编排能力完善
   phase: phase-2
@@ -16,91 +16,91 @@ roadmap_ref:
 
 **主题**: 编排能力完善
 
-**delta**: ADDED `p0-improvement-source-resolution`（本稿新增能力；另需 **ADR-0049 增补 + Status Update** 作为 AC-1 前置，见 What Changes）
+**delta**: ADDED `p0-improvement-source-resolution`
+
+**语义要求**: p0-improvement-source-resolution | 系统 SHALL 按四级优先级解析 P0 的 improvement 来源（CLI `--from-improvement` > builder handoff `improvement_name` > basename 回落 > 失败），并在执行路由（case 1 / case 5，含 auto-pick 自动落入）既无 proposal.md 又解析不到 improvement 时非零退出且指名缺失路径与两个出口；豁免 MUST 只取决于工件存在性而非路由触发方式。 | 一个 improvement 派生两个 change | change-1 已归档、change-2 无同名 improvement 文件、以 `--from-improvement` 指向源 improvement 进 P0 | 系统 SHALL 生成 `## Acceptance` 段与源 improvement 逐字节一致的 proposal.md，并 MUST 在头部发射机读字段 `ac_sharing: full` / `source_improvement` / `siblings`；AND 解析结果 SHALL 写入 builder handoff 供 P0 重入复用
 
 ## metis 结论（planner 阶段固定审查者，本稿单独 1 轮）
 
 | # | metis finding | 处置 |
 |---|---|---|
-| 隐藏意图 | 真痛点不是「查找键耦合」，而是「**13 条 AC 如何在 2 个 change 间分配**」；初稿「条数相等」的判据恰好**固化错误**（change-2 背上 change-1 已交付的 10 条） | **采纳**：AC-2 改为「`## Acceptance` **段内**条数一致 + 声明全量共享是有意决策」；「AC 子集分配 / verifier 按 change 过滤」登记为后续挂点 |
-| 定性纠正 | 初稿把「缺失即报错」当**本稿引入的新契约**；实际 ADR-0049 `:59`「P0 入口一定存在」、`:141`「若文件不存在 → 立即报错」⇒ 是 `phase0_approval.sh:213-214` 的骨架降级**偏离 ADR** | **采纳（已复核 ADR 原文）**：定性改为「实现回归 ADR-0049 + 契约扩展」；ADR-0049 Status Update 写为 **AC-1 前置**，删掉初稿「先补说明再定 delta」的过软措辞 |
-| 事实修正 | metis 称「缺 improvement + advisory=simple ⇒ 静默 auto-pick case 5（ac_count 0）」 | **部分采纳，以本仓实测为准**：两文件都缺 ⇒ `AC_COUNT` 为空 ⇒ `[ "" -le 2 ]` 比较报错为假 ⇒ 回落 **case 1 approve + 出骨架**；**improvement 存在但 0 条 AC** 时才走 **case 5 dispatch-quick** 且 `ac_count: 0` 落 rdd-quick-context。两种静默形态分别由 AC-4① / AC-4② 覆盖 |
-| 歧义 | 失败时机未定，与 auto-pick / rdd-quick 有交互 | **采纳**：判定放在 **case 1（approve）路径内部**；case 5 与 `--dispatch-quick` **显式豁免**（AC-3） |
-| 歧义 | CLI 参数无状态 ⇒ revise 重入即断 | **采纳**：来源**持久化进 builder handoff**（`improvement_name`）；先例 `_lib/feedback_resolver.py:1-6` 已有 `explicit_ref > frontmatter change: > basename` 优先级 |
-| 事实补全 | 「三处硬编码」实为**四处**：漏 `_lib/archive.sh:758`（file-presence guard 按 `<change>.md` 找 improvement，缺失 ⇒ `if [ -f ]` 为假 ⇒ **守卫整体静默跳过**） | **采纳（已复核）**：第 4 处进 In Scope（AC-6）；grep 判据范围扩到 `_lib/` + `skills/` |
-| 事实纠正 | 初稿称需让 `generate_full_proposal.py` 接受分离入参 —— **它已经接受**（`:648` 读 `IMPROVEMENTS_PATH`，`:651` 缺失即 ERROR）；缺口在 bash 调用侧 | **采纳**：删除该项与对应 py 测试要求；只修 `:3` 的 docstring 表述 |
-| 歧义 | ADR 间口径矛盾未登记：ADR-0049（improvement 主源）vs **ADR-0050:88-89（Primary proposal.md / Fallback improvement）**，实现跟 0050 | **采纳（已复核两份原文）**：写进架构依据 + Impact 后续挂点，并由 ADR-0049 增补裁决 |
-| 歧义 | frontmatter 方案与已在用的**单数** `change:` 字段（`feedback_resolver.py:5`）冲突；`changes: []` 方向相反需全目录扫描 + 冲突裁决 | **采纳**：方案取舍写明「推荐 CLI + handoff 持久化」；frontmatter 降为备选并列出必答三问（挂 Impact） |
-| slop | AC-5「收敛为一个函数 + 允许清单」形式大于语义，且判据只扫 `skills/rdd-builder/` 看不到 `_lib/archive.sh` ⇒ 可能绿着漏修 | **采纳**：撤销允许清单式判据；改为「显式入参 + 四处调用统一走它」，grep 覆盖 `_lib/` 与 `skills/`（AC-6） |
-| slop | AC-4「AC 文本不跨文件重复」必误报（`**AC-13** ./test.sh --full --regression` 几乎每份都有） | **采纳**：改为「`.rddf/improvements/` 文件数不变 + AC 段逐字节一致」（AC-2 / AC-9） |
-| slop | 两个 `p0-` 前缀 capability 属实现层命名 | **采纳**：合并为单一 `p0-improvement-source-resolution` |
-| 缺 AC | 豁免 / archive 守卫 / 重入 / 0 条 AC / 路径穿越 / 同名幂等 均无判据 | **采纳**：分别落 AC-3 / AC-6 / AC-5 / AC-4② / AC-7 |
-| 边界 | `rddf planner attach` 的 `roadmap_ref` 单值 ⇒ 两 change 共享 improvement 时被强制同 project/phase | **采纳**：写进 Impact 约束声明 |
+| 隐藏意图 | 真痛点是「13 条 AC 如何在 2 个 change 间分配」；初稿「条数相等」的判据恰好固化错误 | **采纳**：改为「`## Acceptance` **段内**条数一致 + 机读归属字段」（AC-2），子集分配登记后续挂点 |
+| 定性纠正 | 初稿写「实现回归 ADR-0049」——但 0049/0050 均为**待采纳**，不构成契约 | **采纳，且已由 ADR-0065 定论**：本稿定性改为「**契约此前缺席**，现由 ADR-0065 首次立契；本稿是该决策的实施载体」。⚠ 补充纠正：**分支归属我此前两次写反**，最终实测见「架构依据」表（都缺 ⇒ case 5；0 条 checkbox ⇒ case 1） |
+| 事实补全 | 硬编码是四处不是三处（漏 `_lib/archive.sh:758-759` 的守卫整体静默跳过） | **采纳**：进 In Scope（AC-6） |
+| 事实纠正 | `generate_full_proposal.py:648` 已支持 `IMPROVEMENTS_PATH`；但 critic 进一步核实**该脚本无任何 `ac_sharing` 发射逻辑** | **采纳**：实施缺口写为「python 侧新增发射 + bash 侧传参」两侧（AC-2 / What Changes） |
+| 歧义 | CLI 无状态 ⇒ revise 重入即断 | **采纳**：来源持久化进 builder handoff（`builder_handoff_schema.json:8` 为 `additionalProperties: true` ⇒ 零 schema 成本），AC-5 锁重入 |
+| 歧义 | 失败时机与 auto-pick 的交互 | **采纳**：判定放**脚本入口、auto-pick 之前**（ADR-0065 Decision 3），否则「都缺」从 case 5 溜走；AC-4 覆盖全矩阵 |
+| slop | 「AC 文本跨文件不重复」必误报（72/340 份 improvement 含同形 `AC-13 全量回归`） | **采纳**：改为「`.rddf/improvements/` 文件数不变 + AC 段逐字节一致」（AC-9） |
+| slop | 「收敛为一个函数 + 允许清单」形式大于语义，且原 grep 只扫 `skills/rdd-builder/` 看不到 `_lib/` | **采纳**：grep 判据范围扩到 `_lib/` + `skills/`（AC-6） |
+| 缺 AC | 豁免 / 重入 / 0 条 AC / 路径穿越 / 同名幂等 / 既有 bats 回归 均无判据 | **采纳**：分别落 AC-3 / AC-5 / AC-4② / AC-7 / AC-7 / AC-8 |
 
 ## 架构依据
 
-- **前提失效**：ADR-0049 的 P0 数据源契约按 **change 名**定位 improvement（`:22`、`:55`、`:59`、`:139-141`），并断言「P0 入口 improvement 一定存在」。本仓现行提案实践是「**一个 improvement 拆多个 change**」（实测 `.rddf/improvements/align-rddf-session-delegate-identity.md` 的「拆分方案（2 个 change）」段）⇒ 第二个 change 名无同名 improvement，前提直接失效。
-- **四处按名硬编码**（实测）：`skills/rdd-builder/scripts/phase0_approval.sh:56`、`:147`；`_lib/archive.sh:758`；`generate_full_proposal.py:3`（docstring —— **代码 `:648` 已支持 `IMPROVEMENTS_PATH` env 且 `:651` 缺失即 ERROR** ⇒ 缺口在 bash 调用侧）。
-- **两条静默降级链**（实测，非推断）：
-  1. proposal.md 与 improvement **都缺** ⇒ `AC_COUNT` 为空 ⇒ `:132` 的 `[ "" -le 2 ]` 报错为假 ⇒ 默认 `choice=1 approve` ⇒ `:213-214` 仅打一行 `⚠️ … not found; leaving proposal.md as skeleton` ⇒ **流程报成功、proposal 无 AC**；
-  2. improvement **存在但 0 条 checkbox** ⇒ `AC_COUNT=0` ⇒ advisory=simple 时 auto-pick **case 5 dispatch-quick**，`ac_count: 0` 落 rdd-quick-context；verifier 侧「0 个 AC ⇒ pass-through」⇒ 与「无验收标准」同构地静默放行。
-- **ADR 互相矛盾**：ADR-0049 定 improvement 为主源、proposal.md 为 fallback；`ADR-0050:88-89` 写「Primary: proposal.md（如存在）/ Fallback: improvements」。实现（`phase0_approval.sh:57-65` 先判 proposal.md）跟的是 ADR-0050。
-- 本稿非理论整理：ADR-0064 已把改名决策与 AC-11 写进同一 improvement，按现契约 **change-2 无法立项**（要么吃骨架，要么复制 improvement ⇒ AC 双真源）。
+ADR-0065 已把 P0 输入契约定为**已采纳**（决策记录与审稿见 `.rddf/reviews/adr-0065-p0-input-contract.md`）。本稿只做实施，不新增决策。
+
+需要修的实测现状（ADR-0065 背景段的同一批证据）：
+
+| 形态 | `AC_COUNT` 实测 | 现行为（均为静默） |
+|---|---|---|
+| proposal.md 与 improvement 都缺 | `0`（`phase0_approval.sh:54` 初值） | advisory=simple ⇒ **auto-pick case 5 dispatch-quick**，`ac_count: 0` 写入 rdd-quick-context ⇒ 绕过 P1-P3 |
+| 文件存在但 0 条 checkbox | `"0\n0"`（`grep -c` 无命中打印 0 且 exit 1，`\|\| echo 0` 追加） | `:132` 比较报 `integer expression expected` ⇒ 条件假 ⇒ **case 1 approve** ⇒ 产出 0-AC proposal ⇒ verifier「0 AC ⇒ pass-through」 |
+| 正常 N 条 | `N` | 正常 |
+
+四处按名硬编码：`phase0_approval.sh:56`、`:147`；`_lib/archive.sh:758-759`（守卫整体静默跳过）；`generate_full_proposal.py:3`（docstring；其代码 `:648` 已支持 `IMPROVEMENTS_PATH`）。既有 `test_rdd_builder_phase0_auto_pick.bats:85` 全部预置 proposal ⇒ 上表两条链**零测试覆盖**。
 
 ## 范围
 
-- **In Scope**
-  - **前置（不可跳）**：ADR-0049 增补 + Status Update —— ① 确认原契约（缺失即报错）；② 登记实现漂移史（骨架降级）；③ 裁决 0049 与 0050 的主备顺序；④ 扩展契约允许「一 improvement 派生多 change」并定义来源解析优先级。
-  - P0 显式来源通道 `--from-improvement <name>`，解析结果**持久化进 builder handoff**（`improvement_name`）。
-  - 回归 ADR 的失败语义：仅在 **case 1（approve）路径内**，若既无 proposal.md 又解析不到 improvement ⇒ exit≠0 + 指名缺失路径 + 两个出口；「improvement 存在但 `## Acceptance` 段 0 条」并入同一失败集。
-  - `_lib/archive.sh:758` 的 guard 改用同一解析（取不到来源时**报告**而非静默跳过）；`generate_full_proposal.py:3` docstring 修正。
-  - 测试：立项序列 / 豁免 / 重入 / 边界（bats）。
+- **In Scope**（对应 ADR-0065 Decision 1-6）
+  - 四级来源解析（Decision 2）：CLI `--from-improvement` > handoff `improvement_name` > basename > fail-loud；① ② 冲突 ⇒ 指名冲突。
+  - 入口 fail-loud 与豁免 E1-E4（Decision 3），落点在脚本入口、auto-pick **之前**。
+  - `AC_COUNT` 数值归一（Decision 4）：根修 `:58/:62` 的 `|| echo 0` 双打印，另加 `^[0-9]+$` 纵深防御。
+  - 派生 change 的机读归属字段（Decision 5）：python 侧新增发射 + bash 侧传参。
+  - `_lib/archive.sh:758` 的 guard 接入同一解析；无来源时输出可见告警。
+  - `generate_full_proposal.py:3` docstring 修正；`skills/rdd-builder/SKILL.md:86-89` 与 `:102-110` 的内部不一致顺手对齐。
 - **Out Scope**
-  - **不实施** change-2 本身（改名是独立 change）。
-  - 不做「检测到拆分就自动复制 improvement」的隐式行为。
-  - 不改 `.rddf/improvements/` 7 段格式与 `pre_create_brainstorm_check.sh` 判据。
-  - 不改 rdd-quick 的输入契约（它本就不需要 improvement 文件）。
-  - 不改「一 change 一同名 improvement」的常规路径行为。
+  - 不实施 change-2 `rename-rdd-session-bootstrap-to-boot-brief` 的改名（本稿完成后才能立项）。
+  - 不做 AC 子集分配（ADR-0065 已定为「全量共享 + 机读标记」，子集分配是其后续挂点）。
+  - 不改 rdd-quick 输入契约、不改 improvement 7 段格式与 `pre_create_brainstorm_check.sh` 判据。
 
 ## Why
 
-- 静默降级的代价不对称：P0 报成功后，下游**每一环都不报错** —— 骨架 proposal 无 AC ⇒ verifier 按「0 个 AC ⇒ pass-through」放行 ⇒ 归档门绿。本类「登记/查找键耦合 ⇒ 信息无声丢失」已由 `add-deferral-registration-guard` 记过一次，本稿是同一根因的另一面。
-- 定性必须是「回归 ADR」：否则本稿会被当成一次纯契约扩张评审，而真正要修的是实现漂移 + 两份 ADR 的主备顺序互相矛盾。
-- 不持久化来源等于没修：P0 会被重入（case 4 revise ⇒ exit 1 ⇒ 重跑），无状态参数会让第二次进入重新落回缺失分支。
+- 静默降级让「无验收标准」一路伪装成成功：P0 报成功 → proposal 无 AC → verifier pass-through → 归档门绿。它比红更坏，因为没有任何一环会告警。
+- 现网用法（24 条 auto-pick bats + planner attach 主流程）全部依赖「proposal.md 已存在」这一形态 ⇒ 契约定为「豁免只认工件存在性」既能堵住空源，又不推翻存量主流程。
+- 本稿是 ADR-0065 落地的唯一前置：不修它，「一 improvement 拆多 change」的立项继续被堵。
 
 ## What Changes
 
-- `docs/adr/ADR-0049-*`：增补段 + Status Update（**前置交付物**，含 0049/0050 优先级裁决）。
-- `skills/rdd-builder/scripts/phase0_approval.sh`：来源解析（CLI 参数 > handoff 持久化值 > 同名回落）、case 1 内 fail-loud、case 5 / `--dispatch-quick` 豁免、解析结果写 handoff。
-- `skills/rdd-builder/scripts/generate_full_proposal.py`：仅 docstring 修正。
-- `_lib/archive.sh`：file-presence guard 接入同一解析；无来源时输出可见告警。
-- `skills/rdd-builder/SKILL.md`：P0 输入契约与多 change 用法。
-- `tests/integration/`：新增 bats（立项序列 / 豁免 / 重入 / 边界）。
+- `skills/rdd-builder/scripts/phase0_approval.sh`：入口解析 + E1-E4 判定 + `AC_COUNT` 归一 + handoff 写入 `improvement_name`。
+- `skills/rdd-builder/scripts/generate_full_proposal.py`：新增机读归属字段发射（两侧缺口的 python 半边）。
+- `_lib/archive.sh`：file-presence guard 接入同一来源解析。
+- `_lib/builder_handoff.py`：`improvement_name` 读写（沿用 `update_builder_handoff` 的 merge 语义）。
+- `skills/rdd-builder/SKILL.md`：P0 输入契约段与两处不一致对齐。
+- `tests/integration/`：新增 bats 覆盖两条静默链 + 豁免矩阵 + 重入 + 边界。
 
 ## Acceptance
 
-- [ ] **AC-1** 前置在案：ADR-0049 增补 + Status Update 已落库（含与 ADR-0050 的主备顺序裁决），实现与之一致；缺前置则本稿不得进 P0。
-- [ ] **AC-2** 同 improvement 派生的第二个 change 可立项：proposal.md 的 **`## Acceptance` 段内** checkbox 条数 == 源 improvement 同段条数（段内计数，非全文），两段内容逐字节一致；且 proposal.md 内以注释显式声明「AC 全量共享为有意决策」，不静默暗示 change-2 欠了已交付的 AC。
-- [ ] **AC-3** 豁免不回归：无 improvement 时 `--dispatch-quick` 与 case 5（advisory=simple）仍 exit 0；rdd-quick 路径测试全绿。
-- [ ] **AC-4** fail-loud 覆盖两种静默形态：① case 1 路径下 proposal.md 与 improvement 均缺 ⇒ exit≠0 + stderr 指名缺失路径与两个出口（不再出现「skeleton」静默成功）；② improvement 存在但 `## Acceptance` 段 0 条 ⇒ 同样 exit≠0。
-- [ ] **AC-5** 重入存活：P0 成功后 handoff 含 `improvement_name`；case 4 revise ⇒ 重跑 P0（不带 CLI 参数）仍解析到同一来源，不落回缺失分支。
-- [ ] **AC-6** 第 4 处收敛：`_lib/archive.sh` 的 guard 在显式来源下能 cross-check change-2 的 What Changes 文件表；取不到来源时输出**可见告警**。判据：`grep -rnE 'improvements/\$\{|improvements/\$[A-Za-z]' _lib/ skills/` 的命中全部落在「解析函数本体 + handoff 读写」允许位置（其余改为调用该函数）。
-- [ ] **AC-7** 边界：`--from-improvement ../../etc/passwd` 被拒（复用 `_lib/planner_attach.py` 的 path traversal 先例）；`--from-improvement` 传入与 change 同名值时与无参**幂等等价**。
-- [ ] **AC-8** 既有行为不回归：`./test.sh --gates` 绿；`bash tests/scripts/report_regression.sh` 无新增失败；既有 phase0 相关 bats（pipeline / iteration_register / auto_approve / auto_pick / llm / partial_artifact）逐条给出「不受影响」或「已按新语义更新」的结论表。
-- [ ] **AC-9** 不产生 improvement 副本：实施前后 `.rddf/improvements/` **文件数不变**（机判；放弃初稿「AC 文本跨文件不重复」这种必误报判据）。
+- [ ] **AC-1** 决策一致性：实现与 ADR-0065 Decision 1-6 逐条对应（PR 描述列出 Decision→落点映射表）；本稿不引入 ADR 之外的新契约。
+- [ ] **AC-2** 派生立项可用：change-2 以 `--from-improvement align-rddf-session-delegate-identity` 立项成功；proposal.md 的 **`## Acceptance` 段内**条数与源 improvement 同段一致且**逐字节相同**；头部含机读字段 `ac_sharing: full` / `source_improvement: <name>` / `siblings: [{change, archived_at, commit}]`（未归档兄弟只填 `change`）——bats 断言字段存在与结构，不接受散文注释。
+- [ ] **AC-3** 豁免矩阵（键在工件存在性）：`HAS_PROPOSAL` 为真 ⇒ case 1 / case 5 / `--dispatch-quick` / auto-pick 四路均 exit 0；`HAS_PROPOSAL` 为假且无 improvement ⇒ 四路均非零退出，**含 auto-pick 自动落入 case 5**（这是当前最危险的绕过链）。
+- [ ] **AC-4** 两种静默形态各自被接管：① 都缺 ⇒ 非零退出 + stderr 指名两个缺失路径与两个出口，不再出现 `leaving proposal.md as skeleton` 式静默成功；② 文件存在但 `## Acceptance` 段 0 条 ⇒ 归一后同样非零退出。
+- [ ] **AC-5** 重入存活：P0 成功后 handoff 含 `improvement_name`；case 4 revise ⇒ 重跑 P0 不带 CLI 参数仍解析到同一来源；①②冲突 ⇒ fail-loud 指名冲突，不择一。
+- [ ] **AC-6** 第 4 处收敛：`_lib/archive.sh` 的 file-presence guard 在显式来源下能 cross-check 派生 change 的 What Changes 文件表；取不到来源时输出**可见告警**而非静默跳过。判据：`grep -rnE 'improvements/\$\{|improvements/\$[A-Za-z]' _lib/ skills/` 命中全部落在「解析函数本体 + handoff 读写」允许位置。
+- [ ] **AC-7** 边界：`--from-improvement ../../etc/passwd` 被拒（复用 `_lib/planner_attach.py:52-58` 的 resolve+parent 先例）；传入与 change 同名的值 ⇒ 与无参**幂等等价**。
+- [ ] **AC-8** 反馈路由不被阻断：源缺失 + 路由 2/3/4 ⇒ 仍按 ADR-0048 `:153-155` 的既有退出码语义正常反馈（E4）。
+- [ ] **AC-9** 零 improvement 副本：实施前后 `.rddf/improvements/` 文件数不变。
+- [ ] **AC-10** 既有行为不回归：先写「两文件都缺 ⇒ 当前走 case 5」「0 条 checkbox ⇒ 当前走 case 1 出 0-AC」两条 bats（现状红、修复后绿）；24 条 auto-pick bats 与 pipeline / iteration_register / auto_approve / llm / partial_artifact 逐条给出「不受影响」或「已按新语义更新」的结论表；`./test.sh --gates` 与 `bash tests/scripts/report_regression.sh` 无新增失败。
 
 ## Capabilities
 
-- `p0-improvement-source-resolution`（新增：P0 来源解析优先级 —— 显式参数 > handoff 持久化 > 同名回落 > fail-loud；含多 change 派生与豁免路径）
+- `p0-improvement-source-resolution`（新增：P0 输入来源解析与缺失即失败的契约实现，含多 change 派生与豁免集合）
 
 ## Impact
 
-- **影响面**：`docs/adr/ADR-0049`（增补 + Status）、`docs/adr/ADR-0050`（被裁决引用）、`skills/rdd-builder/`（脚本 + SKILL.md）、`_lib/archive.sh`、`tests/integration/`。
-- **直接解锁**：change-2 `rename-rdd-session-bootstrap-to-boot-brief` 的立项（当前被堵）。
-- **行为变更风险**：AC-4 把静默骨架改为失败 ⇒ 会打断依赖该静默路径的既有用法（手工预置 proposal.md + 无 improvement；advisory=simple 的空 AC 流）。实施前必须枚举调用点并在 PR 中逐条给结论；**不得**用 `--auto-approve` 绕过。
-- **约束声明**：`rddf planner attach` 的 `roadmap_ref` 为单值 ⇒ 两 change 共享同一 improvement 时被强制同 project/phase；跨 phase 拆分本稿表达不了（当前两 change 同属「完整多会话支持」，无碍）。
+- **影响面**：`skills/rdd-builder/`（脚本 + SKILL.md）、`_lib/archive.sh`、`_lib/builder_handoff.py`、`tests/integration/`；活规范新增能力 `p0-improvement-source-resolution`。
+- **决策依赖**：ADR-0065（已采纳）；ADR-0048 决策 3 的反馈路由退出码必须保持（AC-8）。
+- **行为变更风险**：AC-3/AC-4 会打断「空源仍继续」的既有用法（手工预置 0-AC proposal、advisory=simple 且无 improvement）。实施前枚举调用点并在 PR 中逐条给结论，**不得**用 `--auto-approve` 绕过。
 - **后续挂点登记（不留悬空）**：
-  1. **AC 子集分配 / verifier 按 change 过滤 AC** —— 本稿有意全量共享，change-2 的 verifier 会看到 change-1 已交付的 10 条 ⇒ 建议名 `split-improvement-ac-by-change`（P2，关联 `verifier-lifecycle` 活规范）。
-  2. 若 0049/0050 主备顺序裁决为「保留 ADR-0050」，则 ADR-0049 的 `:55/:59/:139-141` 需改写（属 ADR 决策变更 ⇒ 走 architect 双审）。
-  3. 若后续转 frontmatter 方案，须先回答：与已在用单数 `change:` 字段的共存语义、全目录扫描的冲突裁决、`pre_create_brainstorm_check.sh` / `planner_attach` / 语料快照三处守卫同步（先例 `fix-improvement-frontmatter-field-pollution`）。
-- **回滚**：CLI 参数与 handoff 字段是增量能力，回滚即恢复同名硬编码 + 骨架降级 —— 但会重新引入本稿所述静默失效，回滚说明必须标注该点。
+  1. `split-improvement-ac-by-change`（AC 子集分配 + verifier 按标注过滤）—— ADR-0065 Decision 5 的根治项。
+  2. doctor 巡检：派生 proposal 缺 `ac_sharing` 或其源 AC 段漂移 ⇒ WARNING。
+  3. doctor 的 ADR 状态时效巡检（「待采纳超 N 天」告警）——独立于本稿。
+- **回滚**：来源解析与 handoff 字段是增量能力，可单点回退；但回滚即恢复两条静默链，回滚说明必须写明该代价（ADR-0065 后果段同此）。
