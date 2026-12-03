@@ -26,6 +26,7 @@ from typing import Optional
 
 from _lib.change_status import derive_status as _derive
 from _lib.tasks_count import count_tasks
+from _lib.worktree_paths import authoritative_tasks_path
 
 _ARCHIVED = {"archived", "archived_partial"}
 _IMPLEMENTED = {"in_worktree", "completed"}
@@ -104,7 +105,7 @@ def discover_eligible_detailed(project_root: Path) -> DiscoveryResult:
     for entry in sorted(changes_dir.iterdir()):
         if not entry.is_dir() or entry.name == "archive":
             continue
-        tasks_file = entry / "tasks.md"
+        tasks_file = authoritative_tasks_path(root, entry.name)
         if not tasks_file.is_file():
             continue
         try:

@@ -318,6 +318,22 @@ P0 (5-option approval) → P1 (plan) → P1.5 (deps + exec_mode) → P2 (execute
 `execution_mode_decision.reason`) and P3 runs an enumerated inline archive sequence
 (see the gates below). Flipping the constant back to `False` is the rollback.
 
+### 权威副本与读侧解析（worktree → 主仓 fallback）
+
+worktree 模式下「**权威副本 = worktree**」（被实施、被验证的那一份）。该口径原先**只在归档侧**
+成立（`_lib/archive.sh::sync_worktree_artifacts` 明写），**读侧**一律取主仓副本 ⇒ worktree 模式的主仓
+`tasks.md` 永远是 P1 carry 的旧副本 ⇒ verifier eligibility 静默返回空列表。
+
+读侧现在经 `_lib/worktree_paths.py` 统一解析（**fallback 顺序：worktree → 主仓**）：
+verifier eligibility（`_lib/verifier/discovery.py`）、状态派生（`_lib/change_status.py`）、
+P2 task 快照（`_lib/iteration/writer.py` 的 `tasks_root`）、P2.5 实现态显示
+（`_lib/builder_handoff.py::implementation_state`）。
+
+> **不对称声明（有意为之）**：P2→P3 窗口内若有人**手改主仓**的 `tasks.md`，读侧按「**worktree 赢**」
+> 静默忽略主仓编辑，而归档侧（`sync_worktree_artifacts`）对同一情形**报冲突**。两侧严格度不同，
+> 是有意的：归档侧要防止「主仓被第三方改动」在无提示的情况下被覆盖；读侧要保证「被实施的那一份」
+> 是判据。若主仓被手改是真实意图，请改 worktree 副本（或在归档门处人工裁决）。
+
 ### Hard gates (v4.0 + lightweight additions)
 
 - `archive_gate_check`: worktree branch must have commits; lightweight mode must have ≥1 new commit.

@@ -47,6 +47,7 @@ def record_tasks_snapshot(
     change_name: str,
     *,
     phase: str,
+    tasks_root: str | None = None,
 ) -> Optional[str]:
     """Record task counts for `change_name` into iteration.json.
 
@@ -54,6 +55,9 @@ def record_tasks_snapshot(
         project_root: absolute path to the project root.
         change_name: change name (matches the tasks.md directory).
         phase: ``"plan"`` (P1) or ``"execute"`` (P2).
+        tasks_root: root to read ``tasks.md`` from — the **authoritative**
+            copy (the worktree) in P2. Defaults to ``project_root`` (P1:
+            no worktree exists yet, so the main repo's copy is the only one).
 
     Returns:
         None on success (or on a legitimate no-op such as "no tasks.md").
@@ -65,7 +69,7 @@ def record_tasks_snapshot(
     if phase not in _PHASES:
         raise ValueError(f"phase must be one of {_PHASES}, got {phase!r}")
 
-    tasks_md = _tasks_md(project_root, change_name)
+    tasks_md = _tasks_md(tasks_root or project_root, change_name)
     if not tasks_md.is_file():
         # rdd-quick has no tasks.md. Not an error, and definitely not a
         # reason to create an entry.

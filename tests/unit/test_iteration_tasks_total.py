@@ -209,6 +209,33 @@ class TestWriters:
         assert entry["tasks_done"] == 3
         assert entry["tasks_total"] == 3
 
+    def test_p2_snapshot_reads_the_authoritative_worktree_copy(self, tmp_path):
+        """AC-2：worktree 8/8 + 主仓 0/8 ⇒ iteration.json 记 8/8（不是 0/8）。"""
+        from _lib.iteration.writer import record_tasks_snapshot
+
+        change_dir = tmp_path / "openspec" / "changes" / "c1"
+        change_dir.mkdir(parents=True)
+        (change_dir / "tasks.md").write_text(
+            "".join(f"- [ ] t{i}\n" for i in range(8)), encoding="utf-8"
+        )
+        _write_iteration(tmp_path, [{"name": "c1", "status": "in_worktree"}])
+
+        wt = tmp_path / "wt"
+        (wt / "openspec" / "changes" / "c1").mkdir(parents=True)
+        (wt / "openspec" / "changes" / "c1" / "tasks.md").write_text(
+            "".join(f"- [x] t{i}\n" for i in range(8)), encoding="utf-8"
+        )
+
+        msg = record_tasks_snapshot(
+            str(tmp_path), "c1", phase="execute", tasks_root=str(wt)
+        )
+        assert msg is None, msg
+
+        doc = json.loads((tmp_path / ".rddf" / "state" / "iteration.json").read_text())
+        entry = next(c for c in doc["changes"] if c["name"] == "c1")
+        assert entry["tasks_done"] == 8
+        assert entry["tasks_total"] == 8
+
     def test_no_tasks_md_writes_nothing(self, tmp_path):
         """rdd-quick path: no tasks.md ⇒ no ghost entry, no counts."""
         from _lib.iteration.writer import record_tasks_snapshot
