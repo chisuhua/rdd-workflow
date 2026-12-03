@@ -603,7 +603,10 @@ def test_r4_repo_residue_constant():
     # 新 spec 不含任何 stage token）。
     # 同日 `add-improvement-status-migration` 归档新建 capability
     # `improvement-status-migration` ⇒ 170 → 171（hits/blocks/files **不变**）。
-    assert result.files_scanned == 171, result.files_scanned
+    # 2026-12-03：`fix-p0-improvement-change-name-coupling` 归档新建 capability
+    # `p0-improvement-source-resolution` ⇒ 171 → 172（hits/blocks/files **不变**，
+    # 新 spec 不含任何 stage token）。
+    assert result.files_scanned == 172, result.files_scanned
 
     unexempted = [h for h in result.hits if not h.category]
     assert len(unexempted) == 0, len(unexempted)
