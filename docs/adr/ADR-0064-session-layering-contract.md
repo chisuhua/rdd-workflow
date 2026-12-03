@@ -1,11 +1,12 @@
 # ADR-0064: 会话四层分离 —— 执行身份归治理面、工作流状态归项目层
 
-> **Status**: 已采纳，未实施（2026-12-02，oracle + critic 双审通过，复审 APPROVE_WITH_CONDITIONS；待立项 change 后实施）
+> **Status**: 已采纳 · 部分实施（2026-12-03：Decision 1–5 随 change-1 归档落地；Decision 6 改名待 change-2）
 > **Date**: 2026-12-02
 > **Author**: architect
 > **Amends**: ADR-0017 的四处条款 —— Decision §3（心跳与超时）、Schema (v1) 段（字段集）、并发判定的隐含前提，以及 `skills/rddf-session/scripts/rddf_session_hooks.sh` 的 owner 解析链（**不取代** ADR-0017 其余决策；ADR-0017 同步一段增补说明）
 > **关联 change**: improvement `align-rddf-session-delegate-identity`（`.rddf/improvements/align-rddf-session-delegate-identity.md`，2026-12-02 已批准）；openspec change 由 **rdd-builder P0** 生成（本篇不预建）。该 improvement 拆 **2 个 change**：`align-rddf-session-delegate-identity`（执行身份对齐，共享同一数据面 ⇒ 原子落地）+ `rename-rdd-session-bootstrap-to-boot-brief`（改名 + 术语，零代码耦合 ⇒ 独立回滚）
-> **AC 映射**: 本篇 V-1 ~ V-11 ⇒ improvement `AC-1 ~ AC-13`（V-1⇒AC-1/AC-2、V-2⇒AC-1、V-3⇒AC-4、V-4⇒AC-4/AC-9、V-5⇒AC-6、V-6⇒AC-7、V-7⇒AC-8、V-8⇒（并入 AC-2 门禁）、V-9⇒AC-12、V-10⇒AC-11、V-11⇒AC-10/AC-13；反向：improvement AC-3 直读消费者 / AC-5 pair.json fail-open 为 ADR 之外的新增判据）。**change 级 AC 编号待 P0 生成 proposal.md 后回填**
+>   **实施状态（2026-12-03）**：change-1 已归档 = `openspec/changes/archive/2026-12-03-align-rddf-session-delegate-identity/`（tasks 10/10、`iteration.json` 标 `archived`）；change-2 未立项
+> **AC 映射**: 本篇 V-1 ~ V-11 ⇒ improvement `AC-1 ~ AC-13`（V-1⇒AC-1/AC-2、V-2⇒AC-1、V-3⇒AC-4、V-4⇒AC-4/AC-9、V-5⇒AC-6、V-6⇒AC-7、V-7⇒AC-8、V-8⇒（并入 AC-2 门禁）、V-9⇒AC-12、V-10⇒AC-11、V-11⇒AC-10/AC-13；反向：improvement AC-3 直读消费者 / AC-5 pair.json fail-open 为 ADR 之外的新增判据）。**已回填**：P0 生成的 proposal.md 沿用同号 `AC-1 ~ AC-13`；verifier 判定 = 12 pass / 1 partial（AC-11 归 change-2）/ 0 fail，报告 `.rddf/reviews/align-rddf-session-delegate-identity-verify.md`
 > **审稿报告**: `.rddf/reviews/adr-0064.md`
 > **跨仓关联**: 治理仓（opencode 配置仓）的执行身份台账 = `lib/delegate-core.ts`（`pair.json` / `ledger.jsonl`）与 `docs/MULTI-AGENT-DESIGN.md`。本篇只定义项目侧与之对齐的消费契约，**治理仓文件零改动**（见「影响范围」）
 
@@ -159,17 +160,19 @@
 
 ## Verification
 
-- [ ] **V-1** 新建 workflow session 后，`sessions.json` 记录含 `execution_session_id` / `front_session_id` / `owner_source` / `execution_scope` 四字段。
-- [ ] **V-2** 用**仅含旧字段名 `owner_opencode_session_id`** 的存量记录（数据 version 任意整数，盘上实际写出恒为 `1`）读取时解析成功且 `execution_session_id` 取到旧字段值；写入后的文件只含新字段名，且旧记录不会被 schema 的 `required` / `additionalProperties` 拒绝。
-- [ ] **V-3** delegate 场景下，workflow session 的 `execution_session_id` 等于 `pair.json` 中该 `work_root` 的占槽条目 `session_id`，`front_session_id` 等于该条目 `front_session_id`，`execution_scope == "delegate"`；**worktree 场景**（stateRoot = 主仓）同样成立。
-- [ ] **V-4** `owner_source` 取值落在 {env, pair_lookup, cache, opencode-session-aware, proc, trap-shell-pid, shell_pid} 内；降级链取值被标记为低置信度；**本仓代码对 `pair.json` 无写入路径**（只读消费）。
-- [ ] **V-5** 并发判定三例可复现：① 占槽条目 + 当前会话命中该条目 ⇒ 阶段单例不拦；② 仅存在 `idle` / `suspended` / `tombstone` 残留条目 ⇒ 阶段单例仍拦；③ 非 delegate 会话（owner 未命中占槽条目）⇒ 阶段单例仍拦。
-- [ ] **V-6** 投影映射三例可复现：治理面 outcome 为 `succeeded` / `unverified` / `blocked` 时，工作流状态分别为 `completed` / `completed` + `end_reason=unverified` / `failed` + `end_reason=blocked:*`。
-- [ ] **V-7** `execution_scope == "delegate"` 的记录超过其 kind 心跳阈值后仍不转 `orphaned`；`execution_scope == "local"` 的记录照常超时转 `orphaned`。
-- [ ] **V-8** 准入判定路径不读取 `events.jsonl`；事件流仍照常产出（派生流不丢）。
-- [ ] **V-9** `docs/architecture/multi-session.md` 含四类术语表：四类限定词（platform session / backend session / workflow session / boot brief）各命中 ≥1；本次触及的文档中不再出现不带限定词却指代具体实体的 "session"（**人工复核项**）。
-- [ ] **V-10** 改名后：skill 目录、manifest、README 树、INSTALL 表一致，无残留指向旧名的悬空引用；排除集 = `.rddf/reviews/**` 与 `openspec/changes/archive/**`（不改）；`docs/migration/` 有迁移说明；`rddf-session` 的目录名与 skill 名未被改动。
-- [ ] **V-11** `_lib/session.py` / `_lib/session_manager.py` / `_lib/session_base.py` 及其单测移除、import 契约清单同步、ADR-0010 Status 注记补齐后，全量测试无新增失败（对照 `tests/KNOWN_FAILURES.txt`）。
+> 回填 2026-12-03：判据按 change-1 归档实跑结果勾选，证据为仓内测试/命令，可复现；未满足项保持未勾选并写明归属。
+
+- [x] **V-1** 新建 workflow session 后，`sessions.json` 记录含 `execution_session_id` / `front_session_id` / `owner_source` / `execution_scope` 四字段。 —— 已勾选：新记录键集含 `execution_session_id`/`front_session_id`/`owner_source`/`execution_scope`（`_types.py` + `test_store_read_normalizes_legacy_owner_field_without_rewriting_file`）
+- [x] **V-2** 用**仅含旧字段名 `owner_opencode_session_id`** 的存量记录（数据 version 任意整数，盘上实际写出恒为 `1`）读取时解析成功且 `execution_session_id` 取到旧字段值；写入后的文件只含新字段名，且旧记录不会被 schema 的 `required` / `additionalProperties` 拒绝。 —— 已勾选：`tests/unit/test_session_schema_v2.py` / `test_session_normalize.py`（幂等；且归一化**不补造** `sessions` 键 ⇒ 文档级 required 门不被掩盖）
+- [x] **V-3** delegate 场景下，workflow session 的 `execution_session_id` 等于 `pair.json` 中该 `work_root` 的占槽条目 `session_id`，`front_session_id` 等于该条目 `front_session_id`，`execution_scope == "delegate"`；**worktree 场景**（stateRoot = 主仓）同样成立。 —— 已勾选：`bats tests/integration/test_rddf_session_delegate_identity.bats` 含**真 git worktree**（stateRoot=主仓）与**真 submodule**（stateRoot=superproject）两例
+- [x] **V-4** `owner_source` 取值落在 {env, pair_lookup, cache, opencode-session-aware, proc, trap-shell-pid, shell_pid} 内；降级链取值被标记为低置信度；**本仓代码对 `pair.json` 无写入路径**（只读消费）。 —— 已勾选：`rddf_session_hooks.sh` 七值实测齐备；全仓对 `pair.json` **零写路径**（写模式 grep 为空）
+- [x] **V-5** 并发判定三例可复现：① 占槽条目 + 当前会话命中该条目 ⇒ 阶段单例不拦；② 仅存在 `idle` / `suspended` / `tombstone` 残留条目 ⇒ 阶段单例仍拦；③ 非 delegate 会话（owner 未命中占槽条目）⇒ 阶段单例仍拦。 —— 已勾选：`test_rddf_session_concurrency.py::TestStageSingletonYieldToSlot` 6 例（让位 / idle 残留仍拦 / 非占槽会话仍拦 / 别工作树仍拦 / pair 缺失 fail-open / ADR 字面双条件）
+- [x] **V-6** 投影映射三例可复现：治理面 outcome 为 `succeeded` / `unverified` / `blocked` 时，工作流状态分别为 `completed` / `completed` + `end_reason=unverified` / `failed` + `end_reason=blocked:*`。 —— 已勾选：`project_outcome_to_state` + `latest_delegate_outcome` 单测 + bats V-6 四例（含 ledger 缺失维持本地 reason）
+- [x] **V-7** `execution_scope == "delegate"` 的记录超过其 kind 心跳阈值后仍不转 `orphaned`；`execution_scope == "local"` 的记录照常超时转 `orphaned`。 —— 已勾选：`check_heartbeat_timeouts` 过滤 `execution_scope=delegate` 三例（不转 orphaned / readonly 不报 / local 照常超时）
+- [x] **V-8** 准入判定路径不读取 `events.jsonl`；事件流仍照常产出（派生流不丢）。 —— 已勾选：准入路径 grep 无 `events` 引用；hook 仍写 `phase_started`/`phase_completed`（`test_workflow_synthesizer_events.py` 18 passed）
+- [x] **V-9** `docs/architecture/multi-session.md` 含四类术语表：四类限定词（platform session / backend session / workflow session / boot brief）各命中 ≥1；本次触及的文档中不再出现不带限定词却指代具体实体的 "session"（**人工复核项**）。 —— 部分勾选：四类限定词 8 处命中 + events.jsonl 有意不对称声明在位（`docs/architecture/multi-session.md`）；**人工复核仅覆盖本 change 触及的文档** ⇒ 全仓逐句复核另见 `sync-session-field-rename-propagation`
+- [ ] **V-10** 改名后：skill 目录、manifest、README 树、INSTALL 表一致，无残留指向旧名的悬空引用；排除集 = `.rddf/reviews/**` 与 `openspec/changes/archive/**`（不改）；`docs/migration/` 有迁移说明；`rddf-session` 的目录名与 skill 名未被改动。 —— 未勾选：属 change-2（改名 + 安装布局 + 迁移说明），2026-12-03 尚未立项
+- [x] **V-11** `_lib/session.py` / `_lib/session_manager.py` / `_lib/session_base.py` 及其单测移除、import 契约清单同步、ADR-0010 Status 注记补齐后，全量测试无新增失败（对照 `tests/KNOWN_FAILURES.txt`）。 —— 已勾选：四模块删除（b7a8c776）+ import 契约清单/`skills/_lib` README+INDEX/`phase2_path_migrator.py` 同步 + ADR-0010 Status 注记 + `report_regression.sh` 新增失败 0
 
 ## References
 
