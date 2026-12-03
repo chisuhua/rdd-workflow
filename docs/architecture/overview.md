@@ -96,7 +96,7 @@ graph TB
 | `rdd-doctor` | Read-only diagnostic over workflow state files. | (none — invoked as a CLI diagnostic) |
 | `rdd-env-bootstrap` | Environment bootstrap orchestrator for rdd-workflow projects. | (none) |
 | `rdd-hub-bootstrap` | Hub repo bootstrap (dirs + Projects V2 board + CI templates). | (standalone) |
-| `rdd-session-bootstrap` | Cross-session continuity snapshot / paste-ready prompt builder. | (standalone) |
+| `rdd-boot-brief` | Cross-session continuity snapshot / paste-ready prompt builder. | (standalone) |
 | `session-lesson-mining` | Mine real session history for lessons → mechanical e2e criteria. | (standalone) |
 | `spoke-system-prompt-injection` | Federation protocol injector for AI assistant configs. | (standalone) |
 | `sync-hub` | Pull Hub contract into `openspec/specs/<name>/spec.md`. | (none) |

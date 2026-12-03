@@ -439,7 +439,7 @@ rdd-workflow/
     ├── report-issue/SKILL.md            # Hub-Spoke 上行 [RFC] issue 命令
     ├── sync-hub/SKILL.md                # Hub-Spoke 下行 contract 拉取
     ├── watch-hub/SKILL.md               # Hub-Spoke 一次性轮询
-    ├── rdd-session-bootstrap/SKILL.md    # 通用 session-bootstrap（跨项目 profile 适配）
+    ├── rdd-boot-brief/SKILL.md          # 通用 session-bootstrap（跨项目 profile 适配）
     ├── session-lesson-mining/SKILL.md    # 从真实会话历史挖掘可机判教训
     ├── loop_engine.py                   # v2.0 Loop 引擎入口(向后兼容 shim)
     ├── <skill>/scripts/                 # per-skill 辅助脚本

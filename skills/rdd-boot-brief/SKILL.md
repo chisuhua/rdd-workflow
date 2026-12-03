@@ -1,5 +1,5 @@
 ---
-name: rdd-session-bootstrap
+name: rdd-boot-brief
 description: |
   通用 session-bootstrap skill — 解决 cross-session continuity 问题（rdd-workflow 生态通用版）.
 
@@ -12,7 +12,7 @@ description: |
 
   Default: 3 modes — Generate (paste-ready prompt) / Review (deep state analysis) / Audit (verify saved prompt freshness).
 
-  Underlying: bash rdd-session-bootstrap.sh + python3 tomllib (zero external deps beyond stdlib).
+  Underlying: bash rdd-boot-brief.sh + python3 tomllib (zero external deps beyond stdlib).
 
   Boundary ownership: see role.boundaries.owns / not_owns.
 license: MIT
@@ -28,9 +28,9 @@ role:
   perspective: "Think in terms of state collection → template-driven synthesis → cross-session reference. Zero project state hardcoded; project specifics live in `.rddf/skill-profiles/<name>.toml` and hook scripts."
   boundaries:
     owns:
-      - "skills/rdd-session-bootstrap/SKILL.md"
-      - "skills/rdd-session-bootstrap/rdd-session-bootstrap.sh"
-      - "skills/rdd-session-bootstrap/templates/profile.toml.example"
+      - "skills/rdd-boot-brief/SKILL.md"
+      - "skills/rdd-boot-brief/rdd-boot-brief.sh"
+      - "skills/rdd-boot-brief/templates/profile.toml.example"
     not_owns:
       - ".rddf/skill-profiles/<name>.toml"  # project-side profile
       - "tools/bootstrap/sections/*.sh"  # project-side hooks
@@ -41,7 +41,7 @@ role:
     human_involvement: "low"
 ---
 
-# rdd-session-bootstrap Skill (PoC v0.1.0)
+# rdd-boot-brief Skill (PoC v0.1.0)
 
 > 通用 session-bootstrap skill — 解决 rdd-workflow spoke 项目的 cross-session continuity 问题.
 > 把项目特定逻辑 (test families / case 决策树 / 路由表) 抽到 TOML profile + hook scripts, core skill 保持项目无关.
@@ -74,7 +74,7 @@ custom = []
 EOF
 
 # 2. 跑引擎
-bash ~/.agents/skills/rdd-session-bootstrap/rdd-session-bootstrap.sh
+bash ~/.agents/skills/rdd-boot-brief/rdd-boot-brief.sh
 ```
 
 ### With project-specific test families
@@ -197,7 +197,7 @@ sections = [
 
 ## §What NOT to do
 
-- ❌ 在 engine (rdd-session-bootstrap.sh) 内硬编码项目特定 paths / commands / test families → 走 profile + hook
+- ❌ 在 engine (rdd-boot-brief.sh) 内硬编码项目特定 paths / commands / test families → 走 profile + hook
 - ❌ 把项目特定 case 决策树 (e.g. v0100 Case A-E) 写进 core SKILL.md → 走 profile.review_script hook
 - ❌ 直接 edit Layer 3 raw state 当作 Layer 4 prompt → 永远用 SKILL.md §Template 合成
 - ❌ Reuse 旧 prompt 而不 regenerate → timestamp + HEAD verification 是 hard requirement
@@ -213,7 +213,7 @@ sections = [
 - A1-A8 清单变化
 - 5 内建 section 增删 (影响所有 spoke)
 
-### When to update engine (rdd-session-bootstrap.sh)
+### When to update engine (rdd-boot-brief.sh)
 - TOML schema 字段增删
 - 内建 section 实现变化
 - 原语解析逻辑变化
@@ -238,7 +238,7 @@ sections = [
 
 | Layer | Tool | Source |
 |-------|------|--------|
-| Engine | `rdd-session-bootstrap.sh` | skill 自带 (~250 行 bash + python3 tomllib call) |
+| Engine | `rdd-boot-brief.sh` | skill 自带 (~250 行 bash + python3 tomllib call) |
 | State sources | `openspec list`, `git log/status`, `bash .rddf/sync_strategy_status.sh` | rdd-workflow 生态标准 |
 | Profile schema | TOML v1.0 | python3.11+ tomllib stdlib (zero external deps) |
 | Hook scripts | 项目 `tools/bootstrap/sections/*.sh` | 项目侧, git-tracked |

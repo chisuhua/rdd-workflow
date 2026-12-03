@@ -30,6 +30,7 @@ v3.0+ 五阶段模型 (`arch → design → plan → ship → verify`) 在 v4.0+
 | `guide-plan` | (内化) | **删除**，被 rdd-builder P1 吸收 |
 | `guide-ship` | (内化) | **删除**，被 rdd-builder P2/P3 吸收 |
 | `rdd-verifier` | `rdd-verifier` | 保留 (per ADR-0034) |
+| `rdd-session-bootstrap` | `rdd-boot-brief` | **重命名** (per ADR-0064 Decision 6) |
 | (新增) | `rdd-quick` | **新增** (per ADR-0047) |
 | `guide` | `guide` | 推荐器保留 (推荐 v4 阶段) |
 | `ac-verifier` | (内联) | **删除**，v2.0 内联到 rdd-verifier (per ADR-0045) |
@@ -117,7 +118,20 @@ find skills/ -name "SKILL.md" -exec sed -i \
   {} +
 ```
 
-### 3. 跑 regression 验证
+### 3. `rdd-session-bootstrap` → `rdd-boot-brief`（skill 改名，per ADR-0064 Decision 6）
+
+该 skill 已改名（**accepted breaking**：安装器只对现存 skill `ln -sf`，**无 alias 机制**
+⇒ 旧名 symlink 会变 broken 并被安装器清理）。仓内引用一次性替换：
+
+```bash
+grep -rl 'rdd-session-bootstrap' skills/ docs/ README.md package.json \
+  | xargs sed -i 's/rdd-session-bootstrap/rdd-boot-brief/g'
+```
+
+⚠ **升级后重启进行中的 rdd 会话**：已启动的会话仍持有旧 skill 路径的引用
+（skill 产物里的路径字符串），不重启会拿到 404。
+
+### 4. 跑 regression 验证
 
 ```bash
 ./test.sh --full --regression
@@ -125,7 +139,7 @@ find skills/ -name "SKILL.md" -exec sed -i \
 
 期望: 没有新失败（与 `tests/KNOWN_FAILURES.txt` baseline 对比）。
 
-### 4. 跑 rdd-doctor 验证文档一致性
+### 5. 跑 rdd-doctor 验证文档一致性
 
 ```bash
 bash skills/rdd-doctor/scripts/doctor.sh
@@ -133,7 +147,7 @@ bash skills/rdd-doctor/scripts/doctor.sh
 
 期望: CRITICAL 不超过升级前基线（v4.0+ 当前基线 = 6 CRITICAL）。
 
-### 5. (可选) 注册 `rdd-quick` 旁路
+### 6. (可选) 注册 `rdd-quick` 旁路
 
 如果项目有大量小改动（≤2 文件 + ≤3 任务），推荐启用 `rdd-quick` 旁路：
 

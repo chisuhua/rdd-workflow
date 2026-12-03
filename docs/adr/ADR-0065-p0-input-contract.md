@@ -1,13 +1,13 @@
 # ADR-0065: rdd-builder P0 输入契约 —— 数据源用途分治、来源解析与缺失即失败
 
-> **Status**: 已采纳，未实施（2026-12-03 决策生效；待 P0 实施 change 落地）
+> **Status**: 已采纳，已实施（2026-12-03 决策生效；change `fix-p0-improvement-change-name-coupling` 已归档落地，验收 10/10 pass）
 > **Date**: 2026-12-03
 > **Author**: architect
 > **Amends**: [ADR-0048 决策 3](ADR-0048-v4-stage-merge-revision.md)（5-option HARD pause 的输入侧）
 > **Supersedes**: [ADR-0049](ADR-0049-rdd-builder-phase0-llm-integration.md) Decision 4 与 `:139-141`；[ADR-0050](ADR-0050-rdd-builder-auto-pick-mode.md) Decision 5
 > **取代性质**: 被取代的两条出自**待采纳**候选稿 ⇒ 本篇是首次立契，不是推翻生效契约；归置次序见 Decision 6（同批先追认、再取代）
 > **不动**: ADR-0049 Decision 1/2/3/5、ADR-0050 Decision 1-4（本次只裁「P0 的输入从哪来、缺了怎么办」）
-> **关联 change**: `backlog: fix-p0-improvement-change-name-coupling`（`.rddf/improvements/fix-p0-improvement-change-name-coupling.md`）；实施后解锁 change-2 `rename-rdd-session-bootstrap-to-boot-brief`
+> **关联 change**: `fix-p0-improvement-change-name-coupling`（**已归档** 2026-12-03 = `openspec/changes/archive/2026-12-03-fix-p0-improvement-change-name-coupling/`；验收 10/10 pass，报告 `.rddf/reviews/fix-p0-improvement-change-name-coupling-verify.md`）；实施后解锁 change-2 `rename-rdd-session-bootstrap-to-boot-brief`
 > **AC 映射**: 待 P0 实施 change 立项后回填（立项与编号由 planner/builder 阶段补）
 > **审稿报告**: `.rddf/reviews/adr-0065-p0-input-contract.md`
 

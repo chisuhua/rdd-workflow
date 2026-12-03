@@ -1,7 +1,7 @@
 # session-bootstrap profile template (TOML v1.0)
 #
 # 复制此文件到项目的 .rddf/skill-profiles/session-bootstrap.toml, 按需修改.
-# 详细 schema 见 skills/rdd-session-bootstrap/SKILL.md §Architecture.
+# 详细 schema 见 skills/rdd-boot-brief/SKILL.md §Architecture.
 
 # ─────────────────────────────────────────────────────────
 # 必填段: [profile]
