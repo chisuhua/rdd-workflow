@@ -119,7 +119,16 @@ setup() {
 # never into `skills/` or `.rddf/improvements/`). It is a no-op for rdd-quick
 # (whose queue is derived from disk, not from the handoff) => the
 # zero-pollution invariant holds.
-LOCKED_ARCHIVE_SH="f8b6f5c2c9b62ceef9ca412ba4ba84cb06c2554953d11bae21707c35eceafa19"
+# Note (2026-12-04, fix-archive-artifact-sync-false-conflict): LOCKED_ARCHIVE_SH
+# recaptured. The change adds ONE read-only precondition to the artifacts-sync
+# conflict detection in `sync_worktree_artifacts`: when the main-repo copy and the
+# worktree copy are byte-identical (including both-missing), the pair is judged
+# "no real divergence" and the sync is a no-op instead of a conflict. The
+# four-grid decision logic is otherwise untouched, and the change adds NO writes
+# (the new path writes strictly less than before). rdd-quick never reaches this
+# function (`skills/rdd-quick/` references neither `archive_change` nor
+# `sync_worktree_artifacts`) => the zero-pollution invariant still holds.
+LOCKED_ARCHIVE_SH="24b1358fd4219ad7f5ea4a2633da4baff51bd42495f2affb52a1e3f028f0d075"
 # Note (2026-11-18, fix-path-anchoring-residue): recaptured (10th time). The only
 # change to _lib/archive.sh is the SKIP_RDD_VERIFIER bypass audit: it now pins
 # RDDF_PROJECT_ROOT to the canonical project root (${state_root:-$tasks_root})
