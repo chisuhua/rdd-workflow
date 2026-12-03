@@ -14,7 +14,7 @@ whenever the referent matters (per ADR-0064):
 | **platform session** | OpenCode 自己的一次会话（`$OPENCODE_SESSION_ID`） | OpenCode 平台 |
 | **backend session** | 被派发的工程会话：治理面 `delegate` 派出的执行体（带 `role_class` / 槽位 / 租约） | 治理仓 `pair.json` + `ledger.jsonl` |
 | **workflow session** | 工作流推进记录（阶段 / change / 心跳 / 恢复）—— `rddf-session` 管的就是它 | `.rddf/state/sessions.json`（ADR-0017） |
-| **boot brief** | 新会话启动时的一次性上下文简报（当前 skill 名 `rdd-session-bootstrap`；改名 `rdd-boot-brief` 由后续 change 承担） | 无持久状态（生成即消费） |
+| **boot brief** | 新会话启动时的一次性上下文简报（skill 名 `rdd-boot-brief`） | 无持久状态（生成即消费） |
 
 执行身份的唯一权威是 **backend session**（治理面槽位）。`.rddf/state/sessions.json` 只承载
 **workflow session** 的状态：其中 `execution_session_id` 记录「这条工作流记录属于哪个执行体的槽位」，

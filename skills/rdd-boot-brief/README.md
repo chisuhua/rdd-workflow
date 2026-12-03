@@ -1,4 +1,4 @@
-# rdd-session-bootstrap Engine (PoC v0.1.0)
+# rdd-boot-brief Engine (PoC v0.1.0)
 
 > 通用 session-bootstrap 引擎 — 把 v0100-bootstrap 等项目特定 session-bootstrap skill 通用化
 > PoC v0.1.0 — byte-equal 验证 against v0100-bootstrap.sh pending
@@ -26,7 +26,7 @@ custom_sections = []
 EOF
 
 # 2. 跑引擎
-bash ~/.agents/skills/rdd-session-bootstrap/rdd-session-bootstrap.sh
+bash ~/.agents/skills/rdd-boot-brief/rdd-boot-brief.sh
 ```
 
 ## Quick Start (full, v0100 风格)
@@ -60,7 +60,7 @@ mkdir -p tools/bootstrap/sections
 # (preflight.sh + gates.sh — 见 PoC 案例: ChipForge/tools/bootstrap/sections/)
 
 # 3. 跑引擎
-bash ~/.agents/skills/rdd-session-bootstrap/rdd-session-bootstrap.sh
+bash ~/.agents/skills/rdd-boot-brief/rdd-boot-brief.sh
 ```
 
 ## Architecture
@@ -75,9 +75,9 @@ bash ~/.agents/skills/rdd-session-bootstrap/rdd-session-bootstrap.sh
 └──────────────┬──────────────────────────┘
                ↓
 ┌─────────────────────────────────────────┐
-│ rdd-workflow/skills/rdd-session-bootstrap/  (通用 core) │
+│ rdd-workflow/skills/rdd-boot-brief/  (通用 core) │
 │                                          │
-│  rdd-session-bootstrap.sh  (引擎, ~380 行 bash)
+│  rdd-boot-brief.sh  (引擎, ~380 行 bash)
 │    - TOML 解析 (python3 tomllib, 零外部依赖)
 │    - 5 内建 section (header/active_changes/...)
 │    - 2 原语 (test_family/honesty_audit*)
@@ -178,7 +178,7 @@ diff <(cd <project-root> && bash tools/v0100-bootstrap.sh 2>/dev/null) \
      <(cd <project-root> && bash tools/v0100-bootstrap.sh 2>/dev/null)
 
 # rdd-workflow-e2e 零配置验证 (已 pass)
-cd <rdd-workflow-e2e-repo> && bash <rdd-workflow-repo>/skills/rdd-session-bootstrap/rdd-session-bootstrap.sh
+cd <rdd-workflow-e2e-repo> && bash <rdd-workflow-repo>/skills/rdd-boot-brief/rdd-boot-brief.sh
 ```
 
 ## Known Limitations (PoC v0.1)

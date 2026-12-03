@@ -167,7 +167,7 @@ roadmap_ref:
    | `project.yaml` | file | rdd | user | always | false | committed | `_lib/adr_catalog.py:109`; `_lib/cli/rdd_verify_cmd.py:49` |
    | `reviews` | dir | agent | agent | never | false | committed | `_lib/` 与 `skills/` 零引用（实测） |
    | `config` | dir | external-tool | external-tool | never | false | committed | 全仓零引用（消费方私有目录） |
-   | `skill-profiles` | dir | rdd | user | never | false | committed | `skills/rdd-session-bootstrap/rdd-session-bootstrap.sh:14` |
+   | `skill-profiles` | dir | rdd | user | never | false | committed | `skills/rdd-boot-brief/rdd-boot-brief.sh:14` |
    | `.roadmap-migrate-backup-*` | dir | rdd | rdd | never | true | runtime-only | `.gitignore:40`（迁移 backup 副产物） |
 
    > 本仓 `.rddf/` 实测存在的顶层条目 = 上表全部（除 `detectors`/`actions`/`config`/`skill-profiles` 四个在本仓不存在，属「仅文档提及 / 外部约定」类，仍登记以免第三方扩展被判未登记）。`orch_plans` **不进清单** —— 全仓零引用。

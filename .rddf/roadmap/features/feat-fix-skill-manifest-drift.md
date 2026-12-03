@@ -17,8 +17,10 @@ phase_refs: [phase-4]
 | 3 | **`AGENTS.md` 两处计数陈旧** | `27 个子技能 symlink 完整性` / `27 SKILL.md + INSTALL.md` | 均改为 28 |
 | 4 | **四个测试硬编码绝对计数**，新增 skill 时必须手改测试数字——**手改数字正是漂移不被发现的原因**（测试永远是「对着自己改」而非「对着磁盘」） | `test_docs_consistency.py` 断言 `== 27`；`test_doc_contracts.bats` 2 处断言 `26/27`；`test_writing_plans_integration.bats` 断言 `全部 26 个子技能`；`test_doctor_main.py` 维护一份与 `_CHECKERS` 平行的 `_CATEGORY_NAMES` 字面量（22 项，实际 23 个 checker 文件） | 全部改为**相对断言**：从 `package.json` / 磁盘 / 生产 `_CHECKERS` 派生期望值，数字不再出现在测试里 |
 | 5 | **7 个 identity-merge shim 的 `__spec__` 为 `None`** | `types.ModuleType()` 手工构造的模块没有 spec，`importlib.util.find_spec()` 对其抛 `ValueError: <name>.__spec__ is None`。触发是**导入顺序相关**的（先 import 真模块则正常，先 import shim 则崩），因此单跑绿、组合跑红 | 7 个 shim 统一用 `importlib.util.spec_from_file_location()` 补 `__spec__`；新增 lint `test_skills_lib_shim_coverage.py::test_identity_merge_shims_declare_a_module_spec` |
-| 6 | **两处硬编码绝对路径** | `skills/rdd-session-bootstrap/README.md` 与 change 的 `tasks.md` 写了 `/workspace/main/...` | 改为占位符（`<rdd-workflow-repo>` / `<rdd-workflow-e2e-repo>`） |
+| 6 | **两处硬编码绝对路径** | `skills/rdd-boot-brief/README.md`（当时名 `rdd-session-bootstrap`）与 change 的 `tasks.md` 写了 `/workspace/main/...` | 改为占位符（`<rdd-workflow-repo>` / `<rdd-workflow-e2e-repo>`） |
 | 7 | **`test_planner_cmd.bats` 依赖挂钟** | 两个用例硬编码 `sprint-2026-11` / `sprint-2026-12`；当wall clock 走到 2026-11 时，「推进到含当前月的 sprint」被 `planner advance-sprint` 以「must move forward from」拒绝 → 测试**到点自坏** | 新增 `_next_sprint()` helper，从今天算下一个月，两个用例改为日期无关 |
+
+> **2026-12-03 注（skill 改名）**：`rdd-session-bootstrap` 已改名为 `rdd-boot-brief`（per ADR-0064 Decision 6 / change `rename-rdd-session-bootstrap-to-boot-brief`）。本表其余旧名记述是**当时的发现**（例如「`rdd-session-bootstrap` 从未登记」描述的是改动前的事实）⇒ **保留不改写**；仅上表第 6 条的**文件路径指针**随改名更新。
 
 ## Acceptance
 

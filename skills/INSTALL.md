@@ -50,7 +50,7 @@ author: sisyphus
 | `report-issue` | Hub-Spoke 上行命令（[RFC] issue 上报到 Hub；ADR-0030） |
 | `sync-hub` | Hub-Spoke 下行命令（拉取 Hub 契约到本地 specs；ADR-0030） |
 | `watch-hub` | Hub-Spoke 监听命令（一次性轮询 Hub issue 状态；ADR-0030） |
-| `rdd-session-bootstrap` | 会话引导生成（跨 session 上下文快照，PoC v0.1） |
+| `rdd-boot-brief` | 会话引导生成（跨 session 上下文快照，PoC v0.1） |
 | `session-lesson-mining` | 从会话历史挖教训 → 固化成 e2e 机械判据（导出 JSONL / 7 检测器 / 判别力反证流程） |
 | `rdd-quick` | 快速执行路径（per ADR-0047）：绕过 openspec change 与 worktree，就地执行小改动并 Oracle 验证 |
 

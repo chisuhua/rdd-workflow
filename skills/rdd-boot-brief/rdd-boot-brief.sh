@@ -1,14 +1,14 @@
 #!/bin/bash
-# rdd-session-bootstrap.sh — 通用 session-bootstrap 引擎 (PoC v0.1.0)
+# rdd-boot-brief.sh — 通用 session-bootstrap 引擎 (PoC v0.1.0)
 #
 # 读取 .rddf/skill-profiles/<name>.toml + 跑 5 内建 section + 2 原语 + 2 逃生舱
 # 输出 markdown 到 stdout (Layer 3 raw state, 由 SKILL.md §Template 合成 Layer 4)
 #
 # 用法:
-#   bash rdd-session-bootstrap.sh                          # 默认 generate 模式
-#   bash rdd-session-bootstrap.sh review                   # review 模式
-#   bash rdd-session-bootstrap.sh audit <file>             # audit 模式
-#   bash rdd-session-bootstrap.sh --help                   # 帮助
+#   bash rdd-boot-brief.sh                          # 默认 generate 模式
+#   bash rdd-boot-brief.sh review                   # review 模式
+#   bash rdd-boot-brief.sh audit <file>             # audit 模式
+#   bash rdd-boot-brief.sh --help                   # 帮助
 #
 # 环境变量:
 #   BOOTSTRAP_PROFILE    - profile 路径 (default: .rddf/skill-profiles/session-bootstrap.toml)
@@ -43,13 +43,13 @@ declare -A BOOTSTRAP_TEST_TOTAL
 # === 帮助 ===
 print_help() {
     cat <<'EOF'
-rdd-session-bootstrap: 通用 session-bootstrap 引擎 (PoC v0.1.0)
+rdd-boot-brief: 通用 session-bootstrap 引擎 (PoC v0.1.0)
 
 用法:
-  bash rdd-session-bootstrap.sh                   默认 generate 模式
-  bash rdd-session-bootstrap.sh review            review 模式 (PoC v0.1: stub)
-  bash rdd-session-bootstrap.sh audit <file>      audit 模式 (PoC v0.1: stub)
-  bash rdd-session-bootstrap.sh --help            帮助
+  bash rdd-boot-brief.sh                   默认 generate 模式
+  bash rdd-boot-brief.sh review            review 模式 (PoC v0.1: stub)
+  bash rdd-boot-brief.sh audit <file>      audit 模式 (PoC v0.1: stub)
+  bash rdd-boot-brief.sh --help            帮助
 
 输出: markdown 格式到 stdout (header 含 timestamp + HEAD + DO NOT REUSE 警告)
 
