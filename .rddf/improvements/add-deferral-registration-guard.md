@@ -105,3 +105,16 @@ rdd-workflow 里「本次不做 / 另案立项」是**高频**的合法收口方
 | `skills/rdd-doctor/` | 新 category `deferral-registration` |
 | `tests/unit/` | 新增 1 个测试文件 + 3 个 fixture |
 | 存量文档 | 豁免清单一次性登记 |
+
+## 实证补强（2026-12-03 · change `align-rddf-session-delegate-identity` 归档实测）
+
+本提案的根因（「另案/待后续 change」没有入库的登记载体）在**本仓自己的归档流程里再次发生**，且这次可以精确指认失效点：
+
+| 事实 | 证据 |
+|---|---|
+| change-1 的「后续挂点」表写在 `openspec/changes/<change>/proposal.md` | 该行内容含 4 条 deferral：SKILL.md schema 标签漂移、`orchestrate_cmd.py` 读不存在的 `current` 键、治理仓文档术语同步、delegate `kill -9` 泄漏可发现性 |
+| 本仓 `git.openspec_tracked=false` 且 `.gitignore:47` 忽略 `openspec/changes/` | `git check-ignore -v openspec/changes/.../tasks.md` 命中该规则 ⇒ 归档后 deferral 只存在于**被 ignore 的** `openspec/changes/archive/2026-12-03-.../proposal.md` |
+| 反证：同一批 deferral 里凡写进 ADR 的都活了下来 | ADR-0064 是 git-tracked ⇒ 其 Out of Scope 段（`context_pointer` 落点、治理仓术语同步）至今可查 |
+| 归档流程本身不会把这些条目搬到任何入库载体 | `archive_change` 的 tracked=false 分支无 deferral 迁移步骤；`post_archive_cleanup` 只删计划文件 |
+
+**处置**：本次已把可执行的 6 项 deferral 重新登记为**入库的** improvement 草稿（`fix-planner-handoff-archive-prune` / `fix-archive-artifact-sync-false-conflict` / `fix-wallclock-perf-assertion-residue` / `sync-session-field-rename-propagation` / `cleanup-rddf-session-residue` + 本条实证），从而验证了本提案判据的必要性：**只有落到 git-tracked 的 improvement 索引里，deferral 才不会随归档消失**。⇒ 本提案实现时应把「archived change 的 proposal 内 deferral 表」也列为需要被扫描/迁移的来源之一。

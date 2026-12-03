@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-02T14:17:03.160756+00:00",
-  "corpus_count": 333,
+  "generated_at": "2026-12-03T03:49:17.051015+00:00",
+  "corpus_count": 339,
   "shape_labels": {
-    "table_row": 2107,
-    "bullet": 11705,
-    "numbered": 1138,
-    "other": 15579
+    "table_row": 2173,
+    "bullet": 11899,
+    "numbered": 1141,
+    "other": 15739
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -136,10 +136,10 @@
     },
     "add-deferral-registration-guard": {
       "labels": {
-        "table_row": 5,
+        "table_row": 10,
         "bullet": 30,
         "numbered": 4,
-        "other": 41
+        "other": 45
       },
       "sha256": "a1ada155c0feeef56ed43dfe14444f952dd32482c74942cea3174d16537aca81"
     },
@@ -899,6 +899,15 @@
       },
       "sha256": "0b46eaf5c25ba88ca1a52e953db2327b2494e5c4e109c188f309dec1805aa25e"
     },
+    "cleanup-rddf-session-residue": {
+      "labels": {
+        "table_row": 15,
+        "bullet": 28,
+        "numbered": 0,
+        "other": 27
+      },
+      "sha256": "b0a3f2beb1cb8187541fa7b86f2617f41179c308a7e7498a63ef1f66f2cfa093"
+    },
     "collect-l2-violation-count-on-archive": {
       "labels": {
         "table_row": 0,
@@ -1205,6 +1214,15 @@
       },
       "sha256": "53184ae40c04de58fe2e3c9923fb7f885dd50161ea3ca536fccd44435a21cb1e"
     },
+    "fix-archive-artifact-sync-false-conflict": {
+      "labels": {
+        "table_row": 10,
+        "bullet": 34,
+        "numbered": 0,
+        "other": 26
+      },
+      "sha256": "2c42555d8974a1d3c756e5e7a103460ecab80bc5b112a6f631c5993a56a00765"
+    },
     "fix-archive-iteration-sync": {
       "labels": {
         "table_row": 0,
@@ -1222,6 +1240,15 @@
         "other": 28
       },
       "sha256": "5b4adfee57d4843ca161302ae2f7bc83d7f7929f73f31fd2d362dab53815e10e"
+    },
+    "fix-archive-prune-log-escape": {
+      "labels": {
+        "table_row": 7,
+        "bullet": 30,
+        "numbered": 0,
+        "other": 25
+      },
+      "sha256": "3c9f70526c22be746d73177fa4a79da4ea787eda6135895e3e96e04c12f3c668"
     },
     "fix-attach-detach-symmetry": {
       "labels": {
@@ -2150,6 +2177,15 @@
       },
       "sha256": "fe3e3ca6862ff526982fbe0cd718fa2762ab0bc6deab0f3dc8db25df6955627c"
     },
+    "fix-wallclock-perf-assertion-residue": {
+      "labels": {
+        "table_row": 11,
+        "bullet": 33,
+        "numbered": 0,
+        "other": 27
+      },
+      "sha256": "50b529477007d06ebdad2af163dcf259c08a0d9707f9ed2dcec0c06c1ba4f274"
+    },
     "fix-worktree-archive-artifact-integrity": {
       "labels": {
         "table_row": 15,
@@ -2392,6 +2428,15 @@
         "other": 18
       },
       "sha256": "29881186963e6e71366fa8d1966eac9674222d3f08beeefdf73bc403f8f06ceb"
+    },
+    "own-planner-handoff-archive-prune": {
+      "labels": {
+        "table_row": 9,
+        "bullet": 35,
+        "numbered": 0,
+        "other": 26
+      },
+      "sha256": "d7252404b786191282cb2a670b72d9ee2516a0f6767f9c0172c688a0e238e3e2"
     },
     "parallel-oracle-review": {
       "labels": {
@@ -2833,6 +2878,15 @@
         "other": 64
       },
       "sha256": "45d17da08114cad581181c52eef7029f33601960db305707dcaa2ba79aa5dac3"
+    },
+    "sync-session-field-rename-propagation": {
+      "labels": {
+        "table_row": 9,
+        "bullet": 34,
+        "numbered": 3,
+        "other": 25
+      },
+      "sha256": "6b98dd8fed3d6075f684a5ef4db22ad2dea123c8e9655ce1fef290de43c65586"
     },
     "task-parallel-throttle": {
       "labels": {

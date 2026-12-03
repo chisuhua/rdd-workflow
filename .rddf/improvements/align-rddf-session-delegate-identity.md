@@ -5,7 +5,7 @@
 阶段: phase-1
 分类: core-impl
 类型: feature
-状态: 已批准（2026-12-02 · 待实施）
+状态: 部分实施（change-1 `align-rddf-session-delegate-identity` 已归档 2026-12-03 / 60752bd6；change-2 `rename-rdd-session-bootstrap-to-boot-brief` 待立项）
 主题: 完整多会话支持
 依赖: ADR-0064
 roadmap_ref:
