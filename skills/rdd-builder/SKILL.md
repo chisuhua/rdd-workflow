@@ -107,7 +107,7 @@ P0 (approval, 5-option per ADR-0048) → P1 (plan) → P1.5 (deps + exec_mode)
 rdd-builder Phase 0: Approval Gate (HARD pause, LLM-augmented per ADR-0049)
 ══════════════════════════════════════════════
 
-## 阶段 0.0 — LLM Pre-flight Reasoning (NEW per ADR-0049 Decision 1,2,4)
+## 阶段 0.0 — LLM Pre-flight Reasoning (NEW per ADR-0049 Decision 1,2；数据源契约 per ADR-0065 Decision 1，取代原 ADR-0049 Decision 4)
 
 在显示 5-option 菜单之前, AI 代理（executing AI agent IS the LLM, per ADR-0045）必须执行以下推理：
 

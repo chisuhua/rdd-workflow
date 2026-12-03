@@ -8,7 +8,7 @@
 > **取代性质**: 被取代的两条出自**待采纳**候选稿 ⇒ 本篇是首次立契，不是推翻生效契约；归置次序见 Decision 6（同批先追认、再取代）
 > **不动**: ADR-0049 Decision 1/2/3/5、ADR-0050 Decision 1-4（本次只裁「P0 的输入从哪来、缺了怎么办」）
 > **关联 change**: `fix-p0-improvement-change-name-coupling`（**已归档** 2026-12-03 = `openspec/changes/archive/2026-12-03-fix-p0-improvement-change-name-coupling/`；验收 10/10 pass，报告 `.rddf/reviews/fix-p0-improvement-change-name-coupling-verify.md`）；实施后解锁 change-2 `rename-rdd-session-bootstrap-to-boot-brief`
-> **AC 映射**: 待 P0 实施 change 立项后回填（立项与编号由 planner/builder 阶段补）
+> **AC 映射**: 各 V 项对应的 change AC 见该 V 行内标注 —— V-1→AC-4/AC-10、V-2→AC-3、V-3→AC-8、V-4→AC-5/AC-2、V-5→AC-7、V-6→AC-2、V-7→AC-10/AC-9；V-8/V-9 为 ADR 侧直接取证（无 change AC 对应，证据见行内）。对应 change = `fix-p0-improvement-change-name-coupling`（归档 2026-12-03）
 > **审稿报告**: `.rddf/reviews/adr-0065-p0-input-contract.md`
 
 ## 背景
@@ -121,18 +121,19 @@
 
 | 挂点 | 来源 | 状态 |
 |---|---|---|
-| `split-improvement-ac-by-change`（按 change 分配 AC 子集 + verifier 按标注过滤） | 本篇 Decision 5 | 待立项（关联 `verifier-lifecycle`） |
+| `split-improvement-ac-by-change`（按 change 分配 AC 子集 + verifier 按标注过滤） | 本篇 Decision 5 | 待立项（关联 `verifier-lifecycle`）；**实测必要性已确认** —— change-1 与 change-2 各自携带同一 improvement 的全量 13 条 AC，验收只能靠人工在报告里写归属表，机器无法按 change 过滤 |
 | doctor 新增 ADR 状态时效巡检（「待采纳超 N 天」告警） | 背景·机制盲区 | 待立项，独立于本篇 |
-| SKILL.md `:86-89` 与 `:102-110` 的内部不一致顺手对齐 | 背景·四方漂移 | 随 P0 实施 change 一并处理 |
+| SKILL.md `:86-89` 与 `:102-110` 的内部不一致顺手对齐 | 背景·四方漂移 | **已实施**（随 P0 实施 change 落地）：`:86-89` 改为 ADR-0065 的四级来源解析 + AC 计数源 + E1–E4 判据；`:102-110` 残留的「per ADR-0049 Decision 1,2,4」引用改为「Decision 1,2；数据源契约 per ADR-0065 Decision 1，取代原 ADR-0049 Decision 4」 |
+| 主题文档仍按旧契约描述 P0 数据源（`docs/architecture/workflow-phases.md` + `v4-pipeline-data-flow.md`） | 背景·四方漂移（主题文档侧） | **待立项**：实测 6 处 —— ① `**LLM 数据源** (per ADR-0049 Decision 4)`（引用被取代条款）② `FALLBACK: proposal.md（仅当 improvement 缺失）` ⇒ 与本篇 E2（`proposal.md` 存在即优先）相反 ③ 同文件 AC 数量行把 improvement 写成 primary data source ④ `v4-pipeline-data-flow.md` 的 P0 行为行断言「必须先跑 `rddf planner attach`」⇒ 与 E2 冲突 ⑤⑥ 两处段标题仍标 `(planned)`（v4.0.2 LLM-augmented P0、v4.0.2.1 auto-pick **均已实施**）。已登记为改进项 `fix-theme-doc-p0-source-contract-drift`（P3；含「被取代条款引用」守卫落进 `check_md_links.py --superseded-citations` 并接 `--gates`/CI） |
 
 ## Verification
 
-- [ ] **V-1** 两条静默链各有 bats 覆盖且当前即红（先红后绿）：① 两文件都缺 + advisory=simple ⇒ 断言**不再** auto-pick case 5 而是 exit≠0；② 文件存在但 0 条 checkbox ⇒ 断言 `AC_COUNT` 归一后走 fail-loud。
-- [ ] **V-2** 豁免矩阵可判：`HAS_PROPOSAL` 为真时，case 1/case 5/`--dispatch-quick`/auto-pick 四路全部 exit 0（E2/E3）；`HAS_PROPOSAL` 为假且无 improvement 时，四路全部 exit≠0（E1，**含 auto-pick 落入 case 5**）。
-- [ ] **V-3** 反馈路由不被阻断：源缺失 + 路由 2/3/4 ⇒ 仍正常 `rddf feedback add` 并 exit 按既有语义（E4）。
-- [ ] **V-4** 来源解析四级成立：`--from-improvement` 生效并写入 handoff `improvement_name`；不带参数重入 P0 仍解析到同一来源（case 4 revise 后重跑）；① 与 ② 冲突 ⇒ fail-loud 指名冲突；与 change 同名时与无参幂等等价。
-- [ ] **V-5** path traversal 被拒：`--from-improvement ../../etc/passwd` 非零退出，无文件被读。
-- [ ] **V-6** 多 change 派生落地：change-2 从同一 improvement 立项，proposal.md 的 `## Acceptance` 段与源段逐字节一致，且头部含 `ac_sharing: full` / `source_improvement` / `siblings` 机读字段（bats 断言，非散文）。
-- [ ] **V-7** 既有行为不回归：24 条 auto-pick bats、pipeline / iteration_register / auto_approve / llm / partial_artifact 逐条给出「不受影响」或「已按新语义更新」的结论表；`./test.sh --gates` 与 `report_regression.sh` 无新增失败。
-- [ ] **V-8** 状态归置完成：docs/adr 下不再有「待采纳」的 P0 契约文档，0049/0050 各带被取代条款的注记，`python3 _lib/adr_index_generator.py --check docs/adr/README.md` rc=0。
-- [ ] **V-9** 本篇自身过 ADR-0060 形态门（行数预算 / 备选表结论列 / 独立 Verification 章 / Status 行长度 / 无过程日志标题）。
+- [x] **V-1** 两条静默链各有 bats 覆盖且当前即红（先红后绿）：① 两文件都缺 + advisory=simple ⇒ 断言**不再** auto-pick case 5 而是 exit≠0；② 文件存在但 0 条 checkbox ⇒ 断言 `AC_COUNT` 归一后走 fail-loud。 —— 已实施（AC-4 / AC-10）：`tests/integration/test_rdd_builder_phase0_missing_source.bats` 7/7（两链各有用例，先红后绿已落地）；实测 ① 两文件都缺 ⇒ rc=2 且 stderr 指名两个缺失路径与两个出口（无 `leaving proposal.md as skeleton` 式静默成功）、② 0 条 checkbox ⇒ `AC count: 0`（归一后）⇒ rc=2（无 `integer expression expected`）
+- [x] **V-2** 豁免矩阵可判：`HAS_PROPOSAL` 为真时，case 1/case 5/`--dispatch-quick`/auto-pick 四路全部 exit 0（E2/E3）；`HAS_PROPOSAL` 为假且无 improvement 时，四路全部 exit≠0（E1，**含 auto-pick 落入 case 5**）。 —— 已实施（AC-3）：`HAS_PROPOSAL` 真 ⇒ 四路全 exit 0（默认 auto-pick→case 5 / `--auto-approve`→case 1 / `--dispatch-quick`→case 5 / 无 planner-handoff→case 1）；`HAS_PROPOSAL` 假且无 improvement ⇒ 四路全 rc=2（含 advisory=simple 时本会落 case 5 的那条）
+- [x] **V-3** 反馈路由不被阻断：源缺失 + 路由 2/3/4 ⇒ 仍正常 `rddf feedback add` 并 exit 按既有语义（E4）。 —— 已实施（AC-8）：源缺失 + 路由 2/3/4 ⇒ 分别 `rejected` rc=0 / `deferred` rc=0 / `revising` rc=1（ADR-0048 原退出码不变式），feedback add 均被调用；对照路由 1/5 被 E1 拦 rc=2。落点 `phase0_approval.sh:178-185`（E4 豁免）+ `:265-269`（交互路径只对 1/5 判门）
+- [x] **V-4** 来源解析四级成立：`--from-improvement` 生效并写入 handoff `improvement_name`；不带参数重入 P0 仍解析到同一来源（case 4 revise 后重跑）；① 与 ② 冲突 ⇒ fail-loud 指名冲突；与 change 同名时与无参幂等等价。 —— 已实施（AC-5 / AC-2）：落点 `phase0_approval.sh:76`（`_validate_improvement_name`）+ `:105-127`（cli > handoff > basename > fail-loud）+ `:100`（冲突指名）；实测 P0 成功后 `handoff.improvement_name` 已写、无参重跑 ⇒ `Improvement source: handoff (ev)` rc=0、CLI 与 handoff 冲突 ⇒ rc=2「improvement 来源冲突」不择一
+- [x] **V-5** path traversal 被拒：`--from-improvement ../../etc/passwd` 非零退出，无文件被读。 —— 已实施（AC-7）：`../../etc/passwd` 与 `/etc/passwd` 均 rc=2「名称非法（不得含路径分隔符 / 空格 / shell 特殊字符）」（形状沿用 `_lib/planner_attach` 的 resolve+parent 先例）
+- [x] **V-6** 多 change 派生落地：change-2 从同一 improvement 立项，proposal.md 的 `## Acceptance` 段与源段逐字节一致，且头部含 `ac_sharing: full` / `source_improvement` / `siblings` 机读字段（bats 断言，非散文）。 —— 已实施（AC-2）：change-2 `rename-rdd-session-bootstrap-to-boot-brief` 经 `--from-improvement align-rddf-session-delegate-identity` 立项 exit 0，Acceptance 段与源段逐字节相同（两侧 sha `00ae9daf7945`）；头部机读字段 `ac_sharing: full` / `source_improvement` / `siblings` 齐备。该 change 已归档 2026-12-04（验收 13/13 pass）
+- [x] **V-7** 既有行为不回归：24 条 auto-pick bats、pipeline / iteration_register / auto_approve / llm / partial_artifact 逐条给出「不受影响」或「已按新语义更新」的结论表；`./test.sh --gates` 与 `report_regression.sh` 无新增失败。 —— 已实施（AC-10 / AC-9）：逐条结论表见该 change 的 `design.md` S8（仅 1 条既有 auto-pick 用例按 E3 新语义更新并补一条拒绝用例，其余 12 条语义未动、仍绿）；`test_rdd_builder_phase0_auto_pick.bats` 37/37；`./test.sh --gates` ✅ ALL PASSED；`report_regression.sh` 245/245、新增失败 0；pytest unit 3935 passed / integration 201 passed；`.rddf/improvements/` 文件数实施前后均为 340（零副本）
+- [x] **V-8** 状态归置完成：docs/adr 下不再有「待采纳」的 P0 契约文档，0049/0050 各带被取代条款的注记，`python3 _lib/adr_index_generator.py --check` rc=0。 —— 已实施（ADR 侧直接取证，随本 change 交付）：ADR-0049 Status = 「已采纳（2026-12-03 追认 as-built；Decision 4 与 `:139-141` 被 ADR-0065 取代）」、ADR-0050 Status = 「已采纳（2026-12-03 追认 as-built；Decision 5 被 ADR-0065 取代）」⇒ P0 契约文档无「待采纳」残留；`python3 _lib/adr_index_generator.py --check` ⇒ `OK … index block, ADR refs and counts are consistent`（rc=0）
+- [x] **V-9** 本篇自身过 ADR-0060 形态门（行数预算 / 备选表结论列 / 独立 Verification 章 / Status 行长度 / 无过程日志标题）。 —— 已实施（ADR 侧直接取证）：`bash skills/rdd-arch/scripts/adr_shape_check.sh --all --diff-baseline` ⇒ 「✓ ADR 形态增量门通过（存量 163 项已冻结，新增 0）」；逐篇核 `adr_shape_findings()` 对 ADR-0065 / ADR-0064 各 **0 findings**（含正文行数 ≤250、备选表 ≥3 行且有「结论」列、独立 Verification 章、Status 行 ≤200、无过程日志标题）
