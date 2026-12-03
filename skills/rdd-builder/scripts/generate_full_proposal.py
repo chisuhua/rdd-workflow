@@ -73,6 +73,23 @@ def validate_improvements_head(md: str) -> dict[str, str]:
     return head
 
 
+def _extract_section_raw(md: str, title: str | list[str]) -> str:
+    """原样取出 '## <title>' 段的正文（**不 strip**）。
+
+    ADR-0065 AC-2 要求派生 proposal 的 `## Acceptance` 段与源 improvement
+    **逐字节相同** ⇒ 提取时不能丢掉尾部的空行（`_extract_section` 会 strip）。
+    """
+    for t in ([title] if isinstance(title, str) else list(title)):
+        pattern = re.compile(
+            rf"^## {re.escape(t)}\s*$(.*?)(?=^## |\Z)",
+            re.MULTILINE | re.DOTALL,
+        )
+        m = pattern.search(md)
+        if m:
+            return m.group(1)
+    return ""
+
+
 def _extract_section(
     md: str, title: str | list[str], *, warn_ambiguous: bool = False
 ) -> str:
@@ -350,6 +367,18 @@ def generate_full_proposal(change_name: str, improvements_md: str) -> str:
     scenarios = _extract_section(improvements_md, ["关键场景", "Scenarios"])
     constraints = _extract_section(improvements_md, ["技术约束", "Capabilities", "Constraints"])
     acceptance = _extract_section(improvements_md, ["验收", "验收标准", "Acceptance"])
+    # ADR-0065 AC-2：派生 proposal 的 `## Acceptance` 段与源 improvement **逐字节相同**
+    # （条数一致还不够 —— 尾部空行被 strip 掉就会差字节，判据无法机械比对）。
+    # 模板在正文前后各补一个换行 ⇒ 这里去掉首尾各一个换行，模板负责补回。
+    _acceptance_raw = _extract_section_raw(
+        improvements_md, ["验收", "验收标准", "Acceptance"]
+    )
+    if (
+        _acceptance_raw.strip()
+        and _acceptance_raw.startswith("\n")
+        and _acceptance_raw.endswith("\n")
+    ):
+        acceptance = _acceptance_raw[1:-1]
 
     in_scope_items, out_scope_items = _extract_scope_items(scope)
     if not in_scope_items and scope:

@@ -142,6 +142,18 @@ EOF
     grep -q 'archived_at: 2026-12-02, commit: 60752bd6}' openspec/changes/change-b/proposal.md
 }
 
+@test "ADR-0065 D5: 同名主 change（旧 handoff 无 improvement_name）也进 siblings" {
+    # 旧 change 的 handoff 早于本特性 ⇒ 没有 improvement_name 字段；但 change 名
+    # == improvement 名（1:1 主 change）⇒ 派生 change 仍须认到它，否则 siblings 为空
+    # ⇒ AC 共享的归属信息丢失（verifier 无法区分谁交付了哪条 AC）。
+    cat > .rddf/state/builder/change-a.json <<'EOF'
+{"schema":"builder-handoff-v1","version":1,"change_name":"change-a"}
+EOF
+    run_p0 change-b --from-improvement change-a --auto-approve
+    [ "$status" -eq 0 ]
+    grep -qE '^\*\*siblings\*\*: \[\{change: change-a' openspec/changes/change-b/proposal.md
+}
+
 @test "ADR-0065 D5: 派生 proposal 的 Acceptance 段与源 improvement 段一致" {
     run_p0 change-b --from-improvement change-a --auto-approve
     [ "$status" -eq 0 ]
@@ -149,6 +161,23 @@ EOF
     [ "$output" = "2" ]
     grep -q 'AC-1 done' openspec/changes/change-b/proposal.md
     grep -q 'AC-2 done' openspec/changes/change-b/proposal.md
+}
+
+@test "ADR-0065 AC-2: 派生 proposal 的 Acceptance 段与源 improvement 逐字节相同" {
+    run_p0 change-b --from-improvement change-a --auto-approve
+    [ "$status" -eq 0 ]
+    # 逐字节比对两个 '## Acceptance' 段的正文（含尾部空行）⇒ 防止「条数一致但内容被改写」
+    run python3 -c '
+import re, sys
+def sec(path):
+    t = open(path, encoding="utf-8").read()
+    m = re.search(r"^## Acceptance\s*$(.*?)(?=^## |\Z)", t, re.M | re.S)
+    return m.group(1) if m else ""
+a = sec(".rddf/improvements/change-a.md")
+b = sec("openspec/changes/change-b/proposal.md")
+sys.exit(0 if a and a == b else 1)
+'
+    [ "$status" -eq 0 ]
 }
 
 @test "ADR-0065 D5: 字段注入幂等（重跑不重复出现 ac_sharing）" {

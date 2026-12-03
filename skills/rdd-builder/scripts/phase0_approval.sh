@@ -351,7 +351,11 @@ for f in sorted(glob.glob(os.path.join(root, ".rddf", "state", "builder", "*.jso
     name = d.get("change_name") or os.path.basename(f)[:-5]
     if not name or name == cur:
         continue
-    if (d.get("improvement_name") or "") != si:
+    # 归属两种形态：① handoff 显式记了 improvement_name（派生 change）；
+    # ② change 名 == improvement 名（1:1 主 change）—— 后者是**旧 change 的常态**
+    # （handoff 早于本特性时没有 improvement_name 字段）⇒ 不认它，派生 change 的
+    # siblings 会是空列表，AC 共享的归属信息就丢了（verifier 无法区分谁交付了哪条 AC）。
+    if (d.get("improvement_name") or "") != si and name != si:
         continue
     names.append(name)
 try:
