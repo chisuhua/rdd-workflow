@@ -5,7 +5,7 @@
 阶段: phase-1
 分类: core-impl
 类型: feature
-状态: 部分实施（change-1 `align-rddf-session-delegate-identity` 已归档 2026-12-03 / 60752bd6；change-2 `rename-rdd-session-bootstrap-to-boot-brief` 已立项 2026-12-03（经 ADR-0065 的 `--from-improvement` 通道派生，P0 批准 ⇒ case 1），实施中）
+状态: 已实施（change-1 `align-rddf-session-delegate-identity` 归档 2026-12-03 / 60752bd6，交付 AC-1~AC-10、AC-12、AC-13；change-2 `rename-rdd-session-bootstrap-to-boot-brief` 归档 2026-12-04 / fbce7856，交付 AC-11 ⇒ AC-1~AC-13 全部闭环）
 主题: 完整多会话支持
 依赖: ADR-0064
 roadmap_ref:
