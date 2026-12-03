@@ -751,12 +751,44 @@ archive_gate_check() {
     fi
   fi
 
-  # File-presence guard: cross-check .rddf/improvements/<change>.md ## What Changes
+  # File-presence guard: cross-check the change's improvement `## What Changes`
   # file table against actual disk state. Catches the drift pattern where tasks.md
   # claims files are created/modified but they don't exist on disk.
   # Default: WARN; RDDF_REQUIRE_FILES_PRESENT=yes escalates to BLOCK.
-  local improvement_file="$tasks_root/.rddf/improvements/$change_name.md"
-  if [ -f "$improvement_file" ] && [ "${SKIP_FILE_PRESENCE_CHECK:-no}" != "yes" ]; then
+  #
+  # ADR-0065 Decision 2（第 4 处按名硬编码）: 派生 change 没有同名 improvement 文件，
+  # 原先 `if [ -f ]` 为假 ⇒ 整个 guard 静默跳过（等于没有 guard）。改为先读 builder
+  # handoff 里持久化的 improvement_name，再回落 change 名；两者都取不到时**报出来**。
+  local improvement_file=""
+  local _guard_state_root
+  _guard_state_root=$(cd "$tasks_root" 2>/dev/null && main_repo_root 2>/dev/null || echo "$tasks_root")
+  local _guard_src_root="$tasks_root"
+  if [ ! -f "$tasks_root/.rddf/state/builder/$change_name.json" ] \
+     && [ -n "$_guard_state_root" ] && [ -f "$_guard_state_root/.rddf/state/builder/$change_name.json" ]; then
+      _guard_src_root="$_guard_state_root"
+  fi
+  local _guard_improvement
+  _guard_improvement=$(BH="$_guard_src_root/.rddf/state/builder/$change_name.json" python3 -c '
+import json, os
+try:
+    with open(os.environ["BH"], encoding="utf-8") as f:
+        print((json.load(f) or {}).get("improvement_name") or "")
+except Exception:
+    print("")
+' 2>/dev/null || echo "")
+  if [ -n "$_guard_improvement" ] \
+     && [ -f "$tasks_root/.rddf/improvements/$_guard_improvement.md" ]; then
+    improvement_file="$tasks_root/.rddf/improvements/$_guard_improvement.md"
+  elif [ -n "$_guard_improvement" ] && [ -n "$_guard_state_root" ] \
+     && [ -f "$_guard_state_root/.rddf/improvements/$_guard_improvement.md" ]; then
+    improvement_file="$_guard_state_root/.rddf/improvements/$_guard_improvement.md"
+  elif [ -f "$tasks_root/.rddf/improvements/$change_name.md" ]; then
+    improvement_file="$tasks_root/.rddf/improvements/$change_name.md"
+  fi
+  if [ -z "$improvement_file" ] && [ "${SKIP_FILE_PRESENCE_CHECK:-no}" != "yes" ]; then
+    echo "⚠️  archive_gate: 未找到 $change_name 的 improvement 源（handoff 未记录 improvement_name，且 .rddf/improvements/$change_name.md 不存在）⇒ file-presence guard 本次未执行"
+  fi
+  if [ -n "$improvement_file" ] && [ "${SKIP_FILE_PRESENCE_CHECK:-no}" != "yes" ]; then
     local missing_paths=()
     local found_table="no"
     # Extract path from each table row. The regex captures the path between

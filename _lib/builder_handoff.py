@@ -49,6 +49,7 @@ def write_builder_handoff(
     dispatch_quick_at=None,
     dispatch_quick_outcome=None,
     dispatch_quick_review=None,
+    improvement_name=None,
 ) -> dict:
     """Write per-change builder-handoff v1.1 (per ADR-0048, dispatch-quick fields).
 
@@ -57,6 +58,9 @@ def write_builder_handoff(
 
     dispatch_quick_at: ISO timestamp when P0 选项 5 触发 (per ADR-0048 §Decision 3)
     dispatch_quick_outcome: enum completed | escalated | unverified (after rdd-quick P4)
+    improvement_name: ADR-0065 Decision 2 —— P0 实际解析到的 improvement 名（不带 .md）。
+        一个 improvement 可派生多个 change，故来源不能只靠 change 名推导；写进 handoff
+        后 revise / P2 回退重入 P0 不再丢来源。缺省不写该键（保持既有文档形状）。
     dispatch_quick_review: LLM hidden complexity check (per ADR-0049 §Decision 5)
         dict with fields:
           complexity_confirmed: simple | complex | unknown
@@ -104,6 +108,9 @@ def write_builder_handoff(
         "verifier_report_path": verifier_report_path or _default_verifier_report_path(change_name),
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }
+    # ADR-0065 Decision 2: 来源持久化（可选；未解析到来源时不写该键）
+    if improvement_name:
+        handoff["improvement_name"] = improvement_name
     # ADR-0048 §Decision 3: dispatch-quick tracking fields (optional; only set when used)
     if dispatch_quick_at is not None:
         handoff["dispatch_quick_at"] = dispatch_quick_at

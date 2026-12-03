@@ -52,6 +52,17 @@ setup() {
 # its `>/dev/null` so a refused archive states why (the openspec_tracked=false
 # branch already behaved that way). rdd-quick still never reaches that call —
 # it archives through the false branch, which is the bypass path (ADR-0047).
+# Note (2026-12-03, fix-p0-improvement-change-name-coupling / ADR-0065 Decision 2):
+# LOCKED_ARCHIVE_SH recaptured. The change touches ONE line group — the
+# file-presence guard's improvement-file lookup: it now resolves the source via
+# the builder handoff's `improvement_name` (a derived change has no same-named
+# improvement file), falls back to the basename convention, and when neither
+# resolves it EMITS A VISIBLE WARNING instead of letting `if [ -f ]` silently
+# skip the whole guard. Guard semantics are unchanged: still WARN by default,
+# still escalated only by RDDF_REQUIRE_FILES_PRESENT=yes, still skipped by
+# SKIP_FILE_PRESENCE_CHECK. The rdd-quick zero-pollution invariant is preserved:
+# rdd-quick is the bypass path (ADR-0047) and this guard only READS the
+# improvement file — no rdd-quick execution semantics are touched.
 # Note (2026-11-17, fix-verifier-gate-cache-root): LOCKED_ARCHIVE_SH recaptured.
 # The change touches the AC-verification block of archive_gate_check only:
 #   * the freshness anchor is now the implementation BRANCH TIP
@@ -108,7 +119,7 @@ setup() {
 # never into `skills/` or `.rddf/improvements/`). It is a no-op for rdd-quick
 # (whose queue is derived from disk, not from the handoff) => the
 # zero-pollution invariant holds.
-LOCKED_ARCHIVE_SH="0a3e334fda4d4365b9ce5d9570643b7bdf8c164401bb0314dcc3576271277bc2"
+LOCKED_ARCHIVE_SH="f8b6f5c2c9b62ceef9ca412ba4ba84cb06c2554953d11bae21707c35eceafa19"
 # Note (2026-11-18, fix-path-anchoring-residue): recaptured (10th time). The only
 # change to _lib/archive.sh is the SKIP_RDD_VERIFIER bypass audit: it now pins
 # RDDF_PROJECT_ROOT to the canonical project root (${state_root:-$tasks_root})

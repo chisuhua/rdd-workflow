@@ -83,10 +83,22 @@ P0 (approval, 5-option per ADR-0048) → P1 (plan) → P1.5 (deps + exec_mode)
 
 **入口**: rdd-planner 写完 `.planner-handoff.json` 后, 用户调用 `skill_use("rdd-builder")` 进入 P0.
 
-**P0 读取**:
-- `openspec/changes/<change>/proposal.md` (由 rdd-planner attach, 或 propose 子技能骨架, 或 P0 approve 时生成 per ADR-0025 D1/D2)
+**P0 读取** (输入契约 per ADR-0065 —— 数据源按**用途**分治, 不是二选一):
+- **生成真源** = improvement 的 5 段结构。一个 improvement 可派生多个 change, 故 improvement 名按四级解析:
+  `--from-improvement <name>` > `.rddf/state/builder/<change>.json::improvement_name` (P0 成功后写入, 供 revise 重入)
+  > `.rddf/improvements/<change>.md` (basename 回落) > **fail-loud**
+  - 显式来源与 handoff 值不一致 ⇒ 报错指名两侧, **不静默择一**
+  - `--from-improvement` 的名字含路径分隔符/穿越 ⇒ 拒绝
+  - 显式指定的 improvement 文件不存在 ⇒ 报错, 不回落 basename (静默回落等于没指定)
+- **AC 计数源** = `openspec/changes/<change>/proposal.md` 的 checkbox 数 (存在则优先, 否则取 improvement 段)
+  - `AC_COUNT` 必须是单个整数: `grep -c` 无命中时 exit 1, 旧的 `|| echo 0` 会拼出 `"0\n0"` 使后续数值比较静默报错
 - `.rddf/state/.planner-handoff.json::recommended_route` (REQUIRED per ADR-0048)
-- `openspec/changes/<change>/proposal.md` 中的 `## 验收标准` checkbox 数
+
+**缺失即失败 (E1-E4)** —— 判定在脚本入口、auto-pick **之前**:
+- **E1** 执行路由 (case 1 / case 5, **含 auto-pick 自动落入 case 5**) 且既无 proposal.md 又无 improvement ⇒ 非零退出 + 指名缺失路径与两个出口。豁免只认**工件存在性**, 不认「路由由谁触发」⇒ `--auto-approve` / `--dispatch-quick` / `RDDF_LLM_DECISION` 都不能绕过
+- **E2** `proposal.md` 存在 ⇒ 不再要求 improvement (planner attach / 手工预置是合法主流程)
+- **E3** case 5 另需 `proposal.md` —— rdd-quick 的 `--from-builder` 入口复用已生成的 proposal.md (per `skills/rdd-quick/SKILL.md`), 无 proposal 时派发只会留下悬空的 `proposal_path`
+- **E4** 反馈路由 (case 2/3/4) 不受 E1/E3 阻断 —— 拒绝或推迟一个畸形 change 是合法逃生口, 退出码仍按 ADR-0048 §Decision 3
 
 **P0 prompt (HARD pause, 5-option)**:
 
@@ -101,13 +113,13 @@ rdd-builder Phase 0: Approval Gate (HARD pause, LLM-augmented per ADR-0049)
 
 ### 数据源读取（按优先级）
 
-1. **PRIMARY（必读）**: `.rddf/improvements/<change>.md` 5 段结构
+1. **PRIMARY（必读）**: `.rddf/improvements/<change>.md` 5 段结构 —— 它是**生成真源**（ADR-0065 Decision 1）；派生 change 时实际文件名可与 change 名不同，由上面的四级解析给出
    - `## Why` — 动机 / 问题
    - `## What` — 具体变更
    - `## How` — 实现路径 / 步骤
    - `## Acceptance` — 可验证标准
    - `## Capabilities` — MUST / MUST NOT
-   - **若文件不存在 → 立即报错** (rdd-builder 入口保证 improvement 存在, 缺失是数据契约破坏)
+   - **解析不到源且无 proposal.md → 按 E1 立即报错**（此前是「⚠️ 一行 + 留骨架」的静默降级，per ADR-0065 Decision 3 废除）
 
 2. **SECONDARY（必读）**: `.rddf/state/.planner-handoff.json`（若存在）
    - 关注 `recommended_route` 字段 (simple | complex | unknown)

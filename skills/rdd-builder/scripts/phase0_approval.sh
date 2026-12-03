@@ -25,7 +25,21 @@ for arg in "$@"; do
         --require-confirm) REQUIRE_CONFIRM="yes" ;;
     esac
 done
-export AUTO_APPROVE DISPATCH_QUICK REQUIRE_CONFIRM REPO_ROOT
+# ADR-0065 Decision 2: 显式 improvement 来源（一个 improvement 派生多个 change 时使用）。
+# 用前置扫描而非改写主参数循环：值型参数在 for-in-$@ 里取不到后继，且现有循环只认开关。
+FROM_IMPROVEMENT=""
+_prev_arg=""
+for _arg in "$@"; do
+    case "$_arg" in
+        --from-improvement=*) FROM_IMPROVEMENT="${_arg#--from-improvement=}" ;;
+    esac
+    case "$_prev_arg" in
+        --from-improvement) FROM_IMPROVEMENT="$_arg" ;;
+    esac
+    _prev_arg="$_arg"
+done
+
+export AUTO_APPROVE DISPATCH_QUICK REQUIRE_CONFIRM REPO_ROOT FROM_IMPROVEMENT
 
 if [ -z "$CHANGE_NAME" ]; then
     echo "phase0_approval.sh requires <change-name>" >&2
@@ -50,19 +64,125 @@ except Exception:
 fi
 echo "Planner advisory: recommended_route = $PLANNER_ROUTE"
 
-# Count AC checkboxes in proposal.md (primary) or improvement file (fallback per ADR-0049)
-AC_COUNT=0
+# ── ADR-0065 Decision 1/2/3/4 ────────────────────────────────────────────────
+# 数据源按用途分治：生成真源 = improvement（proposal 不能是自己的源）；
+# AC 计数源 = proposal.md 优先（预置/手工编辑的 proposal 代表用户最后编辑）。
 PROPOSAL_FILE="$PROJECT_ROOT/openspec/changes/$CHANGE_NAME/proposal.md"
-IMPROVEMENT_FILE="$PROJECT_ROOT/.rddf/improvements/$CHANGE_NAME.md"
-if [ -f "$PROPOSAL_FILE" ]; then
-    AC_COUNT=$(grep -cE '^- \[[ x]\]' "$PROPOSAL_FILE" 2>/dev/null || echo 0)
-    AC_COUNT="${AC_COUNT:-0}"
-    echo "AC count: $AC_COUNT (from proposal.md ## 验收标准)"
-elif [ -f "$IMPROVEMENT_FILE" ]; then
-    AC_COUNT=$(grep -cE '^- \[[ x]\]' "$IMPROVEMENT_FILE" 2>/dev/null || echo 0)
-    AC_COUNT="${AC_COUNT:-0}"
-    echo "AC count: $AC_COUNT (from .rddf/improvements/<change>.md ## Acceptance, primary per ADR-0049)"
+BUILDER_HANDOFF_FILE="$PROJECT_ROOT/.rddf/state/builder/$CHANGE_NAME.json"
+LLM_DECISION="${RDDF_LLM_DECISION:-auto}"
+
+# improvement 名必须是文件名主干：拒绝分隔符、穿越与 shell 特殊字符
+# （形状同 _lib/planner_attach.py 的 resolve+parent 判定）
+_validate_improvement_name() {
+    local n="$1"
+    [ -n "$n" ] || return 1
+    case "$n" in
+        */*|*..*|*' '*|*'$'*|*'`'*|*'"'*|*"'"*|*';'*|*'|'*) return 1 ;;
+    esac
+    [[ "$n" =~ ^[A-Za-z0-9._-]+$ ]] || return 1
+    return 0
+}
+
+HANDOFF_IMPROVEMENT=""
+if [ -f "$BUILDER_HANDOFF_FILE" ]; then
+    HANDOFF_IMPROVEMENT=$(BH="$BUILDER_HANDOFF_FILE" python3 -c '
+import json, os
+try:
+    with open(os.environ["BH"], encoding="utf-8") as f:
+        print((json.load(f) or {}).get("improvement_name") or "")
+except Exception:
+    print("")
+' 2>/dev/null || echo "")
 fi
+
+if [ -n "$FROM_IMPROVEMENT" ] && [ -n "$HANDOFF_IMPROVEMENT" ] \
+   && [ "$FROM_IMPROVEMENT" != "$HANDOFF_IMPROVEMENT" ]; then
+    echo "ERROR: improvement 来源冲突 —— --from-improvement=$FROM_IMPROVEMENT 与 builder-handoff improvement_name=$HANDOFF_IMPROVEMENT 不一致" >&2
+    echo "HINT: 二者择一（改 CLI 参数，或清掉 handoff 里的 improvement_name）。本脚本不静默择一 (ADR-0065 Decision 2)" >&2
+    exit 2
+fi
+
+RESOLVED_IMPROVEMENT=""
+RESOLUTION_SOURCE="none"
+if [ -n "$FROM_IMPROVEMENT" ]; then
+    # 显式来源：非法名或缺文件一律 fail-loud（不回落 basename，静默回落等于没指定）
+    if ! _validate_improvement_name "$FROM_IMPROVEMENT"; then
+        echo "ERROR: --from-improvement 名称非法（不得含路径分隔符 / 空格 / shell 特殊字符）: '$FROM_IMPROVEMENT'" >&2
+        exit 2
+    fi
+    if [ ! -f "$PROJECT_ROOT/.rddf/improvements/$FROM_IMPROVEMENT.md" ]; then
+        echo "ERROR: --from-improvement 指向的 improvement 不存在: $PROJECT_ROOT/.rddf/improvements/$FROM_IMPROVEMENT.md" >&2
+        exit 2
+    fi
+    RESOLVED_IMPROVEMENT="$FROM_IMPROVEMENT"
+    RESOLUTION_SOURCE="cli"
+elif [ -n "$HANDOFF_IMPROVEMENT" ] && _validate_improvement_name "$HANDOFF_IMPROVEMENT" \
+     && [ -f "$PROJECT_ROOT/.rddf/improvements/$HANDOFF_IMPROVEMENT.md" ]; then
+    RESOLVED_IMPROVEMENT="$HANDOFF_IMPROVEMENT"
+    RESOLUTION_SOURCE="handoff"
+elif [ -f "$PROJECT_ROOT/.rddf/improvements/$CHANGE_NAME.md" ]; then
+    RESOLVED_IMPROVEMENT="$CHANGE_NAME"
+    RESOLUTION_SOURCE="basename"
+fi
+IMPROVEMENT_FILE="$PROJECT_ROOT/.rddf/improvements/${RESOLVED_IMPROVEMENT:-$CHANGE_NAME}.md"
+HAS_PROPOSAL="no"; [ -f "$PROPOSAL_FILE" ] && HAS_PROPOSAL="yes"
+HAS_IMPROVEMENT="no"; [ -n "$RESOLVED_IMPROVEMENT" ] && HAS_IMPROVEMENT="yes"
+
+AC_COUNT=0
+_count_ac() {
+    local f="$1" n
+    n=$(grep -cE '^- \[[ x]\]' "$f" 2>/dev/null || true)
+    [[ "$n" =~ ^[0-9]+$ ]] || n=0
+    echo "${n:-0}"
+}
+
+if [ "$HAS_PROPOSAL" = "yes" ]; then
+    AC_COUNT=$(_count_ac "$PROPOSAL_FILE")
+    echo "AC count: $AC_COUNT (from proposal.md ## 验收标准)"
+    # ADR-0065 Decision 1 的边界：proposal 只是**骨架**（0 条 AC）而 improvement 有 AC 时，
+    # 计数必须落到生成真源上 —— 否则会把「case 1 正要靠 improvement 填 proposal」这一
+    # 正常流程误判成空验收（骨架 proposal 是被修复的对象，不是拒绝的理由）。
+    if [ "$AC_COUNT" -eq 0 ] && [ "$HAS_IMPROVEMENT" = "yes" ]; then
+        AC_COUNT=$(_count_ac "$IMPROVEMENT_FILE")
+        [ "$AC_COUNT" -eq 0 ] || echo "AC count: $AC_COUNT (proposal.md 为骨架 ⇒ 回落生成真源 .rddf/improvements/$RESOLVED_IMPROVEMENT.md)"
+    fi
+elif [ "$HAS_IMPROVEMENT" = "yes" ]; then
+    AC_COUNT=$(_count_ac "$IMPROVEMENT_FILE")
+    echo "AC count: $AC_COUNT (from .rddf/improvements/$RESOLVED_IMPROVEMENT.md ## Acceptance, 生成真源)"
+fi
+echo "Improvement source: $RESOLUTION_SOURCE${RESOLVED_IMPROVEMENT:+ ($RESOLVED_IMPROVEMENT)}"
+# Decision 4: grep -c 无命中时打印 0 且 exit 1，旧的 "|| echo 0" 会让 AC_COUNT 变成 "0\n0"
+# 从而使下面的数值比较静默报错 —— 归一为单个整数。
+[[ "$AC_COUNT" =~ ^[0-9]+$ ]] || AC_COUNT=0
+
+# Decision 3 E1: 执行路由必须有可用源 —— 判定放在 auto-pick 之前，
+# 否则「两个源都缺」会因 AC_COUNT=0 被 auto-pick 静默送进 case 5。
+_source_gate() {
+    if [ "$HAS_PROPOSAL" = "no" ] && [ "$HAS_IMPROVEMENT" = "no" ]; then
+        echo "ERROR: P0 无可用的 change 输入源 (ADR-0065 Decision 3 E1)" >&2
+        echo "  缺失: $PROPOSAL_FILE" >&2
+        echo "  缺失: $PROJECT_ROOT/.rddf/improvements/$CHANGE_NAME.md" >&2
+        echo "  出口: ① --from-improvement <improvement-name>（一 improvement 派生多 change）" >&2
+        echo "        ② 先创建上述 improvement（add-improve / rdd-planner）" >&2
+        return 1
+    fi
+    if [ "$AC_COUNT" -eq 0 ]; then
+        echo "ERROR: 源存在但可计数的 AC 为 0 ⇒ 拒绝进入执行路由 (ADR-0065 Decision 3/4)" >&2
+        echo "  HINT: verifier 对「0 条 AC」是 pass-through，静默放行即假绿" >&2
+        return 1
+    fi
+    return 0
+}
+
+GATE_AFTER_READ=0
+case "$LLM_DECISION:$REQUIRE_CONFIRM" in
+    reject:*|defer:*|revise:*)
+        : ;;                                  # E4: 反馈路由不得被源缺失堵死（拒绝畸形 change 是合法逃生口）
+    ask-user:*|*:yes)
+        GATE_AFTER_READ=1 ;;                  # 交互路径：读到 choice 之后再判
+    *)
+        _source_gate || exit 2 ;;
+esac
 
 # Show 5-option context (always, for human review)
 echo ""
@@ -81,7 +201,7 @@ echo ""
 #     auto → 用 bash 默认 auto-pick 逻辑
 # - RDDF_REQUIRE_USER_CONFIRM=yes → ask user (per 用户 UX 需求)
 # - DEFAULT auto-pick: advisory=simple + AC ≤ 2 → case 5; else → case 1
-LLM_DECISION="${RDDF_LLM_DECISION:-auto}"
+# LLM_DECISION 已在 ADR-0065 源解析块中定义（同一 env 值，不重复取值）
 if [ "${AUTO_APPROVE:-0}" = "1" ]; then
     choice="1"
     echo "🤖 Auto-pick (--auto-approve CLI): option 1 (approve)"
@@ -141,10 +261,25 @@ else
     echo "   (如需用户介入, 设 RDDF_REQUIRE_USER_CONFIRM=yes)"
 fi
 
+# ADR-0065 Decision 3: 交互路径在读到 choice 之后补源判定（E1 仍覆盖执行路由）
+if [ "$GATE_AFTER_READ" = "1" ]; then
+    case "$choice" in
+        1|5) _source_gate || exit 2 ;;
+    esac
+fi
+# E3: case 5 复用 rdd-quick 的 --from-builder 入口（skills/rdd-quick/SKILL.md:94-96
+#     「复用 rdd-builder 已生成的 proposal.md，不重新生成」）⇒ 无 proposal 时派发
+#     只会留下悬空的 proposal_path，必须拒绝并指示先走 case 1。
+if [ "$choice" = "5" ] && [ "$HAS_PROPOSAL" = "no" ]; then
+    echo "ERROR: dispatch-quick 需要已存在的 proposal.md（rdd-quick --from-builder 复用它），当前缺失 (ADR-0065 Decision 3 E3)" >&2
+    echo "  出口: 先走 case 1 由 improvement 生成 proposal.md，再 dispatch-quick" >&2
+    exit 2
+fi
+
 case "$choice" in
     1)
         echo "approved"
-        IMPROVEMENT_FILE="$PROJECT_ROOT/.rddf/improvements/$CHANGE_NAME.md"
+        # IMPROVEMENT_FILE 由上方 ADR-0065 来源解析块给出（可能是派生自兄弟 change 的 improvement）
         CHANGE_DIR="$PROJECT_ROOT/openspec/changes/$CHANGE_NAME"
 
         REGISTER_CHANGE=0
@@ -201,8 +336,43 @@ case "$choice" in
                 fi
             fi
 
+            # ADR-0065 Decision 5: 兄弟 change = 同一 improvement 派生出的其它 change。
+            # 已归档的带上归档日与 commit，未归档的只给名字（verifier 据此区分归属）。
+            SIBLING_CHANGES=$(SI="$RESOLVED_IMPROVEMENT" CUR="$CHANGE_NAME" ROOT="$PROJECT_ROOT" python3 -c '
+import glob, json, os
+si, cur, root = os.environ["SI"], os.environ["CUR"], os.environ["ROOT"]
+names = []
+for f in sorted(glob.glob(os.path.join(root, ".rddf", "state", "builder", "*.json"))):
+    try:
+        with open(f, encoding="utf-8") as fh:
+            d = json.load(fh)
+    except Exception:
+        continue
+    name = d.get("change_name") or os.path.basename(f)[:-5]
+    if not name or name == cur:
+        continue
+    if (d.get("improvement_name") or "") != si:
+        continue
+    names.append(name)
+try:
+    with open(os.path.join(root, ".rddf", "state", "iteration.json"), encoding="utf-8") as fh:
+        it = json.load(fh)
+except Exception:
+    it = {}
+idx = {c.get("name"): c for c in (it.get("changes") or []) if isinstance(c, dict)}
+out = []
+for n in sorted(names):
+    c = idx.get(n) or {}
+    if c.get("status") in ("archived", "archived_partial"):
+        out.append(n + ":" + (c.get("archived_at") or "")[:10] + ":" + (c.get("archive_commit_sha") or ""))
+    else:
+        out.append(n)
+print(",".join(out))
+' 2>/dev/null || echo "")
+
             CHANGE_NAME="$CHANGE_NAME" IMPROVEMENTS_PATH="$IMPROVEMENT_FILE" \
                 PROJECT_ROOT="$PROJECT_ROOT" \
+                SOURCE_IMPROVEMENT="$RESOLVED_IMPROVEMENT" SIBLING_CHANGES="$SIBLING_CHANGES" \
                 python3 "$SCRIPT_DIR/generate_full_proposal.py" > "$PROPOSAL_FILE.tmp" || {
                 rm -f "$PROPOSAL_FILE.tmp"
                 echo "❌ proposal 生成失败 ⇒ 已清理临时文件（不留半成品、可重试）" >&2
@@ -211,10 +381,11 @@ case "$choice" in
             mv "$PROPOSAL_FILE.tmp" "$PROPOSAL_FILE"
             echo "✅ proposal.md populated from improvement 5-段 content"
         else
-            echo "⚠️  $IMPROVEMENT_FILE not found; leaving proposal.md as skeleton"
+            echo "⚠️  improvement 源缺失（解析结果: $RESOLUTION_SOURCE），保留既有 proposal.md 内容；这不是骨架重建"
         fi
         # Write builder handoff approval_status=approved
-        python3 -c "
+        RESOLVED_IMPROVEMENT="$RESOLVED_IMPROVEMENT" python3 -c "
+import os
 import sys
 sys.path.insert(0, '$REPO_ROOT')
 from _lib.builder_handoff import write_builder_handoff
@@ -224,6 +395,7 @@ write_builder_handoff(
     change_name='$CHANGE_NAME',
     current_phase='phase-1',
     approval_status='approved',
+    improvement_name=os.environ.get('RESOLVED_IMPROVEMENT') or None,
 )
 print('builder-handoff v1.1: approval_status=approved written')
 " || echo "(builder-handoff write deferred; non-blocking)"

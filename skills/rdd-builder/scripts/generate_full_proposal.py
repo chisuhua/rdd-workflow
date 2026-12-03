@@ -1,6 +1,6 @@
 """skills/guide-design/scripts/generate_full_proposal.py — D2 mapping.
 
-Reads .rddf/improvements/<name>.md (5 sections: 架构依据 / 范围 / 关键场景 / 技术约束 / 验收标准)
+Reads an improvement file (5 sections: —— 路径由调用方经 IMPROVEMENTS_PATH 传入；ADR-0065 后不再隐含「文件名 == change 名」的约定（派生 change 可指向兄弟 improvement） 架构依据 / 范围 / 关键场景 / 技术约束 / 验收标准)
 plus head fields (阶段 / 分类 / 类型), emits a complete openspec proposal.md draft.
 
 D2 mapping:
@@ -667,4 +667,37 @@ if __name__ == "__main__":
         # 只打印 delta 的目标 capability（`specs/<capability>/` 的落点决策用；空 = 未声明）。
         print(delta_target_capability(text) or "")
     else:
-        print(generate_full_proposal(change_name, text))
+        body = generate_full_proposal(change_name, text)
+        # ADR-0065 Decision 5: 派生 change 的 AC 归属必须是**机读**字段，不能只靠散文注释
+        # —— 否则 verifier 对兄弟 change 已交付的 AC 会做仪式性通过，归档记录也会把交付
+        # 记到错误的 change 名下。幂等：已存在 ac_sharing 时不重复注入。
+        source = os.environ.get("SOURCE_IMPROVEMENT", "").strip()
+        if not source:
+            source = os.path.splitext(os.path.basename(improvements_path))[0]
+        if "**ac_sharing**:" not in body:
+            siblings = []
+            for item in (x.strip() for x in os.environ.get("SIBLING_CHANGES", "").split(",")):
+                if not item:
+                    continue
+                parts = item.split(":")
+                entry = {"change": parts[0]}
+                if len(parts) > 1 and parts[1]:
+                    entry["archived_at"] = parts[1]
+                if len(parts) > 2 and parts[2]:
+                    entry["commit"] = parts[2]
+                siblings.append(entry)
+            rendered = ", ".join(
+                "{" + ", ".join(f"{k}: {v}" for k, v in s.items()) + "}" for s in siblings
+            )
+            header = (
+                "**ac_sharing**: full\n"
+                f"**source_improvement**: {source}\n"
+                f"**siblings**: [{rendered}]"
+            )
+            lines = body.splitlines()
+            if lines and lines[0].startswith("# "):
+                lines = [lines[0], "", header] + lines[1:]
+            else:
+                lines = [header, ""] + lines
+            body = "\n".join(lines)
+        print(body)
