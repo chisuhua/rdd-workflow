@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-03T12:33:43.778104+00:00",
-  "corpus_count": 340,
+  "generated_at": "2026-12-03T14:02:54.611015+00:00",
+  "corpus_count": 342,
   "shape_labels": {
-    "table_row": 2187,
-    "bullet": 11935,
+    "table_row": 2211,
+    "bullet": 12000,
     "numbered": 1144,
-    "other": 15769
+    "other": 15899
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1250,6 +1250,15 @@
       },
       "sha256": "f40893ae3b98bffb831ef1bd2a1afe1c80df32483867d830139b0a2338d84229"
     },
+    "fix-archive-sibling-commit-semantics": {
+      "labels": {
+        "table_row": 9,
+        "bullet": 31,
+        "numbered": 0,
+        "other": 64
+      },
+      "sha256": "5dc6b892fceb56654501e30e15f383eaeced31076520de646204c4bb08ae7369"
+    },
     "fix-attach-detach-symmetry": {
       "labels": {
         "table_row": 0,
@@ -2257,6 +2266,15 @@
         "other": 103
       },
       "sha256": "c3a3ef02b4554f48c1867f0725e7b301033f9d98ae0b15dfbe264eb232b6a89a"
+    },
+    "fix-worktree-task-authority-readside": {
+      "labels": {
+        "table_row": 15,
+        "bullet": 34,
+        "numbered": 0,
+        "other": 66
+      },
+      "sha256": "fe95a6c3b3eb5755d8c3454fc672e9950c3b41f1d2268acc1a04a1c715446f17"
     },
     "fix-wt-scanner-strip-bug-and-untracked-coverage": {
       "labels": {

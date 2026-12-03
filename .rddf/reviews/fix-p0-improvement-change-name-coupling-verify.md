@@ -63,7 +63,7 @@ ADR-0065 的 D1–D6 与 E1–E4 是 AC-1/AC-3 的上位依据。
 
 | # | 现象 | 定位 | 影响 | 处置 |
 |---|---|---|---|---|
-| L1 | **worktree 模式下 task 快照读主仓旧副本** ⇒ `iteration.json` 的 `tasks_done` 记 0（真相 8/8）⇒ `discover_eligible()` 返回 `[]` ⇒ `rdd-verifier` skill 不可达（本次被迫走本地验收）；P2.5 的「实现状态」显示同因 | `phase2_execute.sh:448` 的 `record_tasks_snapshot(PROJECT_ROOT, …)`（PROJECT_ROOT=主仓）与 `phase2_5_review.sh` 的 `implementation_state()` 同源 | 验收链路在 worktree 模式退化 | **待登记改进项**（P2）：快照与显示都应读 worktree（权威副本） |
+| L1 | **worktree 模式的「权威副本」口径只在一侧成立**：归档侧（`sync_worktree_artifacts` / `archive_gate_check`）以 worktree 为权威，而**读侧**（P2 的 task 快照、P2.5 的实现态显示、`_lib/verifier/discovery.py` 的 eligibility、`_lib/change_status.derive_status`）一律读**主仓磁盘副本** ⇒ carry 时的旧副本（0/8）让 `rdd-verifier` skill 在 worktree 模式不可达（本次被迫走本地验收）；P2.5 的「实现状态」显示同因 | `phase2_execute.sh:448`（`record_tasks_snapshot(PROJECT_ROOT,…)`）、`phase2_5_review.sh`（`implementation_state(PROJECT_ROOT,…)`）、`_lib/verifier/discovery.py:111/114` | 验收链路在 worktree 模式退化（**静默**：discovery 返回空列表而非报错） | **待登记改进项**（P1）：读侧统一经「权威副本解析」取 tasks.md（worktree → 主仓 fallback），**含 verifier 读侧**，否则只修 writer 仍不可达 |
 | L2 | `openspec_tracked=false` 的归档路径传空 `archive_commit_sha` ⇒ iteration 条目缺该字段 ⇒ 兄弟 change 条目只有 `archived_at` 没有 `commit` | `_lib/archive.sh` false 分支 `mark_iteration_archived "$name" "$main_root" ""` | AC 共享的归属结构少一个字段 | **待登记改进项**（P2） |
 | L3 | `test_phase0_approval_pipeline.bats` 从不 `load test_helper` ⇒ `$REPO_ROOT` 为空 ⇒ 每次 `status 127`；`tests/KNOWN_FAILURES.txt:66` 登记的原因（脚本没填满 5 段）与真实原因不符 ⇒ P0 pipeline 覆盖实为 0 | 该 bats 文件 + KNOWN_FAILURES 基线 | 假基线 + 覆盖空洞 | 范围外遗留，只记录 |
 | L4 | P0 delta 生成失败时留下空的 `openspec/changes/<c>/specs/` 目录（半成品防护只清了文件） | `generate_full_proposal.py` 的 delta 失败分支 | 轻微残留 | 范围外遗留，只记录 |
@@ -71,13 +71,20 @@ ADR-0065 的 D1–D6 与 E1–E4 是 AC-1/AC-3 的上位依据。
 
 ## 5. 为什么没走 `rdd-verifier` skill（分流判据与实测）
 
-分流三条件（第 2 条不满足）：`iteration.json` 中该 change 的 `tasks_done == tasks_total > 0`。
-实测当时 `tasks_done=0 / tasks_total=8` ⇒ `discover_eligible(<仓库根>)` 返回 `[]`
-（权威口径 = `_lib/verifier/discovery.py::discover_eligible()`）。
+分流第 2 条不满足。**权威口径 = `_lib/verifier/discovery.py::discover_eligible()`**
+（实测返回 `[]`）。
 
-根因见 L1（worktree 模式读主仓旧 tasks.md）。处置：先用仓库自带的写入器
-`skills._lib.iteration.writer::record_tasks_snapshot` 把快照纠正为真相（8/8，主仓副本已由
-`sync_worktree_artifacts` 同步为权威内容），再走本地验收 1–5 步；判决缓存用仓库自带的写入器
+⚠ **归因更正（metis 差距分析指出后经实测核实）**：eligibility 判据**不读 `iteration.json`**——
+`_lib/verifier/discovery.py:11` 明写「`iteration.json` is **not consulted**」，实现是
+「读**磁盘** `openspec/changes/<name>/tasks.md` 的勾选计数（`:111`）+ 从磁盘派生状态（`:114`）」。
+本次的真实原因是：**worktree 模式下主仓的 `openspec/changes/<name>/tasks.md` 是 carry 时的旧副本
+（0/8 勾选）** ⇒ `done != total` ⇒ 落入 `incomplete` ⇒ 不 eligible。
+
+（我最初把原因归到 `iteration.json` 的 `tasks_done=0` 上——那是**同期**的陈旧值，两者同时为 0，
+无法区分；metis 指出后按 `discovery.py` 的实际代码路径核实，结论是磁盘副本才是判据。）
+
+处置：用仓库自带的 `sync_worktree_artifacts` 把 worktree 的 artifacts（含 tasks.md）同步回主仓，
+使磁盘副本成为权威内容；随后 `discover_eligible()` 的判据自然满足。判决缓存用仓库自带的写入器
 `_lib.verifier.cache::verdict_cache` 落盘并通过 `validate_verdict_items` +
 `validate_verdict_completeness`（10/10 覆盖 proposal 的 10 条 AC，无缺失/未知/重复）。
 
@@ -93,7 +100,7 @@ ADR-0065 的 D1–D6 与 E1–E4 是 AC-1/AC-3 的上位依据。
 | 2 | `sync_worktree_artifacts`（仓库自带函数）把 worktree 的 plan/design/tasks 同步回主仓 | 权威副本 = worktree；同步时四格真值表「主仓==基线 & worktree≠基线 ⇒ 覆盖主仓」，**无冲突** |
 | 3 | `git merge --no-ff openspec/fix-p0-improvement-change-name-coupling`（14 文件，+1022/−184） | P2.5 用户裁决 = 1) merge；归档门 `archive_premerge_check` 要求分支已合入，否则拒绝 |
 | 4 | **基线刷新**：把 handoff 的 `artifact_baseline` 对齐到 worktree 当前实现态（用仓库自带 `record_artifact_baseline` 重记 + `update_builder_handoff` 留审计字段 `artifact_baseline_refresh`） | 旧 carry 基线对「被合并合法更新的三份文件」已失效，否则四格真值表会把合法更新误判成冲突；刷新后仍保留「刷新点 → 归档」窗口的第三方改动检测 |
-| 5 | `record_tasks_snapshot`（仓库自带写入器）把 `iteration.json` 的 task 计数纠正为 8/8 | 见 §5 与 L1 |
+| 5 | `record_tasks_snapshot`（仓库自带写入器）把 `iteration.json` 的 task 计数纠正为 8/8 | 本地验收的额外门要求 `iteration.json` 的 `tasks_done == tasks_total > 0`（真相 8/8，记账值 0）；**该字段不参与 verifier 的 eligibility 判定**（见 §5） |
 | 6 | `phase2_5_review.sh`（输入 1） | P2.5  HARD pause，用户裁决 |
 | 7 | `phase3_archive.sh` → 判决缓存复用 → delta 应用（`openspec/specs/p0-improvement-source-resolution/spec.md` +1 requirement）→ `openspec archive` → worktree/分支清理 → iteration 标 archived → plan 文件移除 | **未使用任何旁路**（`ARCHIVE_ALLOW_UNMERGED` / `SKIP_RDD_VERIFIER` / `SKIP_AC_VERIFICATION` 均未设置） |
 
