@@ -1,6 +1,6 @@
 """skills/guide-design/scripts/generate_full_proposal.py — D2 mapping.
 
-Reads .rddf/improvements/<name>.md (5 sections: 架构依据 / 范围 / 关键场景 / 技术约束 / 验收标准)
+Reads an improvement file (5 sections: —— 路径由调用方经 IMPROVEMENTS_PATH 传入；ADR-0065 后不再隐含「文件名 == change 名」的约定（派生 change 可指向兄弟 improvement） 架构依据 / 范围 / 关键场景 / 技术约束 / 验收标准)
 plus head fields (阶段 / 分类 / 类型), emits a complete openspec proposal.md draft.
 
 D2 mapping:
@@ -71,6 +71,23 @@ def validate_improvements_head(md: str) -> dict[str, str]:
     head.setdefault("分类", "general")
     head.setdefault("类型", "feature")
     return head
+
+
+def _extract_section_raw(md: str, title: str | list[str]) -> str:
+    """原样取出 '## <title>' 段的正文（**不 strip**）。
+
+    ADR-0065 AC-2 要求派生 proposal 的 `## Acceptance` 段与源 improvement
+    **逐字节相同** ⇒ 提取时不能丢掉尾部的空行（`_extract_section` 会 strip）。
+    """
+    for t in ([title] if isinstance(title, str) else list(title)):
+        pattern = re.compile(
+            rf"^## {re.escape(t)}\s*$(.*?)(?=^## |\Z)",
+            re.MULTILINE | re.DOTALL,
+        )
+        m = pattern.search(md)
+        if m:
+            return m.group(1)
+    return ""
 
 
 def _extract_section(
@@ -350,6 +367,18 @@ def generate_full_proposal(change_name: str, improvements_md: str) -> str:
     scenarios = _extract_section(improvements_md, ["关键场景", "Scenarios"])
     constraints = _extract_section(improvements_md, ["技术约束", "Capabilities", "Constraints"])
     acceptance = _extract_section(improvements_md, ["验收", "验收标准", "Acceptance"])
+    # ADR-0065 AC-2：派生 proposal 的 `## Acceptance` 段与源 improvement **逐字节相同**
+    # （条数一致还不够 —— 尾部空行被 strip 掉就会差字节，判据无法机械比对）。
+    # 模板在正文前后各补一个换行 ⇒ 这里去掉首尾各一个换行，模板负责补回。
+    _acceptance_raw = _extract_section_raw(
+        improvements_md, ["验收", "验收标准", "Acceptance"]
+    )
+    if (
+        _acceptance_raw.strip()
+        and _acceptance_raw.startswith("\n")
+        and _acceptance_raw.endswith("\n")
+    ):
+        acceptance = _acceptance_raw[1:-1]
 
     in_scope_items, out_scope_items = _extract_scope_items(scope)
     if not in_scope_items and scope:
@@ -667,4 +696,37 @@ if __name__ == "__main__":
         # 只打印 delta 的目标 capability（`specs/<capability>/` 的落点决策用；空 = 未声明）。
         print(delta_target_capability(text) or "")
     else:
-        print(generate_full_proposal(change_name, text))
+        body = generate_full_proposal(change_name, text)
+        # ADR-0065 Decision 5: 派生 change 的 AC 归属必须是**机读**字段，不能只靠散文注释
+        # —— 否则 verifier 对兄弟 change 已交付的 AC 会做仪式性通过，归档记录也会把交付
+        # 记到错误的 change 名下。幂等：已存在 ac_sharing 时不重复注入。
+        source = os.environ.get("SOURCE_IMPROVEMENT", "").strip()
+        if not source:
+            source = os.path.splitext(os.path.basename(improvements_path))[0]
+        if "**ac_sharing**:" not in body:
+            siblings = []
+            for item in (x.strip() for x in os.environ.get("SIBLING_CHANGES", "").split(",")):
+                if not item:
+                    continue
+                parts = item.split(":")
+                entry = {"change": parts[0]}
+                if len(parts) > 1 and parts[1]:
+                    entry["archived_at"] = parts[1]
+                if len(parts) > 2 and parts[2]:
+                    entry["commit"] = parts[2]
+                siblings.append(entry)
+            rendered = ", ".join(
+                "{" + ", ".join(f"{k}: {v}" for k, v in s.items()) + "}" for s in siblings
+            )
+            header = (
+                "**ac_sharing**: full\n"
+                f"**source_improvement**: {source}\n"
+                f"**siblings**: [{rendered}]"
+            )
+            lines = body.splitlines()
+            if lines and lines[0].startswith("# "):
+                lines = [lines[0], "", header] + lines[1:]
+            else:
+                lines = [header, ""] + lines
+            body = "\n".join(lines)
+        print(body)

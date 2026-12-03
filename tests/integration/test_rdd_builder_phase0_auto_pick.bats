@@ -173,16 +173,31 @@ print('OK: approval_status = approved')
     [[ "$output" == *"option 1 (approve)"* ]]
 }
 
-@test "auto-pick default: no proposal.md + improvement file with 1 AC → AC count from improvement (per ADR-0049)" {
-    write_planner_handoff "simple"
+# 原用例断言「无 proposal.md 时仍 auto-pick 到 case 5 并派发」——这正是 ADR-0065
+# Decision 3 E3 要禁止的悬空派发：rdd-quick 的 --from-builder 入口
+# （skills/rdd-quick/SKILL.md:94-96）复用 rdd-builder 已生成的 proposal.md，
+# 无 proposal 时只会写下悬空的 proposal_path。此处保留该用例的**原始断言点**
+# （AC 计数从 improvement 取），把路由改为 case 1；case 5 的拒绝另立新用例。
+@test "auto-pick default: no proposal.md + improvement with 1 AC → AC count from improvement (per ADR-0065 D1)" {
+    write_planner_handoff "complex"
     rm openspec/changes/test-change/proposal.md
 
     run_auto test-change
     [ "$status" -eq 0 ]
     [[ "$output" == *"AC count: 1"* ]]
     [[ "$output" == *"from .rddf/improvements"* ]]
-    [[ "$output" == *"option 5 (dispatch-quick)"* ]]
-    [[ "$output" == *"DISPATCH_TO_QUICK=1"* ]]
+    [[ "$output" == *"option 1 (approve)"* ]]
+}
+
+# ADR-0065 Decision 3 E3
+@test "E3: 无 proposal.md 时 dispatch-quick 被拒绝（不得凭空派发）" {
+    write_planner_handoff "simple"
+    rm openspec/changes/test-change/proposal.md
+
+    run_auto test-change --dispatch-quick
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"dispatch-quick 需要已存在的 proposal.md"* ]]
+    [ ! -f .rddf/state/rdd-quick-context.json ]
 }
 
 
