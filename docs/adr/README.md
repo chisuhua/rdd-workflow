@@ -75,8 +75,8 @@
 | [ADR-0046](ADR-0046-arch-analyzer-protocol-subset.md) | ADR-0046: arch-analyzer protocol subset | 已替代为 ADR-0057（gap-analysis 协议已删除；rdd-arch 简化为 ADR + theme doc 双工件） | 2026-09-07 |
 | [ADR-0047](ADR-0047-rdd-quick-bypass-path.md) | ADR-0047: rdd-quick bypass path — 无 openspec change 的快速执行路径 | 已采纳 + AMENDED (per ADR-0048, 2026-09-09) | 2026-09-07 (original); 2026-09-09 (amended) |
 | [ADR-0048](ADR-0048-v4-stage-merge-revision.md) | ADR-0048: v4 stage-merge 修订 — rdd-arch 完全脱离 roadmap + rdd-builder P0 触发 rdd-quick | 已采纳 (2026-09-09) | 2026-09-09 |
-| [ADR-0049](ADR-0049-rdd-builder-phase0-llm-integration.md) | ADR-0049: rdd-builder Phase 0 LLM Integration (Pre-flight Reasoning + Feedback Generation + Hidden Complexity Check) | 待采纳 | 2026-09-10 |
-| [ADR-0050](ADR-0050-rdd-builder-auto-pick-mode.md) | ADR-0050: rdd-builder / rdd-quick 全自动决策模式 (per 用户 UX 需求) | 待采纳 | 2026-09-10 |
+| [ADR-0049](ADR-0049-rdd-builder-phase0-llm-integration.md) | ADR-0049: rdd-builder Phase 0 LLM Integration (Pre-flight Reasoning + Feedback Generation + Hidden Complexity Check) | 已采纳（2026-12-03 追认 as-built；Decision 4 与 `:139-141` 被 [ADR-0065](ADR-0065-p0-input-contract.md) 取代） | 2026-09-10 |
+| [ADR-0050](ADR-0050-rdd-builder-auto-pick-mode.md) | ADR-0050: rdd-builder / rdd-quick 全自动决策模式 (per 用户 UX 需求) | 已采纳（2026-12-03 追认 as-built；Decision 5 被 [ADR-0065](ADR-0065-p0-input-contract.md) 取代） | 2026-09-10 |
 | [ADR-0051](ADR-0051-skill-description-convention.md) | ADR-0051: Skill `description` 字段约定 — 正向触发条件 + 单一职责 | 待采纳 | 2026-09-15 |
 | [ADR-0052](ADR-0052-layer-0-progressive-context.md) | ADR-0052: Layer 0 渐进式上下文注入架构 | 已采纳 | 2026-09-21 |
 | [ADR-0053](ADR-0053-rdd-env-bootstrap-orchestrator.md) | ADR-0053: rdd-env-bootstrap 编排层 | 已采纳 | 2026-09-22 |
@@ -91,6 +91,7 @@
 | [ADR-0062](ADR-0062-recommender-single-implementation.md) | ADR-0062: 推荐器决策树收敛到单一实现 | 已采纳（2026-11-19，oracle + critic 双审通过） | 2026-11-19 |
 | [ADR-0063](ADR-0063-retire-guide-orchestrator.md) | ADR-0063: 退役 Guide-as-Orchestrator（取代 ADR-0055 / ADR-0056） | 已采纳（2026-11-19，oracle + critic 双审通过；**执行前置已于 2026-11-19 满足** —— 跨仓 D7 + `rddf-skills.sh` 修订已合入 opencode 仓 commit `82adaa6`） | 2026-11-19 |
 | [ADR-0064](ADR-0064-session-layering-contract.md) | ADR-0064: 会话四层分离 —— 执行身份归治理面、工作流状态归项目层 | 已采纳 · 部分实施（2026-12-03：Decision 1–5 随 change-1 归档落地；Decision 6 改名待 change-2） | 2026-12-02 |
+| [ADR-0065](ADR-0065-p0-input-contract.md) | ADR-0065: rdd-builder P0 输入契约 —— 数据源用途分治、来源解析与缺失即失败 | 已采纳，未实施（2026-12-03 决策生效；待 P0 实施 change 落地） | 2026-12-03 |
 <!-- ADR_INDEX_END -->
 
 ## 架构演进

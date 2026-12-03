@@ -1,7 +1,8 @@
 # ADR-0049: rdd-builder Phase 0 LLM Integration (Pre-flight Reasoning + Feedback Generation + Hidden Complexity Check)
 
 > **Date**: 2026-09-10
-> **Status**: 待采纳
+> **Status**: 已采纳（2026-12-03 追认 as-built；Decision 4 与 `:139-141` 被 [ADR-0065](ADR-0065-p0-input-contract.md) 取代）
+> **归置说明**: D1/D2/D3/D5 已实施（`skills/rdd-builder/SKILL.md:98/:150/:257/:295` + `phase0_approval.sh:316-349` + `test_rdd_builder_phase0_llm.bats`）
 > **Supersedes**: (none)
 > **Amends**: [ADR-0048 §Decision 3](ADR-0048-v4-stage-merge-revision.md)
 > **Author**: rdd-builder evolution

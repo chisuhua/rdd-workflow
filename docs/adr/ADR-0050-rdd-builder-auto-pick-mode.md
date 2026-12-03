@@ -1,7 +1,8 @@
 # ADR-0050: rdd-builder / rdd-quick 全自动决策模式 (per 用户 UX 需求)
 
 > **Date**: 2026-09-10
-> **Status**: 待采纳
+> **Status**: 已采纳（2026-12-03 追认 as-built；Decision 5 被 [ADR-0065](ADR-0065-p0-input-contract.md) 取代）
+> **归置说明**: D1-D4（auto-pick）已实施于 `phase0_approval.sh:57-142` + 24 条 `test_rdd_builder_phase0_auto_pick.bats`；`:86` 标题「per ADR-0049 Decision 4」系转写笔误
 > **Supersedes**: (none)
 > **Amends**: [ADR-0048 §Decision 3](ADR-0048-v4-stage-merge-revision.md), [ADR-0049](ADR-0049-rdd-builder-phase0-llm-integration.md)
 > **Author**: rdd-builder evolution
