@@ -293,6 +293,29 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [split-missing-status-diagnostic](improvements/split-missing-status-diagnostic.md) | P2 | 2026-11-30 | 已实施 |
+| [retire-guide-orchestrator](improvements/retire-guide-orchestrator.md) | P1 | 2026-11-19 | 已实施 |
+| [fix-spec-residue-guard](improvements/fix-spec-residue-guard.md) | P2 | 2026-11-20 | 已实施 |
+| [fix-schema-version-label-drift-in-theme-docs](improvements/fix-schema-version-label-drift-in-theme-docs.md) | P3 | 2026-12-01 | 已实施 |
+| [fix-planner-feedback-theme-ref-key-compat](improvements/fix-planner-feedback-theme-ref-key-compat.md) | P2 | 2026-12-01 | 已实施 |
+| [fix-planner-feedback-theme-ref-escape-hatch](improvements/fix-planner-feedback-theme-ref-escape-hatch.md) | P3 | 2026-12-02 | 已实施 |
+| [fix-iteration-tasks-done-stale-after-archive](improvements/fix-iteration-tasks-done-stale-after-archive.md) | P3 | 2026-12-01 | 已实施 |
+| [fix-improvement-frontmatter-field-pollution](improvements/fix-improvement-frontmatter-field-pollution.md) | P3 | 2026-12-01 | 已实施 |
+| [fix-flaky-perf-assertion-blocks-commit-gate](improvements/fix-flaky-perf-assertion-blocks-commit-gate.md) | P2 | 2026-12-01 | 已实施 |
+| [fix-commit-gate-existing-vacuous-declarations](improvements/fix-commit-gate-existing-vacuous-declarations.md) | P2 | 2026-12-01 | 已实施 |
+| [fix-carry-artifacts-overwrites-worktree-edits](improvements/fix-carry-artifacts-overwrites-worktree-edits.md) | P2 | 2026-11-30 | 已实施 |
+| [fix-adr-shape-debt-convergence](improvements/fix-adr-shape-debt-convergence.md) | P2 | 2026-11-24 | 已实施 |
+| [feat-roadmap-discovery-completion](improvements/feat-roadmap-discovery-completion.md) | P1 | 2026-09-22 | 已实施 |
+| [feat-guide-orchestrator-session-event-bus](improvements/feat-guide-orchestrator-session-event-bus.md) | P1 | 2026-09-23 | 已实施 |
+| [consolidate-recommender-implementation](improvements/consolidate-recommender-implementation.md) | P2 | 2026-11-19 | 已实施 |
+| [complete-guide-orchestrator-flow](improvements/complete-guide-orchestrator-flow.md) | P0 | 2026-09-24 | 已实施 |
+| [cleanup-guide-star-residue](improvements/cleanup-guide-star-residue.md) | P3 | 2026-11-19 | 已实施 |
+| [add-stage-guide-e2e-cross-process-coverage](improvements/add-stage-guide-e2e-cross-process-coverage.md) | P1 | 2026-09-23 | 已实施 |
+| [add-roadmap-phases-and-md-integrity-category](improvements/add-roadmap-phases-and-md-integrity-category.md) | P1 | 2026-10-07 | 已实施 |
+| [add-improvement-status-migration](improvements/add-improvement-status-migration.md) | P2 | 2026-11-30 | 已实施 |
+| [add-guide-polling-loop-implementation](improvements/add-guide-polling-loop-implementation.md) | P0 | 2026-09-23 | 已实施 |
+| [add-commit-gate-baseline-known-failures](improvements/add-commit-gate-baseline-known-failures.md) | P1 | 2026-11-27 | 已实施 |
+| [add-commit-gate-baseline-doctor-carrier](improvements/add-commit-gate-baseline-doctor-carrier.md) | P1 | 2026-12-01 | 已实施 |
 | [fix-doc-drift-residual](improvements/fix-doc-drift-residual.md) | P2 | 2026-11-24 | 已实施 |
 | [adr-0060-shape-contract-implementation](improvements/adr-0060-shape-contract-implementation.md) | P2 | 2026-11-24 | 已实施 |
 | [fix-spec-v3-naming-sync](improvements/fix-spec-v3-naming-sync.md) | P2 | 2026-11-24 | 已实施 |

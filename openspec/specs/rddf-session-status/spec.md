@@ -2,13 +2,17 @@
 
 ## Purpose
 TBD - created by archiving change add-rddf-session-status-cmd. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: Status Subcommand Outputs Table + Binding + Counts
 
 The rddf-session skill SHALL provide a `status` subcommand that emits:
 - A binding line identifying the current active session for the calling owner (or "no current binding")
 - A table of all rddf-sessions (sorted: active first, then by started_at descending)
 - A counts summary grouped by session state
+
+Binding lookup matches on `execution_session_id` (ADR-0064); the retired field name is normalized on read.
 
 #### Scenario: Caller has active session
 
@@ -18,7 +22,7 @@ The rddf-session skill SHALL provide a `status` subcommand that emits:
 
 #### Scenario: Caller has no active session
 
-- GIVEN no `active` rddf-session with `owner_opencode_session_id` matching the caller
+- GIVEN no `active` rddf-session with `execution_session_id` matching the caller
 - WHEN `status` is invoked
 - THEN output shows `📍 No current binding` followed by the table and counts (if any sessions exist)
 
@@ -27,6 +31,13 @@ The rddf-session skill SHALL provide a `status` subcommand that emits:
 - GIVEN `sessions.json` contains zero sessions
 - WHEN `status` is invoked
 - THEN output shows `📍 No current binding` and `(no rddf-sessions found)`
+
+#### Scenario: Legacy record with the retired field name
+
+- GIVEN `sessions.json` holds a record that only carries `owner_opencode_session_id` (pre-rename)
+- WHEN `status` is invoked by that same session
+- THEN the record is normalized on read and the caller still sees its binding line
+- AND `sessions.json` on disk is left unchanged
 
 ### Requirement: Status Subcommand Is Read-Only
 
@@ -53,4 +64,3 @@ The `guide` skill's `scan-state.sh` SHALL emit a binding line via `scan_binding_
 - GIVEN no active session owned by caller (only owned by others, or none)
 - WHEN `scan-state.sh::scan_state` runs
 - THEN no `📍` line is emitted
-
