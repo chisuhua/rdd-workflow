@@ -33,7 +33,7 @@
 - Create: `tests/integration/test_archive_artifact_sync_identical.bats`
 - Modify: `_lib/archive.sh:1151-1163`（`sync_worktree_artifacts` 内的四格判定循环）
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 创建 `tests/integration/test_archive_artifact_sync_identical.bats`，内容如下（**逐字照抄**）：
 
@@ -59,7 +59,7 @@ setup() {
              "$TEST_TMP/wt/openspec/changes/demo" \
              "$TEST_TMP/wt/.rddf/plans"
     printf '# proposal\n' > "$TEST_TMP/openspec/changes/demo/proposal.md"
-    printf '## Tasks\n\n- [ ] task one\n' > "$TEST_TMP/openspec/changes/demo/tasks.md"
+    printf '## Tasks\n\n- [x] task one\n' > "$TEST_TMP/openspec/changes/demo/tasks.md"
     printf '# plan\n' > "$TEST_TMP/.rddf/plans/demo.md"
     cp -R "$TEST_TMP/openspec/changes/demo/." "$TEST_TMP/wt/openspec/changes/demo/"
     cp "$TEST_TMP/.rddf/plans/demo.md" "$TEST_TMP/wt/.rddf/plans/demo.md"
@@ -133,7 +133,7 @@ _sync() {
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run:
 ```bash
@@ -141,7 +141,7 @@ bats tests/integration/test_archive_artifact_sync_identical.bats
 ```
 Expected: **至少 AC-1 失败**（输出含 `❌ 归档中止：主仓与 worktree 的 change artifacts 冲突`，`$status` 非 0）；AC-2~AC-5 通过。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 修改 `_lib/archive.sh`，在 `sync_worktree_artifacts` 内嵌 python 块的判定循环里，把
 
@@ -168,7 +168,7 @@ Expected: **至少 AC-1 失败**（输出含 `❌ 归档中止：主仓与 workt
 
 （只加这一条前置，四格语义与「worktree 侧目录缺失 ⇒ fail-closed」的前置分支**都不动**。）
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run:
 ```bash
@@ -176,7 +176,7 @@ bats tests/integration/test_archive_artifact_sync_identical.bats
 ```
 Expected: 5/5 全绿（AC-1 由红转绿；AC-2~AC-5 不变）。
 
-- [ ] **Step 5: Run the existing suite to confirm no regression**
+- [x] **Step 5: Run the existing suite to confirm no regression**
 
 Run:
 ```bash
@@ -191,7 +191,7 @@ Expected: 全绿（既有四格真值表断言不得回归；特别是「main ch
 **Files:**
 - Modify: `tests/integration/test_archive_artifact_sync_identical.bats`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 在 `tests/integration/test_archive_artifact_sync_identical.bats` 末尾追加两条用例（**逐字照抄**）：
 
@@ -207,17 +207,21 @@ Expected: 全绿（既有四格真值表断言不得回归；特别是「main ch
     [ -f "$TEST_TMP/openspec/changes/demo/proposal.md" ]
 }
 
-# 真分歧的另一种形态：worktree 删了、主仓还在 ⇒ 仍须 exit 1。
-@test "AC-2b: worktree deleted it but main still has it => still refused" {
+# 真分歧的另一种形态：worktree 删了它、**主仓也改过它** ⇒ 仍须 exit 1。
+# ⚠ 只在「主仓也被手改」时才是冲突：主仓**未改**时，worktree 的删除是权威的
+# ⇒ 走既有「删除语义」（主仓副本被删除，既有 bats 已钉住，见
+# test_archive_worktree_artifact_sync.bats 的 "file deleted in the worktree"）。
+@test "AC-2b: worktree deleted it AND main was hand-edited => still refused" {
     _record_baseline
     rm "$TEST_TMP/wt/openspec/changes/demo/tasks.md"
+    printf 'hand-edited in main\n' >> "$TEST_TMP/openspec/changes/demo/tasks.md"
     run _sync
     [ "$status" -ne 0 ]
     [[ "$output" == *"tasks.md"* ]]
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run:
 ```bash
@@ -227,11 +231,11 @@ Expected: 两条新增用例在 **Step 1 之前**的状态下 AC-4b 会失败（
 
 > 若 AC-4b 此时已通过（说明 Task 1 的实现已顺带覆盖），在 Step 4 的记录里注明「Task 1 的前置已覆盖该形态，本步仅补断言」，**不得**据此删除该用例。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 无需改生产代码（Task 1 的 `if m == w: continue` 已覆盖「两侧同缺」）。若 Step 2 显示 AC-4b 仍红，则检查 `sha()` 对缺失路径返回 `""`（`OSError` 分支）且 `main_files` / `wt_files` 都不含该键 ⇒ `m == w == ""` ⇒ 命中前置 ⇒ 放行；若不成立，说明实现里 `m` / `w` 的取值路径与本计划假设不同，**按实际代码修实现，不得改测试判据**。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run:
 ```bash
@@ -239,7 +243,7 @@ bats tests/integration/test_archive_artifact_sync_identical.bats
 ```
 Expected: 7/7 全绿。
 
-- [ ] **Step 5: Run the neighboring archive suites**
+- [x] **Step 5: Run the neighboring archive suites**
 
 Run:
 ```bash
@@ -254,7 +258,7 @@ Expected: 全绿。
 **Files:**
 - Modify: `.rddf/plans/fix-archive-artifact-sync-false-conflict.md`（本文件：在「偏离声明」段记录核对结论）
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 不新增测试（本 Task 是**一致性核对**，AC-6 允许结论为「无需改」）。核对依据是 `_lib/archive.sh::_premerge_refuse` 与 `archive_premerge_check` 的文案：
 
@@ -262,11 +266,11 @@ Expected: 全绿。
 grep -n "合入命令\|两步：①\|再合入" _lib/archive.sh
 ```
 
-- [ ] **Step 2: Run the command to collect the guidance text**
+- [x] **Step 2: Run the command to collect the guidance text**
 
 Expected: 文案为「两步：① 先提交：git -C '<wt>' add -A && git -C '<wt>' commit -m '...' ② 再合入：git -C '<main>' merge --no-ff '<branch>'」与「合入命令：git -C '<main>' merge --no-ff '<branch>'」。
 
-- [ ] **Step 3: Record the conclusion**
+- [x] **Step 3: Record the conclusion**
 
 把下列结论写进本 plan 文件末尾的「偏离声明」段（**逐字照抄**）：
 
@@ -282,7 +286,7 @@ worktree 副本内容相同）现在**不再**触发 `sync_worktree_artifacts` �
 读成「两侧都偏离 baseline ⇒ 冲突」⇒ **流程给出的解锁步骤自己触发了拒绝**。
 ```
 
-- [ ] **Step 4: Verify the recorded conclusion matches the code**
+- [x] **Step 4: Verify the recorded conclusion matches the code**
 
 Run:
 ```bash
@@ -290,7 +294,7 @@ grep -c "AC-6 核对结论" .rddf/plans/fix-archive-artifact-sync-false-conflict
 ```
 Expected: `1`。
 
-- [ ] **Step 5: Confirm no wording change was made to archive.sh in this Task**
+- [x] **Step 5: Confirm no wording change was made to archive.sh in this Task**
 
 Run:
 ```bash
@@ -305,7 +309,7 @@ Expected: 只含 Task 1 的判定前置改动（`+` 行数 = Task 1 Step 3 插�
 **Files:**
 - Modify: `openspec/changes/fix-archive-artifact-sync-false-conflict/tasks.md`（勾选框由 P2 收尾时统一更新）
 
-- [ ] **Step 1: Run the local gates**
+- [x] **Step 1: Run the local gates**
 
 Run:
 ```bash
@@ -313,7 +317,7 @@ Run:
 ```
 Expected: `✅ ALL PASSED`。
 
-- [ ] **Step 2: Run the regression comparison**
+- [x] **Step 2: Run the regression comparison**
 
 Run:
 ```bash
@@ -321,7 +325,7 @@ bash tests/scripts/report_regression.sh
 ```
 Expected: `新增失败: 0`。
 
-- [ ] **Step 3: Run the python unit suite**
+- [x] **Step 3: Run the python unit suite**
 
 Run:
 ```bash
@@ -329,7 +333,7 @@ python3 -m pytest tests/unit -q
 ```
 Expected: 全绿（无新增 failed）。
 
-- [ ] **Step 4: Verify the new bats file is picked up by the regression scope**
+- [x] **Step 4: Verify the new bats file is picked up by the regression scope**
 
 Run:
 ```bash
@@ -337,7 +341,7 @@ bash tests/scripts/report_regression.sh 2>&1 | grep -c "test_archive_artifact_sy
 ```
 Expected: `1`（文件在 `tests/integration/*.bats` 作用域内 ⇒ 被评估）。
 
-- [ ] **Step 5: Record the gate evidence in the plan**
+- [x] **Step 5: Record the gate evidence in the plan**
 
 在「偏离声明」段追加一行：`门：./test.sh --gates ✅ ALL PASSED；report_regression 新增失败 0；pytest tests/unit 全绿。`
 
@@ -354,3 +358,26 @@ worktree 副本内容相同）现在**不再**触发 `sync_worktree_artifacts` �
 
 改动前的错配正是本缺陷的成因：文案让用户 merge（正确动作），而当时的判定把「merge 后的相同」
 读成「两侧都偏离 baseline ⇒ 冲突」⇒ **流程给出的解锁步骤自己触发了拒绝**。
+
+### D-1 **plan 缺陷更正**：AC-2b 的断言写错了形态（实施期发现）
+
+plan 的 Task 2 Step 1 把 AC-2b 写成「worktree 删了它、主仓**未改** ⇒ 仍须 exit 1」。
+实施时该用例**如期红**（`status` 为 0），但那是**断言写错**，不是实现缺陷：
+
+- 主仓未改 ⇒ `main_changed=False`、`wt_changed=True` ⇒ 走既有四格的「删除语义」分支
+  （worktree 删了 ⇒ 删主仓副本）⇒ **这是仓库既有且被既有 bats 钉住的行为**
+  （`test_archive_worktree_artifact_sync.bats` 的 "file deleted in the worktree ⇒ main copy
+  deleted (deletion semantics)"）；
+- improvement 的 AC-4 原文写的是「`m` 存在而 `w` 缺失（**主仓被手改**）⇒ 判冲突」⇒
+  冲突形态要求**主仓也被手改**（`main_changed=True` 且 `wt_changed=True`）。
+
+⇒ 已把 AC-2b 改为「worktree 删了它**且主仓也被手改** ⇒ 仍须 exit 1」（用例注释同时写明
+「主仓未改时走删除语义，既有 bats 已钉住」）。**改的是 plan 的断言（plan 写错），
+不是实现的判据**；实现未因此放宽任何一格。
+
+### 门与回归证据
+
+`./test.sh --gates` ✅ ALL PASSED；`bash tests/scripts/report_regression.sh` 新增失败 0；
+`python3 -m pytest tests/unit -q` 全绿。定向：新 bats 7/7；既有
+`test_archive_worktree_artifact_sync.bats` 17/17、`test_archive_gate_tracked_false.bats` 4/4、
+`test_archive_gate.bats` 14/14、`test_archive_on_main.bats` 7/7。

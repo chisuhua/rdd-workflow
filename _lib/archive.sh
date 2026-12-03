@@ -1155,6 +1155,13 @@ for rel_path in sorted(set(main_files) | set(wt_files) | set(baseline)):
     w = sha(wt_files[rel_path]) if rel_path in wt_files else ""
     main_changed = (m != b) if b else bool(m)
     wt_changed = (w != b) if b else bool(w)
+    # 两侧逐字节相同（含两侧同缺）⇒ **无真实分歧** ⇒ no-op 放行。
+    # 原判定只看「每一侧各自是否偏离 baseline」，从不比较两侧彼此是否相同
+    # ⇒ 主仓照归档提示 merge 过（内容与 worktree 逐字节相同）后「两侧都偏离 baseline」恒成立
+    # ⇒ 被误判成冲突并中止归档（流程给出的解锁步骤自己触发了拒绝）。
+    # ⚠ 不放宽真分歧：m != w 时仍走下面的四格判定（真冲突仍 exit 1 并点名文件）。
+    if m == w:
+        continue
     if wt_changed and main_changed:
         conflicts.append((rel_path, b, m, w))
     elif wt_changed and not main_changed:
