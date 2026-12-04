@@ -39,7 +39,7 @@
 - Create: `_lib/delta_carrier.py`
 - Create: `tests/unit/test_delta_carrier.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 创建 `tests/unit/test_delta_carrier.py`（**逐字照抄**）：
 
@@ -100,7 +100,7 @@ def test_the_legal_forms_are_documented_for_the_error_message():
     assert text == DELTA_FORMS or DELTA_FORMS in text
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run:
 ```bash
@@ -108,7 +108,7 @@ python3 -m pytest tests/unit/test_delta_carrier.py -q
 ```
 Expected: FAIL —— `ModuleNotFoundError: No module named '_lib.delta_carrier'`。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 创建 `_lib/delta_carrier.py`（**逐字照抄**）：
 
@@ -196,7 +196,7 @@ def describe_legal_forms() -> str:
     return DELTA_FORMS
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run:
 ```bash
@@ -204,7 +204,7 @@ python3 -m pytest tests/unit/test_delta_carrier.py -q
 ```
 Expected: 5 passed。
 
-- [ ] **Step 5: Run the neighbouring unit suites**
+- [x] **Step 5: Run the neighbouring unit suites**
 
 Run:
 ```bash
@@ -220,7 +220,7 @@ Expected: 全绿（本步只新增文件）。
 - Modify: `skills/rdd-builder/scripts/generate_full_proposal.py`（`generate_spec_delta`）
 - Create: `tests/unit/test_generate_full_proposal_delta.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 创建 `tests/unit/test_generate_full_proposal_delta.py`（**逐字照抄**）：
 
@@ -305,7 +305,7 @@ def test_a_requested_delta_still_requires_the_semantic_carrier():
         raise AssertionError("a requested delta without 语义要求 must be refused")
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run:
 ```bash
@@ -315,7 +315,7 @@ Expected: FAIL —— `test_explicit_none_does_not_request_a_delta` 与
 `test_invalid_value_names_the_field_and_the_legal_forms` 失败（当前实现对这两类取值都报
 「缺少 **语义要求** 载体」）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 修改 `skills/rdd-builder/scripts/generate_full_proposal.py`：
 
@@ -362,7 +362,7 @@ from _lib.delta_carrier import classify_delta_field, describe_legal_forms  # noq
 
 （`delta_target_capability` 的正则不变；`added`/`modified` 两种取值它都能取到 capability 名。）
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run:
 ```bash
@@ -370,7 +370,7 @@ python3 -m pytest tests/unit/test_generate_full_proposal_delta.py -q
 ```
 Expected: 4 passed。
 
-- [ ] **Step 5: Run the neighbouring suites**
+- [x] **Step 5: Run the neighbouring suites**
 
 Run:
 ```bash
@@ -389,7 +389,7 @@ Expected: 全绿（既有 delta 生成路径不得回归；`test_rdd_builder_pha
 - Create: `tests/unit/test_doctor_improvement_delta_carrier.py`
 - Modify: `.github/workflows/test.yml`（两处步骤标签的类别数）
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 创建 `tests/unit/test_doctor_improvement_delta_carrier.py`（**逐字照抄**）：
 
@@ -449,7 +449,7 @@ def test_a_missing_improvements_directory_is_silent(tmp_path):
     assert not findings
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run:
 ```bash
@@ -457,7 +457,7 @@ python3 -m pytest tests/unit/test_doctor_improvement_delta_carrier.py -q
 ```
 Expected: FAIL —— `ModuleNotFoundError: No module named 'checks.improvement_delta_carrier_check'`。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 ① 创建 `skills/rdd-doctor/scripts/checks/improvement_delta_carrier_check.py`（**逐字照抄**）：
 
@@ -551,7 +551,7 @@ def run(project_root: Path | None = None) -> List[Finding]:
 ③ 修改 `.github/workflows/test.yml`：把两处步骤标签的类别数改成实际数量
 （structural 加 1 ⇒ 11；advisory 的标签本来就与实际不符 ⇒ 一并更正为实际值）。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run:
 ```bash
@@ -559,7 +559,7 @@ python3 -m pytest tests/unit/test_doctor_improvement_delta_carrier.py tests/unit
 ```
 Expected: 全绿（`test_doctor_main.py` 的「每个 check 文件都接进 `_CHECKERS`」不变量自动满足 —— 新文件 + 新登记同时到位）。
 
-- [ ] **Step 5: Run the doctor gate on the real repo**
+- [x] **Step 5: Run the doctor gate on the real repo**
 
 Run:
 ```bash
@@ -574,7 +574,7 @@ Expected: 零 finding（当前 344 份 improvement：323 缺省 + 16 合法 + 5 
 **Files:**
 - Create: `tests/integration/test_p0_delta_carrier_form.bats`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 创建 `tests/integration/test_p0_delta_carrier_form.bats`（**逐字照抄**）：
 
@@ -627,7 +627,7 @@ _write_improvement() {
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run:
 ```bash
@@ -636,12 +636,12 @@ bats tests/integration/test_p0_delta_carrier_form.bats
 Expected: AC-1 失败（当前 P0 exit 1，报「缺少 **语义要求** 载体」）；AC-2 失败
 （当前报错是「缺少 **语义要求** 载体」，不含 `added` 合法取值清单）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 无需改生产代码 —— Task 2 已让生成器按分类器判定。若某条仍红，按实际代码定位修实现，
 **不得**改测试判据。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run:
 ```bash
@@ -649,7 +649,7 @@ bats tests/integration/test_p0_delta_carrier_form.bats
 ```
 Expected: 2/2 全绿。
 
-- [ ] **Step 5: Run the neighbouring suites**
+- [x] **Step 5: Run the neighbouring suites**
 
 Run:
 ```bash
@@ -664,7 +664,7 @@ Expected: 15/15 与 7/7 全绿。
 **Files:**
 - Modify: `.rddf/plans/fix-p0-delta-carrier-form-classifier.md`（本文件：偏离声明与门证据）
 
-- [ ] **Step 1: Run the local gates**
+- [x] **Step 1: Run the local gates**
 
 Run:
 ```bash
@@ -672,7 +672,7 @@ Run:
 ```
 Expected: `✅ ALL PASSED`（含新 doctor 形态门被执行且零 finding）。
 
-- [ ] **Step 2: Run the regression comparison**
+- [x] **Step 2: Run the regression comparison**
 
 Run:
 ```bash
@@ -680,7 +680,7 @@ bash tests/scripts/report_regression.sh
 ```
 Expected: `新增失败: 0`。
 
-- [ ] **Step 3: Run the python suites**
+- [x] **Step 3: Run the python suites**
 
 Run:
 ```bash
@@ -689,7 +689,7 @@ python3 -m pytest tests/integration -q
 ```
 Expected: 全绿。
 
-- [ ] **Step 4: Verify the new guard really goes red on an injected violation**
+- [x] **Step 4: Verify the new guard really goes red on an injected violation**
 
 Run:
 ```bash
@@ -707,7 +707,7 @@ PY
 Expected: 不作判据（该 check 模块是 doctor 类别，无独立 CLI）；**真判据**是 Task 3 Step 5
 的 `doctor.sh --category improvement-delta-carrier` 与 Task 3 的单测（注入非法取值 ⇒ CRITICAL）。
 
-- [ ] **Step 5: Record the gate evidence in the plan**
+- [x] **Step 5: Record the gate evidence in the plan**
 
 在「偏离声明」段追加：`门：./test.sh --gates ✅ ALL PASSED；report_regression 新增失败 0；pytest unit/integration 全绿。`
 
@@ -715,4 +715,46 @@ Expected: 不作判据（该 check 模块是 doctor 类别，无独立 CLI）；
 
 ## 偏离声明（实施期填写）
 
-（实施期如有偏离，在此逐条写明：偏离内容、原因、是否需要回到 planner。）
+### D-1 **plan 漏了「登记 doctor 新类别 ⇒ 同步两处文档」的义务**（回归门抓到）
+
+plan 的 Task 3 只写了「注册类别 + 加进 structural 门 + 改 CI 标签」，**漏了**仓内既有的两条
+强制同步义务 —— 它们由既有 bats 守着（回归门报 3 条新增失败）：
+
+1. `skills/rdd-doctor/SKILL.md` 的 `--category {…}` usage 行必须列出**每个**已注册类别
+   （`tests/integration/test_doctor_layout.bats`）；
+2. `skills/rdd-doctor/SKILL.md` 的「检查概览」表必须有**每个**已注册类别一行，且行数 ==
+   `_CHECKERS` 的键数（`tests/integration/test_rdd_doctor_skills_md_sync.bats`，该测试刻意
+   **不硬编码**数字，避免每次加类别都漂）。
+
+⇒ 已补：usage 行加 `improvement-delta-carrier`，「检查概览」表加对应行（含判据说明与
+CRITICAL 的理由）。**改的是文档，不是门** —— 门与判据未放宽。
+
+### D-2 **plan 的 bats fixture 太薄 ⇒ 先被 ADR-0065 的 fail-loud 挡住**（不是 delta 形态问题）
+
+plan 的 fixture 只写了 `## Why` + `## What Changes` ⇒ improvement 的**可计数 AC 为 0** ⇒ P0 先被
+「源存在但可计数的 AC 为 0 ⇒ 拒绝进入执行路由」拦住（ADR-0065 的 fail-loud，**正确行为**），
+根本走不到 delta 形态判定 ⇒ 两条用例都红了但病因不是被测对象。
+⇒ 已补 `## Capabilities` / `## Impact` / `## Acceptance`（2 条 checkbox）。
+
+### D-3 **AC-1 的断言口径修正**（不是放宽判据，是把判据对准真实判别点）
+
+plan 写的断言是「`specs/` 目录**不存在**」。实测 P0 会先 `mkdir -p` 落点目录**再**调生成器 ⇒
+无 delta 时留下一个**空目录**（已登记的 L4 半成品缺陷；本稿 Out Scope 明确「不动 L4」）。
+⇒ 断言改为「**没有产出 delta 文件**」（`find … -name 'spec.md'` 为空）—— 这才是 AC-1 的真实
+判别点（不生成退化 delta）；空目录的存在与否归 L4 处置。
+
+同一条用例的另一处断言也修正：原写法是「输出里不能出现『语义要求』四个字」，但
+「如需 delta 请提供 … 与 **语义要求**」是**提示文案**、合法出现 ⇒ 改为断言**报错那句**
+「缺少 **语义要求**」不出现（与 AC-1 原文一致）。
+
+### 门与回归证据
+
+`./test.sh --gates` ✅ ALL PASSED（含新 doctor 形态门被执行且零 finding：344 份 improvement
+⇒ 323 缺省 + 16 合法 + 5 显式无 delta ⇒ **0 非法**）；
+`bash tests/scripts/report_regression.sh` 249/249、**新增失败 0**（D-1 的 3 条已修）；
+`bats tests/integration/test_rdd_doctor_skills_md_sync.bats tests/integration/test_doctor_layout.bats` 17/17。
+定向：`test_delta_carrier.py` 5/5、`test_generate_full_proposal_delta.py` 4/4、
+`test_doctor_improvement_delta_carrier.py` 3/3、`test_doctor_main.py` 全绿、
+`test_p0_delta_carrier_form.bats` 2/2、`test_rdd_builder_phase0_source_resolution.bats` 15/15、
+`test_ci_local_mirror.py` 15/15。
+

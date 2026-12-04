@@ -24,6 +24,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
+from _lib.delta_carrier import classify_delta_field, describe_legal_forms  # noqa: E402
 from _lib.openspec_version import native_scenario_conservation_available  # noqa: E402
 from _lib.spec_requirement_form import describe_degradation  # noqa: E402
 
@@ -607,10 +608,22 @@ def generate_spec_delta(source_md: str, sub: str) -> str:
     - 产出后过**形态守卫**（与仓库守卫同一份判据）⇒ 命中退化形态即拒绝生成。
     """
     delta_field = _head_field(source_md, "delta")
-    if not delta_field:
+    # ADR-0065 的载体契约是「**delta** 头行的取值」，不是「头行是否存在」：
+    # 显式声明「不需要 delta」必须被识别为「未请求 delta」，而不是被推进
+    # 「必须给 **语义要求**」的死路（那会让作者收到指向错误病因的报错，
+    # 甚至诱导他为不需要 delta 的 change 硬造一个退化 delta）。
+    delta_kind = classify_delta_field(delta_field)
+    if delta_kind in ("absent", "none"):
         raise DeltaNotRequested(
-            "improvement 未声明 **delta** ⇒ 不生成 spec delta"
+            "improvement 未请求 spec delta"
+            + ("（显式声明不需要 delta）" if delta_kind == "none" else "")
+            + " ⇒ 不生成 spec delta"
             "（如需 delta，请提供 `**delta**: added|modified <capability>` 与 `**语义要求**`）"
+        )
+    if delta_kind == "invalid":
+        raise ValueError(
+            f"**delta** 字段的取值非法：{delta_field!r}"
+            f" ⇒ 合法取值：{describe_legal_forms()}"
         )
 
     reqs = _semantic_requirements(source_md)
@@ -623,7 +636,7 @@ def generate_spec_delta(source_md: str, sub: str) -> str:
         )
 
     target = delta_target_capability(source_md)
-    is_modified = bool(delta_field and target and delta_field.strip().lower().startswith("modified"))
+    is_modified = (delta_kind == "modified")
 
     lines: list[str] = []
     if is_modified:

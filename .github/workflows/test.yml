@@ -178,10 +178,10 @@ jobs:
       # (./test.sh --gates) calls the same command, so the two cannot drift.
       # Semantics unchanged: a category with CRITICAL findings (exit >= 2)
       # fails the gate; warnings do not.
-      - name: rdd-doctor structural gate (10 categories, fail-on-CRITICAL)
+      - name: rdd-doctor structural gate (11 categories, fail-on-CRITICAL)
         run: bash skills/rdd-doctor/scripts/doctor.sh --gate structural
 
-      - name: rdd-doctor advisory gate (4 categories, non-blocking)
+      - name: rdd-doctor advisory gate (8 categories, non-blocking)
         run: bash skills/rdd-doctor/scripts/doctor.sh --gate advisory
 
       # `tests/integration/**` is covered by the baseline-aware regression gate
