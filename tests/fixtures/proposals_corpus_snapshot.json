@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-04T15:57:37.029332+00:00",
+  "generated_at": "2026-12-04T16:34:36.481915+00:00",
   "corpus_count": 344,
   "shape_labels": {
-    "table_row": 2251,
+    "table_row": 2263,
     "bullet": 12067,
     "numbered": 1144,
-    "other": 16071
+    "other": 16081
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1252,12 +1252,12 @@
     },
     "fix-archive-sibling-commit-semantics": {
       "labels": {
-        "table_row": 9,
+        "table_row": 21,
         "bullet": 31,
         "numbered": 0,
-        "other": 64
+        "other": 74
       },
-      "sha256": "5dc6b892fceb56654501e30e15f383eaeced31076520de646204c4bb08ae7369"
+      "sha256": "ddc85ffaf0207bd1c8a90dcd79656730e1ea08918057c571cb7aaa3ca86e704f"
     },
     "fix-attach-detach-symmetry": {
       "labels": {
