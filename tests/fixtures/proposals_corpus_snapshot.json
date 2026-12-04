@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-04T01:28:42.075147+00:00",
-  "corpus_count": 343,
+  "generated_at": "2026-12-04T01:41:12.155031+00:00",
+  "corpus_count": 344,
   "shape_labels": {
-    "table_row": 2245,
-    "bullet": 12036,
+    "table_row": 2251,
+    "bullet": 12067,
     "numbered": 1144,
-    "other": 15990
+    "other": 16071
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1627,6 +1627,15 @@
         "other": 59
       },
       "sha256": "140cb79b8864f076d61140dda76a0b8158bae6464ebf0f1b7d8db9f8382e4c94"
+    },
+    "fix-p0-delta-carrier-form-classifier": {
+      "labels": {
+        "table_row": 6,
+        "bullet": 31,
+        "numbered": 0,
+        "other": 81
+      },
+      "sha256": "b3d1889f5328c0a60481067b36d3eecfee090e8c1a8347e9a3b7c6d5afe7ba85"
     },
     "fix-p0-improvement-change-name-coupling": {
       "labels": {
