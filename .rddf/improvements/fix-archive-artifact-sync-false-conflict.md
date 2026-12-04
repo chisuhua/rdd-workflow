@@ -4,7 +4,7 @@
 阶段: phase-2
 分类: core-impl
 类型: bugfix
-状态: pending
+状态: 已实施（2026-12-04 · change `fix-archive-artifact-sync-false-conflict` 归档 = `openspec/changes/archive/2026-12-04-fix-archive-artifact-sync-false-conflict/`；验收 7/7 pass，报告 `.rddf/reviews/fix-archive-artifact-sync-false-conflict-verify.md`；实现 tip cc37630e）
 主题: 编排能力完善
 依赖: ADR-0061
 roadmap_ref:

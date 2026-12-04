@@ -4,7 +4,7 @@
 阶段: phase-2
 分类: core-impl
 类型: bugfix
-状态: pending
+状态: 已实施（2026-12-04 · change `fix-worktree-task-authority-readside` 归档 = `openspec/changes/archive/2026-12-04-fix-worktree-task-authority-readside/`；验收 7/7 pass，报告 `.rddf/reviews/fix-worktree-task-authority-readside-verify.md`；实现 tip 6453bf0a）
 主题: 编排能力完善
 依赖: ADR-0061
 roadmap_ref:

@@ -253,9 +253,7 @@
 
 
 
-| [fix-archive-artifact-sync-false-conflict](improvements/fix-archive-artifact-sync-false-conflict.md) | P1 | 2026-12-03 | guide-design |
 
-| [fix-worktree-task-authority-readside](improvements/fix-worktree-task-authority-readside.md) | P1 | 2026-12-03 | guide-design |
 
 ## 已实施
 | [fix-phase2-worktree-fallback-runs-in-main-repo](improvements/fix-phase2-worktree-fallback-runs-in-main-repo.md) | P1 | 2026-11-30 | 已实施 |
@@ -297,6 +295,8 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [fix-worktree-task-authority-readside](improvements/fix-worktree-task-authority-readside.md) | P1 | 2026-12-04 | 已实施 |
+| [fix-archive-artifact-sync-false-conflict](improvements/fix-archive-artifact-sync-false-conflict.md) | P1 | 2026-12-04 | 已实施 |
 | [split-missing-status-diagnostic](improvements/split-missing-status-diagnostic.md) | P2 | 2026-11-30 | 已实施 |
 | [retire-guide-orchestrator](improvements/retire-guide-orchestrator.md) | P1 | 2026-11-19 | 已实施 |
 | [fix-spec-residue-guard](improvements/fix-spec-residue-guard.md) | P2 | 2026-11-20 | 已实施 |

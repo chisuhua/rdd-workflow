@@ -2,7 +2,9 @@
 
 ## Purpose
 TBD - created by archiving change fix-archive-openspec-tracked-commit. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: archive-openspec-tracked-skip-commit-guard
 
 The `_lib/archive.sh::commit_archive_moves(name, main_root)` function SHALL honor `.rddf/project.yaml` `git.openspec_tracked` field. When set to `false`, the function SHALL exit early without executing `git add` or `git commit`, returning 0 and printing a skip notice. This guard is defense-in-depth: any caller that invokes `commit_archive_moves` in a project with `openspec_tracked: false` will be safe even if the caller's own logic forgets to skip.
@@ -31,10 +33,9 @@ The `_lib/archive.sh::commit_archive_moves(name, main_root)` function SHALL hono
 
 ### Requirement: archive-openspec-tracked-false-branch-cleanup
 
-The `_lib/archive.sh::archive_change()` `openspec_tracked=false` branch SHALL NOT call `commit_archive_moves`. After `openspec archive --yes` and `cleanup_worktree_and_branch`, the branch SHALL proceed directly to `mark_iteration_archived` (and any other side-effect-free bookkeeping). This closes the spec-implementation gap in [ADR-0036](../../../docs/adr/ADR-0036-rddf-project-yaml-config.md) M3.
+系统 SHALL 在 `git.openspec_tracked=false` 时跳过 git merge/commit，但 MUST 仍执行归档门与 change artifacts 同步。artifacts 同步的冲突判定 MUST 以「主仓与 worktree 是否存在真实分歧」为准：两侧内容逐字节相同（`main == worktree`，含两侧同缺）时 MUST 判为无分歧并放行，MUST NOT 仅因两侧都偏离 `artifact_baseline` 就判冲突。
 
 #### Scenario: false branch sequence (post-fix)
-
 - **WHEN** `.rddf/project.yaml` contains `git: {openspec_tracked: false}`
 - **AND** `archive_change(name)` is invoked
 - **THEN** the function SHALL execute, in order: `switch_to_default_branch`, the merge-status check (`archive_premerge_check`), `openspec archive`, `cleanup_worktree_and_branch`, `mark_iteration_archived`
@@ -42,12 +43,10 @@ The `_lib/archive.sh::archive_change()` `openspec_tracked=false` branch SHALL NO
 - **AND** the merge-status check SHALL be a decision only — it SHALL NOT merge anything
 
 #### Scenario: lightweight branch sequence (fix-lightweight-branch-and-archive)
-
 `_lib/archive.sh::archive_change()` cannot serve the lightweight mode (it requires a
 worktree), so `skills/rdd-builder/scripts/phase3_archive.sh` runs the sequence inline.
 Before that change the lightweight branch ran the AC gate and `openspec archive` and
 nothing else — no merge judgment, no branch cleanup, no iteration sync.
-
 - **WHEN** the builder handoff's `execution_mode_decision.mode` is `lightweight`
 - **AND** `phase3_archive.sh <name>` is invoked
 - **THEN** it SHALL execute, in order: `archive_gate_check`,
@@ -67,7 +66,6 @@ nothing else — no merge judgment, no branch cleanup, no iteration sync.
   branch
 
 #### Scenario: lightweight commit ownership (fix-lightweight-branch-and-archive)
-
 - **WHEN** the lightweight implementation branch carries no commit of its own
   (branch tip equals the creation point recorded by P2 as
   `execution_mode_decision.branch_base_sha`, or — for handoffs without that
@@ -77,17 +75,18 @@ nothing else — no merge judgment, no branch cleanup, no iteration sync.
 - **AND** the archive SHALL NOT auto-commit (`git add -A` would sweep unrelated
   changes into the commit)
 
-
 #### Scenario: cleanup failures do not turn a successful archive into a failure
-
 - **WHEN** `cleanup_worktree_and_branch` fails to delete the branch (it is not merged) or leaves the worktree directory behind
 - **THEN** the archive SHALL still be reported as successful
 - **AND** the failure SHALL be reported as a warning
 - **AND** the "worktree removed" message SHALL be printed ONLY when the removal really happened
 
 #### Scenario: false branch end state
-
 - **WHEN** `archive_change(name)` completes in `openspec_tracked=false` mode
 - **THEN** `git log --oneline` SHALL NOT contain a new commit for this archive operation
 - **AND** `git status --porcelain` MAY show `openspec/changes/archive/<name>/` and `openspec/specs/<name>/` as untracked (expected, not a failure)
 
+#### Scenario: tracked=false 项目按归档提示先 merge 后重跑归档
+
+- **WHEN** 实现分支已合入默认分支、`.rddf/plans/<change>.md` 因 tick 而偏离 P2 baseline、且主仓与 worktree 内容相同
+- **THEN** `sync_worktree_artifacts` SHALL 成功同步（或以 no-op 放行）且 `archive_change` SHALL 继续进入归档门；AND 真分歧（`main != worktree` 且两侧都改过）SHALL 仍 exit 1
