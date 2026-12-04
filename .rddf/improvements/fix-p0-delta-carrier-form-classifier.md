@@ -4,7 +4,7 @@
 阶段: phase-2
 分类: core-impl
 类型: bugfix
-状态: pending
+状态: 已实施（2026-12-04 · change `fix-p0-delta-carrier-form-classifier` 归档 = `openspec/changes/archive/2026-12-04-fix-p0-delta-carrier-form-classifier/`；验收 6/6 pass，报告 `.rddf/reviews/fix-p0-delta-carrier-form-classifier-verify.md`；实现 tip 93addafa）
 主题: 编排能力完善
 roadmap_ref:
   project_id: 编排能力完善
