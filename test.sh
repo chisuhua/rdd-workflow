@@ -30,7 +30,7 @@
 #   ✅ 测试隔离门（含 check #4 断言质量检查）→ tests/scripts/check_test_isolation.sh
 #   ✅ Ruff lint check           → python3 -m ruff check skills/_lib/
 #   ✅ Mypy strict type check    → python3 -m mypy --strict skills/_lib/core/
-#   ✅ rdd-doctor structural gate→ doctor.sh --gate structural (10 categories)
+#   ✅ rdd-doctor structural gate→ doctor.sh --gate structural (11 categories)
 #   ❌ 未镜像的门见下方 NOT_MIRRORED —— 那份清单是「本地还差哪些门」的诚实台账,
 #      由 tests/unit/test_ci_local_mirror.py 守住（镜像它, 或把它写进 NOT_MIRRORED）。
 #
@@ -83,7 +83,7 @@ NOT_MIRRORED=(
   "Arch quality gate (strict mode)"
   "Change alignment gate (strict mode)"
   "Spec validation gate (baseline + delta targets)"
-  "rdd-doctor advisory gate (4 categories, non-blocking)"
+  "rdd-doctor advisory gate (8 categories, non-blocking)"
   # 逻辑由 tests/integration/test_regression_baseline_shrink_only.bats 镜像；
   # 基线取法依赖 git 历史（HEAD~1 / origin/master），本地工作树没有 CI 的
   # 「这次 push 之前」语义 ⇒ 镜像它只会制造假红/假绿。
@@ -250,7 +250,7 @@ run_openspec_validate_gate() {
 # ⚠ 这道门镜像 CI，但 findings 依赖**本地工作状态**（.rddf/ 下的本地状态），
 #   所以「本地红、CI 绿」在这道门上不一定是 flake。
 run_doctor_structural_gate() {
-  run_step "rdd-doctor structural gate (10 categories)" \
+  run_step "rdd-doctor structural gate (11 categories)" \
     env RDDF_PROJECT_ROOT="$(pwd)" bash skills/rdd-doctor/scripts/doctor.sh --gate structural
 }
 

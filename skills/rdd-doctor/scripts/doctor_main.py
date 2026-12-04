@@ -41,6 +41,7 @@ _CHECKERS: dict[str, Union[str, Callable]] = {
     "gitignore": "checks.gitignore_check.run",
     "bypass-audit": "checks.bypass_audit_check.run",
     "improvement-frontmatter-consistency": "checks.improvement_frontmatter_check.run",
+    "improvement-delta-carrier": "checks.improvement_delta_carrier_check.run",
     "improvement-status": "checks.improvement_status_check.run",
     "objective-lifecycle": "checks.objective_lifecycle_check.run",
     "objective-structure": "checks.objective_structure_check.run",
@@ -73,6 +74,7 @@ _GATES: dict[str, dict] = {
         "categories": [
             "state",
             "plan-tdd",
+            "improvement-delta-carrier",
             "roadmap-meta",
             "roadmap-refs",
             "roadmap-feature",
