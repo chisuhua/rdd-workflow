@@ -236,6 +236,74 @@ class TestWriters:
         assert entry["tasks_done"] == 8
         assert entry["tasks_total"] == 8
 
+    def test_both_archive_entry_points_record_the_same_implementation_commit(self, tmp_path):
+        """AC-2：两个写入入口产出**逐值相等**的实现提交（不是「存在性」断言）。"""
+        from _lib.iteration.post_archive import sync_iteration_after_archive
+        from _lib.iteration.repair import force_mark_archived
+        from _lib.verifier.cache import verdict_cache_path
+
+        change_dir = tmp_path / "openspec" / "changes" / "c1"
+        change_dir.mkdir(parents=True)
+        (change_dir / "tasks.md").write_text("- [x] a\n", encoding="utf-8")
+        _write_iteration(tmp_path, [{"name": "c1", "status": "in_worktree"}])
+
+        commit = "b" * 40
+        cache = verdict_cache_path(tmp_path, "c1")
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_text(json.dumps({
+            "schema_version": 2, "change": "c1", "codebase_commit": commit,
+            "verification_state": "passed", "verdict": [],
+        }), encoding="utf-8")
+
+        sync_iteration_after_archive(str(tmp_path), "c1")
+        after_archive = json.loads(
+            (tmp_path / ".rddf" / "state" / "iteration.json").read_text()
+        )["changes"][0]
+
+        force_mark_archived(str(tmp_path), "c1")
+        after_repair = json.loads(
+            (tmp_path / ".rddf" / "state" / "iteration.json").read_text()
+        )["changes"][0]
+
+        assert after_archive.get("implementation_commit_sha") == commit
+        assert after_repair.get("implementation_commit_sha") == commit
+        assert after_archive["implementation_commit_sha"] == after_repair["implementation_commit_sha"]
+
+    def test_the_implementation_commit_is_not_overwritten_on_a_rerun(self, tmp_path):
+        """AC-3（幂等 pin）：重跑不覆盖既有值（沿用「仅当缺省才写」的既有语义）。"""
+        from _lib.iteration.post_archive import sync_iteration_after_archive
+        from _lib.verifier.cache import verdict_cache_path
+
+        change_dir = tmp_path / "openspec" / "changes" / "c1"
+        change_dir.mkdir(parents=True)
+        (change_dir / "tasks.md").write_text("- [x] a\n", encoding="utf-8")
+        _write_iteration(tmp_path, [{"name": "c1", "status": "in_worktree"}])
+
+        commit = "c" * 40
+        cache = verdict_cache_path(tmp_path, "c1")
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_text(json.dumps({
+            "schema_version": 2, "change": "c1", "codebase_commit": commit,
+            "verification_state": "passed", "verdict": [],
+        }), encoding="utf-8")
+
+        sync_iteration_after_archive(str(tmp_path), "c1")
+        entry = json.loads(
+            (tmp_path / ".rddf" / "state" / "iteration.json").read_text()
+        )["changes"][0]
+        assert entry["implementation_commit_sha"] == commit
+
+        # 第二次：缓存里的值变了，但既有条目**不得**被覆盖。
+        cache.write_text(json.dumps({
+            "schema_version": 2, "change": "c1", "codebase_commit": "d" * 40,
+            "verification_state": "passed", "verdict": [],
+        }), encoding="utf-8")
+        sync_iteration_after_archive(str(tmp_path), "c1")
+        entry = json.loads(
+            (tmp_path / ".rddf" / "state" / "iteration.json").read_text()
+        )["changes"][0]
+        assert entry["implementation_commit_sha"] == commit
+
     def test_no_tasks_md_writes_nothing(self, tmp_path):
         """rdd-quick path: no tasks.md ⇒ no ghost entry, no counts."""
         from _lib.iteration.writer import record_tasks_snapshot

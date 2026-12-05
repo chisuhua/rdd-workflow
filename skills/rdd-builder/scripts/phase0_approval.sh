@@ -368,7 +368,10 @@ out = []
 for n in sorted(names):
     c = idx.get(n) or {}
     if c.get("status") in ("archived", "archived_partial"):
-        out.append(n + ":" + (c.get("archived_at") or "")[:10] + ":" + (c.get("archive_commit_sha") or ""))
+        # commit = 该 change 的**实现提交**（ADR-0064：openspec 分支 tip）——
+        # 不是 archive_commit_sha（那个字段在 tracked=false 下恒为空、在 tracked=true
+        # 下指归档提交 ⇒ 两种仓配置含义不同 ⇒ 归属字段用统一语义）。
+        out.append(n + ":" + (c.get("archived_at") or "")[:10] + ":" + (c.get("implementation_commit_sha") or ""))
     else:
         out.append(n)
 print(",".join(out))

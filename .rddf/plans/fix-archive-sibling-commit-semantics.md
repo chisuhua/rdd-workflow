@@ -38,7 +38,7 @@
 - Modify: `_lib/verifier/cache.py`
 - Create: `tests/unit/test_implementation_commit_lookup.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 创建 `tests/unit/test_implementation_commit_lookup.py`（**逐字照抄**）：
 
@@ -102,7 +102,7 @@ def test_a_cache_without_a_commit_is_treated_as_absent(tmp_path):
     assert implementation_commit_for(tmp_path, "empty") is None
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run:
 ```bash
@@ -110,7 +110,7 @@ python3 -m pytest tests/unit/test_implementation_commit_lookup.py -q
 ```
 Expected: FAIL —— `ImportError: cannot import name 'implementation_commit_for'`。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 在 `_lib/verifier/cache.py` 末尾追加（**逐字照抄**）：
 
@@ -141,7 +141,7 @@ def implementation_commit_for(project_root: Path, change_name: str) -> Optional[
 （`read_verdict_cache` 与 `Optional` 已在该模块内可用；若 `Optional` 未导入则在
 `from typing import Optional` 一行补上。）
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run:
 ```bash
@@ -149,7 +149,7 @@ python3 -m pytest tests/unit/test_implementation_commit_lookup.py -q
 ```
 Expected: 4 passed。
 
-- [ ] **Step 5: Run the neighbouring unit suites**
+- [x] **Step 5: Run the neighbouring unit suites**
 
 Run:
 ```bash
@@ -166,7 +166,7 @@ Expected: 全绿。
 - Modify: `_lib/iteration/repair.py`
 - Modify: `tests/unit/test_iteration_tasks_total.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 在 `tests/unit/test_iteration_tasks_total.py` 的 `TestWriters` 类内追加（**逐字照抄**）：
 
@@ -240,7 +240,7 @@ Expected: 全绿。
         assert entry["implementation_commit_sha"] == commit
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run:
 ```bash
@@ -248,7 +248,7 @@ python3 -m pytest tests/unit/test_iteration_tasks_total.py -q -k "implementation
 ```
 Expected: FAIL —— 条目里没有 `implementation_commit_sha`（`KeyError` / `None`）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 ① `_lib/iteration/post_archive.py`：在 `archive_commit_sha` 那段之后追加（**逐字照抄**）：
 
@@ -284,7 +284,7 @@ Expected: FAIL —— 条目里没有 `implementation_commit_sha`（`KeyError` /
 
 （`Path` 若未导入，在文件顶部补 `from pathlib import Path`。）
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run:
 ```bash
@@ -292,7 +292,7 @@ python3 -m pytest tests/unit/test_iteration_tasks_total.py -q
 ```
 Expected: 全绿（既有 P1/P2 用例不受影响 —— 新字段只在有判决缓存时写）。
 
-- [ ] **Step 5: Run the neighbouring suites**
+- [x] **Step 5: Run the neighbouring suites**
 
 Run:
 ```bash
@@ -308,7 +308,7 @@ Expected: 全绿。
 - Modify: `skills/rdd-builder/scripts/phase0_approval.sh`（SIBLING_CHANGES 块）
 - Create: `tests/integration/test_archive_sibling_commit_semantics.bats`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 创建 `tests/integration/test_archive_sibling_commit_semantics.bats`（**逐字照抄**）：
 
@@ -419,7 +419,7 @@ _write_iteration_entry() {
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run:
 ```bash
@@ -427,7 +427,7 @@ bats tests/integration/test_archive_sibling_commit_semantics.bats
 ```
 Expected: AC-1 与 wiring 两条失败（兄弟块仍读 `archive_commit_sha`）；AC-4 两条通过（现有形态已是「第三段为空 ⇒ 省略键」）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 修改 `skills/rdd-builder/scripts/phase0_approval.sh` 的 SIBLING_CHANGES 块：把
 
@@ -446,7 +446,7 @@ Expected: AC-1 与 wiring 两条失败（兄弟块仍读 `archive_commit_sha`）
 
 （渲染端 `generate_full_proposal.py` 已有「第三段为空 ⇒ 省略 `commit` 键」的逻辑 ⇒ **无需改动**。）
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run:
 ```bash
@@ -454,7 +454,7 @@ bats tests/integration/test_archive_sibling_commit_semantics.bats
 ```
 Expected: 4/4 全绿。
 
-- [ ] **Step 5: Run the neighbouring suites**
+- [x] **Step 5: Run the neighbouring suites**
 
 Run:
 ```bash
@@ -470,7 +470,7 @@ Expected: 15/15 与 17/17 全绿。
 - Modify: `docs/adr/ADR-0065-p0-input-contract.md`（D5 段）
 - Modify: `tests/integration/test_archive_sibling_commit_semantics.bats`（追加 AC-5 断言）
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 在 `tests/integration/test_archive_sibling_commit_semantics.bats` 末尾追加（**逐字照抄**）：
 
@@ -497,7 +497,7 @@ Expected: 15/15 与 17/17 全绿。
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run:
 ```bash
@@ -505,7 +505,7 @@ bats tests/integration/test_archive_sibling_commit_semantics.bats
 ```
 Expected: 契约那条失败（ADR-0065 里还没有这些字样）；AC-5 那条**应已通过**（既有实现未动）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 在 `docs/adr/ADR-0065-p0-input-contract.md` 的 D5 段末尾追加（**逐字照抄**）：
 
@@ -536,7 +536,7 @@ commit），在 `tracked=true` 下指「归档自动提交后的 HEAD」⇒ 同�
 两种省略的**条目形态本身无法区分**（「已归档缺 sha」与「未归档」）⇒ 语义区别只存在于本段文档。
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run:
 ```bash
@@ -544,7 +544,7 @@ bats tests/integration/test_archive_sibling_commit_semantics.bats
 ```
 Expected: 6/6 全绿。
 
-- [ ] **Step 5: Run the ADR shape gate and the markdown gate**
+- [x] **Step 5: Run the ADR shape gate and the markdown gate**
 
 Run:
 ```bash
@@ -560,7 +560,7 @@ Expected: 形态门「新增 0」；markdown 门 rc=0。
 **Files:**
 - Modify: `.rddf/plans/fix-archive-sibling-commit-semantics.md`（本文件：偏离声明与门证据）
 
-- [ ] **Step 1: Run the local gates**
+- [x] **Step 1: Run the local gates**
 
 Run:
 ```bash
@@ -568,7 +568,7 @@ Run:
 ```
 Expected: `✅ ALL PASSED`。
 
-- [ ] **Step 2: Run the regression comparison**
+- [x] **Step 2: Run the regression comparison**
 
 Run:
 ```bash
@@ -576,7 +576,7 @@ bash tests/scripts/report_regression.sh
 ```
 Expected: `新增失败: 0`。
 
-- [ ] **Step 3: Run the python suites**
+- [x] **Step 3: Run the python suites**
 
 Run:
 ```bash
@@ -585,7 +585,7 @@ python3 -m pytest tests/integration -q
 ```
 Expected: 全绿。
 
-- [ ] **Step 4: Verify the semantic end-to-end on a real archived change**
+- [x] **Step 4: Verify the semantic end-to-end on a real archived change**
 
 Run:
 ```bash
@@ -602,7 +602,7 @@ print('✅ 判决缓存的 codebase_commit == 归档前的实现分支 tip ⇒ �
 ```
 Expected: 断言通过。
 
-- [ ] **Step 5: Record the gate evidence in the plan**
+- [x] **Step 5: Record the gate evidence in the plan**
 
 在「偏离声明」段追加：`门：./test.sh --gates ✅ ALL PASSED；report_regression 新增失败 0；pytest unit/integration 全绿。`
 
@@ -610,4 +610,93 @@ Expected: 断言通过。
 
 ## 偏离声明（实施期填写）
 
-（实施期如有偏离，在此逐条写明：偏离内容、原因、是否需要回到 planner。）
+### D-1 **plan 的 bats 测的是「复刻的实现」⇒ 弱断言**（已改为跑真代码）
+
+plan 的 Task 4 Step 1 让 bats **复制**一段兄弟识别逻辑再测它 ⇒ 断言打的是**副本**
+（副本与实现漂移时测试仍绿 ⇒ 零判别力）。⇒ 已改为**从 `phase0_approval.sh` 里抽取真实的
+那段 python 块**（正则定位 `SIBLING_CHANGES=$(… python3 -c '<block>')`）并执行 ⇒ 断言打的是真代码。
+
+### D-2 **既有套件因语义变更而红**（预期后果，测试须改到新字段 + 补防混用用例）
+
+`test_rdd_builder_phase0_source_resolution.bats` 的「ADR-0065 D5: 已归档兄弟带 archived_at 与
+commit」用例的 fixture 用 `archive_commit_sha` ⇒ 语义改到 `implementation_commit_sha` 后它
+如实变红。⇒ 已把 fixture 改到新字段（**断言的结构与强度不变**：仍断言
+`archived_at: 2026-12-02, commit: 60752bd6}`），并**新增一条**用例：iteration 条目里两个
+字段都存在时，归属字段必须取 `implementation_commit_sha`、且**不得**出现 `archive_commit_sha`
+⇒ 防「两处取值混用」（该用例是本轮实测里最容易漏的一条）。
+
+### D-3 **新写的用例踩了 bats 的退出码陷阱**（实现是对的、测试判错了）
+
+断言「输出里**不应**出现某个值」时写成 `grep -q 'X' file && { echo …; false; }` ⇒
+**「没找到」时 grep 返回 1 ⇒ `&&` 短路 ⇒ 整条表达式的退出码是 1 ⇒ bats 以最后一条命令的
+退出码为准 ⇒ 整条测试被判红**（而实现其实正确）。⇒ 已改为 bats 惯用写法：
+`run grep -q 'X' file` + `[ "$status" -ne 0 ]`，并在用例注释里写明这个坑。
+
+### D-4 plan 的一步路径假设有误（state 目录不共享给 worktree）
+
+plan 的 Task 5 Step 4 要读判决缓存来核对「判决缓存的 `codebase_commit` == 归档前的实现分支 tip」，
+但 `.rddf/state/` **不共享给 worktree**（判决缓存在主仓）⇒ 该步在**主仓**执行（结果一致：
+`93addafa80e1…`）。**不改实现**（取值来源本就与目录无关）。
+
+### D-5 **实施期把「两处逐字重复的写入块」改成共享 helper**（结构保证取代测试保证）
+
+plan 原设计是在 `post_archive.py` 与 `repair.py` 各写一份取值块 —— 但 AC-2 要的是
+「两个入口产出**同一语义**」，两份副本一致是靠测试兜着的，不是靠结构。
+⇒ 改为 `post_archive.apply_implementation_commit(existing, fields, project_root, change_name)`
+**单点实现**，两个入口都调它 ⇒ 逐值相等由构造保证。
+`repair.py` 侧用**函数级** import（该模块与 `post_archive` 互为函数级依赖，
+模块级交叉 import 有环风险 —— 仓内已有同类 circular-import 的先例注释）。
+
+helper 同时补齐三条防御（原 plan 只写了前两条）：`existing` 已有该键 ⇒ 不写（幂等）；
+`_lib.verifier.cache` 不可导入 ⇒ 静默不写；取值探针抛异常 ⇒ 捕获后不写（记账不得影响归档）。
+
+### D-6 **iteration schema 补声明新字段**（plan 未列）
+
+`additionalProperties: true` ⇒ 不声明也能写入、门也不报错；但 `archive_commit_sha` 是**声明过的**
+字段，schema 即该文件的字段清单 ⇒ 新字段不声明会让清单不完整。
+⇒ 已在 `_lib/schemas/iteration_schema.json` 声明 `implementation_commit_sha`，并在
+`archive_commit_sha` 的 description 里加一句**反向提示**（归属字段用的是新字段，不是它）——
+因为「两个 sha 字段」正是将来最容易被混用的一对。
+
+### D-7 **lint 观察（范围外，未动）**
+
+`python3 -m ruff check` 对这三个文件报 **3 处 unused import**（`post_archive.py:31/33`、
+`repair.py:15`）。已核实**主仓基线同样报这 3 处** ⇒ 先存问题，非本次引入；且仓库的 ruff 门
+只覆盖 `skills/_lib/`，`_lib/` 不在门内。⇒ **本次不顺手清理**（范围外历史遗留只记录）。
+
+### D-8 **发现：裁决换成 ④ 后，改进项 Out Scope 的一条前提不再成立**（记为待裁决，本稿不动）
+
+改进项把「已归档 change 的历史条目」列入 Out Scope，理由是 metis 的论证：
+「HEAD 已移动 ⇒ sha 不可 reconstruct ⇒ 写进去是**假值**」（B-7）。
+
+该论证成立的前提是**候选 ①（归档时主干 HEAD）**。用户裁决改为**候选 ④（实现分支 tip）**后：
+分支 tip 是一个**固定的 commit**，不随后续提交漂移，且**已被判决缓存权威记录**
+（`.rddf/state/verifier/.ac-verdict-<change>.json::codebase_commit`）——
+本仓实测有 **62 份**这样的缓存存在 ⇒ 对这些 change 而言，实现提交是**可得的真值**，
+不是假值。
+
+⇒ 且**零新代码即可回填**：`rddf archive-sync --all` 走的正是
+`sync_iteration_after_archive(...)`（已核实 `_lib/cli/archive_sync_cmd.py:96`），
+D-5 引入的共享 helper 在该路径上会「仅当缺省才写」⇒ 一次调用即可补齐历史条目的
+`implementation_commit_sha`。
+
+**本稿刻意不执行该回填**，两条理由：
+1. `iteration.json` 是**状态文件**，仓内既有 bats 依赖其当前形态
+   （AGENTS.md 记有「其他 bats 测试依赖 stale state，删除会级联失败」的先例）
+   ⇒ 在同一 change 里既改代码又批量改状态，会让「测试红是代码引起还是状态引起」不可区分；
+2. 回填属于**存量数据治理**，与 AC-1…AC-6 的交付面正交。
+
+⇒ 交主会话/用户择机单独执行（建议顺序：本 change 合并归档完 → 单独跑
+`rddf archive-sync --all` → 跑一次 `./test.sh --gates` 与回归门确认无级联失败）。
+若决定不做，`{change, archived_at}` 的降级形态对历史条目继续生效（语义已成文，不算缺陷）。
+
+### 门与回归证据
+
+`./test.sh --gates` ✅ ALL PASSED（openspec validate 173 passed / 0 failed；ADR 形态门
+「存量 163 项已冻结、新增 0」；markdown drift 391 files scanned、rc=0；mypy --strict 干净）；
+`bash tests/scripts/report_regression.sh` **新增失败 0**（重构后重跑一次，结论与重构前一致）；
+`python3 -m pytest tests/unit -q` 3962 passed / 3 skipped；`tests/integration -q` 201 passed。
+定向：`test_archive_sibling_commit_semantics.bats` 7/7、
+`test_rdd_builder_phase0_source_resolution.bats` 16/16（15 既有 + 1 新增）、
+`test_implementation_commit_lookup.py` 4/4、`test_iteration_tasks_total.py` 29/29。
+

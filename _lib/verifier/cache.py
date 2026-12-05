@@ -259,3 +259,26 @@ def migrate_legacy_state(
         except OSError:
             results.append(("failed", src.name))
     return results
+
+
+def implementation_commit_for(project_root: Path, change_name: str) -> Optional[str]:
+    """The **implementation commit** of `change_name` — the openspec branch tip.
+
+    Per ADR-0064 the implementation commit IS the ``openspec/<change>`` branch
+    tip, and the verifier's verdict cache stores exactly that value in
+    ``codebase_commit`` (its freshness check compares it against
+    ``git rev-parse openspec/<change>``). The cache therefore outlives the
+    branch (the branch is deleted at archive time) ⇒ it is the one source
+    both archive entry points can read to get the *same* value.
+
+    Returns ``None`` when there is no usable cache, or it carries no commit —
+    the caller then omits the field rather than writing a fake value. Never
+    raises.
+    """
+    cached = read_verdict_cache(project_root, change_name)
+    if not isinstance(cached, dict):
+        return None
+    commit = cached.get("codebase_commit")
+    if not isinstance(commit, str) or not commit.strip():
+        return None
+    return commit.strip()

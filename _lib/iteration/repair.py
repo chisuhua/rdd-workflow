@@ -164,6 +164,18 @@ def force_mark_archived(
         fields["archived_at"] = datetime.now(timezone.utc).isoformat()
     if archive_commit_sha and "archive_commit_sha" not in existing:
         fields["archive_commit_sha"] = archive_commit_sha
+    # implementation_commit_sha: same source and same semantics as the archive
+    # entry point — delegated to the shared helper so the two entry points
+    # agree **by construction** (fix-archive-sibling-commit-semantics AC-2),
+    # not merely because two copies happen to look alike.
+    # Imported inside the function: post_archive imports this module at
+    # function level too, so a module-level cross-import would risk a cycle.
+    try:
+        from _lib.iteration.post_archive import apply_implementation_commit
+    except ImportError:  # pragma: no cover - 布局异常时降级为不写
+        apply_implementation_commit = None
+    if apply_implementation_commit is not None:
+        apply_implementation_commit(existing, fields, project_root, change_name)
 
     if not fields:
         return False
