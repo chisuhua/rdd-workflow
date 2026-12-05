@@ -129,17 +129,41 @@ EOF
 }
 
 @test "ADR-0065 D5: 已归档兄弟带 archived_at 与 commit（结构 {change, archived_at, commit}）" {
+    # 2026-12-05 裁决：兄弟条目的 `commit` = 该 change 的**实现提交**
+    # （= implementation_commit_sha，ADR-0064 的 openspec 分支 tip）⇒ 取值来源
+    # 由 `archive_commit_sha` 改为 `implementation_commit_sha`（两者在两种仓配置下
+    # 含义不同；归属字段必须统一语义）。断言的**结构与强度不变**。
     cat > .rddf/state/builder/change-a.json <<'EOF'
 {"schema":"builder-handoff-v1","version":1,"change_name":"change-a","improvement_name":"change-a"}
 EOF
     cat > .rddf/state/iteration.json <<'EOF'
 {"version":6,"updated_at":"2026-12-03T00:00:00+00:00","current_phase":"v2.1","changes":[
- {"name":"change-a","status":"archived","archived_at":"2026-12-02T13:00:00+00:00","archive_commit_sha":"60752bd6","tasks_done":10,"tasks_total":10},
+ {"name":"change-a","status":"archived","archived_at":"2026-12-02T13:00:00+00:00","implementation_commit_sha":"60752bd6","tasks_done":10,"tasks_total":10},
  {"name":"change-b","status":"in_worktree","tasks_done":0,"tasks_total":1}]}
 EOF
     run_p0 change-b --from-improvement change-a --auto-approve
     [ "$status" -eq 0 ]
     grep -q 'archived_at: 2026-12-02, commit: 60752bd6}' openspec/changes/change-b/proposal.md
+}
+
+@test "ADR-0065 D5: 兄弟条目的 commit 取实现提交，不取 archive_commit_sha" {
+    # 防「两处取值混用」：iteration 条目里两个字段都存在时，归属字段必须取
+    # implementation_commit_sha（archive_commit_sha 在 tracked=true 下指归档提交）。
+    cat > .rddf/state/builder/change-a.json <<'EOF'
+{"schema":"builder-handoff-v1","version":1,"change_name":"change-a","improvement_name":"change-a"}
+EOF
+    cat > .rddf/state/iteration.json <<'EOF'
+{"version":6,"updated_at":"2026-12-03T00:00:00+00:00","current_phase":"v2.1","changes":[
+ {"name":"change-a","status":"archived","archived_at":"2026-12-02T13:00:00+00:00","implementation_commit_sha":"aaaaaaa1","archive_commit_sha":"bbbbbbb2","tasks_done":10,"tasks_total":10},
+ {"name":"change-b","status":"in_worktree","tasks_done":0,"tasks_total":1}]}
+EOF
+    run_p0 change-b --from-improvement change-a --auto-approve
+    [ "$status" -eq 0 ]
+    grep -q 'commit: aaaaaaa1}' openspec/changes/change-b/proposal.md
+    # ⚠ 用 run + 显式判「未命中」：写成 `grep … && { false; }` 会在「没找到」时
+    # 短路成 rc=1 ⇒ 整条测试被判红（bats 以最后一条命令的退出码为准）。
+    run grep -q 'bbbbbbb2' openspec/changes/change-b/proposal.md
+    [ "$status" -ne 0 ]
 }
 
 @test "ADR-0065 D5: 同名主 change（旧 handoff 无 improvement_name）也进 siblings" {

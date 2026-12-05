@@ -77,6 +77,31 @@
 - 机读字段需**新增发射逻辑**：`generate_full_proposal.py` 当前无 `ac_sharing` / `source_improvement` / `siblings` 的任何发射代码（其 `:135/:153` 的 “siblings” 是缩进解析注释，与本字段无关）；`IMPROVEMENTS_PATH` 入参已存在（`:648`）只说明**源可读**，不等于能发射。⇒ 实施缺口在**两侧**：python 侧新增发射 + bash 侧把 improvement 名与兄弟 change 传进去。
 - **按 change 分配 AC 子集**（需 improvement 侧新增映射结构）不在本篇范围，登记为后续挂点。
 
+#### D5 补充 —— 兄弟条目 `commit` 字段的语义（2026-12-05 裁决，已实施）
+
+`siblings[].commit` = 该 change 的**实现分支 tip**（= `openspec/<change>` 分支的 tip），
+与 [ADR-0064](ADR-0064-session-layering-contract.md) 的「implementation commit = openspec 分支 tip」
+**同一概念** —— verifier 的判决锚点与归属链用同一个可机判值。
+
+取值来源 = 该 change 的判决缓存 `codebase_commit`（`.rddf/state/verifier/.ac-verdict-<change>.json`），
+写入 iteration 条目的 **`implementation_commit_sha`** 字段（两个归档入口同源 ⇒ 逐值相等；
+沿用「仅当缺省才写」的幂等模式 ⇒ 重跑不覆盖）。
+
+**为什么不用 `archive_commit_sha`**：该字段在 `tracked=false` 下恒为空（归档的目录移动永不进
+commit），在 `tracked=true` 下指「归档自动提交后的 HEAD」⇒ 同一字段在两种仓配置下含义不同。
+兄弟条目改用 `implementation_commit_sha` 后，**两种仓配置含义一致**；`archive_commit_sha`
+的既有语义**不动**（tracked=true 的防回归断言见本 change 的 AC-5）。
+
+降级形态（**省略键**，不是 `commit: unknown`）：
+
+| 情形 | 条目形态 | 语义 |
+|---|---|---|
+| 兄弟已归档且有实现提交 | `{change, archived_at, commit}` | `commit` = 实现分支 tip |
+| 兄弟已归档但拿不到实现提交（历史条目：分支已删、sha 不可 reconstruct） | `{change, archived_at}` | **省略 `commit` 键** |
+| 兄弟未归档 | `{change}` | **省略 `archived_at` 与 `commit`** |
+
+两种省略的**条目形态本身无法区分**（「已归档缺 sha」与「未归档」）⇒ 语义区别只存在于本段文档。
+
 ### Decision 6 — 0049 / 0050 状态同批归置
 
 - ADR-0049 → **已采纳**，注记「Decision 4 及 `:139-141` 缺失语义被 ADR-0065 取代」。已实施证据逐条：D1/D2 → `skills/rdd-builder/SKILL.md:98`（阶段 0.0 标头即记 per Decision 1,2,4）；D3 → `SKILL.md:150`（同名标题「Conflict 兜底：planner advisory 优先」）；D5 → `SKILL.md:257`、`:295` + `phase0_approval.sh:316-349`（读 `dispatch_quick_review`）+ `tests/integration/test_rdd_builder_phase0_llm.bats`。D4 不在「已实施」清单内，由本篇取代。

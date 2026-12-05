@@ -148,6 +148,44 @@ def _has_effective_change(existing: dict, fields: dict) -> bool:
     return False
 
 
+def apply_implementation_commit(
+    existing: dict,
+    fields: dict,
+    project_root: str,
+    change_name: str,
+) -> None:
+    """Fill ``implementation_commit_sha`` into ``fields`` — in place, no return.
+
+    The value is the change's **implementation commit** = the
+    ``openspec/<change>`` branch tip (ADR-0064's "implementation commit"),
+    read from the verifier's verdict cache because that cache outlives the
+    branch (deleted at archive time) and therefore lets BOTH archive entry
+    points — ``sync_iteration_after_archive`` here and
+    ``repair.force_mark_archived`` — produce the **same** value by
+    construction rather than by agreement of two copies.
+
+    Idempotent by design: only fills the field when the entry does not
+    already carry it (same rule as ``archive_commit_sha``). Silently does
+    nothing when no usable cache exists — the caller then leaves the field
+    absent, and derived proposals omit the sibling's ``commit`` key rather
+    than writing a fake value (fix-archive-sibling-commit-semantics AC-4).
+
+    Never raises: a broken layout or an unreadable cache degrades to "no write".
+    """
+    if "implementation_commit_sha" in existing:
+        return
+    try:
+        from _lib.verifier.cache import implementation_commit_for
+    except ImportError:  # pragma: no cover - 布局异常时降级为不写
+        return
+    try:
+        impl_sha = implementation_commit_for(Path(str(project_root)), str(change_name))
+    except Exception:  # noqa: BLE001 - 记账探针不得抛
+        return
+    if impl_sha:
+        fields["implementation_commit_sha"] = impl_sha
+
+
 def sync_iteration_after_archive(
     project_root: str,
     change_name: str,
@@ -240,6 +278,12 @@ def sync_iteration_after_archive(
     # archive_commit_sha: only set if not already present AND caller provided one
     if archive_commit_sha and "archive_commit_sha" not in existing:
         fields["archive_commit_sha"] = archive_commit_sha
+
+    # implementation_commit_sha: the change's **implementation** commit —
+    # filled by the shared helper so BOTH archive entry points (here and
+    # repair.force_mark_archived) produce the SAME value by construction
+    # (AC-2), not merely by tests.
+    apply_implementation_commit(existing, fields, project_root, change_name)
 
     # tasks_done / tasks_total: derive from the archive tasks file if present.
     #
