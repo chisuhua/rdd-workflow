@@ -9,7 +9,22 @@
 set -euo pipefail
 
 if [ -z "${RDDF_PROJECT_ROOT:-}" ]; then
-    PROJECT_ROOT="${PROJECT_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
+    # state root = canonical MAIN repo root (ADR-0033). The diagnostics read
+    # the project REGISTRY (.rddf/state/), which a linked worktree never
+    # carries — resolving to the worktree root reported every registry file as
+    # missing (CRITICAL). Reuse `_lib/worktree.sh::main_repo_root`.
+    _rddf_state_root() {
+        local pkg
+        pkg="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../../.." 2>/dev/null && pwd)"
+        if [ -n "$pkg" ] && [ -f "$pkg/_lib/worktree.sh" ]; then
+            # shellcheck source=/dev/null
+            . "$pkg/_lib/worktree.sh"
+            main_repo_root
+        else
+            git rev-parse --show-toplevel 2>/dev/null || pwd
+        fi
+    }
+    PROJECT_ROOT="${PROJECT_ROOT:-$(_rddf_state_root)}"
     export RDDF_PROJECT_ROOT="$PROJECT_ROOT"
 fi
 
