@@ -19,6 +19,9 @@
 #       merge judgment (tracked=false) or merge (tracked=true) → openspec
 #       archive → branch cleanup → archive-moves commit (tracked only) →
 #       iteration sync with the real sha → post-archive cleanup.
+#
+# Also covers the worktree mode chain (E-1 main path / E-2 unmerged refusal),
+# added by add-worktree-mode-chain-e2e — the file locks BOTH execution modes.
 
 load test_helper
 
@@ -26,6 +29,10 @@ setup() {
     REPO_ROOT="$(cd "$(dirname "$BATS_TEST_FILENAME")/../.." && pwd)"
     export REPO_ROOT
     TEST_TMP="$(mktemp -d)"
+    # Normalise to the physical path: P2 writes `worktree_path` from
+    # $PROJECT_ROOT unnormalised, so the stored value and the asserted value
+    # must come from the same source (otherwise macOS `pwd -P` never matches).
+    TEST_TMP="$(cd "$TEST_TMP" && pwd -P)"
     export TEST_TMP
     cd "$TEST_TMP"
     git init -q -b master
@@ -154,6 +161,19 @@ for k in '$1'.split('.'):
     cur = cur.get(k, {}) if isinstance(cur, dict) else {}
 print(cur if not isinstance(cur, dict) else json.dumps(cur))
 "
+}
+
+# Seed the iteration registry with a recognisable field: the archived entry
+# must KEEP it — that is how we tell "updated in place" from "re-created by the
+# force_mark_archived self-heal" (which would lose the field).
+_seed_iteration() {
+    mkdir -p .rddf/state
+    cat > .rddf/state/iteration.json <<'JSON'
+{"version": 7, "updated_at": "2026-01-01T00:00:00Z", "current_phase": "phase-2",
+ "changes": [{"name": "demo", "status": "in_worktree", "phase": "phase-2",
+              "category": "general", "priority": "P1", "added_at": "2026-01-01T00:00:00Z",
+              "tasks_done": 1, "tasks_total": 1, "roadmap_ref": "seed-marker-xyz"}]}
+JSON
 }
 
 # ── P2: the branch is real ─────────────────────────────────────────────────
@@ -585,6 +605,123 @@ d = json.load(open('.rddf/state/iteration.json'))
 print([x for x in d['changes'] if x['name'] == 'demo'][0]['status'])
 "
     [ "$output" = "archived" ]
+}
+
+# ── worktree e2e (add-worktree-mode-chain-e2e) ──────────────────────────────
+# Boundary: this case does NOT verify agent behaviour (cross-repo, skipped by
+# default — see rdd-workflow-e2e) and does NOT cover the cwd=worktree root
+# resolution (separate change: add-worktree-script-smoke-matrix).
+
+@test "worktree e2e: P2 → worktree commit → P3 merge → archived" {
+    local wt="$PROJECT_ROOT/.rddf/wt/demo"
+    local wt_before
+    wt_before=$(git worktree list --porcelain | grep -c '^worktree ')
+
+    _seed_iteration
+    _handoff_worktree
+    _phase2
+    [ "$status" -eq 0 ]
+
+    # AC-2: P2 writes back what actually happened (worktree mode writes no
+    # branch_base_sha — that field belongs to lightweight, so it is NOT
+    # asserted here).
+    [ "$(_handoff_field worktree_path)" = "$wt" ]
+    [ "$(_handoff_field branch)" = "openspec/demo" ]
+    [ "$(_handoff_field execution_status)" = "running" ]
+    [ "$(_handoff_field current_phase)" = "phase-2" ]
+    [ -d "$wt" ]
+    [ "$(git -C "$wt" branch --show-current)" = "openspec/demo" ]
+
+    # execute's job: implement and commit INSIDE the worktree
+    echo impl > "$wt/impl.py"
+    git -C "$wt" add impl.py
+    git -C "$wt" commit -q -m "feat(demo): implementation"
+
+    # The verdict cache belongs to the MAIN repo (.rddf/state is gitignored and
+    # never carried into the worktree) and anchors at the new branch tip.
+    _write_cache "$(git -C "$wt" rev-parse HEAD)"
+
+    _phase3
+    local rc=$status
+    local out="$output"
+
+    # ① The AC gate did not refuse. This is the designated red point of the
+    #    "cache written into the worktree" drill — the refusal must be
+    #    observable here, not only as a non-zero exit code.
+    [[ "$out" != *"no valid verdict cache"* ]]
+    [[ "$out" != *"refusing to archive"* ]]
+
+    # ② Chain result. The trunk carrying the implementation is checked BEFORE
+    #    the exit code on purpose: the "merge removed" drill has to red HERE
+    #    (the semantic fact), not on the exit code.
+    run git ls-tree --name-only master
+    [[ "$output" == *"impl.py"* ]]
+    [ "$rc" -eq 0 ]
+    [ ! -d "$wt" ]
+    run git branch --list openspec/demo
+    [ -z "$output" ]
+    [ ! -d openspec/changes/demo ]
+    [ -d openspec/changes/archive/2026-01-01-demo ]
+
+    # AC-4: the worktree registry is back to the baseline entry count
+    local wt_after
+    wt_after=$(git worktree list --porcelain | grep -c '^worktree ')
+    [ "$wt_after" -eq "$wt_before" ]
+
+    # iteration: archived + a real sha + the seeded field survived (update,
+    # not the force_mark_archived self-heal).
+    run python3 -c "
+import json
+c = [x for x in json.load(open('.rddf/state/iteration.json'))['changes'] if x['name'] == 'demo'][0]
+print(c['status'], bool(c.get('archive_commit_sha')), c.get('roadmap_ref'))
+"
+    [[ "$output" == "archived True seed-marker-xyz" ]]
+}
+
+@test "worktree e2e: unmerged branch + tracked=false → exit 3, no residue" {
+    local wt="$PROJECT_ROOT/.rddf/wt/demo"
+    local wt_before head_before
+    wt_before=$(git worktree list --porcelain | grep -c '^worktree ')
+
+    _project_yaml_tracked_false   # committed into the fixture repo
+    _seed_iteration
+    head_before=$(git rev-parse master)
+
+    _handoff_worktree
+    _phase2
+    [ "$status" -eq 0 ]
+
+    echo impl > "$wt/impl.py"
+    git -C "$wt" add impl.py
+    git -C "$wt" commit -q -m "feat(demo): implementation"
+
+    # Deliberately NOT merged, and NO verdict cache: on the tracked=false
+    # branch the premerge check runs BEFORE the AC gate, so the refusal must
+    # not depend on the cache at all.
+    _phase3
+    [ "$status" -eq 3 ]
+
+    # Everything is kept, the main repo did not move
+    [ -d "$wt" ]
+    git show-ref --verify --quiet refs/heads/openspec/demo
+    [ -d openspec/changes/demo ]
+    [ ! -d openspec/changes/archive/2026-01-01-demo ]
+    [ "$(git rev-parse master)" = "$head_before" ]
+    run python3 -c "
+import json
+c = [x for x in json.load(open('.rddf/state/iteration.json'))['changes'] if x['name'] == 'demo'][0]
+print(c['status'])
+"
+    [ "$output" = "in_worktree" ]
+
+    # AC-4: exactly one extra tree, at the expected path, and no SECOND
+    # /.rddf/wt/ segment (that would be a nested tree, not a sibling).
+    local wt_after kept
+    wt_after=$(git worktree list --porcelain | grep -c '^worktree ')
+    [ "$wt_after" -eq $((wt_before + 1)) ]
+    kept=$(git worktree list --porcelain | grep '^worktree ' | grep "wt/demo")
+    [ "${kept#worktree }" = "$wt" ]
+    [[ "$kept" != *"/.rddf/wt/"*".rddf/wt/"* ]]
 }
 
 # ── spec deltas + dependency registration ─────────────────────────────────
