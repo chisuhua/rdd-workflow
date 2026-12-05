@@ -4,7 +4,7 @@
 阶段: phase-4
 分类: core-test
 类型: fix
-状态: 待审查
+状态: 已批准（2026-12-05 · metis P0×5 闭合复审通过，planner 批准）
 主题: 多方对称与回归
 roadmap_ref:
   project_id: 多方对称与回归
@@ -80,7 +80,7 @@ phase2_execute.sh demo2  → rc=3  plan file missing at <main>/.rddf/wt/demo/.rd
 
 **Out Scope**
 
-- 不做具名 gap 里的 6 个入口（见文末）；要做须另案。
+- 不做具名 gap 里的 6 个入口（见文末）；要做须另案（backlog：P0/P1 入口的 worktree 根解析修复）。
 - 不改各脚本已文档化的退出码语义（`rdd-builder/SKILL.md:506` 的 0–7 等）。
 - 不覆盖「并发执行两个 phase2」；但**多 worktree 并存**（主 + 当前 + 目标树）属于本提案场景，必须覆盖。
 - 不改 `rdd-workflow-e2e` 仓。
@@ -107,14 +107,14 @@ phase2_execute.sh demo2  → rc=3  plan file missing at <main>/.rddf/wt/demo/.rd
 ## 验收标准
 
 - [ ] **AC-1（场景表）** 6 个入口在 cwd=linked worktree 下各跑一次，`exit` 全部落在场景期望表内（表内每行写明「成功码 / 预期拒绝码」；不要求与源码 `exit N` 机械一致）。
-- [ ] **AC-2（翻倍路径）** 所有场景 stderr 不含正则 `/.rddf/wt/[^/]+/.rddf/wt/`；S-2 另断言 `git worktree list --porcelain` 的树路径不得以 `"$(pwd -P)"/` 为前缀（带尾斜杠，避免 `demo` 误匹配 `demo2`）；变红演练：恢复 `PROJECT_ROOT="$(pwd)"` ⇒ S-1/S-2 必红。
-- [ ] **AC-3（写侧）** S-3 断言主仓 handoff 的 `review_status` 被更新、worktree 的 `.rddf/state/` 无新文件；变红演练：把 `update_builder_handoff` 的目标改回 `pwd` ⇒ 红。
+- [ ] **AC-2（翻倍路径）** 所有场景 stderr 不含正则 `/.rddf/wt/[^/]+/.rddf/wt/`；S-2 另断言 `git worktree list --porcelain` 的树路径不得以 `"$(pwd -P)"/` 为前缀（带尾斜杠，避免 `demo` 误匹配 `demo2`）；变红演练：恢复 `PROJECT_ROOT="$(pwd)"` ⇒ S-1 必红在「stderr 含翻倍路径正则」、S-2 必红在「worktree list 出现以 `pwd -P` 为前缀的条目」。
+- [ ] **AC-3（写侧）** S-3 断言主仓 handoff 的 `review_status` 被更新、worktree 的 `.rddf/state/` 无新文件；变红演练：把 `update_builder_handoff` 的目标改回 `pwd` ⇒ 必红在「worktree 的 `.rddf/state/` 无新文件」。
 - [ ] **AC-4（读侧）** S-4 断言 `scan_queue.sh` 输出含该 change（不是只看 rc=0）。
 - [ ] **AC-5（零污染）** 全部场景前后，真实仓 `git worktree list --porcelain` 与 `.rddf/` 无新增；fixture 主仓 `git status --porcelain` 无非预期差异。
 - [ ] **AC-6（不回归）** 主仓 cwd 的既有测试全绿（`test_phase2_*.bats`、`test_rdd_builder_phase3_archive.bats`、`test_lightweight_branch_and_archive.bats`）；canonical-root / submodule 测试全绿；`add-worktree-mode-chain-e2e` 的测试文件全绿；新用例不进 `KNOWN_*`。
 - [ ] **AC-7（doctor 裁决）** 裁决记录：state root = 主仓；在无 `.rddf/state/` 的 worktree 里跑，若把缺失报成 CRITICAL ⇒ 判为缺陷（修复）；若要诊断单个 worktree，加显式 `--root`，不做推断。
 
-## 具名 gap（本提案不做，须另案）
+## 具名 gap（本提案不做，须另案（backlog：P0/P1 入口的 worktree 根解析修复））
 
 同一根因（`PROJECT_ROOT="${PROJECT_ROOT:-$(pwd)}"`）且**写** `$PROJECT_ROOT/.rddf/` 的入口：
 
@@ -127,6 +127,6 @@ phase2_execute.sh demo2  → rc=3  plan file missing at <main>/.rddf/wt/demo/.rd
 | `planner_stage_exit.sh` | :6 | 读/写 `.planner-state.json` |
 | `rddf_session_hooks.sh` | :56,90 | session/事件落点 |
 
-这些入口的写侧后果比 P2 的嵌套建树**更难发现**（无报错、状态静默丢在 gitignored 目录），应优先另案。
+这些入口的写侧后果比 P2 的嵌套建树**更难发现**（无报错、状态静默丢在 gitignored 目录），应优先另案（backlog：P0/P1 入口的 worktree 根解析修复）。
 
 > 本稿经 metis 真审查（模型 `opencode-go/deepseek-v4.1-flash`）判为不通过（P0 ×5），已按上表修订；复审只验 P0 闭合。

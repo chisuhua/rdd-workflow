@@ -4,7 +4,7 @@
 阶段: phase-4
 分类: core-test
 类型: test
-状态: 待审查
+状态: 已批准（2026-12-05 · metis P0×3 闭合复审通过，planner 批准）
 主题: 多方对称与回归
 roadmap_ref:
   project_id: 多方对称与回归
@@ -117,7 +117,7 @@ Q4 原文：`docs/superpowers/specs/2026-09-06-rdd-workflow-full-e2e-design-v2.m
 - [ ] **AC-3（拒绝路径）** `worktree e2e: unmerged branch + tracked=false → exit 3, no residue` 通过；断言退出码 3 + 分支/worktree 保留 + 无归档 + 默认分支 HEAD 不变 + `iteration.json` 未改写。
 - [ ] **AC-4（登记清理）** E-1 结束后 `git worktree list --porcelain` 条目数回到测试开始时基线；E-2 结束后 = 基线 + 1，且该条目路径**必须等于** `$PROJECT_ROOT/.rddf/wt/demo`、且**不得包含第二段 `/.rddf/wt/`**（防嵌套，而非防位于主仓之下）；两组用例 teardown（`git worktree prune`）后回基线。
 - [ ] **AC-5（不新增豁免）** 新用例**不得**登记进 `tests/KNOWN_FAILURES.txt` / `tests/KNOWN_UNEVALUATED.txt`；`tests/scripts/check_test_isolation.sh` 通过；`bats tests/integration/test_lightweight_branch_and_archive.bats` 全绿。
-- [ ] **AC-6（边界留痕）** 测试注释与提案正文都写明：本用例**不验证 agent 行为**（跨仓、默认 skip），且**不覆盖** cwd=worktree 的根解析（另案）。
+- [ ] **AC-6（边界留痕）** 测试注释与提案正文都写明：本用例**不验证 agent 行为**（跨仓、默认 skip），且**不覆盖** cwd=worktree 的根解析（另案（已登记：add-worktree-script-smoke-matrix））。
 
 ## 实施记录要求（非 AC，不计入验收）
 
