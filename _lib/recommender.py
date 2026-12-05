@@ -107,18 +107,20 @@ def _has_committed_change_in_head(project_root: str) -> bool:
 
 
 def _count_active_changes(project_root: str) -> int:
-    """Number of non-archived change directories on disk.
+    """Number of open changes on disk — both roots (main repo ∪ worktrees).
 
     ``planner-handoff-v1`` defines no ``active_changes`` field — reading it
     always resolved to 0 and made every v4 project look like a leftover.
     The filesystem cannot lie.
+
+    A change that lives only in its ``openspec/<name>`` worktree is still
+    open: counting the main repo alone would report "0 active changes" for a
+    worktree-only change and send the ladder to build a brand-new change
+    instead of continuing the one in flight.
     """
-    changes_dir = Path(project_root) / "openspec" / "changes"
-    if not changes_dir.is_dir():
-        return 0
-    return sum(
-        1 for d in changes_dir.iterdir() if d.is_dir() and d.name != "archive"
-    )
+    from _lib.worktree_paths import list_change_names
+
+    return len(list_change_names(project_root))
 
 
 def scan_state(project_root: str) -> Tuple[str, str, str]:

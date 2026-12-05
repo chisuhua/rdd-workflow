@@ -27,6 +27,7 @@ from typing import Optional
 from _lib.verifier.cache import (
     audit_log_path, verdict_cache_path, verify_context_path,
 )
+from _lib.worktree_paths import resolve_artifact_path
 
 # Section header (Chinese + English variants) — identical to ac_verifier.py
 # so caches and fixtures remain interoperable during the shim window.
@@ -167,7 +168,11 @@ def build_verification_context(
     semantics at the CLI layer).
     """
     project_root = Path(project_root)
-    proposal_path = project_root / "openspec" / "changes" / change_name / "proposal.md"
+    # The AC list comes from the proposal that was implemented — worktree
+    # first, main repo as the fallback (see ``_lib/worktree_paths``).
+    proposal_path = resolve_artifact_path(
+        project_root, change_name, f"openspec/changes/{change_name}/proposal.md"
+    )
     if not proposal_path.is_file():
         return None
     acs = parse_acs(proposal_path)

@@ -104,9 +104,36 @@ def test_mode_b_finds_a_change_that_only_exists_in_its_worktree(tmp_path, capsys
 def test_mode_a_lists_a_change_that_only_exists_in_its_worktree(tmp_path, capsys, monkeypatch):
     main, wt = _repo_with_worktree(tmp_path, "c1")
     _write_tasks(wt, "c1", "- [x] a\n- [x] b\n")
+    (wt / ".rddf" / "plans").mkdir(parents=True)
+    (wt / ".rddf" / "plans" / "c1.md").write_text("# plan\n", encoding="utf-8")
     monkeypatch.setenv("RDDF_PROJECT_ROOT", str(main))
 
     assert cmd_status([]) == 0
     out = capsys.readouterr().out
-    assert "c1" in out, out
-    assert "2/2" in out, out
+    row = next(line for line in out.splitlines() if line.startswith("c1"))
+    assert row.split() == ["c1", "🔧", "in_worktree", "2/2", "y", "-"], row
+
+
+def test_mode_b_resolves_the_plan_from_the_worktree(tmp_path, capsys):
+    """plan 在 P2 被 carry 进 worktree ⇒ 只存在于 worktree 时也要显示出来。"""
+    main, wt = _repo_with_worktree(tmp_path, "c1")
+    _write_tasks(wt, "c1", "- [x] a\n")
+    (wt / ".rddf" / "plans").mkdir(parents=True)
+    (wt / ".rddf" / "plans" / "c1.md").write_text("# plan\n", encoding="utf-8")
+
+    assert cmd_status_detail("c1", str(main)) == 0
+    out = capsys.readouterr().out
+    assert "Plan: no plan" not in out, out
+    assert "c1.md" in out, out
+
+
+def test_mode_b_finds_a_legacy_archive_dir_without_a_date_prefix(tmp_path, capsys):
+    """历史归档目录可能没有日期前缀（本仓实测存在）⇒ 仍应显示 archived。"""
+    root = tmp_path / "legacy"
+    archived = root / "openspec" / "changes" / "archive" / "c1"
+    archived.mkdir(parents=True)
+    (archived / "tasks.md").write_text("- [x] a\n", encoding="utf-8")
+
+    assert cmd_status_detail("c1", str(root)) == 0
+    out = capsys.readouterr().out
+    assert "archived" in out, out

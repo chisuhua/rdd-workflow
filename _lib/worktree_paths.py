@@ -18,9 +18,11 @@ This module is the one place that answers "which copy is authoritative?":
 - :func:`openspec_worktree_roots` — ``{change_name: worktree_root}`` for every
   worktree on an ``openspec/<name>`` branch;
 - :func:`change_dir_exists` — whether a change's directory exists **in either**
-  root (existence is not a "which copy wins" question);
+  root (existence is not a "which copy wins" question; archived is not active);
 - :func:`list_change_names` — **every** change open on disk: the main repo's
-  ``openspec/changes/*`` plus the ones that exist only in a worktree.
+  ``openspec/changes/*`` plus the ones that exist only in a worktree;
+- :func:`resolve_artifact_path` — a change artifact (plan / ``proposal.md``)
+  worktree-first **with a fallback on absence**.
 
 ⚠ **Asymmetry (deliberate)**: during the P2→P3 window, if somebody edits the
 **main repo's** ``tasks.md`` by hand, the read side silently follows the
@@ -52,8 +54,10 @@ __all__ = [
     "authoritative_root",
     "authoritative_tasks_path",
     "openspec_worktree_roots",
+    "archived_change_names",
     "change_dir_exists",
     "list_change_names",
+    "resolve_artifact_path",
 ]
 
 #: ``openspec archive`` names its directories ``<YYYY-MM-DD>-<change>``.
@@ -169,20 +173,48 @@ def archived_change_names(project_root: Union[str, Path]) -> set[str]:
 
 
 def change_dir_exists(project_root: Union[str, Path], name: str) -> bool:
-    """Whether the change's directory exists **in either** root.
+    """Whether the change is **active** on disk, in either root.
 
     Existence is not a "which copy wins" question: the main repo's copy (the
     P1 carry) and the worktree's copy (the implemented one) are two views of
     the same change. A change that only exists in its worktree is still an
     open change — answering "no" for it made it invisible to the status view.
+
+    An **archived** change is not active: a stale worktree left behind by a
+    failed cleanup must not make it look like it is still in flight (the
+    caller's archived branch answers for it instead).
     """
     if not name:
+        return False
+    if name in archived_change_names(project_root):
         return False
     rel = Path("openspec") / "changes" / name
     if (Path(project_root) / rel).is_dir():
         return True
     wt_root = openspec_worktree_roots(project_root).get(name)
     return bool(wt_root) and (Path(wt_root) / rel).is_dir()
+
+
+def resolve_artifact_path(
+    project_root: Union[str, Path], name: str, rel_path: str
+) -> Path:
+    """Resolve a change artifact **worktree-first, with a fallback on absence**.
+
+    Unlike :func:`authoritative_tasks_path` (worktree only), this falls back
+    to the main repo's copy when the worktree copy is **absent**. That is for
+    artifacts whose absence in the worktree must not hide the main repo's
+    copy: the plan file (``.rddf/plans/<name>.md`` — carried, but easily
+    deleted) and ``proposal.md`` (the AC list the verifier must read).
+
+    When both copies exist the worktree wins — the same asymmetry as the rest
+    of this module.
+    """
+    rel = Path(rel_path)
+    primary = Path(authoritative_root(project_root, name)) / rel
+    if primary.exists():
+        return primary
+    secondary = Path(project_root) / rel
+    return secondary if secondary.exists() else primary
 
 
 def list_change_names(project_root: Union[str, Path]) -> list[str]:

@@ -503,3 +503,26 @@ class TestListChangeDirs:
         result = state_reader.list_change_dirs(project_root)
 
         assert result == ["real-change"]
+
+    def test_includes_a_change_that_only_lives_in_its_worktree(self, project_root):
+        """委托给并集（_lib/worktree_paths.list_change_names）：worktree-only 也算开着。
+
+        该函数是「有多少个 change 开着」的单一计数权威 —— `rddf status` 的清单、
+        dashboard 的漂移检测、openspec 配额都读它，所以行为必须在它这里钉住。
+        """
+        import subprocess
+
+        def _git(*args):
+            subprocess.run(
+                ["git", "-C", project_root, "-c", "user.email=t@t",
+                 "-c", "user.name=t", *args],
+                check=True, capture_output=True,
+            )
+
+        _git("init", "-q", ".")
+        _git("commit", "-q", "--allow-empty", "-m", "init")
+        wt = os.path.join(os.path.dirname(project_root), "wt")
+        _git("worktree", "add", "-q", "-b", "openspec/wt-only", wt)
+        os.makedirs(os.path.join(wt, "openspec", "changes", "wt-only"))
+
+        assert state_reader.list_change_dirs(project_root) == ["wt-only"]

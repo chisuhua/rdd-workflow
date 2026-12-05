@@ -48,7 +48,11 @@ from skills._lib.cli import resolve_project_root  # noqa: E402  (per fix-33-hand
 from _lib.builder_handoff import read_builder_handoff  # noqa: E402  (per fix-33-handlers)
 from _lib.tasks_count import count_tasks  # noqa: E402
 from _lib.change_status import derive_status as _derive  # noqa: E402
-from _lib.worktree_paths import authoritative_tasks_path, change_dir_exists  # noqa: E402
+from _lib.worktree_paths import (  # noqa: E402
+    change_dir_exists,
+    openspec_worktree_roots,
+    worktree_path_for_change,
+)
 
 # Status -> emoji icon (single source of truth for Mode A/B rendering).
 # This table serves the **disk-derived** vocabulary
@@ -99,7 +103,7 @@ def _disk_change_status(project_root: str, name: str) -> str:
     return _derive(project_root, name)
 
 
-def _tasks_disp(project_root: str, name: str) -> str:
+def _tasks_disp(project_root: str, name: str, wt_root: str | None = None) -> str:
     """``done/total`` from the change's **authoritative** tasks.md, or ``-``.
 
     Authoritative = the worktree copy when the change has one (that is the
@@ -111,8 +115,13 @@ def _tasks_disp(project_root: str, name: str) -> str:
     (0/N) for the whole P2→P3 window: the same root mismatch that used to
     empty the verifier queue. The status shown next to this counter comes
     from the worktree, so both must come from the same root.
+
+    ``wt_root`` lets the caller pass an already-resolved worktree (the batch
+    views resolve the whole map once — probing git per change would cost one
+    subprocess per row).
     """
-    path = authoritative_tasks_path(project_root, name)
+    base = wt_root or project_root
+    path = os.path.join(base, "openspec", "changes", name, "tasks.md")
     try:
         with open(path, encoding="utf-8") as fh:
             done, total = count_tasks(fh.read())
@@ -121,6 +130,22 @@ def _tasks_disp(project_root: str, name: str) -> str:
     if total > 0:
         return f"{done}/{total}"
     return "-"
+
+
+def _plan_disp(project_root: str, name: str, wt_root: str | None = None) -> str:
+    """The plan file, resolved worktree-first with a main-repo fallback.
+
+    The plan is carried into the worktree at P2, so it lives in the same root
+    as the implemented ``tasks.md``; a worktree-only change must not report
+    "no plan" while its own copy sits right there.
+    """
+    rel = os.path.join(".rddf", "plans", f"{name}.md")
+    candidates = [os.path.join(wt_root, rel)] if wt_root else []
+    candidates.append(os.path.join(project_root, rel))
+    for path in candidates:
+        if os.path.isfile(path):
+            return path
+    return "no plan"
 
 
 def _archived_change_dir(project_root: str, name: str) -> str | None:
@@ -133,7 +158,7 @@ def _archived_change_dir(project_root: str, name: str) -> str | None:
     except OSError:
         return None
     for entry in entries:
-        if entry.endswith(f"-{name}"):
+        if entry.endswith(f"-{name}") or entry == name:
             return os.path.join(archive_dir, entry)
     return None
 
@@ -242,9 +267,9 @@ def cmd_status_detail(name: str, project_root: str) -> int:
 
     if change_dir_exists(project_root, name):
         status = _disk_change_status(project_root, name)
-        tasks_disp = _tasks_disp(project_root, name)
-        plan_path = os.path.join(project_root, ".rddf", "plans", f"{name}.md")
-        plan_disp = plan_path if os.path.isfile(plan_path) else "no plan"
+        wt_root = worktree_path_for_change(project_root, name)
+        tasks_disp = _tasks_disp(project_root, name, wt_root)
+        plan_disp = _plan_disp(project_root, name, wt_root)
     elif archived_dir is not None:
         # Archived changes keep an exit-0 "archived" view: their directory
         # lives under openspec/changes/archive/<date>-<name>/.
@@ -420,15 +445,18 @@ def _mode_a(project_root: str) -> int:
     print(f"{'NAME':<44} {'STATUS':<14} {'TASKS':<10} {'PLAN':<6} {'BUILDER':<10}")
     print(f"{'-' * 44} {'-' * 14} {'-' * 10} {'-' * 6} {'-' * 10}")
 
+    # One git probe for the whole table: resolving the worktree map per change
+    # would cost a subprocess per row (measured ~50 ms each on a slow host).
+    roots = openspec_worktree_roots(project_root)
     for name in changes:
         status = _disk_change_status(project_root, name)
         icon = _STATUS_ICON.get(status, "?")
         status_disp = f"{icon} {status}"[:14]
-        plan = "y" if os.path.isfile(
-            os.path.join(project_root, ".rddf", "plans", f"{name}.md")
-        ) else "n"
+        wt_root = roots.get(name)
+        tasks_disp = _tasks_disp(project_root, name, wt_root)
+        plan = "y" if _plan_disp(project_root, name, wt_root) != "no plan" else "n"
         print(
-            f"{name[:44]:<44} {status_disp:<14} {_tasks_disp(project_root, name):<10} "
+            f"{name[:44]:<44} {status_disp:<14} {tasks_disp:<10} "
             f"{plan:<6} {_builder_phase(project_root, name, status):<10}"
         )
 

@@ -394,6 +394,69 @@ def test_build_verification_context_missing_proposal_returns_none(tmp_path):
     assert build_verification_context("ghost", tmp_path) is None
 
 
+def test_build_verification_context_reads_the_worktree_proposal(tmp_path):
+    """AC 列表必须来自**被实施的那份** proposal（worktree 优先）。
+
+    主仓副本 1 条 AC、worktree 副本 2 条 ⇒ 上下文必须取 2 条；否则验证的是
+    陈旧的 AC 集，完整性校验也会用错的 N。
+    """
+    main = tmp_path / "main"
+    main.mkdir()
+    import subprocess
+
+    def _git(*args: str) -> None:
+        subprocess.run(
+            ["git", "-C", str(main), "-c", "user.email=t@t", "-c", "user.name=t", *args],
+            check=True,
+            capture_output=True,
+        )
+
+    _git("init", "-q", ".")
+    _git("commit", "-q", "--allow-empty", "-m", "init")
+    wt = tmp_path / "wt"
+    _git("worktree", "add", "-q", "-b", "openspec/ch-p", str(wt))
+
+    for base, body in (
+        (main, "## 验收标准\n- AC one\n"),
+        (wt, "## 验收标准\n- AC one\n- AC two\n"),
+    ):
+        d = base / "openspec" / "changes" / "ch-p"
+        d.mkdir(parents=True)
+        (d / "proposal.md").write_text(body, encoding="utf-8")
+
+    doc = build_verification_context("ch-p", main)
+    assert doc["ac_count"] == 2
+    assert str(wt) in doc["proposal_path"]
+
+
+def test_build_verification_context_falls_back_to_the_main_proposal(tmp_path):
+    """worktree 里没有 proposal（如被删）⇒ 回落主仓副本，不要凭空判「缺失」。"""
+    main = tmp_path / "main"
+    main.mkdir()
+    import subprocess
+
+    def _git(*args: str) -> None:
+        subprocess.run(
+            ["git", "-C", str(main), "-c", "user.email=t@t", "-c", "user.name=t", *args],
+            check=True,
+            capture_output=True,
+        )
+
+    _git("init", "-q", ".")
+    _git("commit", "-q", "--allow-empty", "-m", "init")
+    wt = tmp_path / "wt"
+    _git("worktree", "add", "-q", "-b", "openspec/ch-p", str(wt))
+
+    d = main / "openspec" / "changes" / "ch-p"
+    d.mkdir(parents=True)
+    (d / "proposal.md").write_text("## 验收标准\n- AC one\n", encoding="utf-8")
+
+    doc = build_verification_context("ch-p", main)
+    assert doc is not None
+    assert doc["ac_count"] == 1
+    assert str(main) in doc["proposal_path"]
+
+
 def test_stage_verification_context_writes_file(tmp_path):
     _write_proposal(tmp_path, "## 验收标准\n- AC one\n")
     out = stage_verification_context("ch-p", tmp_path)

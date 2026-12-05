@@ -21,6 +21,7 @@ from _lib.worktree_paths import (  # noqa: E402
     change_dir_exists,
     list_change_names,
     openspec_worktree_roots,
+    resolve_artifact_path,
     worktree_path_for_change,
 )
 
@@ -161,3 +162,40 @@ def test_archived_change_names_strips_the_date_prefix(tmp_path):
     for name in ("2026-12-05-alpha", "2026-01-02-beta", "no-date"):
         (main / "openspec" / "changes" / "archive" / name).mkdir(parents=True)
     assert archived_change_names(str(main)) == {"alpha", "beta", "no-date"}
+
+
+def test_an_archived_change_is_not_active_even_with_a_worktree(tmp_path):
+    """归档后残留的 worktree 不得让 change_dir_exists 说它「开着」。"""
+    main, wt = _repo_with_worktree(tmp_path, "c1")
+    _change_dir(wt, "c1")
+    (main / "openspec" / "changes" / "archive" / "2026-12-05-c1").mkdir(parents=True)
+    assert change_dir_exists(str(main), "c1") is False
+
+
+def test_resolve_artifact_path_prefers_the_worktree(tmp_path):
+    main, wt = _repo_with_worktree(tmp_path, "c1")
+    (main / ".rddf" / "plans").mkdir(parents=True)
+    (wt / ".rddf" / "plans").mkdir(parents=True)
+    (main / ".rddf" / "plans" / "c1.md").write_text("main", encoding="utf-8")
+    (wt / ".rddf" / "plans" / "c1.md").write_text("worktree", encoding="utf-8")
+
+    path = resolve_artifact_path(str(main), "c1", ".rddf/plans/c1.md")
+    assert path == wt / ".rddf" / "plans" / "c1.md"
+    assert path.read_text(encoding="utf-8") == "worktree"
+
+
+def test_resolve_artifact_path_falls_back_when_the_worktree_copy_is_absent(tmp_path):
+    """worktree 里没有该文件（如 plan 被删）⇒ 回落到主仓的副本，而不是报缺失。"""
+    main, _ = _repo_with_worktree(tmp_path, "c1")
+    (main / ".rddf" / "plans").mkdir(parents=True)
+    (main / ".rddf" / "plans" / "c1.md").write_text("main", encoding="utf-8")
+
+    path = resolve_artifact_path(str(main), "c1", ".rddf/plans/c1.md")
+    assert path == main / ".rddf" / "plans" / "c1.md"
+
+
+def test_resolve_artifact_path_returns_the_primary_path_when_neither_exists(tmp_path):
+    main, wt = _repo_with_worktree(tmp_path, "c1")
+    path = resolve_artifact_path(str(main), "c1", "openspec/changes/c1/proposal.md")
+    assert path == wt / "openspec" / "changes" / "c1" / "proposal.md"
+    assert not path.exists()

@@ -21,6 +21,7 @@ from pathlib import Path
 import pytest
 
 from skills._lib.recommender import (
+    _count_active_changes,
     _worktree_has_incomplete_tasks,
     scan_state,
 )
@@ -448,3 +449,34 @@ class TestWorktreeHasIncompleteTasks:
         archive.mkdir(parents=True)
         (archive / "tasks.md").write_text("- [ ] incomplete in archive\n")
         assert _worktree_has_incomplete_tasks(str(wt)) is False
+
+
+class TestCountActiveChanges:
+    """活跃 change 计数 = 主仓 ∪ worktree（worktree-only 的 change 也算开着）。"""
+
+    def test_counts_main_repo_changes(self, tmp_path):
+        (tmp_path / "openspec" / "changes" / "c1").mkdir(parents=True)
+        (tmp_path / "openspec" / "changes" / "archive" / "old").mkdir(parents=True)
+        assert _count_active_changes(str(tmp_path)) == 1
+
+    def test_a_worktree_only_change_is_counted(self, tmp_path):
+        import subprocess
+
+        main = tmp_path / "main"
+        main.mkdir()
+
+        def _git(*args: str) -> None:
+            subprocess.run(
+                ["git", "-C", str(main), "-c", "user.email=t@t",
+                 "-c", "user.name=t", *args],
+                check=True, capture_output=True,
+            )
+
+        _git("init", "-q", ".")
+        _git("commit", "-q", "--allow-empty", "-m", "init")
+        wt = tmp_path / "wt"
+        _git("worktree", "add", "-q", "-b", "openspec/c1", str(wt))
+        (wt / "openspec" / "changes" / "c1").mkdir(parents=True)
+
+        # 主仓里没有任何 change 目录 ⇒ 只看主仓会报 0（并推荐「新建 change」）
+        assert _count_active_changes(str(main)) == 1

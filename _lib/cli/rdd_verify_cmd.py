@@ -33,6 +33,7 @@ from _lib.verifier.hook_runner import run_verification_hook
 from _lib.verifier.loop_state import (
     init_loop_state, save_loop_state, load_loop_state,
 )
+from _lib.worktree_paths import resolve_artifact_path
 from skills._lib.cli import resolve_project_root  # noqa: E402  (per fix-33-handlers)
 
 
@@ -224,8 +225,14 @@ def run_one_change(project_root: Path, change_name: str,
             # cached verdicts as stale to force re-run, otherwise archive
             # gate could pass a partial verdict (e.g. agent wrote 1 of N ACs).
             from _lib.verifier.protocol import parse_acs, validate_verdict_completeness
-            proposal_path = (project_root / "openspec" / "changes"
-                             / change_name / "proposal.md")
+            # The AC list must come from the proposal that was implemented:
+            # resolve worktree-first (fallback to the main repo's copy when the
+            # worktree has none) — same rule as the task counter.
+            proposal_path = resolve_artifact_path(
+                project_root,
+                change_name,
+                os.path.join("openspec", "changes", change_name, "proposal.md"),
+            )
             acs = parse_acs(proposal_path) if proposal_path.is_file() else []
             _, integrity_problems = validate_verdict_completeness(
                 cached.get("verdict", []), acs,
@@ -283,8 +290,12 @@ def run_one_change(project_root: Path, change_name: str,
     # writing cache. Without this, an incomplete cache would pass
     # archive_gate_check silently.
     from _lib.verifier.protocol import parse_acs, validate_verdict_completeness
-    proposal_path = (project_root / "openspec" / "changes"
-                     / change_name / "proposal.md")
+    # Same authoritative-first resolution as the cached-verdict branch above.
+    proposal_path = resolve_artifact_path(
+        project_root,
+        change_name,
+        os.path.join("openspec", "changes", change_name, "proposal.md"),
+    )
     acs = parse_acs(proposal_path) if proposal_path.is_file() else []
     _, integrity_problems = validate_verdict_completeness(verdict, acs)
 
