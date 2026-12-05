@@ -48,7 +48,7 @@ from skills._lib.cli import resolve_project_root  # noqa: E402  (per fix-33-hand
 from _lib.builder_handoff import read_builder_handoff  # noqa: E402  (per fix-33-handlers)
 from _lib.tasks_count import count_tasks  # noqa: E402
 from _lib.change_status import derive_status as _derive  # noqa: E402
-from _lib.worktree_paths import authoritative_tasks_path  # noqa: E402
+from _lib.worktree_paths import authoritative_tasks_path, change_dir_exists  # noqa: E402
 
 # Status -> emoji icon (single source of truth for Mode A/B rendering).
 # This table serves the **disk-derived** vocabulary
@@ -227,19 +227,20 @@ def cmd_status_detail(name: str, project_root: str) -> int:
     The status is derived from the filesystem (worktree / committed HEAD /
     skeleton) and the tasks counter reads ``tasks.md`` directly — the
     **authoritative** copy (worktree first, else the project root), never
-    iteration.json.
+    iteration.json. The change is looked up in **both** roots: a change that
+    only exists in its worktree is still open.
 
     Args:
-        name: Change name (directory under ``openspec/changes/``).
+        name: Change name (a directory under ``openspec/changes/`` in the
+            main repo or in its ``openspec/<name>`` worktree).
         project_root: Absolute path to the project root.
 
     Returns:
         0 on success, 1 if the named change is neither active nor archived.
     """
-    active_dir = os.path.join(project_root, "openspec", "changes", name)
     archived_dir = _archived_change_dir(project_root, name)
 
-    if os.path.isdir(active_dir):
+    if change_dir_exists(project_root, name):
         status = _disk_change_status(project_root, name)
         tasks_disp = _tasks_disp(project_root, name)
         plan_path = os.path.join(project_root, ".rddf", "plans", f"{name}.md")

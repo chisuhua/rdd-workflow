@@ -88,3 +88,25 @@ def test_a_change_without_tasks_shows_a_dash(tmp_path, capsys):
     assert cmd_status_detail("c1", str(root)) == 0
     out = capsys.readouterr().out
     assert "Tasks: -" in out, out
+
+
+def test_mode_b_finds_a_change_that_only_exists_in_its_worktree(tmp_path, capsys):
+    """主仓副本被删（只剩 worktree）⇒ 该 change 仍是开着的，不能报「not found」。"""
+    main, wt = _repo_with_worktree(tmp_path, "c1")
+    _write_tasks(wt, "c1", "- [x] a\n- [x] b\n- [ ] c\n")
+
+    assert cmd_status_detail("c1", str(main)) == 0
+    out = capsys.readouterr().out
+    assert "Change: c1" in out, out
+    assert "Tasks: 2/3" in out, out
+
+
+def test_mode_a_lists_a_change_that_only_exists_in_its_worktree(tmp_path, capsys, monkeypatch):
+    main, wt = _repo_with_worktree(tmp_path, "c1")
+    _write_tasks(wt, "c1", "- [x] a\n- [x] b\n")
+    monkeypatch.setenv("RDDF_PROJECT_ROOT", str(main))
+
+    assert cmd_status([]) == 0
+    out = capsys.readouterr().out
+    assert "c1" in out, out
+    assert "2/2" in out, out

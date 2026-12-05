@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -69,6 +70,17 @@ def test_the_main_copy_count_is_not_what_decides(tmp_path):
     wt_body = (wt / "openspec" / "changes" / "c1" / "tasks.md").read_text()
     assert main_body.count("- [ ]") == 8 and "- [x]" not in main_body
     assert wt_body.count("- [x]") == 8 and "- [ ]" not in wt_body
+    assert discover_eligible(main) == ["c1"]
+
+
+def test_a_worktree_only_change_is_still_eligible(tmp_path):
+    """主仓副本被删（只剩 worktree 的实施副本）⇒ 该 change 仍必须进队列。
+
+    扫描根若只看主仓，这个**已完成**的 change 会静默消失（空队列 = 没有待
+    验证的 change），归档门随后拿不到 verdict 缓存。
+    """
+    main, _ = _worktree_fixture(tmp_path)
+    shutil.rmtree(main / "openspec" / "changes" / "c1")
     assert discover_eligible(main) == ["c1"]
 
 

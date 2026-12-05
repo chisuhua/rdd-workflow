@@ -332,7 +332,7 @@ bash skills/rdd-verifier/scripts/scan_queue.sh
 # Honors RDDF_VERIFIER_MAX_CHANGES (default 10)
 ```
 
-Source: **disk** — `openspec/changes/<name>/tasks.md` of the authoritative copy (worktree → project root, see `_lib/worktree_paths.py`), counted by `_lib/tasks_count.count_tasks`; a change is queued when its status (disk-derived) is `in_worktree`/`completed` and the count is fully checked (`tasks_done == tasks_total > 0`); archived and incomplete changes are excluded. `.rddf/state/iteration.json` is **bookkeeping only** — its `tasks_done`/`tasks_total` are not consulted, so there is nothing to update there to make a change eligible.
+Source: **disk** — `openspec/changes/<name>/tasks.md` of the authoritative copy (worktree → project root, see `_lib/worktree_paths.py`), counted by `_lib/tasks_count.count_tasks`; a change is queued when its status (disk-derived) is `in_worktree`/`completed` and the count is fully checked (`tasks_done == tasks_total > 0`); archived and incomplete changes are excluded. The scan covers **both** roots (the main repo's `openspec/changes/*` plus the changes that live only inside an `openspec/<name>` worktree) — a change that only exists in its worktree is still open. `.rddf/state/iteration.json` is **bookkeeping only** — its `tasks_done`/`tasks_total` are not consulted, so there is nothing to update there to make a change eligible.
 
 ### Step 2: Per-Change Verification
 

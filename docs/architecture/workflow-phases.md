@@ -335,6 +335,15 @@ P2 task 快照（`_lib/iteration/writer.py` 的 `tasks_root`）、P2.5 实现态
 > —— P1 记总量、P2 起始记一次（0/N）、此后直到 P3 归档同步才有下一次写入。因此它**不能**
 > 充当进度展示；任何渲染「完成度」的读面都要回到权威 `tasks.md`。
 
+> **枚举是并集，解析是优先级**（两个问题，不能混）：`_lib/worktree_paths.py` 分开回答它们 ——
+> 「读哪一份？」= `authoritative_tasks_path`（worktree 赢，主仓兜底）；
+> 「有哪些 change？」= `list_change_names`（**主仓 ∪ 各 worktree**）。
+> 只扫主仓会让「只存在于 worktree 的 change」对状态视图**和**verifier 队列同时隐身
+> （队列返回空列表 = 「没有待验证的 change」，是静默降级而非报错）。
+> `state_reader.list_change_dirs` 已委托给该并集 ⇒ `rddf status` 的清单、dashboard 的漂移检测、
+> openspec 配额三处共用同一口径（配额与状态视图的数字必须相等，见 `_lib/openspec_quota.py`）。
+> 已归档的 change 不会被残留 worktree「复活」（`archived_change_names`）。
+
 > **不对称声明（有意为之）**：P2→P3 窗口内若有人**手改主仓**的 `tasks.md`，读侧按「**worktree 赢**」
 > 静默忽略主仓编辑，而归档侧（`sync_worktree_artifacts`）对同一情形**报冲突**。两侧严格度不同，
 > 是有意的：归档侧要防止「主仓被第三方改动」在无提示的情况下被覆盖；读侧要保证「被实施的那一份」

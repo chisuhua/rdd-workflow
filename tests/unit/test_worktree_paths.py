@@ -5,6 +5,7 @@ AC-6（并行隔离）、AC-7（fallback 顺序 = worktree → 主仓）。
 """
 from __future__ import annotations
 
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -14,8 +15,12 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from _lib.worktree_paths import (  # noqa: E402
+    archived_change_names,
     authoritative_root,
     authoritative_tasks_path,
+    change_dir_exists,
+    list_change_names,
+    openspec_worktree_roots,
     worktree_path_for_change,
 )
 
@@ -87,3 +92,72 @@ def test_the_probe_never_raises_on_a_broken_root(tmp_path):
 
 def test_an_empty_name_never_resolves(tmp_path):
     assert worktree_path_for_change(str(tmp_path), "") is None
+
+
+# ---------------------------------------------------------------------------
+# 枚举：worktree 侧存在的 change 也是「开着的 change」
+# ---------------------------------------------------------------------------
+
+
+def _change_dir(root: Path, name: str) -> Path:
+    d = root / "openspec" / "changes" / name
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def test_worktree_roots_map_only_openspec_branches(tmp_path):
+    """非 openspec 分支的 worktree 不属于任何 change ⇒ 不得进映射。"""
+    main = tmp_path / "main"
+    main.mkdir()
+    _git("init", "-q", ".", cwd=main)
+    _git("commit", "-q", "--allow-empty", "-m", "init", cwd=main)
+    _git("worktree", "add", "-q", "-b", "openspec/c1", str(tmp_path / "wt"), cwd=main)
+    _git("worktree", "add", "-q", "-b", "feature/x", str(tmp_path / "wt2"), cwd=main)
+
+    roots = openspec_worktree_roots(main)
+    assert roots == {"c1": str(tmp_path / "wt")}
+
+
+def test_change_dir_exists_sees_both_roots(tmp_path):
+    main, wt = _repo_with_worktree(tmp_path, "c1")
+    _change_dir(main, "c1")
+    assert change_dir_exists(str(main), "c1") is True
+
+    shutil.rmtree(main / "openspec" / "changes" / "c1")
+    assert change_dir_exists(str(main), "c1") is False
+
+    _change_dir(wt, "c1")
+    assert change_dir_exists(str(main), "c1") is True
+
+    assert change_dir_exists(str(main), "other") is False
+
+
+def test_list_change_names_is_the_union_of_both_roots(tmp_path):
+    main, wt = _repo_with_worktree(tmp_path, "c1")
+    _change_dir(main, "main-only")
+    _change_dir(main, "c1")
+    _change_dir(wt, "c1")
+
+    assert list_change_names(str(main)) == ["c1", "main-only"]
+
+    # 主仓那份 P1 carry 副本被删（只剩 worktree 的实施副本）⇒ 该 change 仍算「开着」
+    shutil.rmtree(main / "openspec" / "changes" / "c1")
+    assert list_change_names(str(main)) == ["c1", "main-only"]
+
+
+def test_an_archived_change_is_not_resurrected_by_a_stale_worktree(tmp_path):
+    """归档后残留的 worktree 不得让已归档的 change 重新变成「开着的」。"""
+    main, wt = _repo_with_worktree(tmp_path, "c1")
+    _change_dir(wt, "c1")
+    archive = main / "openspec" / "changes" / "archive" / "2026-12-05-c1"
+    archive.mkdir(parents=True)
+
+    assert archived_change_names(str(main)) == {"c1"}
+    assert list_change_names(str(main)) == []
+
+
+def test_archived_change_names_strips_the_date_prefix(tmp_path):
+    main = tmp_path / "main"
+    for name in ("2026-12-05-alpha", "2026-01-02-beta", "no-date"):
+        (main / "openspec" / "changes" / "archive" / name).mkdir(parents=True)
+    assert archived_change_names(str(main)) == {"alpha", "beta", "no-date"}

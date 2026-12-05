@@ -286,23 +286,22 @@ def list_worktrees() -> list[dict]:
 
 
 def list_change_dirs(project_root: str) -> list[str]:
-    """List non-archived change directories under ``openspec/changes/``.
+    """List the open change directories — **both** roots, as a union.
 
     Returns a sorted list of directory names (not full paths), excluding
-    ``archive``. Returns an empty list if the directory does not exist
-    or is empty. Never raises.
+    ``archive``. Returns an empty list if no change can be found. Never
+    raises.
+
+    The union covers the main repo's ``openspec/changes/*`` **and** the
+    changes that exist only inside an ``openspec/<name>`` worktree: the
+    worktree copy is the one that gets implemented, so a change that only
+    lives there is still open. Resolution (which copy to *read*) stays with
+    ``_lib/worktree_paths``; this function only answers "which changes
+    exist?".
     """
-    changes_dir = os.path.join(project_root, "openspec", "changes")
-    try:
-        entries = os.listdir(changes_dir)
-    except (FileNotFoundError, OSError):
-        return []
-    names = [
-        e for e in entries
-        if e != "archive"
-        and os.path.isdir(os.path.join(changes_dir, e))
-    ]
-    return sorted(names)
+    from _lib.worktree_paths import list_change_names
+
+    return list_change_names(project_root)
 
 
 def _scan_meta_lines(block: str) -> dict[str, str]:

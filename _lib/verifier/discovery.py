@@ -2,7 +2,9 @@
 
 Eligibility (rule semantics unchanged — only the source moved):
 
-- the change lives under ``openspec/changes/<name>/`` and has a ``tasks.md``
+- the change is **open on disk** — its directory lives under
+  ``openspec/changes/<name>/`` (main repo) **or** inside its
+  ``openspec/<name>`` worktree — and has a ``tasks.md``
   (archived changes are out of scope by construction: they live under
   ``openspec/changes/archive/``);
 - its disk-derived status is ``in_worktree`` or ``completed``;
@@ -26,7 +28,7 @@ from typing import Optional
 
 from _lib.change_status import derive_status as _derive
 from _lib.tasks_count import count_tasks
-from _lib.worktree_paths import authoritative_tasks_path
+from _lib.worktree_paths import authoritative_tasks_path, list_change_names
 
 _ARCHIVED = {"archived", "archived_partial"}
 _IMPLEMENTED = {"in_worktree", "completed"}
@@ -87,10 +89,17 @@ def _iteration_statuses(project_root: Path) -> dict:
 
 
 def discover_eligible_detailed(project_root: Path) -> DiscoveryResult:
-    """Scan ``openspec/changes/*/tasks.md`` and classify each active change."""
+    """Scan the open changes' ``tasks.md`` and classify each one.
+
+    The scan covers **both** roots (the main repo's ``openspec/changes/*``
+    and the changes that live only inside an ``openspec/<name>`` worktree) —
+    the task counter is read from the authoritative copy (worktree first).
+    Scanning the main repo alone made a worktree-only change invisible to
+    the queue: an empty list, silently.
+    """
     root = Path(project_root)
-    changes_dir = root / "openspec" / "changes"
-    if not changes_dir.is_dir():
+    names = list_change_names(root)
+    if not names:
         return DiscoveryResult(
             eligible=[],
             reasons=["no active change under openspec/changes/"],
@@ -102,19 +111,17 @@ def discover_eligible_detailed(project_root: Path) -> DiscoveryResult:
     incomplete: list = []
     complete_but_not_implemented: list = []
 
-    for entry in sorted(changes_dir.iterdir()):
-        if not entry.is_dir() or entry.name == "archive":
-            continue
-        tasks_file = authoritative_tasks_path(root, entry.name)
+    for name in names:
+        tasks_file = authoritative_tasks_path(root, name)
         if not tasks_file.is_file():
             continue
         try:
             done, total = count_tasks(tasks_file.read_text(encoding="utf-8"))
         except (OSError, UnicodeDecodeError):
             continue
-        status = _derive(str(root), entry.name)
+        status = _derive(str(root), name)
 
-        recorded = iteration.get(entry.name)
+        recorded = iteration.get(name)
         if recorded is not None and (recorded in _ELIGIBLE_STATUSES) != (
             status in _ELIGIBLE_STATUSES
         ):
@@ -122,23 +129,23 @@ def discover_eligible_detailed(project_root: Path) -> DiscoveryResult:
             # planned change disagreeing on wording ('proposed' vs 'planned')
             # would otherwise bury the signal.
             notices.append(
-                f"iteration.json records '{entry.name}' as '{recorded}' but disk says "
+                f"iteration.json records '{name}' as '{recorded}' but disk says "
                 f"'{status}' ⇒ disk wins"
             )
 
         if total <= 0:
             continue
         if done != total:
-            incomplete.append(entry.name)
+            incomplete.append(name)
             continue
         if status in _ELIGIBLE_STATUSES:
-            eligible.append(entry.name)
+            eligible.append(name)
         else:
-            complete_but_not_implemented.append(entry.name)
+            complete_but_not_implemented.append(name)
 
     reasons: list = []
     if not eligible:
-        if not any(changes_dir.iterdir()):
+        if not names:
             reasons.append("no active change under openspec/changes/")
         elif incomplete:
             reasons.append(

@@ -113,3 +113,27 @@ def test_a_change_without_tasks_md_falls_back_to_the_recorded_pair(tmp_path):
     data = collect(str(root))
     entry = _entry(data, "quick")
     assert (entry.tasks_done, entry.tasks_total) == (0, 0), entry
+
+
+def test_a_worktree_only_change_is_listed_and_does_not_warn(tmp_path):
+    """主仓副本被删（只剩 worktree）⇒ 该 change 仍进 Changes 段，且不报漂移。
+
+    漂移检测若只看主仓，会把这种 change 误报成「iteration 有记录但目录不见了」。
+    """
+    main = tmp_path / "main"
+    main.mkdir()
+    _git("init", "-q", ".", cwd=main)
+    _git("commit", "-q", "--allow-empty", "-m", "init", cwd=main)
+    wt = tmp_path / "wt"
+    _git("worktree", "add", "-q", "-b", "openspec/c1", str(wt), cwd=main)
+
+    _write_iteration(
+        main,
+        [{"name": "c1", "status": "in_worktree", "tasks_done": 0, "tasks_total": 4}],
+    )
+    _write_tasks(wt, "c1", "- [x] a\n- [x] b\n")
+
+    data = collect(str(main))
+    entry = _entry(data, "c1")
+    assert (entry.tasks_done, entry.tasks_total) == (2, 2), entry
+    assert not [w for w in data.divergence_warnings if "c1" in w], data.divergence_warnings
