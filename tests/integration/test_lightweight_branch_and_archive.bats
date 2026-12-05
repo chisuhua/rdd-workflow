@@ -75,6 +75,10 @@ SH
 
 teardown() {
     cd /
+    # E-2 keeps its worktree registered ON PURPOSE (that is the residue the
+    # case asserts) ⇒ prune the fixture registry before the fixture is gone,
+    # so no registration outlives the test (AC-4).
+    git -C "$TEST_TMP" worktree prune 2>/dev/null || true
     rm -rf "$TEST_TMP"
 }
 
@@ -667,6 +671,10 @@ print([x for x in d['changes'] if x['name'] == 'demo'][0]['status'])
     local wt_after
     wt_after=$(git worktree list --porcelain | grep -c '^worktree ')
     [ "$wt_after" -eq "$wt_before" ]
+    # …and no demo entry survives (count alone could be masked by an
+    # unrelated entry appearing in its place).
+    run git worktree list --porcelain
+    [[ "$output" != *"wt/demo"* ]]
 
     # iteration: archived + a real sha + the seeded field survived (update,
     # not the force_mark_archived self-heal).
