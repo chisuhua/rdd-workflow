@@ -4,7 +4,7 @@
 阶段: phase-2
 分类: core-impl
 类型: bugfix
-状态: pending
+状态: "✅ **已完成并归档**（2026-12-05 归档） · 原记录：pending"
 主题: 编排能力完善
 依赖: ADR-0065
 roadmap_ref:

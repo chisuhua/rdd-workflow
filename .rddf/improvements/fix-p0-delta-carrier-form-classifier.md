@@ -1,6 +1,6 @@
 ---
 优先级: P2
-来源: 2026-12-04 change `fix-worktree-task-authority-readside` 的 P0 立项实测 —— improvement 的 `**delta**: 无（…）` 散文形态让 delta 生成器误报「缺少 **语义要求** 载体」并 exit 1
+来源: "2026-12-04 change `fix-worktree-task-authority-readside` 的 P0 立项实测 —— improvement 的 `**delta**: 无（…）` 散文形态让 delta 生成器误报「缺少 **语义要求** 载体」并 exit 1"
 阶段: phase-2
 分类: core-impl
 类型: bugfix
