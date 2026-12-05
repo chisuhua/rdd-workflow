@@ -6,6 +6,14 @@
 > the external LLM provider layer are superseded — `rdd-verifier` v2.0
 > self-contains the LLM Verification Protocol in
 > `skills/rdd-verifier/SKILL.md`. Preserved below for historical reference.
+>
+> **Queue source update (2026-12-05)**: the queue is **disk-derived** —
+> `tasks_done` / `tasks_total` are counted from the authoritative
+> `tasks.md` (worktree first, else the project root), not from
+> `iteration.json`; the scan also covers changes that exist only in an
+> `openspec/<name>` worktree. The eligibility rule itself
+> (`in_worktree`/`completed` ∧ `done == total > 0`) is unchanged. See
+> `docs/architecture/workflow-phases.md` §「权威副本与读侧解析」.
 
 # rdd-verifier: 5 阶段架构的验证回环阶段设计
 

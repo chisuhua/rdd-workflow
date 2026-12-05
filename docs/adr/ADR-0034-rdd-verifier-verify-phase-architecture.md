@@ -35,6 +35,11 @@ rdd-workflow v2.1+ 4 阶段架构缺独立的验证回环阶段。`_lib/archive.
 
 `discover_eligible` 用真实 lifecycle (`in_worktree`/`completed`) + `tasks_done == tasks_total > 0` 取代 `ship-done`。`ship-done` 是阶段级事件而非 per-change 状态，不能作为发现源。
 
+> **后续变更（2026-12-05，无决策变更）**：`tasks_done` / `tasks_total` 的来源已改为
+> **磁盘真源**（权威 `tasks.md`，worktree 优先、主仓兜底），`iteration.json` 的同名字段
+> 降为流程记账。判定语义 `done == total > 0` 不变。见
+> `docs/architecture/workflow-phases.md` §「权威副本与读侧解析」。
+
 #### 2. Per-change loop state（Task 2）
 
 loop state 从 `.rddf/state/.verifier-loop.json` 迁至 `.rddf/state/verifier/<change>.json`。两 change 并发验证时，各自状态独立，不会互相覆盖重试历史。Legacy 单文件仅当 `change` 字段匹配唯一 eligible change 时迁移。

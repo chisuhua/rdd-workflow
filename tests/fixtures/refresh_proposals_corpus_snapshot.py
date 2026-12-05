@@ -16,6 +16,7 @@ import hashlib
 import importlib.util
 import json
 import pathlib
+import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -28,7 +29,44 @@ gen_fp = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(gen_fp)
 
 SNAPSHOT = ROOT / "tests" / "fixtures" / "proposals_corpus_snapshot.json"
-IMPROVEMENTS = sorted((ROOT / ".rddf" / "improvements").glob("*.md"))
+IMPROVEMENTS_DIR = ROOT / ".rddf" / "improvements"
+
+
+def tracked_improvements() -> list[pathlib.Path]:
+    """Improvement files **known to git** (committed or staged).
+
+    The snapshot is a *tracked* fixture: it must describe what a clean
+    checkout contains. Globbing the working tree instead counted **untracked
+    drafts** — a planning session's in-flight improvement files — as if they
+    were part of the corpus, so every draft turned ``--quick`` / ``--full``
+    red for everyone sharing the worktree, and the red was about nothing
+    that change touched.
+
+    Untracked drafts are a normal mid-work state; they enter this guard when
+    they are ``git add``-ed, which is exactly the point where the commit must
+    carry the refreshed snapshot.
+
+    Falls back to the working-tree glob when git is unavailable (tarball /
+    non-git export), i.e. the previous behaviour.
+    """
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(ROOT), "ls-files", "-z", "--",
+             str(IMPROVEMENTS_DIR.relative_to(ROOT))],
+            capture_output=True,
+            check=True,
+        ).stdout.decode()
+    except (OSError, subprocess.SubprocessError):
+        return sorted(IMPROVEMENTS_DIR.glob("*.md"))
+    # A tracked-but-deleted file is still in the index; it has no content to
+    # snapshot, so only files that exist on disk are kept.
+    return sorted(
+        ROOT / rel for rel in out.split("\0")
+        if rel.endswith(".md") and (ROOT / rel).is_file()
+    )
+
+
+IMPROVEMENTS = tracked_improvements()
 
 
 def _what_changes(text: str) -> str:

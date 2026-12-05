@@ -32,7 +32,17 @@ gen_fp = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(gen_fp)
 
 _SNAPSHOT = _ROOT / "tests" / "fixtures" / "proposals_corpus_snapshot.json"
-_IMPROVEMENTS = sorted((_ROOT / ".rddf" / "improvements").glob("*.md"))
+
+# 语料 = **git 跟踪集**（已提交或已 staged），不是工作树 glob。
+# 理由：快照是跟踪的 fixture，描述的是干净检出；把未跟踪草稿也算进来会让任何一个
+# 在共享工作树里起草 improvement 的 session 把 --quick/--full 变红（与本 change 无关）。
+# 草稿一旦 `git add` 就进入本守卫 —— 那正是提交必须带上快照刷新的时刻。
+# 刷新脚本与本文件共用**同一个**选择函数，避免两边口径漂移。
+_REFRESH = _ROOT / "tests" / "fixtures" / "refresh_proposals_corpus_snapshot.py"
+_rspec = importlib.util.spec_from_file_location("corpus_refresh", _REFRESH)
+corpus_refresh = importlib.util.module_from_spec(_rspec)
+_rspec.loader.exec_module(corpus_refresh)
+_IMPROVEMENTS = corpus_refresh.tracked_improvements()
 
 
 def _what_changes(text: str) -> str:

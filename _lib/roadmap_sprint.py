@@ -250,8 +250,12 @@ def update_roadmap(roadmap_path: str, data: dict, *, table: str = "changes") -> 
     """Rewrite roadmap.md to refresh the AUTO-SPRINT block in place.
 
     - `table='changes'` (default): legacy change-table renderer
-      (`render_sprint_table`). Used by `test_iteration_lifecycle` and
-      loop hooks.
+      (`render_sprint_table`). **No production caller** — `rddf planner sync`
+      uses `table='project'` (which has no Tasks column); the remaining
+      callers are tests. Its `Tasks` column comes from the iteration entry,
+      so it would report the recorded pair (0/N during P2) rather than live
+      progress — do not wire it into a live view without switching it to the
+      authoritative `tasks.md` (see `_lib/worktree_paths.py`).
     - `table='project'`: planner project-table renderer
       (`render_project_table`). Used by `rddf planner sync --apply`.
 
