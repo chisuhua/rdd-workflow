@@ -10,6 +10,10 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # The dir that CONTAINS `_lib/` — not the project root.
 PKG_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
+# artifacts root = the CURRENT worktree: a linked worktree carries the
+# authoritative copy of openspec/changes/*. This is deliberately NOT the state
+# root — the project registry (.rddf/state/) lives in the MAIN repo (per-root
+# rule in add-worktree-script-smoke-matrix) and must never be resolved here.
 PROJECT_ROOT="${PROJECT_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
 MAX_CHANGES="${RDDF_VERIFIER_MAX_CHANGES:-10}"
 

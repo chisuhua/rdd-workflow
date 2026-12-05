@@ -4,7 +4,23 @@
 set -euo pipefail
 
 CHANGE_NAME="${1:-}"
-PROJECT_ROOT="${PROJECT_ROOT:-$(pwd)}"
+
+# state root = canonical MAIN repo root (ADR-0033). Reuse the single bash
+# implementation (`_lib/worktree.sh::main_repo_root`) — never the raw cwd: in
+# a linked worktree the review status would be written into the worktree's
+# gitignored `.rddf/state/` and silently lost on cleanup.
+_rddf_state_root() {
+    local pkg
+    pkg="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/../../.." 2>/dev/null && pwd)"
+    if [ -n "$pkg" ] && [ -f "$pkg/_lib/worktree.sh" ]; then
+        # shellcheck source=/dev/null
+        . "$pkg/_lib/worktree.sh"
+        main_repo_root
+    else
+        pwd
+    fi
+}
+PROJECT_ROOT="${PROJECT_ROOT:-$(_rddf_state_root)}"
 
 AUTO_APPROVE=0
 for arg in "$@"; do
