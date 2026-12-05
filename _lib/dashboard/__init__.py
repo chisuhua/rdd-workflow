@@ -61,6 +61,48 @@ from _lib.dashboard.improvement_status import (
     classify_improvement_status,
     clean_status_snippet,
 )
+from _lib.tasks_count import count_tasks
+from _lib.worktree_paths import authoritative_tasks_path
+
+#: Statuses whose change directory has already moved under
+#: ``openspec/changes/archive/`` — the recorded pair is the archive snapshot.
+_ARCHIVED_STATUSES = ("archived", "archived_partial")
+
+
+def _live_task_counts(
+    project_root: str,
+    name: str,
+    status: str,
+    recorded_done: int,
+    recorded_total: int,
+) -> tuple[int, int]:
+    """Live ``(done, total)`` for a change, or the recorded pair.
+
+    **Active** changes: counted from the **authoritative** ``tasks.md``
+    (worktree copy first, else the project root — see
+    ``_lib/worktree_paths.py``). That is the copy that was actually
+    implemented and checked. ``iteration.json``'s pair is bookkeeping and
+    stays at ``0/N`` for the whole P2→P3 window (nothing writes it between
+    the P2 setup snapshot and the P3 archive sync), so it cannot be what a
+    progress column shows.
+
+    **Archived** changes: the recorded pair is kept — the change directory
+    has moved under ``openspec/changes/archive/`` and the pair is the
+    archive's own snapshot.
+
+    Fallback: when the authoritative ``tasks.md`` is missing or carries no
+    checkbox (rdd-quick has no tasks.md), the recorded pair is used.
+    """
+    if status in _ARCHIVED_STATUSES:
+        return recorded_done, recorded_total
+    try:
+        path = authoritative_tasks_path(project_root, name)
+        done, total = count_tasks(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError):
+        return recorded_done, recorded_total
+    if total <= 0:
+        return recorded_done, recorded_total
+    return done, total
 
 
 # ---------------------------------------------------------------------------
@@ -105,11 +147,13 @@ class ChangeEntry:
 
     Mirrors the subset of iteration.json change fields needed for
     rendering. ``tasks_done``/``tasks_total`` default to 0 (older
-    iteration entries may not track tasks). ``verification`` is an
-    independent object introduced in iteration v7 (per
-    fix-rdd-verifier-lifecycle-dashboard); missing entries are
-    treated as ``legacy`` for archived changes and ``unknown`` for
-    active changes.
+    iteration entries may not track tasks). For **active** changes the
+    pair is counted live from the authoritative ``tasks.md`` (see
+    :func:`_live_task_counts`); for archived ones it is the recorded
+    snapshot. ``verification`` is an independent object introduced in
+    iteration v7 (per fix-rdd-verifier-lifecycle-dashboard); missing
+    entries are treated as ``legacy`` for archived changes and ``unknown``
+    for active changes.
     """
 
     name: str
@@ -342,15 +386,21 @@ def collect(project_root: str) -> DashboardData:
             if not name:
                 continue
             iter_names.add(name)
+            status = c.get("status", "unknown")
+            recorded_done = int(c.get("tasks_done") or 0)
+            recorded_total = int(c.get("tasks_total") or 0)
+            tasks_done, tasks_total = _live_task_counts(
+                project_root, name, status, recorded_done, recorded_total
+            )
             data.changes.append(
                 ChangeEntry(
                     name=name,
-                    status=c.get("status", "unknown"),
+                    status=status,
                     phase=c.get("phase"),
                     category=c.get("category"),
                     priority=c.get("priority"),
-                    tasks_done=int(c.get("tasks_done") or 0),
-                    tasks_total=int(c.get("tasks_total") or 0),
+                    tasks_done=tasks_done,
+                    tasks_total=tasks_total,
                     plan_path=c.get("plan_path"),
                     blocker=c.get("blocker"),
                     worktree_path=c.get("worktree_path"),

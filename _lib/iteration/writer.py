@@ -3,10 +3,19 @@
 Before this module the pair had asymmetric writers: ``tasks_done`` was written
 by ``skills/execute/scripts/execute_step7.py`` （该技能已于 2026-11-20 归档到 `docs/legacy/`，见 change `retire-execute-skill`） and by the archive
 sync, while
-``tasks_total`` had **no writer at all**. ``_lib/verifier/discovery.py::
-_is_eligible`` requires ``done == total > 0``, so the eligible set was
-permanently empty and batch verification silently found nothing — the archive
-gate then needed a hand-written verdict cache to pass.
+``tasks_total`` had **no writer at all**. Back then the verifier queue was
+filtered on this very pair (``_lib/verifier/discovery.py::_is_eligible``
+required ``done == total > 0``), so the eligible set was permanently empty and
+batch verification silently found nothing — the archive gate then needed a
+hand-written verdict cache to pass.
+
+⚠ **Current state — this pair is bookkeeping, NOT the eligibility rule**:
+the verifier queue is **disk-derived** (``_lib/verifier/discovery.py::
+discover_eligible`` counts the authoritative ``tasks.md`` — the worktree copy
+first, else the project root). Updating ``iteration.json`` therefore does
+**not** make a change verifier-eligible; the live progress is the checked
+boxes in that authoritative ``tasks.md``. The pair written here exists so
+the bookkeeping matches what was recorded at plan/execute time.
 
 Two phases, two different rules:
 

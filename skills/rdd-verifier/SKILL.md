@@ -114,7 +114,7 @@ skill_use("rdd-verifier")
 ```
 [ENTRY: rdd-builder done]
     ↓
-[1] scan_queue.sh → list `in_worktree`/`completed` changes with `tasks_done == tasks_total > 0` from .rddf/state/iteration.json
+[1] scan_queue.sh → list `in_worktree`/`completed` changes whose **authoritative tasks.md** is fully checked (`tasks_done == tasks_total > 0`) — disk truth (worktree copy first, else project root), NOT .rddf/state/iteration.json
     ↓ (queue = ["change-a", "change-b", ...])
 [2] FOR EACH change (serial, max $RDDF_VERIFIER_MAX_CHANGES):
     ├─ [2a] Check SHA cache (.rddf/state/verifier/.ac-verdict-<name>.json):
@@ -332,7 +332,7 @@ bash skills/rdd-verifier/scripts/scan_queue.sh
 # Honors RDDF_VERIFIER_MAX_CHANGES (default 10)
 ```
 
-Source: `iteration.json` filter `status in (in_worktree, completed)` and `tasks_done == tasks_total > 0`; archived and incomplete changes are excluded.
+Source: **disk** — `openspec/changes/<name>/tasks.md` of the authoritative copy (worktree → project root, see `_lib/worktree_paths.py`), counted by `_lib/tasks_count.count_tasks`; a change is queued when its status (disk-derived) is `in_worktree`/`completed` and the count is fully checked (`tasks_done == tasks_total > 0`); archived and incomplete changes are excluded. `.rddf/state/iteration.json` is **bookkeeping only** — its `tasks_done`/`tasks_total` are not consulted, so there is nothing to update there to make a change eligible.
 
 ### Step 2: Per-Change Verification
 

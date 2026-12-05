@@ -48,6 +48,7 @@ from skills._lib.cli import resolve_project_root  # noqa: E402  (per fix-33-hand
 from _lib.builder_handoff import read_builder_handoff  # noqa: E402  (per fix-33-handlers)
 from _lib.tasks_count import count_tasks  # noqa: E402
 from _lib.change_status import derive_status as _derive  # noqa: E402
+from _lib.worktree_paths import authoritative_tasks_path  # noqa: E402
 
 # Status -> emoji icon (single source of truth for Mode A/B rendering).
 # This table serves the **disk-derived** vocabulary
@@ -99,8 +100,19 @@ def _disk_change_status(project_root: str, name: str) -> str:
 
 
 def _tasks_disp(project_root: str, name: str) -> str:
-    """``done/total`` from the change's tasks.md, or ``-`` when unavailable."""
-    path = os.path.join(project_root, "openspec", "changes", name, "tasks.md")
+    """``done/total`` from the change's **authoritative** tasks.md, or ``-``.
+
+    Authoritative = the worktree copy when the change has one (that is the
+    copy that was implemented and checked), else the project root — the same
+    resolution the status derivation, the verifier queue and P2.5 use
+    (``_lib/worktree_paths.py``).
+
+    Reading the **main repo** copy instead would show the stale P1 carry
+    (0/N) for the whole P2→P3 window: the same root mismatch that used to
+    empty the verifier queue. The status shown next to this counter comes
+    from the worktree, so both must come from the same root.
+    """
+    path = authoritative_tasks_path(project_root, name)
     try:
         with open(path, encoding="utf-8") as fh:
             done, total = count_tasks(fh.read())
@@ -213,8 +225,9 @@ def cmd_status_detail(name: str, project_root: str) -> int:
         Plan: <plan path or "no plan">
 
     The status is derived from the filesystem (worktree / committed HEAD /
-    skeleton) and the tasks counter reads ``tasks.md`` directly — no
-    iteration.json involvement.
+    skeleton) and the tasks counter reads ``tasks.md`` directly — the
+    **authoritative** copy (worktree first, else the project root), never
+    iteration.json.
 
     Args:
         name: Change name (directory under ``openspec/changes/``).

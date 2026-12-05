@@ -432,9 +432,12 @@ update_builder_handoff(
 )
 PYEOF
 
-# Record execution progress (fix-iteration-tasks-total): this is the only write
-# that makes a change verifier-eligible (`done == total > 0`). It is also the
-# last chance to record it — the archive sync only fills in what is missing.
+# Record execution progress (fix-iteration-tasks-total): a **bookkeeping**
+# snapshot of the task counter into iteration.json. It is NOT the verifier's
+# eligibility criterion — the queue is disk-derived
+# (`_lib/verifier/discovery.py` counts the authoritative tasks.md), so there
+# is nothing to update in iteration.json to make a change eligible. The live
+# progress is the checked boxes in the authoritative tasks.md.
 # Bookkeeping failure must not abort the phase.
 PKG_ROOT="$PKG_ROOT" PROJECT_ROOT="$PROJECT_ROOT" CHANGE_NAME="$CHANGE_NAME" EXEC_DIR="$EXEC_DIR" python3 - <<'PYEOF' || true
 import os, sys

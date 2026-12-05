@@ -327,7 +327,13 @@ worktree 模式下「**权威副本 = worktree**」（被实施、被验证的�
 读侧现在经 `_lib/worktree_paths.py` 统一解析（**fallback 顺序：worktree → 主仓**）：
 verifier eligibility（`_lib/verifier/discovery.py`）、状态派生（`_lib/change_status.py`）、
 P2 task 快照（`_lib/iteration/writer.py` 的 `tasks_root`）、P2.5 实现态显示
-（`_lib/builder_handoff.py::implementation_state`）。
+（`_lib/builder_handoff.py::implementation_state`）、`rddf status` 的任务计数
+（`_lib/cli/status_cmd.py::_tasks_disp`）、dashboard 的任务列
+（`_lib/dashboard/__init__.py::_live_task_counts`）。
+
+> **「进度」类读面必须读真源**：`iteration.json` 的 `tasks_done` / `tasks_total` 是**流程记账**
+> —— P1 记总量、P2 起始记一次（0/N）、此后直到 P3 归档同步才有下一次写入。因此它**不能**
+> 充当进度展示；任何渲染「完成度」的读面都要回到权威 `tasks.md`。
 
 > **不对称声明（有意为之）**：P2→P3 窗口内若有人**手改主仓**的 `tasks.md`，读侧按「**worktree 赢**」
 > 静默忽略主仓编辑，而归档侧（`sync_worktree_artifacts`）对同一情形**报冲突**。两侧严格度不同，
