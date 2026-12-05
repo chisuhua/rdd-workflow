@@ -4,7 +4,7 @@
 阶段: phase-4
 分类: core-test
 类型: fix
-状态: 已批准（2026-12-05 · metis P0×5 闭合复审通过，planner 批准）
+状态: "✅ **已完成并归档**（2026-12-05 归档） · 原记录：已批准（2026-12-05 · metis P0×5 闭合复审通过，planner 批准）"
 主题: 多方对称与回归
 roadmap_ref:
   project_id: 多方对称与回归
