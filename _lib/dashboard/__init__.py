@@ -822,6 +822,16 @@ def collect_pending(project_root: str) -> PendingSnapshot:
             # verdict instead of re-deriving it.
             archived = name in archived_names
             delivered = archived or name in implemented
+            # An approved-but-not-implemented proposal whose status line
+            # records that very fact (「已批准…」/「已立项…」) is CONSISTENT,
+            # not stale: the approval is the truth and no *terminal* marker
+            # exists for it (`rddf migrate-improvement-status` refuses to
+            # invent one because `delivered=False`). Reporting it made every
+            # normal approval produce a diagnostic that the official write
+            # side would not fix. Only wording that contradicts the approval
+            # is still reported (fall through to the stale/missing branch).
+            if name in approved and not delivered and label in ("已批准", "已立项"):
+                continue
             if archived:
                 source = "archived"
                 date = archived_dates[name][-1] if archived_dates[name] else ""

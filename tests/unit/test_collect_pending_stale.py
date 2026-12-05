@@ -305,3 +305,53 @@ def test_approved_but_not_implemented_is_not_delivered(tmp_path):
     assert diag[0].delivered is False
     assert diag[0].source == "approved"
 
+
+# --- approved-but-not-implemented: an approval marker is CONSISTENT ----------
+#
+# `fix-rddf-status-terminal-markers` requires an *archived or approved* entry
+# whose status line is stale to stay visible. "Stale" means the line says
+# something untrue. For an approved-but-not-implemented proposal, a status
+# line that records the approval ("已批准…" / "approved…") — or the stage the
+# approval put it in ("已立项…") — is exactly true, so it must NOT be
+# reported. The previous rule demanded a *terminal* marker, which no honest
+# approval status can carry (and `rddf migrate-improvement-status` refuses to
+# invent one because `delivered=False`).
+
+
+def test_approved_with_approval_status_is_not_reported(tmp_path):
+    _make_project(
+        tmp_path,
+        {"approved-ok": "已批准（2026-12-05 · metis P0 闭合复审通过）"},
+        approved=["approved-ok"],
+    )
+    snap = collect_pending(str(tmp_path))
+
+    assert not snap.errors, snap.errors
+    assert [s.name for s in snap.suggestions] == []
+
+
+def test_approved_with_english_approval_status_is_not_reported(tmp_path):
+    _make_project(tmp_path, {"approved-en": "approved (2026-12-05)"},
+                  approved=["approved-en"])
+    snap = collect_pending(str(tmp_path))
+
+    assert not snap.errors, snap.errors
+
+
+def test_approved_with_planned_status_is_consistent(tmp_path):
+    """`已立项` is the stage the approval put the proposal in — also true."""
+    _make_project(tmp_path, {"approved-plan": "已立项（2026-12-05）"},
+                  approved=["approved-plan"])
+    snap = collect_pending(str(tmp_path))
+
+    assert not snap.errors, snap.errors
+
+
+def test_approved_with_unrelated_status_is_still_reported(tmp_path):
+    """Only the approval wording is consistent; anything else is still stale."""
+    _make_project(tmp_path, {"approved-stale": "🟢 待讨论"},
+                  approved=["approved-stale"])
+    snap = collect_pending(str(tmp_path))
+
+    assert any("stale status" in e and "approved-stale" in e for e in snap.errors)
+

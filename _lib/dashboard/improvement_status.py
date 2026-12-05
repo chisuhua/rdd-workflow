@@ -87,6 +87,12 @@ _OPEN_MARKERS: tuple[tuple[str, str], ...] = (
     ("待审查", "待审查"),
     ("待回填", "待回填"),
     ("已推迟", "已推迟"),
+    # "已批准" / "approved" = the proposal cleared review and is waiting for
+    # the builder stage. For an approved proposal that is its TRUE state, so
+    # `collect_pending` must not report it as a stale line (see the
+    # approved-but-not-implemented branch there).
+    ("已批准", "已批准"),
+    ("approved", "已批准"),
 )
 
 # Partially closed ⇒ stays visible (a human decision is still owed).
