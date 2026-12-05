@@ -11,7 +11,6 @@
 
 | 提案 | 优先级 | 批准时间 | 批准者 |
 |------|--------|----------|--------|
-| [add-worktree-mode-chain-e2e](improvements/add-worktree-mode-chain-e2e.md) | P1 | 2026-12-05 | planner（metis P0×3 闭合复审通过；批准留痕：integration 层 mode-local 锁，不是 Q4 的 full e2e） |
 
 > **批次说明 (2026-11-16 rdd-planner, 第八批)**: 本批 5 项为 `rddf-layout-manifest`（第七批，同日归档）验收/归档过程暴露的产品侧缺陷（原 9 条 follow-up，合并同类 + 撤回 1 条误报）：
 > 1. **`fix-p3-verifier-gate`** (P1) — `phase3_archive.sh:26-32` 检查不存在的 `verifier_run.sh` ⇒ 预调用恒跳过，`VERIFIER_EXIT` 初值 0 被当作「验收通过」；且 `run_verification.sh` 是 staging 脚本（`Exit 0 = agent 待验证`），改名也修不好。改为调用既有 `_lib/archive.sh:360-556 archive_gate_check`，并修 `openspec_tracked=false` 分支（`:612-620` 提前 `return 0`，早于 `:629` 的 gate ⇒ 本仓归档路径没有 AC 门）
@@ -298,6 +297,7 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [add-worktree-mode-chain-e2e](improvements/add-worktree-mode-chain-e2e.md) | P1 | 2026-12-05 | 已实施 |
 | [add-worktree-script-smoke-matrix](improvements/add-worktree-script-smoke-matrix.md) | P1 | 2026-12-05 | 已实施 |
 | [fix-archive-sibling-commit-semantics](improvements/fix-archive-sibling-commit-semantics.md) | P2 | 2026-12-05 | 已实施 |
 | [fix-p0-delta-carrier-form-classifier](improvements/fix-p0-delta-carrier-form-classifier.md) | P2 | 2026-12-04 | 已实施 |
