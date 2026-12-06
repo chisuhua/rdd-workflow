@@ -7,46 +7,42 @@ TBD - created by archiving change fix-agent-interface-contracts. Update Purpose 
 
 ### Requirement: stage-recommendation-reads-v4-handoffs
 
-Stage recommendation MUST be derived from `.rddf/state/.planner-handoff.json`, which is the authoritative v4 planner handoff.
-
-A recommendation of `rdd-planner` MUST be produced when `.arch-handoff.json` exists but `.planner-handoff.json` does not.
-
-A corrupt (unparsable) `.planner-handoff.json` MUST be treated as "planner not complete".
+系统 SHALL 继续以 `.rddf/state/.planner-handoff.json` 作为阶段推荐的权威来源，但该文件 MUST NOT 把**已归档**的 change 报告为可立项/待实施：change 进入 `archived` 终态后，其条目 MUST 由归档侧统一从 `proposals_ready` 与 `awaiting_builder` 两份列表中移除（**裁决：归档侧剪 + planner 写入侧一次性自愈；读取侧不过滤** ⇒ 判据只有「archived 状态」一处，不出现两处各清一半）。
 
 #### Scenario: arch done, planner not yet run (all three consumers)
-
 - GIVEN `.rddf/state/.arch-handoff.json` exists with `adr_count >= 1`
 - AND `.rddf/state/.planner-handoff.json` does NOT exist
 - WHEN `scan_state <repo>`, `guide_cmd._scan_state(<repo>)`, and `synthesize(<repo>)` run
 - THEN all three recommend `rdd-planner`
 
 #### Scenario: planner done
-
 - GIVEN `.arch-handoff.json` and `.planner-handoff.json` both exist
 - WHEN any of the three consumers runs
 - THEN the recommendation is `rdd-builder`
 - AND the reason does not contain `设计阶段`
 
 #### Scenario: states without an arch handoff keep their pre-existing behaviour (out of scope)
-
 - GIVEN `.planner-handoff.json` exists but `.arch-handoff.json` does NOT
 - WHEN the three consumers run
 - THEN each retains its pre-existing behaviour for that state
 - AND the known pre-existing divergence remains: `scan-state.sh` and `guide_cmd._scan_state` recommend `rdd-builder`, while `workflow_synthesizer._decision_tree` short-circuits to `rdd-arch`
 
 #### Scenario: v3 handoff states keep their pre-existing behaviour (out of scope)
-
 - GIVEN the effective marker is a v3 handoff (`.plan-handoff.json` / `.design-handoff.json`)
 - WHEN the three consumers run
 - THEN each retains its pre-v4 behaviour for that state
 - AND the known pre-existing divergence remains: `scan-state.sh` and `guide_cmd._scan_state` cross-validate a v3 `.plan-handoff.json` against the filesystem and can recommend `rdd-arch` for a stale handoff, while `workflow_synthesizer._decision_tree` recommends `rdd-builder`
 
 #### Scenario: corrupt planner handoff is not treated as complete
-
 - GIVEN `.planner-handoff.json` contains truncated/invalid JSON
 - WHEN any consumer runs
 - THEN the recommendation is `rdd-planner`
 - AND the corrupt file is not silently accepted as planner-complete
+
+#### Scenario: 归档后仍查询推荐
+
+- **WHEN** 某 change 已在 `iteration.json` 标为 `archived`，且其名字仍留在 `.planner-handoff.json::proposals_ready`
+- **THEN** `rddf guide` / 推荐器输出 MUST NOT 把该 change 当作待立项候选；AND 该条目在下一次 planner 写入时 SHALL 被清除（MUST NOT 出现「两个写入者各清一半」）
 
 ### Requirement: stage-detection-marks-unverified-handoffs
 
