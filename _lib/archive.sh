@@ -1486,20 +1486,27 @@ prune_planner_handoff_awaiting() {
   pkg_root="$(cd "$_LIB_DIR/.." 2>/dev/null && pwd)"
   [[ -d "$pkg_root/_lib" ]] || return 0
 
+  # 三态可区分（fix-archive-prune-log-escape）：
+  #   无需剪枝 ⇒ 无输出；已剪枝 ⇒ stdout 成功消息；剪枝失败 ⇒ stderr 失败消息。
+  # ⚠ python 载荷内**禁止出现单引号**：bash 的单引号字符串会被内层单引号提前
+  #   闭合，python 就会收到裸标识符（历史事故：os.environ['CHANGE_NAME'] ⇒
+  #   NameError ⇒ 剪枝成功却被误报成「剪枝跳过」）。变量一律先取局部变量 sid。
   PKG_ROOT="$pkg_root" MAIN_ROOT="$main_root" CHANGE_NAME="$name" python3 -c '
 import os, sys
 sys.path.insert(0, os.environ["PKG_ROOT"])
+sid = os.environ["CHANGE_NAME"]
 try:
     from _lib.planner_handoff import prune_awaiting_builder
-except ImportError as exc:            # pragma: no cover - 布局异常时降级为跳过
-    print(f"ℹ️  planner-handoff 剪枝跳过（模块不可用：{exc}）", file=sys.stderr)
-    sys.exit(0)
+except ImportError as exc:            # pragma: no cover - 布局异常时报告失败
+    print(f"❌ planner-handoff 剪枝失败（模块不可用：{exc}）", file=sys.stderr)
+    sys.exit(1)
 try:
-    pruned = prune_awaiting_builder(os.environ["MAIN_ROOT"], os.environ["CHANGE_NAME"])
-    if pruned:
-        print(f"♻️  planner-handoff: 已从 awaiting_builder 移除 {os.environ['CHANGE_NAME']}")
+    pruned = prune_awaiting_builder(os.environ["MAIN_ROOT"], sid)
 except Exception as exc:              # pragma: no cover - 记账失败不影响归档
-    print(f"ℹ️  planner-handoff 剪枝跳过：{exc}", file=sys.stderr)
+    print(f"❌ planner-handoff 剪枝失败：{exc}", file=sys.stderr)
+    sys.exit(1)
+if pruned:
+    print(f"♻️  planner-handoff: 已从 awaiting_builder 移除 {sid}")
 ' || true
   return 0
 }

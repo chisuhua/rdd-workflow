@@ -30,6 +30,14 @@ setup() {
 # rdd-quick zero-pollution invariant preserved (additive audit hooks +
 # new owned boundaries, no rdd-quick execution semantics touched). This is the
 # v2.1-fix-rdd-quick-archive-verifier-gaps baseline sync.
+# Note (2026-12-06): LOCKED_ARCHIVE_SH recaptured after fix-archive-prune-log-escape.
+# The change touches ONE function only (`prune_planner_handoff_awaiting`): the
+# embedded python payload no longer contains a single quote (it takes a local
+# variable instead) and the three states are now distinguishable — nothing to
+# prune (no output), pruned (success message on stdout), failed (failure message
+# on stderr). The rdd-quick zero-pollution invariant is preserved: rdd-quick
+# never invokes the planner-handoff prune path, and the rdd-quick scaffolding
+# itself is byte-identical.
 # Note (2026-11-14): LOCKED_ARCHIVE_SH recaptured after consolidate-verifier-state.
 # The change touches ONE line group only: the verdict-cache path inside
 # archive_gate_check (`.rddf/state/.ac-verdict-*` → `.rddf/state/verifier/.ac-verdict-*`,
@@ -128,7 +136,7 @@ setup() {
 # (the new path writes strictly less than before). rdd-quick never reaches this
 # function (`skills/rdd-quick/` references neither `archive_change` nor
 # `sync_worktree_artifacts`) => the zero-pollution invariant still holds.
-LOCKED_ARCHIVE_SH="24b1358fd4219ad7f5ea4a2633da4baff51bd42495f2affb52a1e3f028f0d075"
+LOCKED_ARCHIVE_SH="5f079b2ede816101dc6c1b08985f12c61fcc0149db323779794d426bd89810e2"
 # Note (2026-11-18, fix-path-anchoring-residue): recaptured (10th time). The only
 # change to _lib/archive.sh is the SKIP_RDD_VERIFIER bypass audit: it now pins
 # RDDF_PROJECT_ROOT to the canonical project root (${state_root:-$tasks_root})
