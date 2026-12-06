@@ -60,6 +60,16 @@ phase2_execute.sh demo2  → rc=3  plan file missing at <main>/.rddf/wt/demo/.rd
 - 依据：`test_worktree_task_authority.bats:38-70` 已钉住 artifacts 读侧；`phase3_archive.sh:64-87` 已显式区分 **gate root** 与 **state root**。
 - 该不变量由 planner 写进提案，architect 仅 ratify（可作为 ADR-0033 的补充），不再留给 design 阶段开放二选一。
 
+## per-root 裁决与实施落地（2026-12-05 · 归档实施）
+
+> 本段原为「待 architect 裁决（阻塞项）」，已由 2026-12-05 的归档实施落地，记录如下以便追溯。
+
+- **裁决**：按用途分治（per-root），**不引入第四种解析器** ——
+  **artifacts → 权威副本（worktree）**；**state / registry → canonical 主仓根**（`_lib/worktree.sh::main_repo_root()`，含 submodule 特判），并保留 `PROJECT_ROOT` 显式覆盖点；
+- **落点**：`openspec/changes/archive/2026-12-05-add-worktree-script-smoke-matrix/`（design.md 的 per-root 段）；实现提交 `d4e89fbf fix(worktree): 入口脚本根解析统一到 canonical 主仓根`，测试提交 `64a5f50a`；
+- **已修入口**：`phase2_execute.sh` / `phase2_5_review.sh` / `phase3_archive.sh` / `scan_queue.sh` / `doctor.sh` / `run_verification.sh`；
+- **未覆盖**：下方「具名 gap」的 6 个入口不在本次实施范围 → 已另案 `fix-worktree-state-write-target`。
+
 ## 范围
 
 **In Scope**
@@ -114,7 +124,7 @@ phase2_execute.sh demo2  → rc=3  plan file missing at <main>/.rddf/wt/demo/.rd
 - [ ] **AC-6（不回归）** 主仓 cwd 的既有测试全绿（`test_phase2_*.bats`、`test_rdd_builder_phase3_archive.bats`、`test_lightweight_branch_and_archive.bats`）；canonical-root / submodule 测试全绿；`add-worktree-mode-chain-e2e` 的测试文件全绿；新用例不进 `KNOWN_*`。
 - [ ] **AC-7（doctor 裁决）** 裁决记录：state root = 主仓；在无 `.rddf/state/` 的 worktree 里跑，若把缺失报成 CRITICAL ⇒ 判为缺陷（修复）；若要诊断单个 worktree，加显式 `--root`，不做推断。
 
-## 具名 gap（本提案不做，须另案（backlog：P0/P1 入口的 worktree 根解析修复））
+## 具名 gap（本提案不做，须另案：`fix-worktree-state-write-target`）
 
 同一根因（`PROJECT_ROOT="${PROJECT_ROOT:-$(pwd)}"`）且**写** `$PROJECT_ROOT/.rddf/` 的入口：
 
@@ -127,6 +137,6 @@ phase2_execute.sh demo2  → rc=3  plan file missing at <main>/.rddf/wt/demo/.rd
 | `planner_stage_exit.sh` | :6 | 读/写 `.planner-state.json` |
 | `rddf_session_hooks.sh` | :56,90 | session/事件落点 |
 
-这些入口的写侧后果比 P2 的嵌套建树**更难发现**（无报错、状态静默丢在 gitignored 目录），应优先另案（backlog：P0/P1 入口的 worktree 根解析修复）。
+这些入口的写侧后果比 P2 的嵌套建树**更难发现**（无报错、状态静默丢在 gitignored 目录），已另案 `fix-worktree-state-write-target`（该案直接沿用本提案已落地的 per-root 规则）。
 
 > 本稿经 metis 真审查（模型 `opencode-go/deepseek-v4.1-flash`）判为不通过（P0 ×5），已按上表修订；复审只验 P0 闭合。
