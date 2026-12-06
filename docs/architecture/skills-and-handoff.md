@@ -119,20 +119,27 @@ Top-level fields:
 `recommended_route` 是 **advisory** 字段 —— 它被 `_lib/planner_state.py:56` 的
 `_SEMANTIC_HASH_EXCLUDE` 排除在 `state_revision` 语义哈希之外（advisory 重算**不** bump revision）。
 
-**归档后的剪枝**（2026-11-30）：change 经**归档路径**归档成功后，归档路径
-（`_lib/archive.sh::prune_planner_handoff_awaiting` → `_lib/planner_handoff.py::prune_awaiting_builder`）
-把它从 `awaiting_builder` 里移除 —— 该数组是 builder P0 的**入队名单**
-（`skills/rdd-builder/SKILL.md` 让 agent 查它确认 change 在列），留着已归档的 change
-会诱导对它重跑 P0。剪枝是 best-effort：**幂等**、**原子写**（`os.replace`）、
-文件缺失或损坏时静默跳过 ⇒ **失败不影响归档**（只改本文件，不影响 `.planner-state.json` 的
-`state_revision`）。
+**归档后的剪枝**（2026-11-30 首版；2026-12-06 扩展到两份名单）：change 经**归档路径**归档成功后，
+归档路径（`_lib/archive.sh::prune_planner_handoff_change` → `_lib/planner_handoff.py::prune_change_from_handoff`）
+把它从 **`awaiting_builder` 与 `proposals_ready` 两份名单**里**同时**移除 ——
+`awaiting_builder` 是 builder P0 的**入队名单**（`skills/rdd-builder/SKILL.md` 让 agent 查它确认 change 在列），
+`proposals_ready` 是**可立项候选**名单；任一份留着已归档的 change，都会诱导对它重跑 P0 /
+把它当待立项候选。剪枝是 best-effort：**幂等**、**原子写**（`os.replace`）、
+**精确串匹配**（剪 `demo` 不会动 `demo-2`）、文件缺失或损坏时静默跳过 ⇒
+**失败不影响归档**（只改本文件，不影响 `.planner-state.json` 的 `state_revision`）。
+
+**唯一实现点 + 写入侧自愈**（裁决 2026-12-06）：归档侧是**唯一**实现 `proposals_ready` 清理的地方
+—— 同一个 Python 函数一次剪两份名单 ⇒ 判据只有「archived 状态」一处，**读取侧不过滤**；
+`_lib/planner_handoff.py::write_planner_handoff` 在写入时做**一次性自愈** ——
+已 `archived` / `archived_partial` 的条目不会落进新写的 handoff（不新增第三个写入者）。
 
 三条调用点（均在 `mark_iteration_archived` 之后，即归档成功之后）：
-`_lib/archive.sh:1283`（tracked=false 分支）、`_lib/archive.sh:1343`（tracked 分支）、
-`skills/rdd-builder/scripts/phase3_archive.sh:286`（lightweight 路径）。
-⚠️ **绕过归档路径直接跑 `openspec archive` 的 change 不会被剪掉** —— 例如 rdd-quick 完成后
-`phase0_approval.sh:399` 提示的「直接 `openspec archive <change> --yes`（跳过 P1-P3）」；
-该路径不经 P3 ⇒ `awaiting_builder` 可能仍留着已归档的条目。
+`_lib/archive.sh` 的 tracked=false 分支、同一文件的 tracked 分支、
+`skills/rdd-builder/scripts/phase3_archive.sh` 的 lightweight 路径。
+⚠️ **绕过归档路径直接跑 `openspec archive` 的 change 不会被即时剪掉** —— 例如 rdd-quick 完成后
+`skills/rdd-builder/scripts/phase0_approval.sh` 提示的「直接 `openspec archive <change> --yes`（跳过 P1-P3）」；
+该路径不经 P3 ⇒ 该 change 会在**下一次 planner 写入时**被写入侧自愈清掉，
+但在下一次写入之前两份名单里仍可能留着它（读取侧按裁决不过滤）。
 
 ### `.planner-state.json` (v1)
 
