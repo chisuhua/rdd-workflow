@@ -297,6 +297,7 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [fix-archive-prune-log-escape](improvements/fix-archive-prune-log-escape.md) | P3 | 2026-12-06 | 已实施 |
 | [add-worktree-mode-chain-e2e](improvements/add-worktree-mode-chain-e2e.md) | P1 | 2026-12-05 | 已实施 |
 | [add-worktree-script-smoke-matrix](improvements/add-worktree-script-smoke-matrix.md) | P1 | 2026-12-05 | 已实施 |
 | [fix-archive-sibling-commit-semantics](improvements/fix-archive-sibling-commit-semantics.md) | P2 | 2026-12-05 | 已实施 |

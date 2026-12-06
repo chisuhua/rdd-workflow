@@ -4,7 +4,7 @@
 阶段: phase-2
 分类: core-impl
 类型: bugfix
-状态: pending
+状态: "✅ **已实施**（2026-12-06 完成 · rdd-quick · commit b617850a）"
 主题: 编排能力完善
 依赖: ADR-0034
 roadmap_ref:

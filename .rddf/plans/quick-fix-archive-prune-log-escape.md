@@ -334,8 +334,71 @@ Expected: commit 成功（commit-gate 绿）
 
 ## Acceptance
 
-- [ ] AC-1: 真实剪枝发生时（`awaiting_builder` 含该 change）：stderr **不含** `is not defined`，stdout **含** `已从 awaiting_builder 移除 <change>`。
-- [ ] AC-2: 无内容可剪时：不报失败、不伪造成功消息（三态可区分）。
-- [ ] AC-3: 新增 lint 单测在当前 HEAD 上即能抓住现存的 `prune_planner_handoff_awaiting`（先红后绿），修复后全仓零命中；白名单为空即通过。
-- [ ] AC-4: 人为注入一次真实失败（例如临时指向不存在的模块/只读目录）⇒ 输出必须是**可 grep 的失败态**，不得再显示「剪枝跳过」。
-- [ ] AC-5: `./test.sh --gates` 绿；`bash tests/scripts/report_regression.sh` 无新增失败。
+- [x] AC-1: 真实剪枝发生时（`awaiting_builder` 含该 change）：stderr **不含** `is not defined`，stdout **含** `已从 awaiting_builder 移除 <change>`。
+- [x] AC-2: 无内容可剪时：不报失败、不伪造成功消息（三态可区分）。
+- [x] AC-3: 新增 lint 单测在当前 HEAD 上即能抓住现存的 `prune_planner_handoff_awaiting`（先红后绿），修复后全仓零命中；白名单为空即通过。
+- [x] AC-4: 人为注入一次真实失败（例如临时指向不存在的模块/只读目录）⇒ 输出必须是**可 grep 的失败态**，不得再显示「剪枝跳过」。
+- [x] AC-5: `./test.sh --gates` 绿；`bash tests/scripts/report_regression.sh` 无新增失败。
+
+## Verification（rdd-quick P3 · 2026-12-06）
+
+```json
+[
+  {
+    "ac_id": "AC-1",
+    "description": "真实剪枝发生时：stderr 不含 is not defined，stdout 含 已从 awaiting_builder 移除 <change>",
+    "status": "pass",
+    "confidence": 0.95,
+    "evidence": [
+      {"tool": "Bash", "query": "bats tests/integration/test_archive_planner_handoff_prune.bats", "result_summary": "ok 1（通过）：stdout 含『已从 awaiting_builder 移除 demo-change』；输出不含 is not defined / 剪枝跳过；handoff 文件中 demo-change 已被真正移除（grep 反证）"},
+      {"tool": "Bash", "query": "手工实跑 state ①", "result_summary": "♻️  planner-handoff: 已从 awaiting_builder 移除 demo-change（stdout 成功消息，stderr 无 NameError）"}
+    ],
+    "reasoning": "成功消息与剪枝结果同时成立，且旧的 NameError 文案不再出现。"
+  },
+  {
+    "ac_id": "AC-2",
+    "description": "无内容可剪时：不报失败、不伪造成功消息（三态可区分）",
+    "status": "pass",
+    "confidence": 0.95,
+    "evidence": [
+      {"tool": "Bash", "query": "bats tests/integration/test_archive_planner_handoff_prune.bats -f \"nothing to prune\"", "result_summary": "ok 2（通过）：output 为空（既无失败消息也无成功消息）"},
+      {"tool": "Bash", "query": "手工实跑 state ②", "result_summary": "无任何输出"}
+    ],
+    "reasoning": "三态各有互斥的输出形态：空 / 成功消息 / 失败消息，可区分。"
+  },
+  {
+    "ac_id": "AC-3",
+    "description": "lint 单测在当前 HEAD 上即能抓住现存违规（先红后绿），修复后全仓零命中；白名单为空即通过",
+    "status": "pass",
+    "confidence": 0.93,
+    "evidence": [
+      {"tool": "Bash", "query": "python3 -m pytest tests/unit/test_no_shell_python_quote_escape.py -q（修复前）", "result_summary": "1 failed, 3 passed —— test_repo_has_no_quote_escape 红在 `_lib/archive.sh:1500: os.environ['CHANGE_NAME']}`（全仓唯一命中）"},
+      {"tool": "Bash", "query": "python3 -m pytest tests/unit/test_no_shell_python_quote_escape.py -q（修复后）", "result_summary": "4 passed（零命中）"},
+      {"tool": "Grep", "query": "WHITELIST: set[str] = set()", "result_summary": "白名单为空（无豁免）"}
+    ],
+    "reasoning": "先红后绿成立；扫描器自身有 3 条正/反例用例防假绿；白名单为空。"
+  },
+  {
+    "ac_id": "AC-4",
+    "description": "人为注入一次真实失败 ⇒ 输出必须是可 grep 的失败态，不得再显示『剪枝跳过』",
+    "status": "pass",
+    "confidence": 0.92,
+    "evidence": [
+      {"tool": "Bash", "query": "bats tests/integration/test_archive_planner_handoff_prune.bats -f \"real failure\"", "result_summary": "ok 3（通过）：输出含『剪枝失败』，不含『剪枝跳过』，也不含成功消息"},
+      {"tool": "Bash", "query": "手工复现注入（_lib 常规包遮蔽全局安装的 .pth）", "result_summary": "❌ planner-handoff 剪枝失败（模块不可用：No module named '_lib.planner_handoff'）"}
+    ],
+    "reasoning": "注入路径真实触发 ImportError 分支；失败态可 grep，且旧的『剪枝跳过』措辞已消失。"
+  },
+  {
+    "ac_id": "AC-5",
+    "description": "./test.sh --gates 绿；bash tests/scripts/report_regression.sh 无新增失败",
+    "status": "pass",
+    "confidence": 0.95,
+    "evidence": [
+      {"tool": "Bash", "query": "./test.sh --gates", "result_summary": "ALL PASSED（隔离 / ruff / mypy / doctor 11 类 / markdown drift / ADR shape / openspec validate 全绿）"},
+      {"tool": "Bash", "query": "bash tests/scripts/report_regression.sh", "result_summary": "评估 251/251 文件，已知失败 4，新增失败 0，zombie 0"}
+    ],
+    "reasoning": "本地门与基线回归均无新增失败；新用例未被登记豁免。"
+  }
+]
+```
