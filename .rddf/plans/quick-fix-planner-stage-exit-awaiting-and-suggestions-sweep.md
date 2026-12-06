@@ -240,7 +240,7 @@ Expected: ALL PASSED
 Run: `bash tests/scripts/report_regression.sh`
 Expected: 无新增失败
 
-- [ ] **Step 3: 提交（本 quick 变更在此统一提交）**
+- [x] **Step 3: 提交（本 quick 变更在此统一提交）**
 
 Run: `git add skills/rdd-planner/scripts/planner_stage_exit.sh _lib/post_archive_cleanup.sh tests/integration/test_planner_stage_exit_awaiting.bats tests/integration/test_post_archive_suggestions_sweep.bats .rddf/plans/quick-fix-planner-stage-exit-awaiting-and-suggestions-sweep.md && git commit -m "fix(planner): awaiting_builder 条目名逐字使用 change 名 + sweep_stale_suggestions 接入归档收尾"`
 Expected: commit 成功（commit-gate 绿）
@@ -290,7 +290,62 @@ Expected: 16/16 ok；`git status` 对 AGENTS.md 无输出
 
 ## Acceptance
 
-- [ ] AC-1: `planner_stage_exit.sh` 写出的 `awaiting_builder` 条目名**逐字等于**传入的 change 名；带 `add-` 前缀的名字不出现 `add-add-`，不带前缀的名字不被凭空加前缀。
-- [ ] AC-2: 归档收尾（`post_archive_cleanup`）后，`improvement-suggestions.md` 中**已进入 approved 索引**的行被清除，仍在提案池的行不受影响。
-- [ ] AC-3: 新增两条 bats 断言在修复前红、修复后绿；`bash tests/scripts/check_test_isolation.sh` 通过；`./test.sh --gates` 绿；`bash tests/scripts/report_regression.sh` 无新增失败。
-- [ ] AC-4: `doctor: --category roadmap-feature detects stale AGENTS.md AUTO block` 不再写真实仓（fixture 根 + `RDDF_PROJECT_ROOT`），跑完后 `git status` 对 `AGENTS.md` 无输出；该文件 16/16 绿。
+- [x] AC-1: `planner_stage_exit.sh` 写出的 `awaiting_builder` 条目名**逐字等于**传入的 change 名；带 `add-` 前缀的名字不出现 `add-add-`，不带前缀的名字不被凭空加前缀。
+- [x] AC-2: 归档收尾（`post_archive_cleanup`）后，`improvement-suggestions.md` 中**已进入 approved 索引**的行被清除，仍在提案池的行不受影响。
+- [x] AC-3: 新增两条 bats 断言在修复前红、修复后绿；`bash tests/scripts/check_test_isolation.sh` 通过；`./test.sh --gates` 绿；`bash tests/scripts/report_regression.sh` 无新增失败。
+- [x] AC-4: `doctor: --category roadmap-feature detects stale AGENTS.md AUTO block` 不再写真实仓（fixture 根 + `RDDF_PROJECT_ROOT`），跑完后 `git status` 对 `AGENTS.md` 无输出；该文件 16/16 绿。
+
+## Verification（rdd-quick P3 · 2026-12-07）
+
+```json
+[
+  {
+    "ac_id": "AC-1",
+    "description": "planner_stage_exit.sh 写出的 awaiting_builder 条目名逐字等于传入的 change 名",
+    "status": "pass",
+    "confidence": 0.96,
+    "evidence": [
+      {"tool": "Bash", "query": "bats tests/integration/test_planner_stage_exit_awaiting.bats", "result_summary": "2/2 ok：带 add- 前缀的名字无 add-add-；不带前缀的名字不被加前缀"},
+      {"tool": "Bash", "query": "git stash 回退实现后复跑该 bats", "result_summary": "红在名字断言（第 46/54 行）；恢复实现后转绿 ⇒ 红点正确（非格式误报）"},
+      {"tool": "Bash", "query": "手工实跑 planner_stage_exit.sh add-demo（fixture 根）", "result_summary": "写入的 awaiting_builder == ["add-demo"]"}
+    ],
+    "reasoning": "名单条目名逐字使用 change 名，P0 按精确名查名单可命中；红点经回退实验复核。"
+  },
+  {
+    "ac_id": "AC-2",
+    "description": "归档收尾后 improvement-suggestions.md 中已进入 approved 索引的行被清除，仍在提案池的行不受影响",
+    "status": "pass",
+    "confidence": 0.95,
+    "evidence": [
+      {"tool": "Bash", "query": "bats tests/integration/test_post_archive_suggestions_sweep.bats", "result_summary": "2/2 ok：幽灵行 count=0、真待审查行 count=1、第二次调用文件逐字节不变（幂等）"},
+      {"tool": "Bash", "query": "修复前跑同一 bats", "result_summary": "红在 `[ "$output" = "0" ]`（幽灵行仍在）"}
+    ],
+    "reasoning": "接线后归档收尾会调用既有的 sweep；行为经端到端断言 + 幂等断言钉住。"
+  },
+  {
+    "ac_id": "AC-3",
+    "description": "两条新 bats 断言先红后绿；隔离门通过；--gates 绿；report_regression 无新增失败",
+    "status": "pass",
+    "confidence": 0.96,
+    "evidence": [
+      {"tool": "Bash", "query": "bash tests/scripts/report_regression.sh", "result_summary": "评估 254/254 文件，新增失败 0，zombie 0"},
+      {"tool": "Bash", "query": "./test.sh --gates", "result_summary": "ALL PASSED"},
+      {"tool": "Bash", "query": "bash tests/scripts/check_test_isolation.sh", "result_summary": "✅ No test isolation violations"},
+      {"tool": "Bash", "query": "既有归档套件（test_archive_planner_handoff_prune / test_planner_handoff_archive_prune）", "result_summary": "7/7 ok（本次接线未回归）"}
+    ],
+    "reasoning": "门与基线回归均无新增失败；两条新用例的红点均已复核。"
+  },
+  {
+    "ac_id": "AC-4",
+    "description": "doctor 的 stale AUTO block 用例不再写真实仓（fixture 根），跑完后 git status 对 AGENTS.md 无输出",
+    "status": "pass",
+    "confidence": 0.95,
+    "evidence": [
+      {"tool": "Bash", "query": "bats tests/integration/test_rdd_doctor.bats", "result_summary": "16/16 ok（含 stale AUTO block 检测用例，仍断言 rc=2 + 输出含 feat-deleted-feature）"},
+      {"tool": "Bash", "query": "git status --short AGENTS.md（跑完后）", "result_summary": "空输出 ⇒ 真实仓未被写入"},
+      {"tool": "Bash", "query": "fixture 方案实跑（RDDF_PROJECT_ROOT=<fixture>）", "result_summary": "checker 读 fixture 并报 CRITICAL：AUTO block contains stale feature id 'feat-deleted-feature'"}
+    ],
+    "reasoning": "共享状态写入已消除；检测能力未削弱（仍报 CRITICAL + rc=2）。"
+  }
+]
+```
