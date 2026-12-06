@@ -59,16 +59,25 @@ def write_planner_handoff(
                           .rddf/roadmap/objectives/*.md and serializes here for LLM
                           consumption at stage entry.
     """
+    # Write-side self-heal (ruling 2026-12-06): a change that is already in the
+    # `archived` terminal state must NOT land in the handoff — neither list may
+    # keep offering it as a candidate. The criterion stays "the change is
+    # archived" (one source of truth); the archive side prunes, this side only
+    # heals what the archive side could not reach.
+    archived = _archived_change_names(project_root)
+    ready = [n for n in list(proposals_ready) if n not in archived]
+    waiting = [n for n in list(awaiting_builder or []) if n not in archived]
+
     handoff = {
         "schema": "planner-handoff-v1",
         "version": 1,
         "owner": "rdd-planner",
         "planner_complete_at": datetime.now(timezone.utc).isoformat(),
         "current_sprint": current_sprint,
-        "proposals_ready": list(proposals_ready),
+        "proposals_ready": ready,
         "proposals_approved_count": proposals_approved_count,
         "features_active": list(features_active),
-        "awaiting_builder": list(awaiting_builder or []),
+        "awaiting_builder": waiting,
         "recommended_route": recommended_route,
         "active_objectives": list(active_objectives or []),
     }
@@ -88,16 +97,22 @@ def read_planner_handoff(project_root: str) -> dict:
         return json.load(f)
 
 
-def prune_awaiting_builder(project_root: str, change_name: str) -> bool:
-    """Remove ``change_name`` from ``.planner-handoff.json::awaiting_builder``.
+def prune_change_from_handoff(project_root: str, change_name: str) -> bool:
+    """Remove ``change_name`` from **both** lists of ``.planner-handoff.json``.
 
     Called **after a successful archive**: the change is no longer "waiting for
-    builder", and leaving it there misleads whoever reads the handoff
-    (``skills/rdd-builder/SKILL.md`` tells the agent to check exactly this
-    array before running P0 — a stale entry invites re-running P0 on an
-    archived change).
+    builder" (it must not invite a re-run of P0) and no longer a "proposal ready
+    for approval" (it must not be recommended as a candidate).
+
+    Ruling (own-planner-handoff-archive-prune, 2026-12-06): the **archive side
+    is the single implementation** of the ``proposals_ready`` cleanup — one
+    function prunes both lists, so the criterion stays "the change is archived"
+    (single source of truth). The planner write side only performs a one-time
+    self-heal; the read side does NOT filter.
 
     Contract:
+      * **both lists converge** — no "half pruned, half left";
+      * **exact string match** — pruning ``demo`` never touches ``demo-2``/``DEMO``;
       * **idempotent** — pruning an absent name is a no-op (returns False);
       * **never raises** — a missing / corrupt / unwritable file is a no-op
         (the archive itself must not fail because of a bookkeeping file);
@@ -119,10 +134,15 @@ def prune_awaiting_builder(project_root: str, change_name: str) -> bool:
         return False
     if not isinstance(doc, dict):
         return False
-    awaiting = doc.get("awaiting_builder")
-    if not isinstance(awaiting, list) or change_name not in awaiting:
+    changed = False
+    for key in ("awaiting_builder", "proposals_ready"):
+        values = doc.get(key)
+        if not isinstance(values, list) or change_name not in values:
+            continue
+        doc[key] = [n for n in values if n != change_name]
+        changed = True
+    if not changed:
         return False
-    doc["awaiting_builder"] = [n for n in awaiting if n != change_name]
     try:
         tmp_path = handoff_path.with_name(handoff_path.name + ".tmp")
         with open(tmp_path, "w") as f:
@@ -135,6 +155,42 @@ def prune_awaiting_builder(project_root: str, change_name: str) -> bool:
             pass
         return False
     return True
+
+
+#: Change statuses that mean "this change reached its terminal state".
+#: The iteration schema also allows ``archived_partial`` — a partially archived
+#: change is no longer an actionable candidate either, so both count.
+_ARCHIVED_STATUSES = ("archived", "archived_partial")
+
+
+def _archived_change_names(project_root: str) -> set[str]:
+    """Names of changes already in a terminal archived state.
+
+    Source of truth = ``.rddf/state/iteration.json`` (``status`` in
+    ``_ARCHIVED_STATUSES``: ``archived`` / ``archived_partial`` — the iteration
+    schema allows both, and neither is an actionable candidate).
+
+    A missing / corrupt / unexpected file yields an empty set: the self-heal
+    must never make a write fail (bookkeeping must not break the workflow).
+    """
+    path = Path(project_root) / ".rddf" / "state" / "iteration.json"
+    try:
+        with open(path) as f:
+            data = json.load(f)
+    except (json.JSONDecodeError, OSError, UnicodeDecodeError):
+        return set()
+    if not isinstance(data, dict):
+        return set()
+    changes = data.get("changes")
+    if not isinstance(changes, list):
+        return set()
+    return {
+        c.get("name")
+        for c in changes
+        if isinstance(c, dict)
+        and c.get("status") in _ARCHIVED_STATUSES
+        and isinstance(c.get("name"), str)
+    }
 
 
 if __name__ == "__main__":

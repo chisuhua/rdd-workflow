@@ -1319,7 +1319,7 @@ archive_change() {
     # itself also short-circuits when openspec_tracked=false (see L795+).
     cleanup_worktree_and_branch "$name" "$main_root" "$wt_path" "$branch" || true
     mark_iteration_archived "$name" "$main_root" ""
-    prune_planner_handoff_awaiting "$name" "$main_root"
+    prune_planner_handoff_change "$name" "$main_root"
     # Post-archive cleanup must run on THIS branch too. Until now it only ran
     # at step 9 of the tracked path, so in a tracked=false project (this repo)
     # it never ran at all: `.rddf/plans/<name>.md` survived its own archive —
@@ -1379,7 +1379,7 @@ archive_change() {
   local archive_commit_sha=""
   archive_commit_sha=$(git -C "$main_root" rev-parse HEAD 2>/dev/null || echo "")
   mark_iteration_archived "$name" "$main_root" "$archive_commit_sha"
-  prune_planner_handoff_awaiting "$name" "$main_root"
+  prune_planner_handoff_change "$name" "$main_root"
 
   # 8.7 Tasks completion gate (enforce-tasks-completion-before-archive):
   # warn when tasks.md is < 100% complete; STRICT_TASKS_GATE=yes blocks;
@@ -1471,13 +1471,20 @@ except Exception:
 #   Path resolution: `skills/_lib/iteration.py` is a sibling of this
 #   script, so the parent of $_LIB_DIR is the directory that contains
 #   the `skills/` package. We insert that parent on sys.path.
-# prune_planner_handoff_awaiting <name> <main_root>
+# prune_planner_handoff_change <name> <main_root>
 #
-# 归档成功后，把该 change 从 `.planner-handoff.json::awaiting_builder` 里剪掉。
-# 为什么：`skills/rdd-builder/SKILL.md` 让 agent「查 awaiting_builder 确认 change 在列」
-# 才进 P0 ⇒ 归档后仍留在名单里，会诱导对**已归档**的 change 重跑 P0。
+# 归档成功后，把该 change 从 `.planner-handoff.json` 的**两份名单**里剪掉：
+# `awaiting_builder`（builder P0 的入队名单 —— 归档后仍留着会诱导对已归档 change
+# 重跑 P0）与 `proposals_ready`（可立项候选名单 —— 归档后仍留着，推荐器会把已归档
+# change 当作待立项候选）。
+#
+# 裁决（own-planner-handoff-archive-prune，2026-12-06）：**归档侧是唯一实现
+# `proposals_ready` 清理的地方** —— 两份名单由同一个 Python 函数
+# （`_lib/planner_handoff.py::prune_change_from_handoff`）一次剪掉；planner 写入侧
+# 只做一次性自愈；读取侧不过滤 ⇒ 判据只有「archived 状态」一处。
+#
 # 契约：best-effort（失败不影响归档）、幂等、文件不存在/损坏时静默跳过。
-prune_planner_handoff_awaiting() {
+prune_planner_handoff_change() {
   local name="${1:-}" main_root="${2:-}"
   [[ -z "$name" || -z "$main_root" ]] && return 0
 
@@ -1496,17 +1503,17 @@ import os, sys
 sys.path.insert(0, os.environ["PKG_ROOT"])
 sid = os.environ["CHANGE_NAME"]
 try:
-    from _lib.planner_handoff import prune_awaiting_builder
+    from _lib.planner_handoff import prune_change_from_handoff
 except ImportError as exc:            # pragma: no cover - 布局异常时报告失败
     print(f"❌ planner-handoff 剪枝失败（模块不可用：{exc}）", file=sys.stderr)
     sys.exit(1)
 try:
-    pruned = prune_awaiting_builder(os.environ["MAIN_ROOT"], sid)
+    pruned = prune_change_from_handoff(os.environ["MAIN_ROOT"], sid)
 except Exception as exc:              # pragma: no cover - 记账失败不影响归档
     print(f"❌ planner-handoff 剪枝失败：{exc}", file=sys.stderr)
     sys.exit(1)
 if pruned:
-    print(f"♻️  planner-handoff: 已从 awaiting_builder 移除 {sid}")
+    print(f"♻️  planner-handoff: 已从 awaiting_builder / proposals_ready 移除 {sid}")
 ' || true
   return 0
 }

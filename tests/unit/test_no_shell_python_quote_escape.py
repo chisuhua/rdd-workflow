@@ -2,7 +2,7 @@
 
 逃逸形态：bash 的单引号字符串里再写单引号 ⇒ 字符串提前闭合 ⇒ 传给 python 的
 程序体里出现**裸标识符** ⇒ 运行期 NameError。
-`_lib/archive.sh::prune_planner_handoff_awaiting` 已经踩过一次
+`_lib/archive.sh::prune_planner_handoff_change`（原名 prune_planner_handoff_awaiting）已经踩过一次
 （见 improvement `fix-archive-prune-log-escape`）。
 
 规则只禁这一种形态：

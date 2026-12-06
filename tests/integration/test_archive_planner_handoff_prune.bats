@@ -24,9 +24,9 @@ _write_handoff() {
 
 @test "prune: a real prune reports success on stdout and no NameError on stderr" {
     _write_handoff '"demo-change"'
-    run bash -c "source '$REPO_ROOT/_lib/archive.sh'; prune_planner_handoff_awaiting demo-change '$FIXTURE'"
+    run bash -c "source '$REPO_ROOT/_lib/archive.sh'; prune_planner_handoff_change demo-change '$FIXTURE'"
     [ "$status" -eq 0 ]
-    [[ "$output" == *"已从 awaiting_builder 移除 demo-change"* ]]
+    [[ "$output" == *"已从 awaiting_builder / proposals_ready 移除 demo-change"* ]]
     [[ "$output" != *"is not defined"* ]]
     [[ "$output" != *"剪枝跳过"* ]]
     # the name is really gone from the handoff (not just logged)
@@ -36,7 +36,7 @@ _write_handoff() {
 
 @test "prune: nothing to prune says nothing (no failure, no fake success)" {
     _write_handoff '"other-change"'
-    run bash -c "source '$REPO_ROOT/_lib/archive.sh'; prune_planner_handoff_awaiting demo-change '$FIXTURE'"
+    run bash -c "source '$REPO_ROOT/_lib/archive.sh'; prune_planner_handoff_change demo-change '$FIXTURE'"
     [ "$status" -eq 0 ]
     [ -z "$output" ]
 }
@@ -49,9 +49,9 @@ _write_handoff() {
     mkdir -p "$FIXTURE/pkg/_lib"
     : > "$FIXTURE/pkg/_lib/__init__.py"
     cp "$REPO_ROOT/_lib/archive.sh" "$FIXTURE/pkg/_lib/archive.sh"
-    run bash -c "cd '$FIXTURE' && source '$FIXTURE/pkg/_lib/archive.sh'; prune_planner_handoff_awaiting demo-change '$FIXTURE'"
+    run bash -c "cd '$FIXTURE' && source '$FIXTURE/pkg/_lib/archive.sh'; prune_planner_handoff_change demo-change '$FIXTURE'"
     [ "$status" -eq 0 ]
     [[ "$output" == *"剪枝失败"* ]]
     [[ "$output" != *"剪枝跳过"* ]]
-    [[ "$output" != *"已从 awaiting_builder 移除"* ]]
+    [[ "$output" != *"已从 awaiting_builder / proposals_ready 移除"* ]]
 }
