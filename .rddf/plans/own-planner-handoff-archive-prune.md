@@ -34,7 +34,7 @@
 - Modify: `_lib/planner_handoff.py`（`prune_awaiting_builder` → `prune_change_from_handoff`；新增 `_archived_change_names`；`write_planner_handoff` 加自愈）
 - Test: `tests/unit/test_planner_handoff_prune.py`
 
-- [ ] **Step 1: 先写失败的单测**
+- [x] **Step 1: 先写失败的单测**
 
 在 `tests/unit/test_planner_handoff_prune.py` 里把导入改为新名并追加用例（既有 7 个用例保留，只改函数名调用）：
 
@@ -83,12 +83,12 @@ def test_write_side_self_heal_drops_archived_entries(tmp_path):
     assert doc["awaiting_builder"] == []
 ```
 
-- [ ] **Step 2: 跑测试 ⇒ 应红（函数不存在 / 名单未收敛）**
+- [x] **Step 2: 跑测试 ⇒ 应红（函数不存在 / 名单未收敛）**
 
 Run: `python3 -m pytest tests/unit/test_planner_handoff_prune.py -q`
 Expected: FAIL（`ImportError: cannot import name 'prune_change_from_handoff'`）
 
-- [ ] **Step 3: 最小实现**
+- [x] **Step 3: 最小实现**
 
 `_lib/planner_handoff.py`：
 
@@ -131,12 +131,12 @@ def _archived_change_names(project_root: str) -> set[str]:
 ```
    并把 `handoff` 里的 `proposals_ready` / `awaiting_builder` 改用 `ready` / `waiting`。
 
-- [ ] **Step 4: 跑测试 ⇒ 应绿**
+- [x] **Step 4: 跑测试 ⇒ 应绿**
 
 Run: `python3 -m pytest tests/unit/test_planner_handoff_prune.py -q`
 Expected: 全部通过（既有 7 个 + 新增 3 个）
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit；全部 task 完成后在 worktree 分支上统一提交。
 
@@ -146,7 +146,7 @@ Expected: 全部通过（既有 7 个 + 新增 3 个）
 - Modify: `_lib/archive.sh`（`prune_planner_handoff_awaiting` → `prune_planner_handoff_change`；载荷改用新函数名 + 双名单成功消息）
 - Modify: `skills/rdd-builder/scripts/phase3_archive.sh:302`（调用点改名）
 
-- [ ] **Step 1: 改名 + 更新 python 载荷（载荷内禁止单引号）**
+- [x] **Step 1: 改名 + 更新 python 载荷（载荷内禁止单引号）**
 
 `_lib/archive.sh`：
 
@@ -158,29 +158,29 @@ Expected: 全部通过（既有 7 个 + 新增 3 个）
 
 `skills/rdd-builder/scripts/phase3_archive.sh:302`：`prune_planner_handoff_awaiting "$CHANGE_NAME" "$PROJECT_ROOT"` → `prune_planner_handoff_change ...`。
 
-- [ ] **Step 2: 确认没有漏掉的调用点**
+- [x] **Step 2: 确认没有漏掉的调用点**
 
 Run: `grep -rn "prune_planner_handoff_awaiting\|prune_awaiting_builder" --include=*.sh --include=*.py . | grep -v "^./docs"`
 Expected: 无输出（全部改名完成）
 
-- [ ] **Step 3: 引号 lint 仍绿**
+- [x] **Step 3: 引号 lint 仍绿**
 
 Run: `python3 -m pytest tests/unit/test_no_shell_python_quote_escape.py -q`
 Expected: 4 passed（载荷内零单引号）
 
-- [ ] **Step 4: shell 语法检查**
+- [x] **Step 4: shell 语法检查**
 
 Run: `bash -n _lib/archive.sh && bash -n skills/rdd-builder/scripts/phase3_archive.sh`
 Expected: 无输出（语法 OK）
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 ### Task 3: 集成断言（bats）
 
 **Files:**
 - Create: `tests/integration/test_planner_handoff_archive_prune.bats`
 
-- [ ] **Step 1: 写 bats**
+- [x] **Step 1: 写 bats**
 
 ```bash
 #!/usr/bin/env bats
@@ -280,43 +280,43 @@ print('demo-change' in ready, len(ready))
 }
 ```
 
-- [ ] **Step 2: 跑 bats ⇒ 应全绿**
+- [x] **Step 2: 跑 bats ⇒ 应全绿**
 
 Run: `bats tests/integration/test_planner_handoff_archive_prune.bats`
 Expected: 4/4 ok
 
-- [ ] **Step 3: 隔离门**
+- [x] **Step 3: 隔离门**
 
 Run: `bash tests/scripts/check_test_isolation.sh`
 Expected: ✅ No test isolation violations
 
-- [ ] **Step 4: 既有相关套件回归**
+- [x] **Step 4: 既有相关套件回归**
 
 Run: `python3 -m pytest tests/unit/test_planner_handoff_prune.py tests/unit/test_no_shell_python_quote_escape.py -q && bats tests/integration/test_archive_planner_handoff_prune.bats`
 Expected: 全绿
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 ### Task 4: 全量门 + 回归 + 提交
 
 **Files:**
 - Modify: `openspec/changes/own-planner-handoff-archive-prune/design.md`（裁决与实现记录）
 
-- [ ] **Step 1: design.md 定稿**
+- [x] **Step 1: design.md 定稿**
 
 写明：裁决原文与被否方案、per-root 落点（`proposals_ready` 在 handoff，archived 状态在 `iteration.json`）、单一实现点（grep 判据）、写入侧自愈与读取侧不过滤的边界、已知限制（无 FileLock 仍成立）。
 
-- [ ] **Step 2: AC-1 的 grep 判据复核**
+- [x] **Step 2: AC-1 的 grep 判据复核**
 
 Run: `grep -rn "proposals_ready" --include=*.py --include=*.sh . | grep -v "^./docs" | grep -v "^./tests"`
 Expected: 清理逻辑**只**出现在 `_lib/planner_handoff.py`（写 + 剪同一模块）；其它位置只有消费（synthesizer 读计数）
 
-- [ ] **Step 3: 本地门**
+- [x] **Step 3: 本地门**
 
 Run: `./test.sh --gates`
 Expected: ALL PASSED
 
-- [ ] **Step 4: 全量回归**
+- [x] **Step 4: 全量回归**
 
 Run: `BATS_TIMEOUT=120 BATS_TIMEOUT_RETRY=240 ./test.sh --full --regression`
 Expected: 0 新增失败

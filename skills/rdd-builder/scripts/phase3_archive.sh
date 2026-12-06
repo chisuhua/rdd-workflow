@@ -299,7 +299,7 @@ print(read_builder_handoff(os.environ['PROJECT_ROOT'], os.environ['CHANGE_NAME']
     mark_iteration_archived "$CHANGE_NAME" "$PROJECT_ROOT" "$_archive_sha"
     # 归档成功后把该 change 从 planner-handoff 的 awaiting_builder 里剪掉
     # （已归档的 change 仍「等待 builder」会诱导 agent 对它重跑 P0）。
-    prune_planner_handoff_awaiting "$CHANGE_NAME" "$PROJECT_ROOT" || true
+    prune_planner_handoff_change "$CHANGE_NAME" "$PROJECT_ROOT" || true
 
     # (i) Post-archive cleanup (residual deleted tracked files + the
     #     improvement-approved.md sync). Best effort.
