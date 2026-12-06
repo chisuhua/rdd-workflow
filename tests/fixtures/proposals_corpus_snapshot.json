@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-05T09:24:23.715604+00:00",
+  "generated_at": "2026-12-06T02:25:24.094205+00:00",
   "corpus_count": 346,
   "shape_labels": {
-    "table_row": 2296,
-    "bullet": 12134,
+    "table_row": 2297,
+    "bullet": 12137,
     "numbered": 1153,
     "other": 16171
   },
@@ -2494,8 +2494,8 @@
     },
     "own-planner-handoff-archive-prune": {
       "labels": {
-        "table_row": 9,
-        "bullet": 35,
+        "table_row": 10,
+        "bullet": 38,
         "numbered": 0,
         "other": 26
       },

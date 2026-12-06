@@ -4,7 +4,7 @@
 阶段: phase-2
 分类: core-impl
 类型: bugfix
-状态: pending
+状态: 已批准（2026-12-06 · 所有权裁决已定：归档侧统一剪 + planner 写入侧一次性自愈，读取侧不过滤 · 用户批准实施）
 主题: 编排能力完善
 依赖: ADR-0043
 roadmap_ref:
@@ -18,7 +18,7 @@ roadmap_ref:
 
 **delta**: modified agent-interface-contracts
 
-**语义要求**: stage-recommendation-source-of-truth | 系统 SHALL 继续以 `.rddf/state/.planner-handoff.json` 作为阶段推荐的权威来源，但该文件 MUST NOT 把**已归档**的 change 报告为可立项/待实施：change 进入 `archived` 终态后，其条目 MUST 从 `proposals_ready` 与 `awaiting_builder` 两份列表中移除（或由权威读取方在输出前过滤，二者择一且只允许一处实现）。 | 归档后仍查询推荐 | 某 change 已在 `iteration.json` 标为 `archived`，且其名字仍留在 `.planner-handoff.json::proposals_ready` | `rddf guide` / 推荐器输出 MUST NOT 把该 change 当作待立项候选；AND 该条目在下一次 planner 写入时 SHALL 被清除（MUST NOT 出现「两个写入者各清一半」）
+**语义要求**: stage-recommendation-reads-v4-handoffs | 系统 SHALL 继续以 `.rddf/state/.planner-handoff.json` 作为阶段推荐的权威来源，但该文件 MUST NOT 把**已归档**的 change 报告为可立项/待实施：change 进入 `archived` 终态后，其条目 MUST 由归档侧统一从 `proposals_ready` 与 `awaiting_builder` 两份列表中移除（**裁决：归档侧剪 + planner 写入侧一次性自愈；读取侧不过滤** ⇒ 判据只有「archived 状态」一处，不出现两处各清一半）。 | 归档后仍查询推荐 | 某 change 已在 `iteration.json` 标为 `archived`，且其名字仍留在 `.planner-handoff.json::proposals_ready` | `rddf guide` / 推荐器输出 MUST NOT 把该 change 当作待立项候选；AND 该条目在下一次 planner 写入时 SHALL 被清除（MUST NOT 出现「两个写入者各清一半」）
 
 ## metis 结论（planner 阶段固定审查者，批量 1 轮 · 覆盖本批 6 份草稿）
 
@@ -30,6 +30,7 @@ roadmap_ref:
 | P2-2 拆分 | 症状 A（3 行引号 + 误导日志）与本裁决（所有权决策）合在一稿 ⇒ 小修复被设计讨论阻塞；建议 A 拆出走 rdd-quick | **采纳**：已拆为独立提案 `fix-archive-prune-log-escape` |
 | P2-2 边界 | `prune_awaiting_builder` 已成功执行，NameError 只坏在之后的 print ⇒ **剪枝当前是生效的**；「状态本来就正确」不能作为区分性 AC | **采纳**：本稿的判据落在 `proposals_ready` 的**状态**（确实残留），不依赖日志 |
 | P2-2 边界 | `planner_handoff.py` 头部已声明 write/read 无 FileLock 的 KNOWN LIMITATION；prune 的 `os.replace` 与并发写入的交互需承认 | **采纳**：写进 Impact 风险段 —— 本稿 MUST NOT 恶化该限制（不新增第三个并发写入者），也不假装已解决 |
+| P2-2 事实纠正（2026-12-06 实施前） | `**语义要求**` 里的 requirement 名 `stage-recommendation-source-of-truth` **在活规范里不存在** ⇒ P0 的 delta 生成器按 D3 契约 fail-loud（`MODIFIED 目标 requirement 不存在`）拒绝生成 | **已修正**：requirement 名改为活规范真实项 `stage-recommendation-reads-v4-handoffs`（`openspec/specs/agent-interface-contracts/spec.md:8`）；同时按已定裁决把 body 的括号口径从「读取侧过滤」改为「归档侧剪 + 写入侧一次性自愈、读取侧不过滤」 |
 | P2-2 边界 | `proposals_ready` 条目与 change 名的匹配规则（大小写/别名）未定义 | **采纳**：AC-4 定死「精确串匹配 change 名」，不引入模糊匹配 |
 | P2-2 缺 AC | 缺幂等 AC（重复归档不报错）；缺状态断言落点 | **采纳**：AC-5 幂等、AC-3 状态断言 |
 
@@ -61,9 +62,12 @@ roadmap_ref:
 
 ## What Changes
 
-- 先记录裁决（推荐方案）：归档成功后由 `archive_change` 统一剪 `proposals_ready` + `awaiting_builder`，planner 写入侧只做**一次性自愈**（写入时过滤掉已 `archived` 的条目），读取侧不加过滤 ⇒ 判据仍只有一处。
-- `_lib/planner_handoff.py`：新增/扩展 prune 能力覆盖 `proposals_ready`。
-- `_lib/archive.sh::prune_planner_handoff_awaiting`（或其调用点）：按裁决接线。
+- **【裁决 · 2026-12-06 已确定，实施 PR 引用本段原文】** 归档成功后由 `archive_change` 统一剪 `proposals_ready` + `awaiting_builder`（**仓内只有这一处**实现 `proposals_ready` 清理逻辑）；planner 写入侧只做**一次性自愈**（写入时过滤掉已 `archived` 的条目）；**读取侧不加过滤** ⇒ 判据仍只有「archived 状态」一处，不出现第二套判定标准。
+  - 裁决人：用户（2026-12-06 交互裁决，选项「走完整 rdd-builder + 按推荐裁决」）
+  - 被否方案：① 只在读取侧过滤（`rddf guide` 输出前过滤）—— 判据落在**读取方**，任何第二个读取方都要重复实现 ⇒ 第二套判定标准；② planner 写入侧独占清理 —— 归档侧剪枝缺失，归档后仍留条目，推荐器继续误列（当前实测形态）。
+- `_lib/planner_handoff.py`：新增/扩展 prune 能力覆盖 `proposals_ready`（与 `awaiting_builder` 同一函数、同一份原子写）。
+- `_lib/archive.sh::prune_planner_handoff_awaiting`（或其调用点）：按裁决接线（两份名单在同一处剪）。
+- `_lib/planner_handoff.py::write_planner_handoff`：写入侧一次性自愈（过滤已 `archived` 条目）—— **不新增第三个写入者**（仍是 planner_handoff.py 一个写入口）。
 - 新增 bats：归档后两份列表均不含该 change；重复归档不报错。
 
 ## Acceptance
