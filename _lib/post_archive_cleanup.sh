@@ -99,6 +99,14 @@ post_archive_cleanup() {
   if declare -f sweep_implemented_proposals > /dev/null 2>&1; then
     sweep_implemented_proposals "$project_root" || true
   fi
+  # Ghost rows in the suggestions table: proposals that already moved into the
+  # approved index (approved / implemented) but are still listed as 待审查.
+  # The sweep existed but had NO caller ⇒ 28 such rows accumulated
+  # (measured 2026-12-06). The archive cleanup is the natural caller: it
+  # already syncs the approved index above.
+  if declare -f sweep_stale_suggestions > /dev/null 2>&1; then
+    sweep_stale_suggestions "$project_root" || true
+  fi
 
   # Remove the change's plan file. It is per-change scratch, and the archive is
   # the last place that knows the change name — relying on "somebody already

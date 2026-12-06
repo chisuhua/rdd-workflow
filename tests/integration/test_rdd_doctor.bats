@@ -104,20 +104,21 @@ setup() {
 }
 
 @test "doctor: --category roadmap-feature detects stale AGENTS.md AUTO block" {
-    cd "$PROJECT_ROOT"
-    cp AGENTS.md /tmp/agents.md.bak.rdd-doctor
-    # Insert a fake stale feature into the AUTO block
-    python3 -c "
-import re
-text = open('AGENTS.md').read()
-m = re.search(r'<!-- AUTO: feature fragments start -->(.*?)<!-- AUTO: feature fragments end -->', text, re.DOTALL)
-assert m, 'AUTO block not found'
-block = m.group(0)
-replacement = block.replace('<!-- AUTO: feature fragments end -->', '| \`feat-deleted-feature\` | done | phase-1 | stale |\n<!-- AUTO: feature fragments end -->')
-open('AGENTS.md', 'w').write(text.replace(block, replacement))
-"
-    run bash "$DOCTOR_SH" --category roadmap-feature
-    cp /tmp/agents.md.bak.rdd-doctor AGENTS.md
+    # Fixture root: the doctor honours RDDF_PROJECT_ROOT ⇒ NO write to the real
+    # repo's AGENTS.md. The previous version mutated the SHARED file and restored
+    # it from a /tmp backup; an interrupted run (timeout / unwritable /tmp) left
+    # the fake row behind and made later runs fail (pollution measured
+    # 2026-12-07: `feat-deleted-feature` stuck in the AUTO block).
+    local fixture
+    fixture="$(mktemp -d "$BATS_TEST_TMPDIR/rdd-doctor.XXXXXX")"
+    mkdir -p "$fixture/.rddf/roadmap/features"
+    cat > "$fixture/AGENTS.md" <<'MD'
+<!-- AUTO: feature fragments start -->
+| `feat-deleted-feature` | done | phase-1 | stale |
+<!-- AUTO: feature fragments end -->
+MD
+    run env RDDF_PROJECT_ROOT="$fixture" bash "$DOCTOR_SH" --category roadmap-feature
+    rm -rf "$fixture"
     # Should detect stale feature id → CRITICAL → exit 2
     [ "$status" -eq 2 ]
     [[ "$output" == *"feat-deleted-feature"* ]]

@@ -43,7 +43,11 @@ except Exception:
     print(0)
 PYEOF
 )
-AWAITING="add-$CHANGE_NAME"
+# awaiting_builder 条目名 = **传入的 change 名逐字**。
+# 旧实现硬编码 "add-$CHANGE_NAME" ⇒ 名字自带 add- 前缀时变成 add-add-<name>，
+# 不带前缀时又被凭空加上 ⇒ builder P0 按精确名查名单永远查不到自己的 change。
+# （CHANGE_NAME 就是完整 change 名：本脚本自身要求 openspec/changes/$CHANGE_NAME 存在。）
+AWAITING="$CHANGE_NAME"
 
 # ADR-0048 §Decision 2: read recommended_route from planner-state.json (REQUIRED field).
 # Default "unknown" only if state missing; planner-done 双门控会拒绝 exit 如果仍为 unknown.
