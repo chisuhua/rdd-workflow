@@ -4,6 +4,7 @@ import os
 import time
 import subprocess
 import pytest
+from _perf_budget import assert_cpu_within, measure_cpu
 from skills._lib.core.state_vector import StateVector, StateVectorError
 
 
@@ -84,19 +85,44 @@ def test_file_size_under_50kb(state_path):
 
 
 def test_read_write_latency_under_10ms(state_path):
-    """Save + load roundtrip on local FS must take < 10ms (after first warmup)."""
+    """Save + load roundtrip stays within the CPU budget (after first warmup)."""
     sv = StateVector.create_default()
     # Warmup
     sv.save(state_path)
     StateVector.load(state_path)
-    # Measure
-    start = time.perf_counter()
-    for _ in range(100):
-        sv.save(state_path)
-        StateVector.load(state_path)
-    elapsed = time.perf_counter() - start
-    per_op = elapsed / 100
-    assert per_op < 0.010, f"Roundtrip too slow: {per_op*1000:.2f}ms (must be < 10ms)"
+    cpu, _ = measure_cpu(
+        lambda: (sv.save(state_path), StateVector.load(state_path)),
+        iterations=100,
+    )
+    assert_cpu_within(cpu, 0.010, label="StateVector save+load roundtrip")
+
+
+def test_cpu_budget_still_catches_a_slow_roundtrip(state_path, monkeypatch):
+    """AC-3: the CPU budget must still fail when the roundtrip really got slower.
+
+    The injected slowdown is real CPU work (busy loop), so it must show up in
+    process CPU time — otherwise "looser budget" could silently delete the
+    guarantee.
+    """
+    real_save = StateVector.save
+
+    def slow_save(self, path):
+        deadline = time.process_time() + 0.05  # +50ms CPU per call
+        while time.process_time() < deadline:
+            pass
+        return real_save(self, path)
+
+    monkeypatch.setattr(StateVector, "save", slow_save)
+    sv = StateVector.create_default()
+    sv.save(state_path)
+    StateVector.load(state_path)
+    cpu, _ = measure_cpu(
+        lambda: (sv.save(state_path), StateVector.load(state_path)),
+        iterations=1,
+        warmup=1,
+    )
+    with pytest.raises(AssertionError):
+        assert_cpu_within(cpu, 0.010, label="StateVector save+load roundtrip")
 
 
 def test_concurrent_writes_are_serialized(state_path):
