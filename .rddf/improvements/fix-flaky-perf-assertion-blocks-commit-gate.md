@@ -175,3 +175,16 @@ assert elapsed < 0.250, f"Query took {elapsed*1000:.1f}ms (must be < 250ms)"
   不触及 `_lib/core/` 任何代码；
 - 单跑 5/5 通过、`--quick` 串行跑时命中 ⇒ 是「pytest 进程累积 + 外部负载」的复合因素；
 - 首次 `--quick` 曾通过（当时负载较低）⇒ 印证是负载相关，不是确定性失败。
+
+## 范围更正（2026-12-07 · change `fix-wallclock-perf-assertion-residue`）
+
+本稿正文的「全仓同类断言仅此 1 处」**失实**：实测扫描（`assert` + `elapsed|per_op` + 数字阈值）为 **12 处 / 9 文件**。正文的验收结论**不改写**（历史记录），更正信息集中在本段。
+
+| 类别 | 处数 | 站点 |
+|---|---|---|
+| 性能预算（迁 CPU-time） | 6 | `test_state_vector.py` / `test_flowchart.py` / `test_issue_dedup.py` / `test_sanitizer.py` / `test_sanitizer_home_path.py` / `test_wave_compute_perf.py` |
+| 死锁 / 活性探针（保留墙钟） | 4 | `test_planner_feedback_lifecycle_atomic.py::test_no_nested_lock_deadlock` |
+| 行为双界（保留墙钟） | 1 | `test_lock.py::test_lock_timeout_raises_locktimeout` |
+| 子进程 / 端到端（保留墙钟） | 1 | `test_detectors.py::test_all_builtin_detectors_run_sequentially_under_500ms` |
+
+收敛后由 `tests/unit/test_no_wallclock_perf_assertions.py` 机判：命中数必须等于白名单声明的 6 处。

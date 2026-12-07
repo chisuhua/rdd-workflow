@@ -17,6 +17,8 @@ from pathlib import Path
 
 import pytest
 
+from _perf_budget import assert_cpu_within, measure_cpu
+
 _PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_PROJECT_ROOT / "_lib"))
 
@@ -169,12 +171,29 @@ def test_known_vector_matches_sha256_truncation():
 # ── Performance (regression) ──────────────────────────────────────────────
 
 
+def test_cpu_budget_still_catches_slow_normalization(monkeypatch):
+    """AC-3: a genuinely slower normalize must still trip the CPU budget."""
+    import time
+
+    module = sys.modules[__name__]
+    real = normalize_for_hash
+
+    def slow(text):
+        deadline = time.process_time() + 0.05
+        while time.process_time() < deadline:
+            pass
+        return real(text)
+
+    monkeypatch.setattr(module, "normalize_for_hash", slow)
+    text = "Error at /home/alice/proj/src/main.py:42 " * 10
+    cpu, _ = measure_cpu(lambda: slow(text), iterations=1, warmup=1)
+    with pytest.raises(AssertionError):
+        assert_cpu_within(cpu, 0.010, label="normalize_for_hash")
+
+
 def test_normalize_runs_under_5ms_for_typical_input():
     """Bulk normalization stays fast (used per detected issue)."""
-    import time
     text = ("Error in /home/alice/proj/src/main.py:42 at port=8080 PID 12345 "
             "timestamp 2026-08-12T10:00:00Z on Linux 5.4.0 " * 10)
-    start = time.perf_counter()
-    normalize_for_hash(text)
-    elapsed_ms = (time.perf_counter() - start) * 1000
-    assert elapsed_ms < 10, f"Slow: {elapsed_ms:.2f}ms"
+    cpu, _ = measure_cpu(lambda: normalize_for_hash(text), iterations=1)
+    assert_cpu_within(cpu, 0.010, label="normalize_for_hash")

@@ -3,6 +3,8 @@ import time
 
 import pytest
 
+from _perf_budget import assert_cpu_within, measure_cpu
+
 
 # ── API keys ─────────────────────────────────────────────────────────────
 
@@ -143,8 +145,27 @@ def test_redactions_list_populated():
 # ── Performance ───────────────────────────────────────────────────────────
 
 
+def test_cpu_budget_still_catches_slow_sanitize(monkeypatch):
+    """AC-3: a genuinely slower sanitize must still trip the CPU budget."""
+    import skills._lib.loop.sanitizer as sanitizer_module
+
+    real = sanitizer_module.sanitize
+
+    def slow(text):
+        deadline = time.process_time() + 0.03
+        while time.process_time() < deadline:
+            pass
+        return real(text)
+
+    monkeypatch.setattr(sanitizer_module, "sanitize", slow)
+    text = "API key sk-abc123def456ghi789jkl012mno and /etc/passwd"
+    cpu, _ = measure_cpu(lambda: slow(text), iterations=1, warmup=1)
+    with pytest.raises(AssertionError):
+        assert_cpu_within(cpu, 0.010, label="sanitize")
+
+
 def test_performance_under_10ms():
-    """A single sanitize() call on typical input completes in under 10ms."""
+    """A single sanitize() call on typical input stays within the CPU budget."""
     from skills._lib.loop.sanitizer import sanitize
 
     text = (
@@ -153,15 +174,5 @@ def test_performance_under_10ms():
         "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.payload.sig"
     )
 
-    # Warm up so any one-time regex compilation does not skew the first sample.
-    sanitize(text)
-
-    iterations = 10
-    start = time.perf_counter()
-    for _ in range(iterations):
-        sanitize(text)
-    elapsed_per_call_ms = (time.perf_counter() - start) * 1000 / iterations
-
-    assert elapsed_per_call_ms < 10, (
-        f"sanitize() took {elapsed_per_call_ms:.3f} ms/call (budget 10 ms)"
-    )
+    cpu_per_call, _ = measure_cpu(lambda: sanitize(text), iterations=10, warmup=1)
+    assert_cpu_within(cpu_per_call, 0.010, label="sanitize() per call")

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -18,6 +19,8 @@ sys.path.insert(0, str(_PROJECT_ROOT / "_lib"))
 
 # Import via the canonical path (NOT the shim)
 from loop.sanitizer import sanitize  # type: ignore[import-not-found]
+
+from _perf_budget import assert_cpu_within, measure_cpu
 
 
 # ── $HOME path redaction (TDD 1.1-1.3 in tasks.md) ────────────────────────
@@ -99,11 +102,26 @@ def test_project_name_redacted_when_sensitive_names_provided():
 # ── Performance budget (regression check) ─────────────────────────────────
 
 
+def test_cpu_budget_still_catches_slow_home_sanitize(monkeypatch):
+    """AC-3: a genuinely slower sanitize must still trip the CPU budget."""
+    module = sys.modules[__name__]
+    real = sanitize
+
+    def slow(text):
+        deadline = time.process_time() + 0.10
+        while time.process_time() < deadline:
+            pass
+        return real(text)
+
+    monkeypatch.setattr(module, "sanitize", slow)
+    text = "/home/alice/myproj/src/main.py:42 and /Users/bob/repo/lib.py"
+    cpu, _ = measure_cpu(lambda: slow(text), iterations=1, warmup=1)
+    with pytest.raises(AssertionError):
+        assert_cpu_within(cpu, 0.050, label="sanitize (home path)")
+
+
 def test_sanitize_stays_under_10ms_for_typical_input():
     """ADR-0008: <10ms per call. Verify extension doesn't blow budget."""
-    import time
     text = "Error in /home/alice/myproj/src/main.py:42 also at /Users/bob/repo/lib.py and /etc/passwd" * 5
-    start = time.perf_counter()
-    sanitize(text)
-    elapsed_ms = (time.perf_counter() - start) * 1000
-    assert elapsed_ms < 50, f"Slow: {elapsed_ms:.2f}ms"  # 5x budget for the larger input
+    cpu, _ = measure_cpu(lambda: sanitize(text), iterations=1)
+    assert_cpu_within(cpu, 0.050, label="sanitize (home path, 5x input)")
