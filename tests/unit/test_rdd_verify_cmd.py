@@ -558,3 +558,46 @@ def test_update_iteration_summary_skips_missing_entry(tmp_path):
     update_iteration_summary(tmp_path, "ch-missing", {"state": "passed"})
 
     assert state_file.read_bytes() == before
+
+
+def test_run_one_change_stages_branch_tip_as_codebase_commit(tmp_path):
+    """The BATCH entry must stage the implementation branch tip as
+    ``codebase_commit`` — not HEAD (which the archive gate rejects as stale).
+
+    fix-verifier-staged-context-anchor (AC-1, batch side): the library-level
+    test in test_rdd_verifier_protocol.py covers ``build_verification_context``;
+    this one drives the real entry point (``run_one_change`` → default
+    ``_stage_context_runner``) and asserts on the context file it wrote.
+    """
+    name = "probe"
+    _init_repo(tmp_path)
+    _setup_state(tmp_path, [{"name": name, "status": "in_worktree",
+                             "phase": "phase-2", "category": "general",
+                             "priority": "P1", "added_at": "2026-08-26T00:00:00Z",
+                             "tasks_done": 1, "tasks_total": 1}])
+    _mk_disk_change(tmp_path, name)
+    d = tmp_path / "openspec" / "changes" / name
+    (d / "proposal.md").write_text("## Acceptance Criteria\n\n- AC-1: works\n",
+                                   encoding="utf-8")
+    subprocess.run(["git", "-C", str(tmp_path), "add", "-A"], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "commit", "-q", "-m", "seed"], check=True)
+    # implementation branch with one extra commit ⇒ tip != HEAD
+    subprocess.run(["git", "-C", str(tmp_path), "checkout", "-q", "-b", f"openspec/{name}"],
+                   check=True)
+    (tmp_path / "impl.txt").write_text("impl\n", encoding="utf-8")
+    subprocess.run(["git", "-C", str(tmp_path), "add", "-A"], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "commit", "-q", "-m", "impl"], check=True)
+    tip = subprocess.check_output(
+        ["git", "-C", str(tmp_path), "rev-parse", f"openspec/{name}"], text=True).strip()
+    subprocess.run(["git", "-C", str(tmp_path), "checkout", "-q", "main"], check=True)
+    head = subprocess.check_output(
+        ["git", "-C", str(tmp_path), "rev-parse", "HEAD"], text=True).strip()
+    assert tip != head, "fixture must make branch tip != HEAD (no discriminating power otherwise)"
+
+    run_one_change(tmp_path, name)
+
+    ctx_path = tmp_path / ".rddf" / "state" / "verifier" / f"rdd-verify-context-{name}.json"
+    assert ctx_path.is_file()
+    ctx = json.loads(ctx_path.read_text(encoding="utf-8"))
+    assert ctx["codebase_commit"] == tip
+    assert ctx["codebase_commit"] != head

@@ -476,6 +476,22 @@ def cmd_rdd_verify(args: list, runner: Optional[Callable] = None) -> int:
             print(f"⚠️  proposal.md not found for {parsed.stage}; nothing to stage",
                   file=sys.stderr)
             return 2
+        # The anchor the verdict cache must carry is the implementation branch
+        # tip. A null anchor means the branch does not exist — the archive gate
+        # would reject such a cache anyway (its anchor is the same ref), so say
+        # it out loud here instead of letting the agent write a cache that can
+        # never be accepted. The value is read back from the context file the
+        # agent will read (one git call fewer, and the warning describes
+        # exactly what the agent sees).
+        anchor = None
+        try:
+            anchor = json.loads(ctx_path.read_text(encoding="utf-8")).get("codebase_commit")
+        except (OSError, ValueError):
+            anchor = None
+        if not anchor:
+            print(f"⚠️  分支 openspec/{parsed.stage} 不存在：codebase_commit 无法确定 —— "
+                  f"verdict cache 的锚点必须是实现分支 tip（这样的 cache 会被归档门判为 stale）；"
+                  f"请先创建实现分支再验证。", file=sys.stderr)
         print(f"📌 Staged verification context: {ctx_path}")
         print("   Agent: perform verification per skills/rdd-verifier/SKILL.md "
               "§ LLM Verification Protocol, then write the verdict cache.")
