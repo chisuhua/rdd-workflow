@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-06T16:18:24.907115+00:00",
-  "corpus_count": 347,
+  "generated_at": "2026-12-07T03:04:59.581013+00:00",
+  "corpus_count": 348,
   "shape_labels": {
-    "table_row": 2304,
-    "bullet": 12161,
-    "numbered": 1156,
-    "other": 16204
+    "table_row": 2371,
+    "bullet": 12228,
+    "numbered": 1168,
+    "other": 16268
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -583,6 +583,15 @@
         "other": 124
       },
       "sha256": "30bb844c18222751b15a0642b9c65e5ca623d2a00fbd48540937f2cb67fe8ab8"
+    },
+    "add-skill-onboarding": {
+      "labels": {
+        "table_row": 67,
+        "bullet": 67,
+        "numbered": 12,
+        "other": 64
+      },
+      "sha256": "b1400ea13ff4b88b9b0b4bbb0b9e5a861dc4ec9aac7fa20e1ce97357e954f1e4"
     },
     "add-skill-registration-checklist": {
       "labels": {

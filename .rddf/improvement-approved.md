@@ -257,6 +257,8 @@
 
 
 
+| [add-skill-onboarding](improvements/add-skill-onboarding.md) | P1 | 2026-12-07 | 已批准（2026-12-07 · 用户裁决 B2「编排 + 自动写注册清单」· planner 立项 · metis 第 1 轮「需修订后可立项」的 10 条阻塞项全部闭合、12 条建议改采纳 11 条）—— capability = `add-skill-onboarding`（新增 skill 的一句话入口 + `package.json::skills[]`/`skills/INSTALL.md` 注册清单同步器 + first-use 冒烟）；绑定 objective `objective-onboard-new-skill` done-when #1/#3；主题 流程定制层 / phase-3。⚠ 关键约束：脚本写集**只含** `package.json` + `skills/INSTALL.md`（用户 B2 裁决边界），其余散文计数（USAGE/README/AGENTS/overview/skills-and-handoff）走**动作清单 + 绿仓 AC** 兜底 —— 扩到全仓自动改是**另案（backlog：注册计数句全仓自动同步）**；`tests/unit/test_doc_contracts.py::_COUNT_CLAIM_EXEMPT` 须**动态化**（否则 27 个 skill 时必红） |
+
 ## 已实施
 | [fix-phase2-worktree-fallback-runs-in-main-repo](improvements/fix-phase2-worktree-fallback-runs-in-main-repo.md) | P1 | 2026-11-30 | 已实施 |
 | [fix-planner-handoff-awaiting-builder-prune](improvements/fix-planner-handoff-awaiting-builder-prune.md) | P2 | 2026-11-30 | 已实施 |

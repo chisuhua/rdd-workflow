@@ -2,7 +2,7 @@
 id: objective-onboard-new-skill
 status: active
 created: 2026-09-22
-last_revised: 2026-09-22
+last_revised: 2026-12-07
 review_by: 2026-12-21
 owner: rdd-planner
 priority: P1
@@ -60,11 +60,12 @@ rdd-workflow 当前有 27+ skills（per AGENTS.md "目录结构" 段），但新
 ```
 
 ## 10. next_sprint_candidates
-- [ ] 起草 `skill_use("add-skill-onboarding")` 入口 SKILL.md + 5 段 improvement 草稿
-- [ ] 复用 `add-improve/SKILL.md` 的 pre_create_brainstorm_check.sh HARD-GATE
-- [ ] 与 `rdd-env-bootstrap` 的 guided-fix 阶段对接（onboarding 完成 → env-bootstrap 跑一次 sanity check）
+- [x] 起草 `skill_use("add-skill-onboarding")` 入口 SKILL.md + 5 段 improvement 草稿 —— **已推进**（2026-12-07）：improvement `add-skill-onboarding` 已批准落盘（用户裁决 B2「编排 + 自动写注册清单」· metis 第 1 轮 10 阻塞项全闭合），载体 = `.rddf/improvements/add-skill-onboarding.md`，attach = 流程定制层 / phase-3
+- [x] 复用 `add-improve/SKILL.md` 的 pre_create_brainstorm_check.sh HARD-GATE —— **已复用**（2026-12-07）：落在提案的 Phase 1（`skill_use("add-improve")` → 7 段门禁校验，脚本路径 `skills/rdd-workflow-brainstorm/scripts/pre_create_brainstorm_check.sh`）；顺带登记了 `add-improve/SKILL.md:97` 与门禁实现的措辞漂移（另案（backlog：brainstorm 门禁措辞漂移收敛））
+- [ ] 与 `rdd-env-bootstrap` 的 guided-fix 阶段对接（onboarding 完成 → env-bootstrap 跑一次 sanity check）—— **保留为后续 sprint 候选**（本提案不涉及；`rdd-env-bootstrap` 的 auto-fix 白名单仅 `ai-context-bootstrap`，不含 skill 清单同步 ⇒ 对接点需另行设计）
 
 ## 11. 跟踪台账（append-only）
 | Sprint | kind | 内容 | Decision/调整 | 原因 |
 |--------|------|------|---------------|------|
 | sprint-2026-09 | sprint-review | objective 创建 + DAG snapshot 写入 §9.5 | — | PoC #2 for add-objective-tracking（active 小目标，验证台账 append + 候选填充） |
+| sprint-2026-12 | sprint-review | §10 候选第 1 条已推进：improvement add-skill-onboarding 批准落盘（2026-12-07 · 用户裁决 B2 · metis 第 1 轮 10 阻塞项全闭合 · HARD-GATE 通过 · attach 流程定制层/phase-3） | 进入 rdd-builder P0（openspec proposal 由 rdd-builder 创建；implementation 本身即第一次真实新增 skill ⇒ dogfood 验证 objective Go#1/#3） | objective 的 done-when #1 需要一个真实入口 skill；#3（自动注册到全局安装清单）需 ritual 显式重跑 install.sh --global 才可判定 ⇒ 先立项再实施 |
