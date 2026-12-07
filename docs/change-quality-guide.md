@@ -71,6 +71,11 @@ Bronze 是**唯一被强制执行**的等级。设置 `STRICT_PROPOSE_GATE=yes`
 
 ## 新增 skill 注册 checklist
 
+> **完整 ritual 见 `skills/add-skill-onboarding/SKILL.md`**：Phase 4 的
+> `sync_skill_manifest.py` 会自动完成下列第 1–3 项（`--check` 可作 CI 判据），
+> Phase 5 的 `verify_onboarding.sh` 会输出第 4–5 项的动作清单（带 file:line 与 severity）。
+> 本节保留为**清单式摘要**，供不加载 skill 时快速核对。
+
 每新增一个 `skills/<name>/SKILL.md`（或顶层 `skills/<name>.md`），按顺序核对以下五项，否则本地 `python3 -m pytest tests/unit/test_doc_contracts.py -q` 与 `bats tests/integration/test_skill_metadata_consistency.bats` 会失败：
 
 - [ ] `skills/INSTALL.md` 描述中的 `全部 N 个子技能` 与磁盘 `_count_skill_files()` 完全一致

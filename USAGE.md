@@ -128,7 +128,7 @@ openspec:
 
 ### 完整 skill 列表
 
-`skills/` 目录当前包含 **26 个 per-skill 子目录**（详见上方"完整 skill 列表"表格）+ 顶层 `INSTALL.md`（安装入口）+ `loop_engine.py`（Loop 引擎入口，向后兼容 shim）。`package.json::skills[]` 已完整发布全部 26 个，与磁盘无差异。技能数量随版本演进的增删见 `docs/migration/v3-to-v4.md`。
+`skills/` 目录当前包含 **27 个 per-skill 子目录**（详见上方"完整 skill 列表"表格）+ 顶层 `INSTALL.md`（安装入口）+ `loop_engine.py`（Loop 引擎入口，向后兼容 shim）。`package.json::skills[]` 已完整发布全部 27 个，与磁盘无差异。技能数量随版本演进的增删见 `docs/migration/v3-to-v4.md`。
 
 | Skill | 用途 | 触发方式 |
 |-------|------|---------|

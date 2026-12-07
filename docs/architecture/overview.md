@@ -5,7 +5,7 @@
 rdd-workflow is an **OpenSpec-compatible AI development workflow package**. It manages changes via the OpenSpec change lifecycle (`propose → plan → execute → status → archive` — these are OpenSpec CLI verbs, *not* rdd-workflow stages), wrapped in a **four-stage v4 architecture** (`rdd-arch → rdd-planner → rdd-builder → rdd-verifier`, per ADR-0043), with a `rdd-quick` small-change bypass path (per ADR-0047). It runs on any OpenSpec-aware AI coding assistant (opencode, Claude Code, Cursor, Aider, etc.) via the Skill discovery mechanism, with no runtime dependency on a specific vendor.
 
 The package ships:
-- **26 skills** in `skills/` — 5 stage skills (`rdd-arch`, `rdd-planner`, `rdd-builder`, `rdd-verifier` + the `rdd-quick` bypass, v4.0+ per ADR-0043) and 21 sub-skills, each a `SKILL.md` with structured frontmatter.
+- **27 skills** in `skills/` — 5 stage skills (`rdd-arch`, `rdd-planner`, `rdd-builder`, `rdd-verifier` + the `rdd-quick` bypass, v4.0+ per ADR-0043) and 22 sub-skills, each a `SKILL.md` with structured frontmatter.
 - A **shared `_lib/`** of 60+ Python modules and bash helpers implementing state, gate, tribunal, session, loop engine, etc.
 - A **`rddf` CLI** (`rddf status`, `rddf session ...`, `rddf discover-ship-changes`, etc.) for scripting and dashboards.
 
@@ -81,6 +81,7 @@ graph TB
 | Skill | One-liner | Called by |
 |-------|-----------|-----------|
 | `add-improve` | Create an improvement proposal via brainstorming. | rdd-planner |
+| `add-skill-onboarding` | 新增 skill 的 6 阶段 onboarding ritual（注册清单同步 + first-use 验证）。 | (standalone) |
 | `propose` | Legacy proposal skeleton creator for `openspec/changes/<name>/`. | (none) |
 | `deps` | Compute change dependency graph + execution order. | (none) |
 | `feature` | View/manage feature fragments (summary, graph, status, order). | (none) |

@@ -1,6 +1,6 @@
 # Skills and Handoff Protocol
 
-A **skill** is a `SKILL.md` file with YAML frontmatter that an AI coding assistant can discover and invoke. rdd-workflow ships 26 skills (19 of them `user-invocable: true`) plus the shared `_lib/` runtime.
+A **skill** is a `SKILL.md` file with YAML frontmatter that an AI coding assistant can discover and invoke. rdd-workflow ships 27 skills (20 of them `user-invocable: true`) plus the shared `_lib/` runtime.
 
 ## SKILL.md Frontmatter Spec
 

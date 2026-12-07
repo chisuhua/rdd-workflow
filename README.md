@@ -30,7 +30,7 @@ bash ~/.agents/skills/rdd-workflow/install.sh --global
 ```
 
 安装后：
-- **26 个子技能** symlink 到 `~/.agents/skills/` → OpenCode 在任何项目下自动发现
+- **27 个子技能** symlink 到 `~/.agents/skills/` → OpenCode 在任何项目下自动发现
 - **Python 依赖** 自动安装（`pip install --user -r requirements.txt`）
 - **`_lib` Python 路径** 写入 `.pth` 文件 → 任何项目 `from _lib.xxx import yyy`（`from skills._lib.xxx import yyy` 仍通过向后兼容 shim 工作）
 - **`rddf` CLI** 创建到 `~/.local/bin/rddf` → 终端直接 `rddf status`（改进提案状态 + active change 概览，均从磁盘推导）
@@ -415,6 +415,7 @@ rdd-workflow/
 ├── install.sh           # 手动安装脚本
 └── skills/
     ├── INSTALL.md                       # 安装程序（第一入口）
+    ├── add-skill-onboarding/SKILL.md    # 新增 skill 标准化 onboarding（命名→提案→attach→SKILL.md→注册同步→first-use 验证）
     ├── rdd-arch/SKILL.md              # Arch 阶段状态机(v2.0+; Stage 3 rename per ADR-0042)
     ├── rdd-planner/SKILL.md           # Planner 阶段状态机(v4.0+, 路线图 + 提案治理, per ADR-0038/0042)
     ├── rdd-builder/SKILL.md           # Builder 阶段状态机(v4.0+, 6-phase P0-P3 整合 approval+plan+execute+archive per ADR-0043)
