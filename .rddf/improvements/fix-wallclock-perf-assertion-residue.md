@@ -1,15 +1,20 @@
 ---
 优先级: P2
-来源: 2026-12-03 归档期 commit-gate 实拒（`test_state_vector.py::test_read_write_latency_under_10ms` 10.18ms vs <10ms）+ 全仓扫描
+来源: 2026-12-03 归档期 commit-gate 实拒（`test_state_vector.py::test_read_write_latency_under_10ms`
+  10.18ms vs <10ms）+ 全仓扫描
 阶段: phase-4
 分类: test-infra
 类型: bugfix
-状态: "✅ **已完成并归档**（2026-12-07 归档，目录 `2026-12-07-fix-wallclock-perf-assertion-residue`）· 原记录：已批准（rdd-planner 2026-12-07 · 12 处站点分类已定 + metis 6 条闭合）"
+状态: ✅ **已完成并归档**（2026-12-07 归档，目录 `2026-12-07-fix-wallclock-perf-assertion-residue`）·
+  原记录：已批准（rdd-planner 2026-12-07 · 12 处站点分类已定 + metis 6 条闭合）
 主题: 多方对称 + 回归 (P1-P3, 后续)
 依赖: ADR-0034
 roadmap_ref:
   project_id: 多方对称 + 回归 (P1-P3, 后续)
   phase: phase-4
+last_feedback_id: feedback-20261207-001
+last_feedback_at: '2026-12-07T10:12:46+00:00'
+feedback_status: noted
 ---
 
 **优先级**: P2 | **来源**: 2026-12-03 提交门实拒 + 实测扫描 | **阶段**: phase-4 | **分类**: test-infra | **类型**: bugfix
@@ -91,3 +96,21 @@ roadmap_ref:
 - **风险**：CPU-time 判据对「含子进程/fork」的测试无效 ⇒ 迁移前必须逐处确认（分类表已列）；cgroup CPU 限流环境下的偏差需在 helper 注释里声明。
 - **后续挂点（2026-12-07 已发生，改判已落到上表）**：`test_detectors.py:143`（3000ms 大预算）经核实为端到端耗时（3 个 detector 无条件 `subprocess.run`）⇒ 归入「子进程/端到端」类，保留墙钟 + 进白名单；AC-1（7→6 迁 / 5→6 不迁）与 AC-4（白名单 5→6）已同步更正。
 - **回滚**：还原断言 + 删两个新测试文件；更正段保留（它是事实记录）。
+
+## Feedback
+
+### feedback-20261207-001
+
+- **source**: rdd-builder
+- **kind**: noted
+- **created_at**: 2026-12-07T10:12:46+00:00
+- **resolution**: open
+
+#### Body
+
+## 实施期发现（2026-12-07 · P0 生成阶段）
+Concern: P0 `phase0_approval.sh` 对**无 delta** 的 change（纯测试/工具类）只建 `proposal.md` + 空 `specs/<name>/`，**不落 `.openspec.yaml` 的 `skip_specs: true`**。而 `openspec validate --all` 的规则是「无 delta 且无 skip_specs ⇒ ERROR」⇒ 本 change 第一次提交被 commit-gate 拒（`Change must have at least one delta`），需人工补 yaml 才恢复。
+Severity: warning（可自愈，但每个纯测试类 change 都会撞一次；错误文案已提示 `skip_specs`，故不是死路）
+Suggested action: P0 在生成 proposal 时，若 improvement 未声明 `**delta**`，则一并写 `openspec/changes/<name>/.openspec.yaml`（`schema: spec-driven` + `skip_specs: true` + goal/affected_areas），与 `proposal.md` 同一次原子写；已有同形态先例（`2026-12-05-add-worktree-script-smoke-matrix` 的 yaml 即手工补的）。
+Related ADR: ADR-0025 D1/D2（P0 生成契约）
+实测：`./test.sh --gates` 在 `openspec validate --all` 段 FAILED（exit=1），补 yaml 后 173 passed。

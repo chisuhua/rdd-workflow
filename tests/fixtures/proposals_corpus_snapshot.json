@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-07T10:07:52.348253+00:00",
+  "generated_at": "2026-12-07T10:13:03.366978+00:00",
   "corpus_count": 348,
   "shape_labels": {
     "table_row": 2378,
-    "bullet": 12235,
+    "bullet": 12239,
     "numbered": 1168,
-    "other": 16288
+    "other": 16302
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -2243,9 +2243,9 @@
     "fix-wallclock-perf-assertion-residue": {
       "labels": {
         "table_row": 12,
-        "bullet": 33,
+        "bullet": 37,
         "numbered": 0,
-        "other": 27
+        "other": 41
       },
       "sha256": "d4678a2ef7602c5bb8c0f376dd323213a96099d1feee0aa3c029a4ee42aeee6e"
     },
