@@ -54,6 +54,8 @@ role:
 > - `.rddf/state/rdd-quick-context.json` —— dispatch 到 `rdd-quick` 时的临时上下文，P4 结束时清理。
 > - `.rddf/plans/quick-*.md` —— 归 `rdd-quick` 所有（per ADR-0047），本 skill 只读。
 
+> ⚠️ **执行位置**：P0/P1/P1.5 的脚本（`phase0_approval.sh` / `phase1_plan.sh` / `phase1_5_deps.sh`）**必须在项目根执行**。cwd 位于 linked worktree 且未显式设置 `PROJECT_ROOT` 时，它们以 **rc=3** 拒绝并打印 main 根路径 —— 这些入口的 state 写入（`.rddf/state/**`）在 worktree 里落的是 gitignored 副本，主仓永远读不到且不报错。
+
 ## Stage 1 Hook（强制前置步骤, per add-guide-polling-loop-implementation AC-8）
 
 进入 Builder 阶段前必须调用 hooks，写 `phase_started` 到 `events.jsonl` 让 guide session 可观察 P0→P3 进度：

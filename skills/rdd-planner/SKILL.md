@@ -137,6 +137,8 @@ bash skills/rdd-planner/scripts/planner_stage_exit.sh [change-name]
 #   ^^^ 供 rdd-builder P0 dispatch-quick 决策使用
 ```
 
+> ⚠️ **执行位置**：`planner_stage_entry.sh` / `planner_stage_exit.sh` **必须在项目根执行**。cwd 位于 linked worktree 且未显式设置 `PROJECT_ROOT` 时以 **rc=3** 拒绝并打印 main 根路径（`.planner-handoff.json` 写进 worktree 的 gitignored 副本 ⇒ builder P0 按名单查不到该 change）。
+
 **planner-done 双门控** (per ADR-0048 §Decision 2):
 - 门控 1: `.rddf/roadmap.md` 存在 (Phase 0/4 必须产出)
 - 门控 2: `.planner-state.json::recommended_route` 已写入 (不是 `"unknown"`)
