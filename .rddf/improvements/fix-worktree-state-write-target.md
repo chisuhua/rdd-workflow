@@ -4,7 +4,8 @@
 阶段: phase-4
 分类: core-impl
 类型: fix
-状态: 已批准（2026-12-07 · planner · metis 第 2 轮 P0 全闭 · 方案取 fail-loud 守卫）
+状态: ✅ **已完成并归档**（2026-12-08 归档，目录 `2026-12-08-fix-worktree-state-write-target`）·
+  原记录：已批准（2026-12-07 · planner · metis 第 2 轮 P0 全闭 · 方案取 fail-loud 守卫）
 主题: 多方对称与回归
 依赖: add-worktree-script-smoke-matrix（per-root 规则已于 2026-12-05 裁决并实施；本稿只加**守卫**，不做根解析分治）
 roadmap_ref:
