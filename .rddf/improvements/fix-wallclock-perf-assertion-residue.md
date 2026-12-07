@@ -4,7 +4,7 @@
 阶段: phase-4
 分类: test-infra
 类型: bugfix
-状态: 已批准（2026-12-07 · rdd-planner 批准 · 12 处站点分类已定 + metis 批量 1 轮 6 条全采纳并定案；待 rdd-builder P0 立项）
+状态: "✅ **已完成并归档**（2026-12-07 归档，目录 `2026-12-07-fix-wallclock-perf-assertion-residue`）· 原记录：已批准（rdd-planner 2026-12-07 · 12 处站点分类已定 + metis 6 条闭合）"
 主题: 多方对称 + 回归 (P1-P3, 后续)
 依赖: ADR-0034
 roadmap_ref:
