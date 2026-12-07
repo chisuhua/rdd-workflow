@@ -138,6 +138,42 @@ _probe_in() {
     [ -z "$probe_out" ]
 }
 
+@test "guard: submodule cwd => 0（--show-superproject-working-tree 短路）" {
+    worktree_cwd::setup "$TMP" demo
+    local sub="$TMP/subrepo"
+    git init -q -b main "$sub"
+    git -C "$sub" config user.email t@t.invalid
+    git -C "$sub" config user.name tester
+    printf 'x\n' >"$sub/x.txt"
+    git -C "$sub" add -A && git -C "$sub" commit -q -m init
+    if ! git -C "$MAIN" -c protocol.file.allow=always submodule add -q "file://$sub" "$MAIN/sub" 2>/dev/null; then
+        skip "git cannot add a file:// submodule here (protocol.file.allow) — not a defect"
+    fi
+    local rc=0
+    _probe_in "$MAIN/sub" || rc=$?
+    [ "$rc" -eq 0 ]
+    [ -z "$probe_out" ]
+}
+
+@test "guard: helper 不可得 => 入口脚本不触发守卫（fail-open，按原行为继续）" {
+    # Prove the entry's *sourcing* logic fails open: a copied entry in a fake
+    # package (no `_lib/worktree.sh`) must NOT print the guard message and
+    # must NOT exit 3. Whatever it does afterwards is the pre-change behaviour.
+    worktree_cwd::setup "$TMP" demo
+    local fake="$TMP/fakepkg"
+    mkdir -p "$fake/skills/rdd-builder/scripts"
+    cp "$REPO_ROOT/skills/rdd-builder/scripts/phase1_plan.sh" \
+       "$fake/skills/rdd-builder/scripts/phase1_plan.sh"
+    [ ! -e "$fake/_lib/worktree.sh" ]
+    local rc=0
+    ( cd "$WT" && env -u PROJECT_ROOT -u RDDF_PROJECT_ROOT \
+        timeout "$WORKTREE_CWD_TIMEOUT" bash \
+        "$fake/skills/rdd-builder/scripts/phase1_plan.sh" demo </dev/null \
+        >"$TMP/fake.out" 2>"$TMP/fake.err" ) || rc=$?
+    [ "$rc" -ne 3 ]
+    ! grep -q "linked worktree" "$TMP/fake.err"
+}
+
 # ── Task 2: 5 个入口接入守卫（rc=3 + 主仓正向对照 + 零写入 + 形状）─────────
 
 @test "entry phase0_approval: worktree cwd => rc=3 响亮拒绝" {
@@ -221,6 +257,17 @@ _probe_in() {
     )" = "$changes_sha_before" ]
     # harness 自身会写 .smoke.*：新增文件集必须 ⊆ {.smoke.out, .smoke.err}
     [ -z "$(git -C "$WT" status --porcelain | grep -vE '^\?\? \.smoke\.(out|err)$')" ]
+}
+
+@test "entry: 守卫先于交互与写入（拒绝时主仓 .rddf 无任何新增/变更）" {
+    worktree_cwd::setup "$TMP" demo
+    local before after
+    before="$(cd "$MAIN" && find .rddf -path .rddf/wt -prune -o -type f -print0 | sort -z | xargs -0 sha256sum)"
+    local rc=0
+    worktree_cwd::run "$REPO_ROOT/skills/rdd-builder/scripts/phase0_approval.sh" demo || rc=$?
+    [ "$rc" -eq 3 ]
+    after="$(cd "$MAIN" && find .rddf -path .rddf/wt -prune -o -type f -print0 | sort -z | xargs -0 sha256sum)"
+    [ "$before" = "$after" ]
 }
 
 @test "shape: 守卫调用行早于 PROJECT_ROOT 默认化行（5 个入口）" {
