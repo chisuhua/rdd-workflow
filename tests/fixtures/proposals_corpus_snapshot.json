@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-07T07:51:04.922544+00:00",
+  "generated_at": "2026-12-07T09:07:03.591884+00:00",
   "corpus_count": 348,
   "shape_labels": {
-    "table_row": 2372,
+    "table_row": 2373,
     "bullet": 12235,
     "numbered": 1168,
     "other": 16284
@@ -2242,12 +2242,12 @@
     },
     "fix-wallclock-perf-assertion-residue": {
       "labels": {
-        "table_row": 11,
+        "table_row": 12,
         "bullet": 33,
         "numbered": 0,
         "other": 27
       },
-      "sha256": "f8a85ff516c7e391200637dae67b45d05d2463708e8b4cdf4b9b54f956cd9931"
+      "sha256": "d4678a2ef7602c5bb8c0f376dd323213a96099d1feee0aa3c029a4ee42aeee6e"
     },
     "fix-worktree-archive-artifact-integrity": {
       "labels": {

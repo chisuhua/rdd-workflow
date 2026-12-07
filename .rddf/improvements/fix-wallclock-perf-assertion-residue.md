@@ -38,20 +38,21 @@ roadmap_ref:
 ## 范围
 
 - **In Scope**
-  - 12 处站点**先分类**（下表），再对「性能预算」类迁移到 CPU-time helper（`time.process_time()`，与 `test_event_log.py` 同源）。
+  - 12 处站点**先分类**（下表），再对「性能预算」类（6 处）迁移到 CPU-time helper（`time.process_time()`，与 `test_event_log.py` 同源）。
   - 迁移后的每一处配「变慢仍要能红」的自检用例。
   - 新增单测 lint：禁止再出现「墙钟 + 无白名单」的性能断言形态。
   - 在 `fix-flaky-perf-assertion-blocks-commit-gate.md` 追加「范围更正」段（含 12 处清单），**不改**其正文验收结论。
 - **Out Scope**
   - 不改被测代码的性能特征（本稿不优化实现，只修判据形态）。
   - 不新增 doctor category。
-  - 不动「死锁/活性探针」与「行为双界」两类断言的语义（除上界审查）。
+  - 不动「死锁/活性探针」「子进程/端到端」与「行为双界」三类断言的语义（除上界审查）。
 
 ### 分类（迁移前必须逐处确认，含子进程者尤需注意）
 
 | 类别 | 站点 | 处置 |
 |---|---|---|
-| 性能预算（进程内 CPU 可判） | `test_state_vector.py:99`、`test_flowchart.py:50`、`test_issue_dedup.py:180`、`test_sanitizer.py:165`、`test_sanitizer_home_path.py:109`、`test_wave_compute_perf.py:18`、`test_detectors.py:143` | 迁 CPU-time helper + 自检用例 |
+| 性能预算（进程内 CPU 可判） | `test_state_vector.py:99`、`test_flowchart.py:50`、`test_issue_dedup.py:180`、`test_sanitizer.py:165`、`test_sanitizer_home_path.py:109`、`test_wave_compute_perf.py:18` | 迁 CPU-time helper + 自检用例（**6 处**） |
+| 子进程 / 端到端（**禁迁**，2026-12-07 改判） | `test_detectors.py:143` | 保留墙钟 + 白名单带理由。改判依据：9 个 detector 中 3 个无条件 `subprocess.run`（`_lib/loop/detectors.py:94` `git worktree list`、`:209` 与 `:256` `git status --porcelain`）⇒ `time.process_time()` 不含子进程，迁过去测到的是「进程内几乎不干活」⇒ 断言变空壳（假绿）。该测试 docstring 亦自述预算 500→1500→3000ms 抬过两次并"expect CI flakes" ⇒ 它本就是端到端阈值 |
 | 死锁 / 活性探针（**禁迁**） | `test_planner_feedback_lifecycle_atomic.py:183/188/193/198` | 保留墙钟；只允许抬阈值并注释理由（CPU 判据对阻塞挂起无判别力） |
 | 行为双界 | `test_lock.py:90`（`0.25 < elapsed < 1.0`） | 下界保留（负载下不会假红）；上界单独审查是否需要放宽/改判据 |
 
@@ -63,16 +64,16 @@ roadmap_ref:
 
 ## What Changes
 
-- `_lib` 或 `tests/` 内提供共享 helper（落点二选一，实施前定：`tests/_lib/perf_budget.bash` 同级 python helper，或 `tests/unit/_perf_budget.py`）+ 迁移 7 处性能预算断言。
-- 新增 `tests/unit/test_no_wallclock_perf_assertions.py`：扫描 `tests/**` 的性能断言形态，命中不在白名单者即红；白名单显式列出「死锁探针 + 行为双界」站点及理由。
+- `_lib` 或 `tests/` 内提供共享 helper（落点二选一，实施前定：`tests/_lib/perf_budget.bash` 同级 python helper，或 `tests/unit/_perf_budget.py`）+ 迁移 6 处性能预算断言。
+- 新增 `tests/unit/test_no_wallclock_perf_assertions.py`：扫描 `tests/**` 的性能断言形态，命中不在白名单者即红；白名单显式列出「死锁探针 + 子进程端到端 + 行为双界」站点及理由。
 - `fix-flaky-perf-assertion-blocks-commit-gate.md` 追加「范围更正（2026-12-03）」段。
 
 ## Acceptance
 
-- [ ] **AC-1** 分类表逐处确认落地：7 处性能预算迁 CPU-time；5 处（planner_feedback ×4 + lock 双界）**未被迁移**，且在 lint 白名单中带理由登记。
+- [ ] **AC-1** 分类表逐处确认落地：**6 处**性能预算迁 CPU-time（state_vector / flowchart / issue_dedup / sanitizer / sanitizer_home_path / wave_compute_perf）；**6 处未被迁移**（planner_feedback ×4 死锁探针 + lock 双界 + detectors 子进程端到端），且在 lint 白名单中带理由登记。
 - [ ] **AC-2** 迁移后的每一处仍断言「有上界」：不存在被改成无判据（`grep` 可判：迁移点仍含 `<` 比较）。
 - [ ] **AC-3** 每一处迁移点配「人为变慢 ⇒ 断言仍红」的自检用例（照 `test_perf_budget_still_catches_a_slow_query` 形态），共 ≥7 个自检用例。
-- [ ] **AC-4** 机判终态成立：`grep -rnE "assert.*(elapsed|per_op).*<[[:space:]]*[0-9]" tests/` 命中数 **等于** lint 白名单条数（白名单当前应为 5，多一个即红）。
+- [ ] **AC-4** 机判终态成立：`grep -rnE "assert.*(elapsed|per_op).*<[[:space:]]*[0-9]" tests/` 命中数 **等于** lint 白名单条数（白名单当前应为 **6**：planner_feedback ×4 + lock 双界 + detectors 端到端；多一个或少一个即红）。
 - [ ] **AC-5** 负载鲁棒性可判形式：记录「空载单跑」与「人为抬负载（并行 ≥N 个 CPU 任务）单跑」两轮结果，两轮均绿；记录落 PR 描述或 `.rddf/reviews/`。
 - [ ] **AC-6** `fix-flaky-perf-assertion-blocks-commit-gate.md` 出现「范围更正」段，含 12 处清单与分类结论；其**正文验收结论未被改写**。
 - [ ] **AC-7** 死锁探针仍能在真实嵌套锁死锁场景下变红（保留一条构造性用例或书面论证，二者择一并说明选择理由）。
@@ -88,5 +89,5 @@ roadmap_ref:
 - **影响面**：`tests/unit/`（约 8 个文件的断言改写 + 2 个新测试文件）、`.rddf/improvements/fix-flaky-perf-assertion-blocks-commit-gate.md`（追加更正段）。
 - **与既有机制的关系**：沿用 `test_event_log.py` 已有的 CPU-time 预算模式，不另立第二套判据；本稿是该 improvement 的**残留面补完**，不是推翻。
 - **风险**：CPU-time 判据对「含子进程/fork」的测试无效 ⇒ 迁移前必须逐处确认（分类表已列）；cgroup CPU 限流环境下的偏差需在 helper 注释里声明。
-- **后续挂点登记**：若实施中发现 `test_detectors.py:143`（3000ms 大预算）实为端到端耗时而非纯计算 ⇒ 归入活性探针类，需在 PR 中改判并同步白名单（不得静默）。
+- **后续挂点（2026-12-07 已发生，改判已落到上表）**：`test_detectors.py:143`（3000ms 大预算）经核实为端到端耗时（3 个 detector 无条件 `subprocess.run`）⇒ 归入「子进程/端到端」类，保留墙钟 + 进白名单；AC-1（7→6 迁 / 5→6 不迁）与 AC-4（白名单 5→6）已同步更正。
 - **回滚**：还原断言 + 删两个新测试文件；更正段保留（它是事实记录）。
