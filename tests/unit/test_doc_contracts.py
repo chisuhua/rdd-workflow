@@ -478,8 +478,8 @@ _COUNT_CLAIM = re.compile(
     r"|\d+/\d+\s*pass"
 )
 _COUNT_CLAIM_EXEMPT = (
-    "26 个子技能",   # skill 计数 —— 由既有动态守卫锁定
-    "26 SKILL.md",   # 同上
+    f"{_count_skill_files()} 个子技能",   # skill 计数 —— 由既有动态守卫锁定
+    f"{_count_skill_files()} SKILL.md",   # 同上
 )
 
 

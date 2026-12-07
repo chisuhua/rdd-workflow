@@ -1,7 +1,7 @@
 ---
 name: INSTALL
 description: |
-  First-entry install skill (v4.0+). Copies 全部 26 个子技能 to project via symlink or copy.
+  First-entry install skill (v4.0+). Copies 全部 27 个子技能 to project via symlink or copy.
 
   Invoke when BOTH:
     1. Project has no rdd-workflow + user wants install
@@ -15,11 +15,11 @@ version: "4.0"
 author: sisyphus
 ---
 
-> v4.0.0 (2026-09-04): 四阶段架构（rdd-arch → rdd-planner → rdd-builder → rdd-verifier）；子技能集合见下方表格（当前 26 个，`rdd-env-bootstrap` 随后于 2026-09-22 加入，per ADR-0053）
+> v4.0.0 (2026-09-04): 四阶段架构（rdd-arch → rdd-planner → rdd-builder → rdd-verifier）；子技能集合见下方表格（当前 27 个，`rdd-env-bootstrap` 随后于 2026-09-22 加入，per ADR-0053）
 
 # RDD Workflow 安装程序
 
-本技能将 RDD Workflow 的 26 个子技能安装到当前项目目录。
+本技能将 RDD Workflow 的 27 个子技能安装到当前项目目录。
 
 ## 包含的子技能
 
@@ -53,6 +53,7 @@ author: sisyphus
 | `rdd-boot-brief` | 会话引导生成（跨 session 上下文快照，PoC v0.1） |
 | `session-lesson-mining` | 从会话历史挖教训 → 固化成 e2e 机械判据（导出 JSONL / 7 检测器 / 判别力反证流程） |
 | `rdd-quick` | 快速执行路径（per ADR-0047）：绕过 openspec change 与 worktree，就地执行小改动并 Oracle 验证 |
+| `add-skill-onboarding` | 新增 skill 标准化 onboarding（命名→提案→attach→SKILL.md→注册同步→first-use 验证） |
 
 ## 两种安装模式
 
@@ -69,7 +70,7 @@ bash install.sh --global
 ```
 
 执行后：
-- 26 个子技能 symlink 到 `~/.agents/skills/` → **所有项目**的 OpenCode 自动发现（具体清单见 `package.json::skills[]`，与磁盘同步）
+- 27 个子技能 symlink 到 `~/.agents/skills/` → **所有项目**的 OpenCode 自动发现（具体清单见 `package.json::skills[]`，与磁盘同步）
 - Python 依赖自动安装 (`pip install --user -r requirements.txt`)
 - `_lib/` 路径写入 Python `.pth` 文件 → 任何项目 `from skills._lib.xxx import yyy` 可用
 - `rddf` CLI 命令创建到 `~/.local/bin/rddf` → 终端直接运行 `rddf status`

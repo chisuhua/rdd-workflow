@@ -4,7 +4,11 @@ This doc is for contributors. It captures the **how** for the most common extens
 
 ## Adding a New Skill
 
-Skills are first-class extensions — the project ships 26 and grows over time.
+Skills are first-class extensions — the project ships the sub-skill set listed in
+`package.json::skills[]` (kept in sync with the `skills/*/SKILL.md` files on disk).
+
+> **完整 ritual**（含注册清单同步与 first-use 验证）见 `skills/add-skill-onboarding/SKILL.md`。
+> 下面这份 checklist 是**摘要**；两者不一致时以该 skill 的 6 阶段流程为准。
 
 **Checklist**:
 
@@ -13,7 +17,7 @@ Skills are first-class extensions — the project ships 26 and grows over time.
 3. **Write the body** following the "state machine" pattern: numbered phases, each with a clear gate. Match the style of `skills/rdd-arch/SKILL.md`.
 4. **Add `scripts/`** under the skill dir if any block exceeds ~50 lines (ADR-0021). Bash + Python mixed, with `*.sh` orchestrators and `*.py` business logic. Each script is wrapped in a `main()` function.
 5. **Write tests** in `tests/integration/test_<skill>.bats` (bats for shell) or `tests/unit/test_<module>.py` (pytest for Python).
-6. **Register in install.sh** if the skill needs project-wide discovery (mostly for skills that aren't auto-discovered).
+6. **No `install.sh` edit needed** — it discovers skills from the on-disk glob (`skills/*/SKILL.md`, excluding `_lib`/`__pycache__`/`cli`). Registration lives in `package.json::skills[]` + `skills/INSTALL.md` (see the ritual above).
 7. **Update this doc** — add a row to the module map in [overview.md](overview.md) and link to the new SKILL.md in [skills-and-handoff.md](skills-and-handoff.md).
 8. **Add an ADR** if the new skill introduces a structural change (new contract, new handoff file, new gate).
 
