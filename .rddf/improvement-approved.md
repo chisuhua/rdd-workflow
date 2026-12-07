@@ -258,6 +258,8 @@
 
 
 
+| [fix-wallclock-perf-assertion-residue](improvements/fix-wallclock-perf-assertion-residue.md) | P2 | 2026-12-07 | 已批准（rdd-planner 2026-12-07 · 12 处站点分类已定：7 处迁 CPU-time / 4 处死锁探针禁迁 / 1 处行为双界只审上界；metis 批量 1 轮 6 条全采纳并定案） |
+
 ## 已实施
 | [fix-phase2-worktree-fallback-runs-in-main-repo](improvements/fix-phase2-worktree-fallback-runs-in-main-repo.md) | P1 | 2026-11-30 | 已实施 |
 | [fix-planner-handoff-awaiting-builder-prune](improvements/fix-planner-handoff-awaiting-builder-prune.md) | P2 | 2026-11-30 | 已实施 |

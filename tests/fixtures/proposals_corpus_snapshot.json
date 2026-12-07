@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-07T06:30:49.918797+00:00",
+  "generated_at": "2026-12-07T07:51:04.922544+00:00",
   "corpus_count": 348,
   "shape_labels": {
-    "table_row": 2371,
-    "bullet": 12232,
+    "table_row": 2372,
+    "bullet": 12235,
     "numbered": 1168,
-    "other": 16281
+    "other": 16284
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -668,7 +668,7 @@
     "add-worktree-script-smoke-matrix": {
       "labels": {
         "table_row": 20,
-        "bullet": 40,
+        "bullet": 41,
         "numbered": 4,
         "other": 45
       },
@@ -2314,12 +2314,12 @@
     },
     "fix-worktree-state-write-target": {
       "labels": {
-        "table_row": 7,
-        "bullet": 20,
+        "table_row": 8,
+        "bullet": 22,
         "numbered": 3,
-        "other": 30
+        "other": 33
       },
-      "sha256": "73b62a9a51cba40277b8dce12cceb300991f271cf1f6a1671f948f6da0a88266"
+      "sha256": "f11c3fc9ed52d823995da25464b0e27ce087fefef0a690600c22e5d66378ede4"
     },
     "fix-worktree-task-authority-readside": {
       "labels": {
