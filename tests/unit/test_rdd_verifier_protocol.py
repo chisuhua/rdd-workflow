@@ -9,6 +9,7 @@ Per ADR-0045 (inline-ac-verifier-into-rdd-verifier) Task 11:
 - Agent context staging
 """
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -536,3 +537,108 @@ def test_validate_verdict_completeness_full_match_ok():
     ]
     _, problems = validate_verdict_completeness(verdict, acs)
     assert problems == []
+
+
+# ============================================================================
+# codebase_commit anchor (fix-verifier-staged-context-anchor)
+#
+# The staged context's ``codebase_commit`` MUST be the implementation branch
+# tip (``openspec/<change>``) — the same anchor the archive gate compares
+# against (``_lib/archive.sh`` resolves ``openspec/<change>``). A HEAD value
+# (e.g. a merge commit) is never accepted by that gate, so handing it to the
+# agent as "the" commit makes the agent write a cache the gate rejects as
+# stale. When the branch does not exist the value MUST be null — falling back
+# to HEAD would be a value that can never pass the gate either.
+# ============================================================================
+
+
+def _git_repo(tmp_path: Path) -> Path:
+    """A minimal git repo with one commit on ``main``."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    subprocess.run(["git", "init", "-q", "-b", "main", str(repo)], check=True)
+    subprocess.run(["git", "-C", str(repo), "config", "user.email", "t@t"], check=True)
+    subprocess.run(["git", "-C", str(repo), "config", "user.name", "T"], check=True)
+    (repo / "a.txt").write_text("a\n", encoding="utf-8")
+    subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
+    subprocess.run(["git", "-C", str(repo), "commit", "-q", "-m", "init"], check=True)
+    return repo
+
+
+def _rev(repo: Path, ref: str) -> str:
+    out = subprocess.run(
+        ["git", "-C", str(repo), "rev-parse", ref],
+        capture_output=True, text=True, check=True,
+    )
+    return out.stdout.strip()
+
+
+def _make_impl_branch(repo: Path, name: str) -> None:
+    """Branch ``openspec/<name>`` with one commit on top of main (tip != HEAD)."""
+    subprocess.run(
+        ["git", "-C", str(repo), "checkout", "-q", "-b", f"openspec/{name}"], check=True
+    )
+    (repo / "impl.txt").write_text("impl\n", encoding="utf-8")
+    subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
+    subprocess.run(["git", "-C", str(repo), "commit", "-q", "-m", "impl"], check=True)
+    subprocess.run(["git", "-C", str(repo), "checkout", "-q", "main"], check=True)
+
+
+def test_build_context_codebase_commit_is_branch_tip_not_head(tmp_path):
+    repo = _git_repo(tmp_path)
+    _make_impl_branch(repo, "ch-p")
+    _write_proposal(repo, "## 验收标准\n\n- [ ] AC one\n")
+    tip = _rev(repo, "openspec/ch-p")
+    head = _rev(repo, "HEAD")
+    assert tip != head, "fixture must make branch tip != HEAD to have discriminating power"
+
+    ctx = build_verification_context("ch-p", repo)
+    assert ctx is not None
+    assert ctx["codebase_commit"] == tip
+    assert ctx["codebase_commit"] != head
+
+
+def test_build_context_codebase_commit_is_none_when_branch_missing(tmp_path):
+    repo = _git_repo(tmp_path)
+    _write_proposal(repo, "## 验收标准\n\n- [ ] AC one\n")
+
+    ctx = build_verification_context("ch-p", repo)
+    assert ctx is not None
+    # Null, NOT the HEAD sha: a HEAD value can never satisfy the archive gate.
+    assert ctx["codebase_commit"] is None
+    assert ctx["codebase_commit"] != _rev(repo, "HEAD")
+
+
+def test_build_context_explicit_codebase_commit_is_not_overridden(tmp_path):
+    repo = _git_repo(tmp_path)
+    _make_impl_branch(repo, "ch-p")
+    _write_proposal(repo, "## 验收标准\n\n- [ ] AC one\n")
+
+    ctx = build_verification_context("ch-p", repo, codebase_commit="deadbeef")
+    assert ctx is not None
+    assert ctx["codebase_commit"] == "deadbeef"
+
+
+def test_build_context_codebase_commit_is_none_outside_git_repo(tmp_path):
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    _write_proposal(plain, "## 验收标准\n\n- [ ] AC one\n")
+
+    ctx = build_verification_context("ch-p", plain)
+    assert ctx is not None
+    assert ctx["codebase_commit"] is None
+
+
+def test_build_context_instruction_states_the_null_rule(tmp_path):
+    """Guard: the instruction MUST tell the agent what to do when the anchor
+    is null (oracle 建议改 7 — a silent deletion of that sentence would let
+    the agent write a cache with a null commit)."""
+    repo = _git_repo(tmp_path)
+    _write_proposal(repo, "## 验收标准\n\n- [ ] AC one\n")
+
+    ctx = build_verification_context("ch-p", repo)
+    assert ctx is not None
+    instruction = ctx["instruction"]
+    assert "codebase_commit" in instruction
+    assert "null" in instruction
+    assert "do not write a cache" in instruction

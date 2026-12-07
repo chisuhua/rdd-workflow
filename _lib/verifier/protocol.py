@@ -19,11 +19,11 @@ from __future__ import annotations
 
 import json
 import re
-import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
+from _lib.verifier.branch import resolve_implementation_commit
 from _lib.verifier.cache import (
     audit_log_path, verdict_cache_path, verify_context_path,
 )
@@ -146,16 +146,6 @@ def parse_acs(proposal_path: Path) -> list[dict]:
     return acs
 
 
-def _current_commit(project_root: Path) -> Optional[str]:
-    try:
-        return subprocess.run(
-            ["git", "-C", str(project_root), "rev-parse", "HEAD"],
-            capture_output=True, text=True, timeout=10, check=True,
-        ).stdout.strip()
-    except (subprocess.SubprocessError, OSError):
-        return None
-
-
 def build_verification_context(
     change_name: str,
     project_root: Path,
@@ -177,7 +167,14 @@ def build_verification_context(
         return None
     acs = parse_acs(proposal_path)
     if codebase_commit is None:
-        codebase_commit = _current_commit(project_root)
+        # The anchor the archive gate compares against is the implementation
+        # BRANCH TIP (``openspec/<change>``), not HEAD: on the tracked=false
+        # path the main repo has just been switched to the default branch, so
+        # HEAD != branch tip and a HEAD value is rejected as stale
+        # (``_lib/archive.sh`` resolves the same ref). When the branch does
+        # not exist the value stays None on purpose — the gate refuses such a
+        # change anyway, and a HEAD value could never pass it.
+        codebase_commit = resolve_implementation_commit(project_root, change_name)
     return {
         "schema_version": CONTEXT_SCHEMA_VERSION,
         "change": change_name,
@@ -200,7 +197,12 @@ def build_verification_context(
             "'LLM Verification Protocol'. For each AC: collect at least one "
             "tool-call evidence, cross-reference against implementation, emit "
             "verdict JSON array (length == ac_count), write cache_path (schema "
-            "v2) and append audit_log_path (JSONL)."
+            "v2) and append audit_log_path (JSONL). "
+            "codebase_commit is the implementation branch tip "
+            "(git rev-parse --verify --quiet openspec/<change>) — copy it "
+            "into the verdict cache verbatim; if it is null the branch does "
+            "not exist, so do not write a cache (the archive gate rejects "
+            "such a change either way)."
         ),
         "staged_at": datetime.now(timezone.utc).isoformat(),
         "staged_by": "rdd-verifier-v2",
