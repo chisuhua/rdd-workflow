@@ -161,6 +161,14 @@ Excluded from `state_revision` semantic hash (advisory recompute alone must not 
 
 **Entry skill**: `rdd-builder`.
 
+### 阶段脚本执行位置（rc=3 语义）
+
+P0/P1/P1.5（`phase0_approval.sh` / `phase1_plan.sh` / `phase1_5_deps.sh`）与 planner 的
+`planner_stage_entry.sh` / `planner_stage_exit.sh` **必须在项目根执行**：cwd 位于 linked
+worktree 且未显式设置 `PROJECT_ROOT` 时，它们以 **rc=3** 拒绝（与 P2/P3 的「前置条件不满足」同码），
+并打印可直接 `cd` 过去的 main 根路径。原因：这些入口的 state 写入（`.rddf/state/**`）在 worktree
+里落的是 gitignored 副本 ⇒ 主仓永远读不到，且不报错。
+
 ### v4.0.1 — P0 5-option (HARD pause, per ADR-0048 §Decision 3)
 
 The P0 approval gate now offers 5 choices (was 4 in v4.0):

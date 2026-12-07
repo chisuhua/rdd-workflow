@@ -93,3 +93,35 @@ main_repo_root() {
     *) dirname "$common_dir" ;;
   esac
 }
+
+# guard_stage_script_cwd
+#   上游阶段入口（P0 / P1 / P1.5 / planner entry / planner exit）的 fail-loud 守卫。
+#   这 5 个入口用 `PROJECT_ROOT="${PROJECT_ROOT:-$(pwd)}"`：cwd 在 linked worktree 时，
+#   它们会把 `.rddf/state/**` 写进 worktree 的 gitignored 副本 —— 主仓永远读不到，且
+#   不报错。本守卫把「静默」变成「响亮」：拒绝执行，并给出可执行的 main 根路径。
+#   返回：0 = 放行；3 = 拒绝（消息已打到 stderr）。
+#   判据与 `_lib/cli/__main__.py::_is_in_worktree` 同源：
+#     `--absolute-git-dir`（<main>/.git/worktrees/<n>）!= 解析后的
+#     `--git-common-dir`（<main>/.git）。主仓**及其任意子目录**两者相等 ⇒ 放行。
+#   fail-open（一律放行）：显式 PROJECT_ROOT、submodule、git 不可得、探测不确定。
+#   ⚠ 不用 `--show-toplevel` 判 worktree：它在 submodule / 子目录下语义不同。
+guard_stage_script_cwd() {
+  [ -n "${PROJECT_ROOT:-}" ] && return 0
+  command -v git >/dev/null 2>&1 || return 0
+
+  local super git_dir common_dir main_root
+  super=$(git rev-parse --show-superproject-working-tree 2>/dev/null) || super=""
+  [ -n "$super" ] && return 0
+
+  git_dir=$(git rev-parse --absolute-git-dir 2>/dev/null) || return 0
+  # `--git-common-dir` 在主仓子目录里返回相对路径（`../.git`）⇒ 必须归一，
+  # 否则会与绝对形态的 git-dir 比较不等 ⇒ 子目录假阳。
+  common_dir=$(cd "$(git rev-parse --git-common-dir 2>/dev/null)" 2>/dev/null && pwd -P) || return 0
+  [ -n "$git_dir" ] && [ -n "$common_dir" ] || return 0
+  [ "$git_dir" = "$common_dir" ] && return 0
+
+  main_root=$(main_repo_root)
+  printf '❌ 本脚本必须在项目根运行：cwd=%s 是 linked worktree；请 cd %s 后重跑，或显式设置 PROJECT_ROOT=%s（本脚本读 PROJECT_ROOT，不读 RDDF_PROJECT_ROOT）\n' \
+    "$(pwd)" "$main_root" "$main_root" >&2
+  return 3
+}
