@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-07T10:13:03.366978+00:00",
-  "corpus_count": 348,
+  "generated_at": "2026-12-07T10:43:51.276851+00:00",
+  "corpus_count": 349,
   "shape_labels": {
-    "table_row": 2378,
-    "bullet": 12239,
-    "numbered": 1168,
-    "other": 16302
+    "table_row": 2407,
+    "bullet": 12287,
+    "numbered": 1171,
+    "other": 16345
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -2240,6 +2240,15 @@
       },
       "sha256": "74d3473b1f9b8d77e1432fc35e058121647d777ff347cc162137d6b17b208e7f"
     },
+    "fix-verifier-staged-context-anchor": {
+      "labels": {
+        "table_row": 20,
+        "bullet": 35,
+        "numbered": 4,
+        "other": 41
+      },
+      "sha256": "c01bdf73846a41c979911fb7f11462142fd6bb64d8abd56e7c119e8072990fe9"
+    },
     "fix-wallclock-perf-assertion-residue": {
       "labels": {
         "table_row": 12,
@@ -2314,12 +2323,12 @@
     },
     "fix-worktree-state-write-target": {
       "labels": {
-        "table_row": 8,
-        "bullet": 22,
-        "numbered": 3,
-        "other": 33
+        "table_row": 17,
+        "bullet": 35,
+        "numbered": 2,
+        "other": 35
       },
-      "sha256": "f11c3fc9ed52d823995da25464b0e27ce087fefef0a690600c22e5d66378ede4"
+      "sha256": "3b4d4dc6db6e79a6b30b5be6f34173b8d1c5d42390835892c62e26f143823c3f"
     },
     "fix-worktree-task-authority-readside": {
       "labels": {
