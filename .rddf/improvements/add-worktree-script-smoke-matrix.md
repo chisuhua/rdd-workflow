@@ -70,6 +70,7 @@ phase2_execute.sh demo2  → rc=3  plan file missing at <main>/.rddf/wt/demo/.rd
 - **已修入口**：`phase2_execute.sh` / `phase2_5_review.sh` / `phase3_archive.sh` / `scan_queue.sh` / `doctor.sh` / `run_verification.sh`；
 - **未覆盖**：下方「具名 gap」的 6 个入口不在本次实施范围 → 已另案 `fix-worktree-state-write-target`。
 - **2026-12-07 复核（不追溯改写上表，只补记）**：把那 6 个候选入口逐个核实后，**实际真 gap 为 4 个** —— `phase0_approval.sh`（写 builder handoff / rdd-quick-context）、`planner_stage_entry.sh` 与 `planner_stage_exit.sh`（读写 `.planner-state.json`、写 `.planner-handoff.json`）、`phase1_plan.sh`（写 `.rddf/plans/`，形态是「tracked 路径的产物漂移」而非 state 丢失）；**排除** `phase1_5_deps.sh`（写的是 artifacts `roadmap-meta.yaml`，按 per-root 规则应落 worktree）与 `rddf_session_hooks.sh`（`:55` 的 `_rddf_resolve_state_root()` 已把 state 落点与 work_root 分开，`:53` 注释明示）。收敛后的清单见 `fix-worktree-state-write-target`。
+- **2026-12-07 更正（`fix-worktree-state-write-target` · metis 第 2 轮 · 不追溯改写上文，只补记）**：上一条复核有两处结论被代码复核推翻 —— ① `phase1_5_deps.sh` **不是** artifacts 写点：`:78` 是对 `roadmap-meta.yaml` 的**读**，`:139 update_builder_handoff(PROJECT_ROOT, …)` 才是写点（写 `execution_mode_decision`/`deps_status`）⇒ 它是真 gap、应纳入；② `.rddf/plans/` 不是「不可复现的产物漂移」而是**真存在且响亮**的失败：`phase2_execute.sh:397-402` 在 `EXEC_DIR` 查 plan（缺 ⇒ exit 3），而 carry 源在 `PROJECT_ROOT`（`:174-177`，源缺 `continue`）⇒ 只有当 plan 落在**另一个** worktree（或该树已删）时才缺。权威清单以 `fix-worktree-state-write-target` 为准（该稿含 5 个入口的逐写点表与证据行号）。
 
 ## 范围
 
