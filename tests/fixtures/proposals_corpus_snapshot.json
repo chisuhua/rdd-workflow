@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-07T03:04:59.581013+00:00",
+  "generated_at": "2026-12-07T06:30:49.918797+00:00",
   "corpus_count": 348,
   "shape_labels": {
     "table_row": 2371,
-    "bullet": 12228,
+    "bullet": 12232,
     "numbered": 1168,
-    "other": 16268
+    "other": 16281
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -587,9 +587,9 @@
     "add-skill-onboarding": {
       "labels": {
         "table_row": 67,
-        "bullet": 67,
+        "bullet": 71,
         "numbered": 12,
-        "other": 64
+        "other": 77
       },
       "sha256": "b1400ea13ff4b88b9b0b4bbb0b9e5a861dc4ec9aac7fa20e1ce97357e954f1e4"
     },

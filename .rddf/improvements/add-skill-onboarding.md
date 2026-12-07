@@ -1,16 +1,20 @@
 ---
 优先级: P1
-来源: 2026-09-22 objective `objective-onboard-new-skill` §10 next_sprint_candidates 第 1 条 + 用户 2026-12-07 裁决「B2：编排 + 自动写注册清单」
+来源: 2026-09-22 objective `objective-onboard-new-skill` §10 next_sprint_candidates
+  第 1 条 + 用户 2026-12-07 裁决「B2：编排 + 自动写注册清单」
 阶段: phase-3
 分类: infra-setup
 类型: feature
-状态: "已批准（2026-12-07 · 用户裁决 B2 · planner 立项 · metis 第 1 轮 10 阻塞项全闭合）"
+状态: 已批准（2026-12-07 · 用户裁决 B2 · planner 立项 · metis 第 1 轮 10 阻塞项全闭合）
 主题: 流程定制层
 依赖: ADR-0021, ADR-0025, ADR-0028, ADR-0051, ADR-0053
 生成时间: 2026-12-07
 roadmap_ref:
   project_id: 流程定制层
   phase: phase-3
+last_feedback_id: feedback-20261207-001
+last_feedback_at: '2026-12-07T06:25:16+00:00'
+feedback_status: noted
 ---
 
 # add-skill-onboarding
@@ -270,3 +274,21 @@ roadmap_ref:
 | 21 | bats 内 `python3 -c '…'` 载荷禁单引号 | ✅ 采纳（What Changes §5 末条） |
 | 22 | 未识别句式显式报 WARN | ✅ 采纳（What Changes §2） |
 | — | 「扩写 USAGE/README/AGENTS 计数」 | ⏸ **显式推迟**（用户 2026-12-07 B2 裁决的写集边界）—— 另案（backlog：注册计数句全仓自动同步）；缓解 = 动作清单 + AC-15 绿仓 AC |
+
+## Feedback
+
+### feedback-20261207-001
+
+- **source**: rdd-builder
+- **kind**: noted
+- **created_at**: 2026-12-07T06:25:16+00:00
+- **resolution**: open
+
+#### Body
+
+## 实施期发现（2026-12-07 · add-skill-onboarding P3 验证期）
+Concern: `_lib/verifier/protocol.py::build_verification_context` 的 `codebase_commit` 默认取 `_current_commit(project_root)`（= HEAD），而 `skills/rdd-verifier/SKILL.md` Step 5 明文要求写**实现分支 tip**（`git rev-parse --verify --quiet openspec/<change>`）；归档门 `_lib/verifier/archive_gate.py::_resolve_anchor` 用的也是分支 tip ⇒ 若 agent 直接照抄 staged context 的值，产出的 cache 会被判 stale 并拒绝归档。
+Severity: info（有文档兜底：SKILL.md 已明确要求写分支 tip，照文档做不会错；本次即照文档写 687bf280 后归档通过）
+Suggested action: 让 `build_verification_context` 优先用 `resolve_implementation_commit()`（分支 tip），仅在解析不到时回落 HEAD；或在 context 里加 `codebase_commit_source` 字段并在 agent 指引里显式警告该字段可能不是锚。
+Related ADR: ADR-0034 / ADR-0045
+实测：`rddf rdd-verify` staged context 的 codebase_commit = bde28139（merge commit / HEAD），而分支 tip = 687bf280。
