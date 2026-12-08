@@ -187,11 +187,15 @@ gitignored 副本**（主仓读不到且不报错）；artifact 则落在**当�
 **守卫的覆盖边界。** 它只挡「脚本被从 worktree cwd 调用」这一条路径；agent 用 Write/Edit 直接在
 worktree 里写 `.rddf/state/**`（或直接调 `_lib.builder_handoff` 等模块）不在守卫范围内。
 
-**判据口径。** helper `_lib/worktree.sh::guard_stage_script_cwd` 比较
-`git rev-parse --absolute-git-dir` 与归一后的 `--git-common-dir`（主仓**及其子目录**两者相等 ⇒ 放行）；
-它与 Python 侧 `_lib/cli/__main__.py::_is_in_worktree()` 是**同族判据**而非同一实现：bash 两侧都做
-symlink 物理解析、Python 两侧用 `os.path.abspath`（不解析 symlink）；实测主仓与 linked worktree
-两种形态下两者结论一致。
+**判据口径。** helper `_lib/worktree.sh::guard_stage_script_cwd` 的判据是 **cwd 身份必须是项目根**
+（两侧都归一为物理路径再比较）：`pwd -P` != `git rev-parse --show-toplevel` 的物理路径 ⇒ **子目录**
+（主仓或 worktree）拒绝，理由 token `subdirectory of the project root`；cwd == toplevel 但
+`--absolute-git-dir` != 归一后的 `--git-common-dir` ⇒ **linked worktree** 拒绝，理由 token
+`linked worktree`。它与 Python 侧 `_lib/cli/__main__.py::_is_in_worktree()` **相关但不等价**：
+Python 只回答「是否 linked worktree」，守卫**额外拒绝主仓子目录**（该形态下 `phase1_5_deps.sh`
+会把 `.rddf/state/` 写进源码树，且 `task_count=None` 让执行模式判定 fail-closed 到 worktree）。
+fail-open（放行）：显式 `PROJECT_ROOT`、submodule、git 不可得、bare、cwd 已删除、
+`--separate-git-dir` / `GIT_DIR`+`GIT_WORK_TREE`。
 
 ### v4.0.1 — P0 5-option (HARD pause, per ADR-0048 §Decision 3)
 

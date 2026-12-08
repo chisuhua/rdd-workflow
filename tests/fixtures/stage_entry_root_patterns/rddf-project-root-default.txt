@@ -1,0 +1,1 @@
+PROJECT_ROOT="${RDDF_PROJECT_ROOT:-$(pwd)}"
