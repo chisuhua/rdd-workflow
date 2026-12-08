@@ -92,7 +92,7 @@
 | [ADR-0063](ADR-0063-retire-guide-orchestrator.md) | ADR-0063: 退役 Guide-as-Orchestrator（取代 ADR-0055 / ADR-0056） | 已采纳（2026-11-19，oracle + critic 双审通过；**执行前置已于 2026-11-19 满足** —— 跨仓 D7 + `rddf-skills.sh` 修订已合入 opencode 仓 commit `82adaa6`） | 2026-11-19 |
 | [ADR-0064](ADR-0064-session-layering-contract.md) | ADR-0064: 会话四层分离 —— 执行身份归治理面、工作流状态归项目层 | 已采纳 · 已实施（2026-12-03/04：Decision 1–5 随 change-1 归档落地；Decision 6 改名随 change-2 `rename-rdd-session-bootstrap-to-boot-brief` 归档落地） | 2026-12-02 |
 | [ADR-0065](ADR-0065-p0-input-contract.md) | ADR-0065: rdd-builder P0 输入契约 —— 数据源用途分治、来源解析与缺失即失败 | 已采纳，已实施（2026-12-03 决策生效；change `fix-p0-improvement-change-name-coupling` 已归档落地，验收 10/10 pass） | 2026-12-03 |
-| [ADR-0066](ADR-0066-worktree-state-root-disposition.md) | ADR-0066: Worktree 形态下的 state 根处置 —— state-only 入口的三角色拆分与 change worktree 拒执行 | Proposed（2026-12-08 起草；oracle 第 1 轮 REJECT 的 7 条已并入；critic 不可用——model unavailable，见审稿记录） | 2026-12-08 |
+| [ADR-0066](ADR-0066-worktree-state-root-disposition.md) | ADR-0066: Worktree 形态下的 state 根处置 —— state-only 入口的三角色拆分与 change worktree 拒执行 | Accepted（2026-12-08）—— oracle 第 1 轮 REJECT 的 10 条全部闭合；critic **连续不可用**（`Model unavailable`），经用户明确批准「oracle 单审 + 内置自检」豁免后转 Accepted（见审稿记录） | 2026-12-08 |
 <!-- ADR_INDEX_END -->
 
 ## 架构演进

@@ -1,11 +1,11 @@
 # ADR-0066: Worktree 形态下的 state 根处置 —— state-only 入口的三角色拆分与 change worktree 拒执行
 
-> **Status**: Proposed（2026-12-08 起草；oracle 第 1 轮 REJECT 的 7 条已并入；critic 不可用——model unavailable，见审稿记录）
+> **Status**: Accepted（2026-12-08）—— oracle 第 1 轮 REJECT 的 10 条全部闭合；critic **连续不可用**（`Model unavailable`），经用户明确批准「oracle 单审 + 内置自检」豁免后转 Accepted（见审稿记录）
 > **Date**: 2026-12-08
 > **Author**: architect
 > **Relates to**: [ADR-0033](ADR-0033-submodule-aware-project-root-resolution.md)（submodule 根）、[ADR-0064](ADR-0064-session-layering-contract.md)（session 层 stateRoot）；三段 taxonomy 出自已归档 change `fix-worktree-root-resolver-contract`；相邻居卫裁决出自已归档 change `fix-worktree-state-write-target`
-> **关联 change**: `backlog: fix-stage-entry-root-alignment 段 2`（尚未立项；段 1 已归档 2026-12-08）
-> **AC 映射**: 无（change 未立项；立项后回填）
+> **关联 change**: 段 A = `align-arch-state-root-in-worktree`（**已归档** 2026-12-08，验收 14 pass / 3 partial / 0 fail）；段 B = `backlog: worktree 跨树诊断（fingerprint / 并发 / submodule / planner 读路径）`（尚未立项）
+> **AC 映射**: V-1→AC-1/AC-3、V-2→AC-2、V-3→AC-2、V-4→AC-4/AC-5、V-5→AC-6、V-6→AC-7、V-7→AC-3/AC-17、V-8→AC-10、V-9→AC-9、V-12→AC-13；**V-10（并发）/ V-11（submodule）/ V-12 的 planner 两条未在段 A 交付**，登记为段 B 的验收项
 > **审稿报告**: `.rddf/reviews/adr-0066-worktree-state-root-disposition.md`（oracle REJECT → 10 条已闭合；critic model unavailable ⇒ 未转 Accepted）
 
 ## 背景

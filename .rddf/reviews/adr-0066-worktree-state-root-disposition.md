@@ -60,3 +60,37 @@ oracle 10 条全部处置，无遗留。
 ## 待办（交用户裁决）
 
 - critic 不可用导致 ADR 停在 `Proposed`。可选：① 等 critic 模型恢复后补审再转 Accepted；② 用户接受「oracle 单审 + 内置自检」，由用户口令批准转 Accepted（记录豁免原因）；③ 换可用的审查模型重跑（需用户明确授权换模型）。
+
+---
+
+## 收口记录（2026-12-08 · 转 Accepted）
+
+**用户裁决**：critic 连续不可用（`Model unavailable`），用户明确批准「oracle 单审 + 内置自检」豁免，ADR-0066 转 **Accepted**。
+
+**豁免的可观测代价**（不隐瞒）：
+- 没有第二双眼睛审「与既有 ADR/契约的冲突面」；本记录中的内置自检结论是唯一替代。
+- 段 A 实施期实际发现的三个契约缺口（见下）说明这道审查并非可省——它们由实现与测试兜住了，但本应由 critic 提前指出。
+
+**段 A 实施结果（`align-arch-state-root-in-worktree`，已归档）**：
+
+| ADR 判据 | 交付情况 |
+|---|---|
+| V-1 三角色 + 双根门 | ✅ AC-1 / AC-3（AC-3 为 partial：gate 层 strict 未单测） |
+| V-2 四个写入落点 | ✅ AC-2（friction log 的存在性由引擎语义决定，落点已保证） |
+| V-3 持久 worktree 归一 | ✅ AC-2 |
+| V-4 change worktree 拒绝（含假阴/假阳） | ✅ AC-4 / AC-5 |
+| V-5 state_root 非 canonical | ✅ AC-6 |
+| V-6 逃生阀 | ✅ AC-7（partial：PROJECT_ROOT+持久 worktree 场景未单测） |
+| V-7 artifact 读根不回归 | ✅ AC-3 / AC-17（fingerprint 检测留段 B） |
+| V-8 幂等 + revision | ✅ AC-10 |
+| V-9 写失败不回落 | ✅ AC-9 |
+| V-10 并发确定性 | ❌ 段 B |
+| V-11 submodule 语义 | ❌ 段 B |
+| V-12 消费者对齐 | 部分：`arch status` ✅ AC-13；planner 两条 ❌ 段 B |
+
+**实施期新发现（本 ADR 的契约缺口，由实现兜住）**：
+1. `write_arch_handoff_env.py` 的 `_repo_root` 原为 `parent.parent.parent`（= `skills/`），无法 `import skills.*`；已改 `parents[3]`。三安装布局中只有源码布局被验证（AC-14 partial）。
+2. `_check_handoff_actionable` 的 `version == 1` 与写者 `version: 3` 冲突导致永久 warning —— 已在本 change 修（接受 1 与 3），从「已登记缺陷」变为「已修」。
+3. sourced 函数不能 `exit`（会杀调用方 shell 并跳过 `rddf_session_hook_close`）—— 用 `return 3` + 调用点 `|| exit 3`，AC-8 有机判断言。
+
+**段 B 的验收项**（本 ADR 的 V-10 / V-11 / V-12 剩余部分）：fingerprint 检测（`artifact_root` + `adr_fingerprint` + 消费侧告警）、并发确定性、submodule 两条路径断言、`rdd-planner/SKILL.md:242,251` 的读路径。
