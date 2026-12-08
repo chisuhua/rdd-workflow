@@ -370,7 +370,7 @@ def adr_shape_findings(ctx: dict) -> list[ShapeFinding]:
     rather than silently passing.
     """
     project_root = ctx.get("project_root", ".")
-    paths = _read_handoff(project_root)
+    paths = _read_handoff(ctx.get("state_root") or project_root)
 
     line_limit = int(os.environ.get("ARCH_ADR_LINE_LIMIT", str(_DEFAULT_ADR_LINE_LIMIT)))
     status_max = int(os.environ.get("ARCH_ADR_STATUS_MAX", str(_DEFAULT_ADR_STATUS_MAX)))
@@ -469,9 +469,14 @@ class ShapeBaselineError(RuntimeError):
 _SHAPE_BASELINE_NAME = ".adr-shape-baseline.json"
 
 
-def shape_baseline_path(project_root: str) -> Path:
-    """Path of the ledger: next to the ADRs it describes."""
-    paths = _read_handoff(project_root)
+def shape_baseline_path(project_root: str, state_root: str | None = None) -> Path:
+    """Path of the ledger: next to the ADRs it describes.
+
+    ``project_root`` is the artifact root (where the ADRs live); the handoff
+    that names ``adr_dir`` is read from ``state_root`` (canonical), per
+    ADR-0066 Decision 1.
+    """
+    paths = _read_handoff(state_root or project_root)
     return Path(project_root) / paths["adr_dir"] / _SHAPE_BASELINE_NAME
 
 
@@ -643,7 +648,7 @@ def _check_arch_alignment(ctx: dict) -> tuple[bool, Optional[str]]:
     primary composition artifacts and contain the same ADR cross-references.
     """
     project_root = ctx.get("project_root", ".")
-    paths = _read_handoff(project_root)
+    paths = _read_handoff(ctx.get("state_root") or project_root)
     existing = _discover_existing_adr_ids(project_root, paths)
 
     roadmap = Path(project_root) / paths["roadmap_path"]
@@ -674,7 +679,7 @@ def _check_adr_clarity(ctx: dict) -> tuple[bool, Optional[str]]:
     template.
     """
     project_root = ctx.get("project_root", ".")
-    paths = _read_handoff(project_root)
+    paths = _read_handoff(ctx.get("state_root") or project_root)
     adr_dir = Path(project_root) / paths["adr_dir"]
 
     if not adr_dir.is_dir():
@@ -702,8 +707,11 @@ def _check_handoff_actionable(ctx: dict) -> tuple[bool, Optional[str]]:
       - `discovered.adr_dir.found` is `true` (handoff is honest about artifacts)
       - `version` is 1 (consumer compatibility)
     """
-    project_root = ctx.get("project_root", ".")
-    handoff_path = Path(project_root) / ".rddf" / "state" / ".arch-handoff.json"
+    # handoff is STATE: read it from state_root (canonical), never from the
+    # artifact tree (ADR-0066 Decision 1 — otherwise the check is a false red
+    # whenever a linked worktree ran arch).
+    state_root = ctx.get("state_root") or ctx.get("project_root", ".")
+    handoff_path = Path(state_root) / ".rddf" / "state" / ".arch-handoff.json"
     if not handoff_path.is_file():
         return (False, "warning")
     try:
@@ -720,7 +728,10 @@ def _check_handoff_actionable(ctx: dict) -> tuple[bool, Optional[str]]:
     if not adr_disc.get("found"):
         return (False, "warning")
 
-    if data.get("version") != 1:
+    # Writers emit ``version: 3`` (write_arch_handoff.py) while this consumer
+    # historically only accepted 1 — every real run carried a permanent
+    # warning. Accept both (ADR-0066 §未决, fixed in this change).
+    if data.get("version") not in (1, 3):
         return (False, "warning")
 
     return (True, None)
@@ -780,7 +791,7 @@ class ArchQualityReport:
     strict_mode: bool = False
 
     @classmethod
-    def verify(cls, project_root: str) -> "ArchQualityReport":
+    def verify(cls, project_root: str, *, state_root: str | None = None) -> "ArchQualityReport":
         """Run all 4 checks and aggregate at native severity.
 
         `STRICT_ARCH_GATE` is reported as a flag for observability but does NOT
@@ -799,7 +810,15 @@ class ArchQualityReport:
         # retroactively fail an unrelated project's arch_done gate.
         if os.environ.get("ARCH_SHAPE_CHECK", "").strip().lower() in _STRICT_TRUE:
             checks.append(("adr_shape", _check_adr_shape))
-        ctx = {"project_root": project_root}
+        # ADR-0066 Decision 1: artifact scanning uses ``project_root`` (the
+        # current working tree), while the handoff (state) is read from
+        # ``state_root`` (canonical). ``project_root`` is kept as the legacy
+        # alias so every existing check keeps working unchanged.
+        ctx = {
+            "project_root": project_root,
+            "artifact_root": project_root,
+            "state_root": state_root or project_root,
+        }
         report = cls(strict_mode=is_strict_mode())
         for name, fn in checks:
             try:

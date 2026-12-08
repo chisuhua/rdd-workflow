@@ -144,7 +144,11 @@ trap 'rddf_session_hook_close stage_arch arch-done rdd-arch' EXIT INT TERM
 **Stage 3 行为（per ADR-0042）**: 入口后展示 rdd-arch 状态 + planner 反馈摘要。
 
 ```bash
-rddf arch status --project-root "$PROJECT_ROOT"
+# 根必须是 canonical（ADR-0066 D5）：`$PROJECT_ROOT` 在本 SKILL 里是
+# `--show-toplevel`，在 linked worktree 下读 gitignored 的 `.rddf/state` 副本 ⇒
+# 看不到 canonical 的 handoff。用 resolver 取 canonical（尊重 RDDF_PROJECT_ROOT）。
+source "$(dirname "${BASH_SOURCE[0]:-$0}")/../_lib/orchestrator_entry.sh"
+rddf arch status --project-root "$(_resolve_project_root)"
 # 例: rdd-arch: phase-1 | 3 ADRs | Planner: 1 critical, 0 warning, 1 stale
 # 或: rdd-arch: (no arch-done yet) | Planner: No planner feedback
 ```
@@ -560,7 +564,7 @@ arch -> plan 交接通过 `.rddf/state/.arch-handoff.json` 软状态文件传递
 ```bash
 # Round A: extracted to _lib/write_arch_handoff.{py,sh} (L618-L707, ~88 lines)
 source "$(dirname "${BASH_SOURCE[0]:-$0}")/scripts/write_arch_handoff.sh"
-write_arch_handoff
+write_arch_handoff || exit 3
 ```
 
 ```bash
@@ -593,7 +597,7 @@ arch-done 单门控（ADR ≥ 1，per ADR-0048 §Decision 1）通过后，自动
 ```bash
 # Round B: extracted to _lib/arch_quality_report.sh (L564-L595, ~32 lines)
 source "$(dirname "${BASH_SOURCE[0]:-$0}")/scripts/arch_quality_report.sh"
-run_arch_quality_report
+run_arch_quality_report || exit 3
 ```
 
 **严格模式 (CI)**：当 `STRICT_ARCH_GATE=yes` 时，warning 自动升级为 error 并 exit 1。本地开发默认关闭。
