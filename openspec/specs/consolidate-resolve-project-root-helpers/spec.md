@@ -80,9 +80,13 @@ modifies: consolidate-resolve-project-root-helpers
 
 ### Requirement: upstream-stage-scripts-fail-loud-in-worktree
 
-上游阶段脚本（P0 / P1 / P1.5 / planner entry / planner exit）在 cwd 位于 linked worktree 且未显式设置 PROJECT_ROOT 时 SHALL 以 rc=3 拒绝执行，并在 stderr 给出可执行的 main repo 根路径；显式 PROJECT_ROOT 覆盖优先；本要求不改变任何写点落点，artifact 仍以 worktree 为权威副本
+上游阶段脚本（P0 / P1 / P1.5 / planner entry / planner exit）在 cwd 身份不是项目根且未显式设置 PROJECT_ROOT / RDDF_PROJECT_ROOT 时 SHALL 以 rc=3 拒绝执行，原因二选一：cwd 位于 linked worktree，或 cwd 是主仓的子目录（非根）；stderr SHALL 给出可执行的 canonical 项目根路径与固定原因 token（`linked worktree` / `subdirectory of the project root`）；显式 PROJECT_ROOT / RDDF_PROJECT_ROOT 覆盖优先；本要求不改变任何写点落点，artifact 仍以当前工作树为权威副本
 
 #### Scenario: worktree-cwd-rejected-loudly
-
 - **WHEN** cwd 是 linked worktree 且 PROJECT_ROOT 未设置时运行任一上游阶段脚本
 - **THEN** 脚本以 rc=3 退出并在 stderr 打印 main repo 根路径与「请 cd 后重跑」指引，且不写入任何 state 或 artifact 文件
+
+#### Scenario: subdir-of-main-repo-rejected-loudly
+
+- **WHEN** cwd 是主仓的子目录（不是根）且 PROJECT_ROOT 未设置时运行任一上游阶段脚本
+- **THEN** 脚本以 rc=3 退出，stderr 含固定 token `subdirectory of the project root` 与 canonical 根路径，且不写入任何 state 或 artifact 文件

@@ -260,7 +260,6 @@
 
 
 
-| [fix-stage-entry-root-alignment](improvements/fix-stage-entry-root-alignment.md) | P2 | 2026-12-08 | 已批准（2026-12-08 · 用户确认 planner 的 4 项裁决建议）—— **拆两段**：段 1 = 守卫谓词收紧为「cwd 身份判定」（覆盖「主仓子目录」这一静默形态）+ 有界可自测分类表（universe = 写 `.rddf/state/**` 的 stage 入口，key = `(file, pattern_id)`，`root_role`/`disposition` 两个正交枚举）+ 文档反回归 + 只 MODIFIED 的 delta；段 2 = state-only 入口的 state 根归一（**三角色拆分** tool/artifact/state，否则整根换 canonical 会让 quality gate 扫主仓陈旧 ADR ⇒ 假绿），另开 change。裁决：① 段 2 采三角色拆分 + change worktree（`<project>/.rddf/wt/**`）拒绝执行；② 并发 last-writer-wins 显式接受（per-root 规则早已如此）；③ deps 两项段 1 不做、登记到段 2；④ 段 1 带 delta（只 MODIFIED `upstream-stage-scripts-fail-loud-in-worktree`）。段 1 无阻塞，可立即立项 |
 
 ## 已实施
 | [fix-phase2-worktree-fallback-runs-in-main-repo](improvements/fix-phase2-worktree-fallback-runs-in-main-repo.md) | P1 | 2026-11-30 | 已实施 |
@@ -302,6 +301,7 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [fix-stage-entry-root-alignment](improvements/fix-stage-entry-root-alignment.md) | P2 | 2026-12-08 | 已实施 |
 | [fix-worktree-state-write-target](improvements/fix-worktree-state-write-target.md) | P2 | 2026-12-07 | 已实施 |
 | [fix-wallclock-perf-assertion-residue](improvements/fix-wallclock-perf-assertion-residue.md) | P2 | 2026-12-07 | 已实施 |
 | [add-skill-onboarding](improvements/add-skill-onboarding.md) | P1 | 2026-12-07 | 已实施 |
