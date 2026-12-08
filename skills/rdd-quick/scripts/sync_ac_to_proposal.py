@@ -29,8 +29,11 @@ from pathlib import Path
 AC_HEADER = "## Acceptance (from rdd-quick plan)"
 AC_MARKER_BEGIN = "<!-- BEGIN rdd-quick-ac -->"
 AC_MARKER_END = "<!-- END rdd-quick-ac -->"
-# Match both `**AC-N** desc` and bare `AC-N desc` checkbox forms
-AC_LINE_PATTERN = re.compile(r"^- \[ \]\s*(.+)$")
+# Match `**AC-N** desc` and bare `AC-N desc` in either checkbox state: a plan
+# whose ACs were ticked during execution must still sync (previously `- [x]`
+# ACs were dropped silently, so the bridge could emit zero criteria).
+# Emitted lines are always unchecked — the AC list is a contract, not progress.
+AC_LINE_PATTERN = re.compile(r"^- \[[ xX]\]\s*(.+)$")
 
 
 def parse_acs(plan_path: Path) -> list[str]:
@@ -55,9 +58,14 @@ def parse_acs(plan_path: Path) -> list[str]:
     return acs
 
 
-def build_segment(acs: list[str], plan_name: str) -> str:
-    """Build the AC sync segment text."""
-    timestamp = datetime.datetime.utcnow().isoformat() + "Z"
+def build_segment(acs: list[str], plan_name: str, timestamp: str | None = None) -> str:
+    """Build the AC sync segment text.
+
+    `timestamp` preserves the first sync's value so re-running produces
+    byte-identical output (idempotency is asserted at byte level).
+    """
+    if timestamp is None:
+        timestamp = datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
     lines = [
         "",
         AC_HEADER,
@@ -79,8 +87,15 @@ def sync(plan_path: Path, proposal_path: Path) -> int:
     if not acs:
         print("WARNING: no ACs found in plan", file=sys.stderr)
         return 0
-    segment = build_segment(acs, plan_path.name)
     text = proposal_path.read_text(encoding="utf-8")
+    # Re-sync must be byte-identical: keep the timestamp frozen at the first
+    # sync instead of stamping `now` on every run.
+    # `[^\n]+` (not `.+`) — with DOTALL the capture would swallow every line
+    # after the timestamp and get re-emitted as the segment's timestamp.
+    prior_ts = re.search(
+        rf"{re.escape(AC_HEADER)}.*?^Generated: ([^\n]+)$", text, re.DOTALL | re.MULTILINE
+    )
+    segment = build_segment(acs, plan_path.name, timestamp=prior_ts.group(1) if prior_ts else None)
     # Idempotent: replace existing segment (between BEGIN and END markers)
     pattern = re.compile(
         rf"\n*{re.escape(AC_HEADER)}.*?{re.escape(AC_MARKER_END)}[^\n]*",

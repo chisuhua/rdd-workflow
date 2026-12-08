@@ -149,11 +149,13 @@ skill_use("rdd-verifier")
 
 从 `openspec/changes/<change-name>/proposal.md` 提取 AC 列表。
 
-**段头匹配**（三种写法：`验收标准` / `Acceptance Criteria` / `Acceptance`）：
+**段头匹配**（三种写法：`验收标准` / `Acceptance Criteria` / `Acceptance`；段头**可带括号注解**，因为 `rdd-quick` 同步的 AC 段写在 `## Acceptance (from rdd-quick plan)` 下）：
 
 ```regex
-^##\s+(?:验收标准|Acceptance Criteria|Acceptance)\s*$
+^##\s+(?:验收标准|Acceptance Criteria|Acceptance)(?:\s*\([^)]*\))?\s*$
 ```
+
+**多段时取第一个**：若文件里同时存在 `## Acceptance` 与 `## Acceptance (from rdd-quick plan)`，只解析**先出现**的那一段（到下一个 `## ` 为止）—— 所以同步段不会把已有 AC 顶掉。
 
 **段边界**：从匹配位置到下一个 `## ` 段头（或文件末尾）。
 

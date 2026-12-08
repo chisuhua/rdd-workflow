@@ -31,8 +31,13 @@ from _lib.worktree_paths import resolve_artifact_path
 
 # Section header (Chinese + English variants) — identical to ac_verifier.py
 # so caches and fixtures remain interoperable during the shim window.
+# The heading may carry a parenthesised annotation — `rdd-quick` syncs its AC
+# segment under `## Acceptance (from rdd-quick plan)`. Requiring an exact
+# heading made that segment invisible to this parser, so the bridge wrote ACs
+# no consumer read. Optional suffix keeps every previously accepted form valid.
 _AC_SECTION_HEADERS = re.compile(
-    r"^##\s+(?:验收标准|Acceptance Criteria|Acceptance)\s*$", re.MULTILINE
+    r"^##\s+(?:验收标准|Acceptance Criteria|Acceptance)(?:\s*\([^)]*\))?\s*$",
+    re.MULTILINE,
 )
 _SECTION_END = re.compile(r"^##\s+", re.MULTILINE)
 _BULLET_LINE = re.compile(r"^- (?:\[([ x])\]\s+)?(.+)$")

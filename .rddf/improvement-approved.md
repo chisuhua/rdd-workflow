@@ -265,6 +265,8 @@
 
 | [fix-arch-version-consumer-drift](improvements/fix-arch-version-consumer-drift.md) | P2 | 2026-12-08 | 已批准（2026-12-08 · 用户口令「切 builder 开个小 change 清掉」）—— 清 ADR-0066 勘误段登记的两条 builder 域遗留：① doctor 的 arch-audit 仍判 version not in (1,2) ⇒ 用当前写者跑过 arch 的项目每次 doctor 都留一条 WARNING；② arch 门 `_check_handoff_actionable` docstring 仍写「version is 1」与实现矛盾。2 条 AC；rdd-quick 路径（无 openspec change / 无 worktree） |
 
+| [fix-rdd-quick-ac-bridge](improvements/fix-rdd-quick-ac-bridge.md) | P1 | 2026-12-08 | 已批准（2026-12-08 · 用户口令「按你推荐的路径实施」）—— 修 rdd-quick 的 AC 桥接从未生效：消费端 `_lib/verifier/protocol.py` 的 `_AC_SECTION_HEADERS` 不容带后缀的段头（实测 parse_acs 返回空），生产端 `sync_ac_to_proposal.py` 只认未勾选 AC。4 条 AC；无 delta（spec 只要求协议 specify AC extraction rules） |
+
 ## 已实施
 | [fix-phase2-worktree-fallback-runs-in-main-repo](improvements/fix-phase2-worktree-fallback-runs-in-main-repo.md) | P1 | 2026-11-30 | 已实施 |
 | [fix-planner-handoff-awaiting-builder-prune](improvements/fix-planner-handoff-awaiting-builder-prune.md) | P2 | 2026-11-30 | 已实施 |

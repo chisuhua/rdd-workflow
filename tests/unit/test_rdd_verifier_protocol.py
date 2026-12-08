@@ -70,6 +70,47 @@ def test_parse_acs_english_header(tmp_path):
     assert len(parse_acs(p)) == 1
 
 
+def test_parse_acs_accepts_suffixed_acceptance_header(tmp_path):
+    """`## Acceptance (from rdd-quick plan)` must be parsed.
+
+    rdd-quick syncs its AC segment under that suffixed heading; before this the
+    consumer's header regex required the heading to be exactly `## Acceptance`,
+    so the bridge wrote ACs nobody read (`parse_acs` returned []).
+    """
+    body = (
+        "## Acceptance (from rdd-quick plan)\n\n"
+        "Source: `quick-x.md` :: ## Acceptance\n\n"
+        "<!-- BEGIN rdd-quick-ac -->\n"
+        "- [ ] AC-1: first criterion\n"
+        "- [ ] AC-2: second criterion\n"
+        "<!-- END rdd-quick-ac -->\n"
+    )
+    p = _write_proposal(tmp_path, body)
+    acs = parse_acs(p)
+    assert [a["ac_id"] for a in acs] == ["AC-1", "AC-2"]
+    assert all(a["description"] for a in acs)
+
+
+def test_parse_acs_plain_headers_still_parse(tmp_path):
+    """Relaxing the header must not narrow any previously accepted form."""
+    for header in ("## 验收标准", "## Acceptance Criteria", "## Acceptance"):
+        p = _write_proposal(tmp_path, f"{header}\n- AC one\n")
+        assert len(parse_acs(p)) == 1, header
+
+
+def test_parse_acs_two_sections_takes_the_first(tmp_path):
+    """When both headings exist, the first section wins and is not empty."""
+    body = (
+        "## Acceptance\n"
+        "- [ ] original criterion\n"
+        "\n## Acceptance (from rdd-quick plan)\n"
+        "- [ ] synced criterion\n"
+    )
+    p = _write_proposal(tmp_path, body)
+    acs = parse_acs(p)
+    assert [a["description"] for a in acs] == ["original criterion"]
+
+
 def test_parse_acs_section_ends_at_next_header(tmp_path):
     p = _write_proposal(tmp_path, "## 验收标准\n- AC one\n## Capabilities\n- not an AC\n")
     acs = parse_acs(p)
