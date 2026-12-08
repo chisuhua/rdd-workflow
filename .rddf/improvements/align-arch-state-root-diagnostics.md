@@ -4,7 +4,7 @@
 阶段: phase-4
 分类: core-impl
 类型: fix
-状态: 待审查（2026-12-08 · planner · metis 第 1 轮 13 条已并 · 段 B）
+状态: 已批准（2026-12-08 · planner · metis 第 1 轮 13 条已并 · 2 项待裁决按建议采纳 · 段 B 不拆）
 主题: 多方对称与回归
 依赖: ADR-0066（Accepted）；align-arch-state-root-in-worktree（段 A 已归档 2026-12-08）；fix-worktree-root-resolver-contract（三根 taxonomy）
 roadmap_ref:
@@ -116,7 +116,9 @@ roadmap_ref:
 
 **语义要求**: cross-tree-handoff-detection | handoff 的消费者 SHALL 在 `artifact_root` 与自身工作树不一致时产生一条非阻断 notice；当 handoff 携带 `adr_fingerprint` 时，指纹与当前 ADR 集不一致 SHALL 另行产生一条 notice | cross-tree-notice-nonblocking | 消费者在 A 树读到由 B 树写入的 handoff（同 ADR 集） | 运行 arch 质量门 | 输出一条 artifact_root 相关的 notice，报告 passed 仍为 True，且 strict 模式不将其升级为失败 ;; planner-feedback-fingerprint-staleness | planner feedback 的 stale 判定 SHALL 在 `computed_from.adr_fingerprint` 与当前 ADR 集不一致时判 stale，即使 arch_handoff_revision 未变 | fingerprint-staleness-without-revision-bump | 另一棵 ADR 集不同的树覆盖了 canonical handoff，revision 递增但 feedback 的 computed_from 记录的是旧指纹 | 重新计算 planner feedback | 该 feedback 被标记为 stale ;; submodule-phase-path-split | arch phase 在 submodule 内 SHALL 把 handoff 与 sessions.json 写入 submodule 自身根，而治理 ledger 写入 superproject | submodule-phase-actual-paths | 在 git submodule 内完成一次 arch phase | `.arch-handoff.json` 与 `sessions.json` 位于 submodule 根，`ledger.jsonl` 位于 superproject，三条路径均可断言
 
-## 待裁决点（P0 / 用户）
+## 裁决结论（2026-12-08 · 用户已确认，2/2 按建议采纳）
 
-1. **段 B 是否拆两段**（fingerprint+stale+notice = B1；submodule 路径 + planner 读路径 = B2）？**倾向不拆**（AC 9 条，且 B2 的 submodule 是环境门控、不阻塞 B1）。**待确认**。
-2. **`roadmap_migrate.sh` 是否要一行注释登记**（它不是 read-only，restore 会写 handoff）：**倾向只在 ADR 已登记处引用，不新增代码注释**（避免为一句注释动一个脚本）。**待确认**。
+1. **段 B 不拆** ⇒ 一个 change 交付 9 条 AC；submodule 用例是**环境门控**（不可建时 skip 并在验收报告标「未交付」，不算通过）。
+2. **`roadmap_migrate.sh` 不加注释** ⇒ 只在 ADR-0066 的登记处引用；不改该脚本（它是 backup/restore 写点，不是 read-only）。
+
+**对段 B 的影响**：无阻塞，可立即立项（P0 前置：improvement 已批准 + planner-handoff 已登记）。
