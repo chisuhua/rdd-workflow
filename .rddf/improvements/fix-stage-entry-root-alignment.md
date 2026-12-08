@@ -1,7 +1,7 @@
 ---
 优先级: P2
 来源: 2026-12-08 change `fix-worktree-state-write-target` 归档后审稿（critic SF-1 + build 实测 F2/F3）—— 该 change 把「上游阶段入口在 linked worktree cwd 下静默丢失 state」变成 rc=3 拒绝，但**只覆盖 5 个 mixed 入口**；同形态的 state-only 入口（rdd-arch）与「主仓子目录」形态仍在类外，且已归档 improvement 的 AC-11「清单闭合」用的是字面 grep ⇒ 匹配不到 `--show-toplevel` / `RDDF_PROJECT_ROOT` 变体，**字面为真而类未闭合**
-阶段: phase-1
+阶段: phase-4
 分类: core-impl
 类型: fix
 状态: 已批准（2026-12-08 · planner · metis 第 1 轮 15 条 finding 已逐条并入 · 4 个待裁决点按建议采纳 · 段 1 待实施，段 2 另开 change）
@@ -9,10 +9,10 @@
 依赖: fix-worktree-state-write-target（已归档 2026-12-08，守卫 `guard_stage_script_cwd`）；fix-worktree-root-resolver-contract（已归档，三个根的 taxonomy + canonical-root 契约）；fix-spec-delta-modified-body-duplication（已归档 2026-11-29，delta 载体形态已可用）
 roadmap_ref:
   project_id: 多方对称与回归
-  phase: phase-1
+  phase: phase-4
 ---
 
-**优先级**: P2 | **来源**: 归档后审稿（critic SF-1 + 实测）+ metis 第 1 轮 | **阶段**: phase-1 | **分类**: core-impl | **类型**: fix
+**优先级**: P2 | **来源**: 归档后审稿（critic SF-1 + 实测）+ metis 第 1 轮 | **阶段**: phase-4 | **分类**: core-impl | **类型**: fix
 
 **主题**: 段 1 = cwd 身份判定 + 有界分类表（机制，让下一次出现新根写法时**机制自己会红**）；段 2 = state-only 入口的 state 根归一（依赖两个待裁决点）
 
@@ -97,7 +97,9 @@ bash 两侧都做 symlink 物理解析（`--absolute-git-dir` vs `cd … && pwd 
 
 AC-11 的判据是 `grep -rn 'PROJECT_ROOT:-$(pwd)' skills/ scripts/` ⇒ 只覆盖字面 `$(pwd)` 变体；`--show-toplevel || pwd`（F1/F2）与 `RDDF_PROJECT_ROOT` 变体不在口径内 ⇒「无未分类命中」字面为真，**类未闭合**。
 
-## 范围（段 1）
+## 范围
+
+> 本 change 只交付**段 1**（段 2 另开 change，契约见文末「段 2 契约」）。
 
 **In Scope（段 1）**
 
@@ -167,13 +169,19 @@ AC-11 的判据是 `grep -rn 'PROJECT_ROOT:-$(pwd)' skills/ scripts/` ⇒ 只覆
 - [ ] **AC-16（文档反回归 · 含本轮 A commit 引入的措辞）** 活文档与代码注释同步收紧后语义；并在活文档里 grep 旧措辞为 0：`主仓及其子目录…放行`、`同源`、`主仓及其任意子目录` ⇒ 涉及 `docs/architecture/workflow-phases.md`（含 2026-12-08 那次 A commit 写入的「主仓**及其子目录**两者相等 ⇒ 放行」）、`_lib/worktree.sh` 的 docstring、`skills/rdd-builder/SKILL.md`、`skills/rdd-planner/SKILL.md`。
 - [ ] **AC-17（反向演练 · 降级为 PR 证据）** 判据恒 false / 恒 true ⇒ 对应用例分别变红；恢复后全绿。**结果记入 PR 描述，不作为 verifier 判据**（同族先例 `fix-worktree-root-resolver-contract:35,195`）。
 
-**段 2（另开 change，本稿只留事实与约束）**
+## 段 2 契约（另开 change · 不进本 change 的 Acceptance）
 
-- [ ] **AC-18（三角色拆分）** `write_arch_handoff.sh` / `arch_quality_report.sh` 显式拆成 `tool_root`（`BASH_SOURCE`/`PKG_ROOT`）/ `artifact_root`（cwd 的 toplevel，读 ADR / roadmap / theme doc）/ `state_root`（canonical，写 `.rddf/state/**`）；**只换 state 路径**，artifact 读根不变。
-- [ ] **AC-19（artifact 读根不回归）** 在 worktree 里新建 ADR ⇒ discovery / quality gate 仍能**看到**它；`handoff.adr_count` 与 worktree 的 ADR 集一致（防止「整根换 canonical ⇒ 扫主仓陈旧 ADR」的假绿）。
-- [ ] **AC-20（其余 state 文件 + 幂等 + 写失败 + 并发）** `reflect-friction.log` / `.planner-feedback.json` / `arch_complete_revision` 的落点 = canonical；连跑两次 ⇒ 同一 canonical 文件、`arch_complete_revision` 单调递增、无 worktree 副本；canonical 不可写 ⇒ **响亮失败，不回退到 worktree 写**；两个 worktree 并发 ⇒ 显式接受 last-writer-wins 或加来源记录（**取舍须显式登记**）。
+> 段 2 的验收判据在段 2 自己的 change 里定义；下面三条只作**契约预告**，不是本 change 的 AC（生成器只抽「## 验收标准」段 ⇒ 置于此处不会进 proposal 的 `## Acceptance`）。
+
+- **段 2-AC-1（三角色拆分）** `write_arch_handoff.sh` / `arch_quality_report.sh` 显式拆成 `tool_root`（`BASH_SOURCE`/`PKG_ROOT`）/ `artifact_root`（cwd 的 toplevel，读 ADR / roadmap / theme doc）/ `state_root`（canonical，写 `.rddf/state/**`）；**只换 state 路径**，artifact 读根不变。
+- **段 2-AC-2（artifact 读根不回归）** 在 worktree 里新建 ADR ⇒ discovery / quality gate 仍能**看到**它；`handoff.adr_count` 与 worktree 的 ADR 集一致（防止「整根换 canonical ⇒ 扫主仓陈旧 ADR」的假绿）。
+- **段 2-AC-3（其余 state 文件 + 幂等 + 写失败 + 并发）** `reflect-friction.log` / `.planner-feedback.json` / `arch_complete_revision` 的落点 = canonical；连跑两次 ⇒ 同一 canonical 文件、`arch_complete_revision` 单调递增、无 worktree 副本；canonical 不可写 ⇒ **响亮失败，不回退到 worktree 写**；两个 worktree 并发 ⇒ 显式接受 last-writer-wins（裁决已定）并登记。
 
 ## delta 需求（段 1）
+
+**delta**: modified consolidate-resolve-project-root-helpers
+
+**语义要求**: upstream-stage-scripts-fail-loud-in-worktree | 上游阶段脚本（P0 / P1 / P1.5 / planner entry / planner exit）在 cwd 身份不是项目根且未显式设置 PROJECT_ROOT / RDDF_PROJECT_ROOT 时 SHALL 以 rc=3 拒绝执行，原因二选一：cwd 位于 linked worktree，或 cwd 是主仓的子目录（非根）；stderr SHALL 给出可执行的 canonical 项目根路径与固定原因 token（`linked worktree` / `subdirectory of the project root`）；显式 PROJECT_ROOT / RDDF_PROJECT_ROOT 覆盖优先；本要求不改变任何写点落点，artifact 仍以当前工作树为权威副本 | subdir-of-main-repo-rejected-loudly | cwd 是主仓的子目录（不是根）且 PROJECT_ROOT 未设置时运行任一上游阶段脚本 | 脚本以 rc=3 退出，stderr 含固定 token `subdirectory of the project root` 与 canonical 根路径，且不写入任何 state 或 artifact 文件
 
 - **MODIFIED** `consolidate-resolve-project-root-helpers` → `upstream-stage-scripts-fail-loud-in-worktree`：补「主仓子目录 ⇒ rc=3」场景 + 收紧后的固定消息 token + 「显式覆盖仍放行」。
 - 载体形态：`generate_full_proposal.py:596-657` 是**单模式**（`**delta**: modified <cap>` ⇒ MODIFIED；否则 ⇒ ADDED）⇒ **段 1 只能 MODIFIED**；段 2 的 ADDED `stage-entry-state-root-alignment` 归另开 change。
