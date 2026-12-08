@@ -780,6 +780,56 @@ def _check_file_size(ctx: dict) -> tuple[bool, Optional[str]]:
 # ---------- aggregator ----------
 
 
+def _collect_cross_tree_notices(artifact_root: str, state_root: str) -> list[str]:
+    """Diagnose a handoff that was written by another working tree (ADR-0066 D3).
+
+    State is keyed by path only: two working trees writing the same canonical
+    handoff overwrite each other silently, and the monotonically increasing
+    ``arch_complete_revision`` makes the last writer always look newest. Two
+    independent signals allow attribution:
+
+    - ``artifact_root`` differs ⇒ the stamp came from another tree (works even
+      when both trees hold the same ADR set — the common case).
+    - ``adr_fingerprint`` differs ⇒ the ADR sets differ (the writer's set is
+      not the consumer's).
+
+    Both are non-blocking. A handoff lacking either field (legacy / pre-段 A)
+    produces no notice for that field.
+    """
+    handoff_path = Path(state_root) / ".rddf" / "state" / ".arch-handoff.json"
+    try:
+        data = json.loads(handoff_path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError, ValueError):
+        return []
+    if not isinstance(data, dict):
+        return []
+
+    notices: list[str] = []
+    own = os.path.realpath(artifact_root)
+    handoff_art = data.get("artifact_root")
+    if handoff_art:
+        try:
+            stamped = os.path.realpath(str(handoff_art))
+        except OSError:  # pragma: no cover - defensive
+            stamped = str(handoff_art)
+        if stamped != own:
+            notices.append(
+                f"cross-tree: handoff.artifact_root={stamped} != this tree={own}"
+            )
+
+    handoff_fp = data.get("adr_fingerprint")
+    if handoff_fp:
+        from _lib.arch_fingerprint import adr_fingerprint
+
+        paths = _read_handoff(state_root)
+        local_fp = adr_fingerprint(_discover_existing_adr_ids(artifact_root, paths))
+        if str(handoff_fp) != local_fp:
+            notices.append(
+                f"cross-tree: handoff.adr_fingerprint={handoff_fp} != this tree={local_fp}"
+            )
+    return notices
+
+
 @dataclass
 class ArchQualityReport:
     """Aggregate result of all arch quality checks."""
@@ -789,6 +839,11 @@ class ArchQualityReport:
     failed_checks: list[str] = field(default_factory=list)
     detail: dict = field(default_factory=dict)
     strict_mode: bool = False
+    # ADR-0066 Decision 3: cross-tree diagnostics. Deliberately a separate
+    # channel from ``warnings`` — a notice must never be upgraded by
+    # ``strict_wrap`` (a handoff stamped by another tree is still valid state;
+    # the point is attribution, not rejection).
+    notices: list[str] = field(default_factory=list)
 
     @classmethod
     def verify(cls, project_root: str, *, state_root: str | None = None) -> "ArchQualityReport":
@@ -842,4 +897,7 @@ class ArchQualityReport:
                 else:
                     report.failed_checks.append(name)
                     report.passed = False
+        report.notices = _collect_cross_tree_notices(
+            ctx["artifact_root"], ctx["state_root"]
+        )
         return report

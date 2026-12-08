@@ -84,3 +84,65 @@ def test_handoff_actionable_accepts_version_1_and_3(tmp_path):
     hp.write_text(json.dumps(data), encoding="utf-8")
     report = ArchQualityReport.verify(str(art), state_root=str(st))
     assert report.detail["arch_handoff_actionable"]["passed"] is False
+
+
+# ── ADR-0066 Decision 3：跨树诊断（notices 通道，非 check）─────────────────
+
+
+def _stamp(tmp_path_handoff, *, artifact_root=None, fingerprint=None):
+    data = json.loads(tmp_path_handoff.read_text(encoding="utf-8"))
+    if artifact_root is not None:
+        data["artifact_root"] = artifact_root
+    if fingerprint is not None:
+        data["adr_fingerprint"] = fingerprint
+    tmp_path_handoff.write_text(json.dumps(data), encoding="utf-8")
+
+
+def test_notice_when_handoff_came_from_another_tree_same_adr_set(tmp_path):
+    """同 ADR 集、不同树 ⇒ fingerprint 相同不报，但 artifact_root 必须报一条。"""
+    from _lib.arch_fingerprint import adr_fingerprint
+
+    art, st = _make_trees(tmp_path)
+    hp = st / ".rddf" / "state" / ".arch-handoff.json"
+    other = tmp_path / "other-tree"
+    _stamp(hp, artifact_root=str(other), fingerprint=adr_fingerprint(["0001"]))
+
+    report = ArchQualityReport.verify(str(art), state_root=str(st))
+
+    art_notices = [n for n in report.notices if "artifact_root" in n]
+    assert len(art_notices) == 1, report.notices
+    assert [n for n in report.notices if "adr_fingerprint" in n] == []
+    assert report.passed is True
+
+
+def test_fingerprint_notice_when_adr_sets_differ_and_strict_never_upgrades(tmp_path, monkeypatch):
+    art, st = _make_trees(tmp_path)
+    hp = st / ".rddf" / "state" / ".arch-handoff.json"
+    _stamp(hp, artifact_root=str(art), fingerprint="deadbeefdeadbeef")
+    monkeypatch.setenv("STRICT_ARCH_GATE", "yes")
+
+    report = ArchQualityReport.verify(str(art), state_root=str(st))
+
+    assert any("adr_fingerprint" in n for n in report.notices), report.notices
+    # notices 是独立通道：strict 下不升级、不进 warnings / failed_checks
+    assert report.strict_mode is True
+    assert report.passed is True
+    assert not any("cross-tree" in w for w in report.warnings)
+    assert report.failed_checks == []
+
+
+def test_legacy_handoff_without_stamps_produces_no_notices(tmp_path):
+    """段 A 之前的 handoff 无 artifact_root / adr_fingerprint ⇒ 不误报。"""
+    art, st = _make_trees(tmp_path)
+    report = ArchQualityReport.verify(str(art), state_root=str(st))
+    assert report.notices == []
+
+
+def test_strict_wrap_does_not_red_a_passing_handoff_check(tmp_path, monkeypatch):
+    """段 A 遗留 partial（gate 层 strict 未单测）：pass 的 check 在 strict 下仍 pass。"""
+    from _lib.arch_quality_gate import _check_handoff_actionable, strict_wrap
+
+    art, st = _make_trees(tmp_path)
+    monkeypatch.setenv("STRICT_ARCH_GATE", "yes")
+    ctx = {"project_root": str(art), "artifact_root": str(art), "state_root": str(st)}
+    assert strict_wrap(_check_handoff_actionable)(ctx) == (True, None)

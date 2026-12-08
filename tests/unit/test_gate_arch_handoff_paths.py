@@ -77,3 +77,27 @@ def test_default_hits_when_neither_cache_nor_handoff_present(tmp_path):
     assert result["roadmap_path"] == "roadmap.md"
     assert result["architecture_dir"] == "docs/architecture"
     assert result["adr_pattern"] == "ADR-*.md"
+
+def test_state_root_reads_the_state_files_from_that_tree(tmp_path):
+    """ADR-0066 Decision 1：state_root 给定时 env-cache/handoff 都从该根读。"""
+    art = tmp_path / "art"
+    st = tmp_path / "state"
+    (art / ".rddf" / "state").mkdir(parents=True)
+    (st / ".rddf" / "state").mkdir(parents=True)
+    _write_json(art / ".rddf" / "state" / ".arch-handoff.json", {
+        "adr_dir": "artifact/adr",
+        "roadmap_path": "roadmap-artifact.md",
+        "architecture_dir": "docs/arch",
+        "adr_pattern": "ADR-*.md",
+    })
+    _write_json(st / ".rddf" / "state" / ".arch-handoff.json", {
+        "adr_dir": "state/adr",
+        "roadmap_path": "roadmap-state.md",
+        "architecture_dir": "docs/architecture",
+        "adr_pattern": "RFC-*.md",
+    })
+
+    from skills._lib.gate import _read_arch_handoff_paths
+
+    assert _read_arch_handoff_paths(str(art))["adr_dir"] == "artifact/adr"
+    assert _read_arch_handoff_paths(str(art), state_root=str(st))["adr_dir"] == "state/adr"
