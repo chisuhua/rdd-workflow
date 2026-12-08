@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-08T09:25:57.707769+00:00",
-  "corpus_count": 351,
+  "generated_at": "2026-12-08T11:32:44.794230+00:00",
+  "corpus_count": 352,
   "shape_labels": {
-    "table_row": 2472,
-    "bullet": 12423,
-    "numbered": 1201,
-    "other": 16459
+    "table_row": 2486,
+    "bullet": 12455,
+    "numbered": 1209,
+    "other": 16496
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -727,6 +727,15 @@
         "other": 18
       },
       "sha256": "10596b67046b3d65430921436291d8cfef97280ad302c912bf5547dce14a5fa2"
+    },
+    "align-arch-state-root-diagnostics": {
+      "labels": {
+        "table_row": 14,
+        "bullet": 32,
+        "numbered": 8,
+        "other": 37
+      },
+      "sha256": "a58bc1b1b344211b435bae3692132094b145cea839fd80c8497371b981b1213c"
     },
     "align-arch-state-root-in-worktree": {
       "labels": {
