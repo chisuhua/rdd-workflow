@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-08T16:44:42.895197+00:00",
+  "generated_at": "2026-12-08T17:30:39.867398+00:00",
   "corpus_count": 355,
   "shape_labels": {
-    "table_row": 2500,
+    "table_row": 2501,
     "bullet": 12500,
     "numbered": 1223,
     "other": 16573
@@ -1864,7 +1864,7 @@
     },
     "fix-rdd-quick-closeout-gaps": {
       "labels": {
-        "table_row": 11,
+        "table_row": 12,
         "bullet": 16,
         "numbered": 7,
         "other": 26

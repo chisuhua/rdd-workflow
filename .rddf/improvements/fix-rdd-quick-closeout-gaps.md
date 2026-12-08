@@ -37,6 +37,7 @@ roadmap_ref:
 | 10 | ADR 层未对账 | ✅ 见「阻塞点 1」 |
 | 14 | 0 条 AC / 二次归档未定义 | ✅ 0 AC 判失败；二次归档用 `openspec/changes/archive/*-<name>` 前置判定（规则同 `_lib/archive.sh:740-752`） |
 | — | 事实行号错（`:1462`/`:1476` 是注释头） | ✅ 已改为 `:1521`（`mark_iteration_archived` 定义）/`:1487`（prune 定义），调用点 `:1321-1322`/`:1381-1382` |
+| 补充 | `plan_path` 悬空：`post_archive` 写 `.rddf/plans/<change>.md`，而 quick 的 plan 是 `quick-<change>.md` ⇒ dashboard 显示 ✅ 但文件不存在。**2026-12-08 实测复现**（本库 `fix-rdd-quick-ac-bridge` 的 iteration 条目即悬空指针） | ✅ 纳入 AC（`plan_path` 必须指向 `quick-<change>.md`） |
 
 ## 范围（待 architect 增补后细化）
 

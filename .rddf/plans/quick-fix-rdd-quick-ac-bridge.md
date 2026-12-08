@@ -41,7 +41,7 @@
 
 > **判定**：见 `.rddf/reviews/fix-rdd-quick-ac-bridge-verify.md`（本段是判据清单；勾选状态不表示进度）。
 
-- [ ] AC-1: plan 的 `## Acceptance` 混写 `- [ ]` / `- [x]` / `- [X]` ⇒ 同步条数等于 plan 中 AC 条数；proposal 段内全部为未勾选。
-- [ ] AC-2: proposal 原本无 `## Acceptance` ⇒ 同步后 `_lib.verifier.protocol.parse_acs(proposal)` 返回与 plan 等量 AC 且每条 `description` 非空；把 `_AC_SECTION_HEADERS` 还原成旧版 ⇒ 本 AC 必红。
-- [ ] AC-3: 连跑两次 ⇒ proposal 字节完全一致（`Generated:` 保留原值）；既有 6 条 `test_rdd_quick_verifier_compat.bats` 用例仍全绿。
-- [ ] AC-4: `./test.sh --gates` + `--quick` 全绿；`check_test_isolation.sh` 通过；`_lib/archive.sh` / `select_worktree.sh` / `tasks_writeback.sh` sha256 不变。
+- [ ] plan 的 `## Acceptance` 混写 `- [ ]` / `- [x]` / `- [X]` ⇒ 同步条数等于 plan 中 AC 条数；proposal 段内全部为未勾选。
+- [ ] proposal 原本无 `## Acceptance` ⇒ 同步后 `_lib.verifier.protocol.parse_acs(proposal)` 返回与 plan 等量 AC 且每条 `description` 非空；把 `_AC_SECTION_HEADERS` 还原成旧版 ⇒ 本 AC 必红。
+- [ ] 连跑两次 ⇒ proposal 字节完全一致（`Generated:` 保留原值）；既有 6 条 `test_rdd_quick_verifier_compat.bats` 用例仍全绿。
+- [ ] `./test.sh --gates` + `--quick` 全绿；`check_test_isolation.sh` 通过；`_lib/archive.sh` / `select_worktree.sh` / `tasks_writeback.sh` sha256 不变。
