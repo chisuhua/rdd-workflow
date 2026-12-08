@@ -137,7 +137,7 @@ bash skills/rdd-planner/scripts/planner_stage_exit.sh [change-name]
 #   ^^^ 供 rdd-builder P0 dispatch-quick 决策使用
 ```
 
-> ⚠️ **执行位置**：`planner_stage_entry.sh` / `planner_stage_exit.sh` **必须在项目根执行**。cwd 位于 linked worktree 且未显式设置 `PROJECT_ROOT` 时以 **rc=3** 拒绝并打印 main 根路径（`.planner-handoff.json` 写进 worktree 的 gitignored 副本 ⇒ builder P0 按名单查不到该 change）。
+> ⚠️ **执行位置**：`planner_stage_entry.sh` / `planner_stage_exit.sh` **必须在项目根执行**。cwd 位于 linked worktree 且未显式设置 `PROJECT_ROOT` 时以 **rc=3** 拒绝并打印 main 根路径（`.planner-handoff.json` 写进 worktree 的 gitignored 副本 ⇒ builder P0 按名单查不到该 change）。cwd 是**主仓的子目录**（不是根）时同样 **rc=3**（理由 token `subdirectory of the project root`）。
 >
 > **写点不止 state**：stage exit 还会刷新 `AGENTS.md` 的 objectives 哨兵（tracked artifact）。逃生阀 `PROJECT_ROOT=<main>` **只修 state**；worktree 已存在时 artifact 权威副本在 worktree ⇒ **这两个脚本应在建树前运行**。守卫只挡脚本入口，不覆盖 agent 直接写 `.rddf/state/**` 的路径。
 
