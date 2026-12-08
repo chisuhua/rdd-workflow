@@ -14,17 +14,40 @@
 # Oracle C1 safe: python3 - "$PROJECT_ROOT" arg-passing, PYEOF heredoc
 # (no bash string interp into Python code).
 
-run_arch_quality_report() {
-  local PROJECT_ROOT="${PROJECT_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
-  export PROJECT_ROOT
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd)"
 
-  python3 - "$PROJECT_ROOT" <<'PYEOF'
+run_arch_quality_report() {
+  # ── 三角色拆分（ADR-0066 Decision 1）───────────────────────────────────
+  # ledger 契约：本文件必须保留**恰好一条** `PROJECT_ROOT="${...:-...}"` 默认值行。
+  PROJECT_ROOT="${PROJECT_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
+  local ARTIFACT_ROOT="$PROJECT_ROOT"
+  ARTIFACT_ROOT="$(cd "$ARTIFACT_ROOT" 2>/dev/null && pwd -P)" || return 0
+  local STATE_ROOT="${STATE_ROOT:-}"
+  if [ -z "$STATE_ROOT" ]; then
+    STATE_ROOT="$( cd "$ARTIFACT_ROOT" 2>/dev/null && \
+      bash -c 'source "$1/../../_lib/orchestrator_entry.sh" 2>/dev/null; _resolve_project_root 2>/dev/null || pwd' \
+      _ "$SCRIPT_DIR" )"
+  fi
+  STATE_ROOT="$(cd "$STATE_ROOT" 2>/dev/null && pwd -P)" || return 0
+  local TOOL_ROOT TOOL_LIB
+  TOOL_ROOT="$(cd "$SCRIPT_DIR/../../.." 2>/dev/null && pwd -P)" || TOOL_ROOT="$SCRIPT_DIR"
+  TOOL_LIB="$(cd "$SCRIPT_DIR/../../_lib" 2>/dev/null && pwd -P)" || TOOL_LIB=""
+  export PROJECT_ROOT="$ARTIFACT_ROOT" STATE_ROOT
+
+  # 形态守卫（ADR-0066 Decision 2）：change worktree ⇒ return 3；调用点负责 exit
+  if [ -n "$TOOL_LIB" ] && [ -f "$TOOL_LIB/arch_state_guard.sh" ]; then
+      # shellcheck source=/dev/null
+      source "$TOOL_LIB/arch_state_guard.sh"
+      arch_state_entry_guard "$ARTIFACT_ROOT" "$STATE_ROOT" "$TOOL_ROOT" || return $?
+  fi
+
+  python3 - "$ARTIFACT_ROOT" "$STATE_ROOT" "$TOOL_ROOT" <<'PYEOF'
 import sys, json, os
-sys.path.insert(0, sys.argv[1])
+artifact_root, state_root, tool_root = sys.argv[1], sys.argv[2], sys.argv[3]
+sys.path.insert(0, tool_root)
 from skills._lib.arch_quality_gate import ArchQualityReport, is_strict_mode
-project_root = sys.argv[1]
-report = ArchQualityReport.verify(project_root)
-out_path = os.path.join(project_root, ".rddf", "state", ".arch-quality-report.json")
+report = ArchQualityReport.verify(artifact_root, state_root=state_root)
+out_path = os.path.join(state_root, ".rddf", "state", ".arch-quality-report.json")
 os.makedirs(os.path.dirname(out_path), exist_ok=True)
 with open(out_path, "w", encoding="utf-8") as f:
     json.dump({

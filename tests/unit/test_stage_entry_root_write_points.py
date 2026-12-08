@@ -55,8 +55,8 @@ ENTRIES = [
     ("skills/rdd-builder/scripts/phase1_5_deps.sh", "pwd-default", "state", "guarded", "mixed-guarded"),
     ("skills/rdd-planner/scripts/planner_stage_entry.sh", "pwd-default", "state", "guarded", "mixed-guarded"),
     ("skills/rdd-planner/scripts/planner_stage_exit.sh", "pwd-default", "state", "guarded", "mixed-guarded"),
-    ("skills/rdd-arch/scripts/write_arch_handoff.sh", "show-toplevel-default", "state", "registered", "state-only-pending"),
-    ("skills/rdd-arch/scripts/arch_quality_report.sh", "show-toplevel-default", "state", "registered", "state-only-pending"),
+    ("skills/rdd-arch/scripts/write_arch_handoff.sh", "show-toplevel-default", "state", "aligned", "state-root-aligned"),
+    ("skills/rdd-arch/scripts/arch_quality_report.sh", "show-toplevel-default", "state", "aligned", "state-root-aligned"),
     ("skills/deps/scripts/deps_iteration_sync.sh", "show-toplevel-default", "state", "registered", "registered-segment-2"),
     ("skills/deps/scripts/deps_render_report.sh", "show-toplevel-default", "state", "registered", "registered-segment-2"),
     ("scripts/approve_proposal.sh", "rddf-project-root-default", "state", "registered", "registered-segment-2"),
@@ -66,7 +66,7 @@ ROOT_ROLES = {"tool", "artifact", "state"}
 DISPOSITIONS = {"aligned", "guarded", "read-only", "waived", "legacy", "registered"}
 REASONS = {
     "mixed-guarded",
-    "state-only-pending",
+    "state-root-aligned",
     "registered-segment-2",
     "tool-root-by-design",
     "legacy-adr-0025",
@@ -78,11 +78,11 @@ PATTERNS = {
     "show-toplevel-default": r'PROJECT_ROOT="\$\{PROJECT_ROOT:-.*--show-toplevel.*\}"',
     "state-root-helper": r'PROJECT_ROOT="\$\{PROJECT_ROOT:-.*_rddf_state_root.*\}"',
     "rddf-project-root-default": r'PROJECT_ROOT="\$\{RDDF_PROJECT_ROOT:-',
+    "state-root-default": r'STATE_ROOT="\$\{STATE_ROOT:-',
 }
 
 # disposition=registered ⇒ 必须指向真实 improvement（无主债务不允许留在表里）
 REGISTERED_TARGETS = {
-    "state-only-pending": "fix-stage-entry-root-alignment",
     "registered-segment-2": "fix-stage-entry-root-alignment",
 }
 
@@ -199,3 +199,18 @@ def test_live_docs_do_not_keep_the_old_wider_allowance():
     assert not offenders, (
         "活文档仍写着收紧前的语义（主仓子目录也放行 / 同族判据）：" + repr(offenders)
     )
+
+
+STATE_ROOT_ALIGNED_FILES = [
+    "skills/rdd-arch/scripts/write_arch_handoff.sh",
+    "skills/rdd-arch/scripts/arch_quality_report.sh",
+]
+
+
+def test_aligned_state_only_entries_expose_state_root():
+    """段 A 之后两入口必须显式解析 STATE_ROOT（否则只是「两条根默认值」没说谁是谁）。"""
+    for rel in STATE_ROOT_ALIGNED_FILES:
+        text = (REPO / rel).read_text(encoding="utf-8")
+        assert re.search(PATTERNS["state-root-default"], text), (
+            f"{rel} 未显式解析 STATE_ROOT —— 对齐后 state 根必须可观察"
+        )

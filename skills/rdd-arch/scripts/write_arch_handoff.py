@@ -119,6 +119,7 @@ def write_arch_handoff(
     discovered_roadmap_tried: str = "0",
     discovered_arch_tried: str = "0",
     roadmap_exists_bool: str = "false",
+    state_root: str | None = None,
 ) -> dict:
     """Build and write .arch-handoff.json. Returns the written dict.
 
@@ -181,6 +182,11 @@ def write_arch_handoff(
             },
         },
         "version": 3,
+        # Diagnostic: which working tree the artifacts (ADR / roadmap / theme
+        # docs) were read from. State always lands in ``state_root`` (canonical);
+        # this field lets a consumer attribute a handoff to the tree that ran it
+        # (ADR-0066 Decision 3) without reading absolute paths from state.
+        "artifact_root": project_root,
     }
     # v2: add adr_regex from .rddf/project.yaml (Python regex passthrough
     # for populate_lib). Distinct from adr_pattern (glob). Optional.
@@ -189,7 +195,9 @@ def write_arch_handoff(
         handoff["adr_regex"] = adr_regex
 
     # Write to disk (Stage 3 Change 0: FileLock + atomic_write_json per Oracle C-1)
-    state_dir = os.path.join(project_root, ".rddf", "state")
+    # state_root (canonical) when the caller split roots; project_root otherwise
+    # (keeps the legacy single-root callers working).
+    state_dir = os.path.join(state_root or project_root, ".rddf", "state")
     os.makedirs(state_dir, exist_ok=True)
     handoff_path = os.path.join(state_dir, ".arch-handoff.json")
     lock_path = os.path.join(state_dir, ".arch-handoff.json.lock")

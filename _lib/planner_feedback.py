@@ -335,7 +335,9 @@ def _current_planner_state_revision(project_root: str) -> int:
         return 0
 
 
-def recompute_planner_feedback(project_root: str) -> Dict[str, Any]:
+def recompute_planner_feedback(
+    project_root: str, state_root: Optional[str] = None
+) -> Dict[str, Any]:
     """Single-FileLock critical section: read prior → compute → write.
 
     Wave 4 Change 2: canonical recompute path used by hooks (planner
@@ -343,15 +345,20 @@ def recompute_planner_feedback(project_root: str) -> Dict[str, Any]:
     Centralizing here prevents the RMW race that compute_planner_feedback
     alone has (read outside lock, merge, caller writes).
     """
-    lock = _lock_path(project_root)
+    state_root = state_root or project_root
+    lock = _lock_path(state_root)
     with FileLock(lock, timeout=10.0):
-        prior = read_planner_feedback_unlocked(project_root)
-        new_state = compute_planner_feedback(project_root, prior=prior)
-        _write_planner_feedback_unlocked(project_root, new_state)
+        prior = read_planner_feedback_unlocked(state_root)
+        new_state = compute_planner_feedback(
+            project_root, prior=prior, state_root=state_root
+        )
+        _write_planner_feedback_unlocked(state_root, new_state)
     return new_state
 
 
-def safe_recompute_planner_feedback(project_root: str) -> Optional[Dict[str, Any]]:
+def safe_recompute_planner_feedback(
+    project_root: str, state_root: Optional[str] = None
+) -> Optional[Dict[str, Any]]:
     """Hook wrapper: catches recompute exceptions, logs warning, never re-raises.
 
     Wave 4 R4 fix: hooks (sync/arch-done) MUST NOT block their parent
@@ -359,7 +366,7 @@ def safe_recompute_planner_feedback(project_root: str) -> Optional[Dict[str, Any
     permission denied, transient FS error).
     """
     try:
-        return recompute_planner_feedback(project_root)
+        return recompute_planner_feedback(project_root, state_root=state_root)
     except Exception as exc:
         import logging
         logging.getLogger(__name__).warning(
@@ -434,6 +441,7 @@ def compute_planner_feedback(
     codebase_commit: Optional[str] = None,
     force_recompute: bool = False,
     prior: Optional[Dict[str, Any]] = None,
+    state_root: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Scan improvements + ADR + roadmap → emit persistent review tasks.
 
@@ -453,14 +461,20 @@ def compute_planner_feedback(
             section should pass prior=read_planner_feedback_unlocked(...)
             to avoid nested-lock deadlock.
     """
+    # state_root: where `.rddf/state/**` lives (canonical). project_root stays the
+    # ARTIFACT root (ADR-0066 Decision 1): improvements / ADR / roadmap are read
+    # from it, while handoff / feedback / planner-state are read+written under
+    # state_root. Defaults to project_root for the legacy single-root callers.
+    state_root = state_root or project_root
+
     if codebase_commit is None:
         codebase_commit = _current_codebase_commit(project_root)
 
     if prior is None:
-        prior = read_planner_feedback(project_root)
+        prior = read_planner_feedback(state_root)
     prior_entries = {e["fingerprint"]: e for e in prior.get("feedbacks", [])}
-    arch_handoff_rev = _current_arch_handoff_revision(project_root)
-    state_rev = _current_planner_state_revision(project_root)
+    arch_handoff_rev = _current_arch_handoff_revision(state_root)
+    state_rev = _current_planner_state_revision(state_root)
 
     new_feedbacks: List[FeedbackEntry] = []
     now_iso = datetime.now(timezone.utc).isoformat(timespec="seconds")

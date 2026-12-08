@@ -13,9 +13,11 @@ if not project_root:
     print("ERROR: PROJECT_ROOT env var not set", file=sys.stderr)
     sys.exit(1)
 
-# Compute repo root from this script's location (grandparent of _lib/).
-# This is needed when PROJECT_ROOT points to a temp/scratch directory.
-_repo_root = str(Path(__file__).resolve().parent.parent.parent)
+# Compute the PACKAGE root from this script's location
+# (skills/rdd-arch/scripts/x.py => repo root = parents[3]).
+# `parent.parent.parent` is `skills/`, which cannot satisfy `import skills.*`
+# whenever the cwd is not the repo root (e.g. a linked worktree).
+_repo_root = str(Path(__file__).resolve().parents[3])
 if _repo_root not in sys.path:
     sys.path.insert(0, _repo_root)
 
@@ -34,6 +36,7 @@ result = wah.write_arch_handoff(
     discovered_roadmap_tried=os.environ.get("DISCOVERED_ROADMAP_TRIED", "0"),
     discovered_arch_tried=os.environ.get("DISCOVERED_ARCH_TRIED", "0"),
     roadmap_exists_bool=os.environ.get("ROADMAP_EXISTS_BOOL", "false"),
+    state_root=os.environ.get("STATE_ROOT") or os.environ.get("PROJECT_ROOT"),
 )
 
 print(
