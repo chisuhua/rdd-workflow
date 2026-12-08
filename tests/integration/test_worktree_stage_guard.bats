@@ -200,6 +200,41 @@ _probe_in() {
     [ "$rc" -eq 0 ]
 }
 
+@test "guard: 单设 RDDF_PROJECT_ROOT => 0（守卫只读 PROJECT_ROOT）" {
+    worktree_cwd::setup "$TMP" demo
+    local rc=0
+    ( cd "$WT" && env -u PROJECT_ROOT RDDF_PROJECT_ROOT="$MAIN" GUARD_LIB="$GUARD_LIB" \
+        timeout "$WORKTREE_CWD_TIMEOUT" "$BASH_ABS" "$PROBE" </dev/null ) || rc=$?
+    [ "$rc" -eq 0 ]
+}
+
+@test "guard: 双设且不同 => 0（PROJECT_ROOT 是唯一逃生阀）" {
+    worktree_cwd::setup "$TMP" demo
+    local rc=0
+    ( cd "$WT" && PROJECT_ROOT="$MAIN" RDDF_PROJECT_ROOT="$WT" GUARD_LIB="$GUARD_LIB" \
+        timeout "$WORKTREE_CWD_TIMEOUT" "$BASH_ABS" "$PROBE" </dev/null ) || rc=$?
+    [ "$rc" -eq 0 ]
+}
+
+@test "guard: 显式 PROJECT_ROOT 指向 worktree => 0（调用方自决，逃生阀语义不变）" {
+    worktree_cwd::setup "$TMP" demo
+    local rc=0
+    ( cd "$WT" && env -u RDDF_PROJECT_ROOT PROJECT_ROOT="$WT" GUARD_LIB="$GUARD_LIB" \
+        timeout "$WORKTREE_CWD_TIMEOUT" "$BASH_ABS" "$PROBE" </dev/null ) || rc=$?
+    [ "$rc" -eq 0 ]
+}
+
+@test "guard: PROJECT_ROOT 为空串 => 视为未设（子目录仍拒绝）" {
+    worktree_cwd::setup "$TMP" demo
+    mkdir -p "$MAIN/sub"
+    local rc=0
+    ( cd "$MAIN/sub" && env -u RDDF_PROJECT_ROOT PROJECT_ROOT="" GUARD_LIB="$GUARD_LIB" \
+        timeout "$WORKTREE_CWD_TIMEOUT" "$BASH_ABS" "$PROBE" </dev/null \
+        >"$TMP/empty.out" 2>&1 ) || rc=$?
+    [ "$rc" -eq 3 ]
+    grep -q "subdirectory of the project root" "$TMP/empty.out"
+}
+
 @test "guard: submodule cwd => 0（--show-superproject-working-tree 短路）" {
     worktree_cwd::setup "$TMP" demo
     local sub="$TMP/subrepo"
