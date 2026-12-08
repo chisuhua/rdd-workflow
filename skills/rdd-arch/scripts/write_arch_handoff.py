@@ -18,6 +18,17 @@ from datetime import datetime, timezone
 from typing import List, Optional
 
 
+def adr_fingerprint(completed_adr_ids) -> str:
+    """Re-export of ``_lib.arch_fingerprint.adr_fingerprint`` (ADR-0066 D3).
+
+    Kept as a lazy wrapper so this module stays stdlib-only at import time,
+    matching the lazy ``_lib`` imports the writer already uses.
+    """
+    from _lib.arch_fingerprint import adr_fingerprint as _fingerprint
+
+    return _fingerprint(completed_adr_ids)
+
+
 def _to_bool(s: str) -> bool:
     """Convert discovery 'true'/'false' string to bool."""
     return str(s).lower() == "true"
@@ -187,6 +198,10 @@ def write_arch_handoff(
         # this field lets a consumer attribute a handoff to the tree that ran it
         # (ADR-0066 Decision 3) without reading absolute paths from state.
         "artifact_root": project_root,
+        # ADR-0066 Decision 3: lets a consumer compare its own ADR set with the
+        # one that produced this handoff. A mismatch is a diagnostic event, not
+        # an error (state is keyed only by path, so the last writer wins).
+        "adr_fingerprint": adr_fingerprint(completed_adr_ids),
     }
     # v2: add adr_regex from .rddf/project.yaml (Python regex passthrough
     # for populate_lib). Distinct from adr_pattern (glob). Optional.

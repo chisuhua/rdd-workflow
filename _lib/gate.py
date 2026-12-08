@@ -72,8 +72,14 @@ _DEFAULT_ARCHITECTURE_DIR = "docs/architecture"
 _DEFAULT_ADR_PATTERN = "ADR-*.md"
 
 
-def _read_arch_handoff_paths(project_root: str) -> dict:
+def _read_arch_handoff_paths(project_root: str, *, state_root: str | None = None) -> dict:
     """Read paths from env-cache → handoff → defaults (3-level fallback).
+
+    ``project_root`` stays the ARTIFACT root (returned paths are relative to
+    it). ``state_root``, when given, is where the two state files
+    (``.env-cache.json`` / ``.arch-handoff.json``) are read from — ADR-0066
+    Decision 1. Keyword-only with a ``None`` default so existing single-arg
+    callers (loop actions/detectors, tests) are unchanged.
 
     ADR-0016 Layer 3 + add-env-cache-arch-discovery extension.
     Priority chain:
@@ -86,8 +92,9 @@ def _read_arch_handoff_paths(project_root: str) -> dict:
     Returns dict with keys: adr_dir, roadmap_path, architecture_dir, adr_pattern.
     """
     pr = Path(project_root)
-    env_cache = pr / ".rddf" / "state" / ".env-cache.json"
-    handoff = pr / ".rddf" / "state" / ".arch-handoff.json"
+    state = Path(state_root) if state_root else pr
+    env_cache = state / ".rddf" / "state" / ".env-cache.json"
+    handoff = state / ".rddf" / "state" / ".arch-handoff.json"
 
     def _from_env_cache() -> dict | None:
         if not env_cache.exists():

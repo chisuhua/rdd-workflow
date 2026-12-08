@@ -322,6 +322,25 @@ def _current_arch_handoff_revision(project_root: str) -> int:
         return 0
 
 
+def _current_adr_fingerprint(project_root: str) -> Optional[str]:
+    """Read adr_fingerprint from .arch-handoff.json (None if absent/legacy).
+
+    ADR-0066 Decision 3: revision alone cannot detect a cross-tree overwrite
+    when the writer bumped the revision; the fingerprint can. Legacy handoffs
+    without the field yield None and simply do not participate in staleness.
+    """
+    path = os.path.join(project_root, ".rddf", "state", ".arch-handoff.json")
+    if not os.path.exists(path):
+        return None
+    try:
+        with open(path) as f:
+            data = json.load(f)
+        fp = data.get("adr_fingerprint")
+        return str(fp) if fp else None
+    except (json.JSONDecodeError, OSError, ValueError):
+        return None
+
+
 def _current_planner_state_revision(project_root: str) -> int:
     """Read state_revision from .planner-state.json (0 if absent or legacy)."""
     path = os.path.join(project_root, ".rddf", "state", ".planner-state.json")
@@ -474,6 +493,7 @@ def compute_planner_feedback(
         prior = read_planner_feedback(state_root)
     prior_entries = {e["fingerprint"]: e for e in prior.get("feedbacks", [])}
     arch_handoff_rev = _current_arch_handoff_revision(state_root)
+    adr_fp = _current_adr_fingerprint(state_root)
     state_rev = _current_planner_state_revision(state_root)
 
     new_feedbacks: List[FeedbackEntry] = []
@@ -518,6 +538,7 @@ def compute_planner_feedback(
                 computed_from={
                     "state_revision": state_rev,
                     "arch_handoff_revision": arch_handoff_rev,
+                    "adr_fingerprint": adr_fp,
                     "codebase_commit": codebase_commit,
                 },
             ))
@@ -550,9 +571,19 @@ def compute_planner_feedback(
             prior_cf = prior_match.get("computed_from", {})
             prior_arch_rev = int(prior_cf.get("arch_handoff_revision", 0))
             prior_state_rev = int(prior_cf.get("state_revision", 0))
+            prior_adr_fp = prior_cf.get("adr_fingerprint")
+            # ADR-0066 Decision 3: a cross-tree overwrite can keep the revision
+            # moving while the content belongs to another ADR set. Compare the
+            # fingerprint too; legacy entries/handoffs without it fall back to
+            # the revision comparison only.
             as_dict["stale"] = (
                 prior_arch_rev != arch_handoff_rev
                 or prior_state_rev != state_rev
+                or (
+                    prior_adr_fp is not None
+                    and adr_fp is not None
+                    and prior_adr_fp != adr_fp
+                )
             )
         else:
             as_dict["feedback_id"] = _next_feedback_id(date_prefix, prior_feedbacks_list)

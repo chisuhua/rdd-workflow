@@ -55,8 +55,12 @@ with open(out_path, "w", encoding="utf-8") as f:
         "warnings": report.warnings,
         "failed_checks": report.failed_checks,
         "detail": report.detail,
+        "notices": report.notices,
         "strict_mode": is_strict_mode(),
     }, f, ensure_ascii=False, indent=2)
+# ADR-0066 Decision 3：跨树诊断走独立通道，不参与 strict 升级，不影响退出码
+for n in report.notices:
+    print(f"ℹ️  {n}")
 if report.warnings or report.failed_checks:
     mode = "STRICT" if is_strict_mode() else "WARN"
     print(f"\n⚠️  架构质量门 ({mode}):")

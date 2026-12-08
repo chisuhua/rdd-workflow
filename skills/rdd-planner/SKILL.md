@@ -239,7 +239,14 @@ Active objectives: N | Deferred: M
 **触发**：进入 rdd-planner Phase 1 setup 时，AI agent 必须先**主动检查 rdd-arch 阶段产出的架构上下文**，再决定本阶段的 proposal 起草与推荐。
 
 **数据源（priority order）**：
-1. **PRIMARY**: `.rddf/state/.arch-handoff.json`（rdd-arch arch-done 时写入，含 `completed_adr_ids` / `architecture_dir` / `adr_count` / `arch_complete_at`）
+1. **PRIMARY**: `.rddf/state/.arch-handoff.json`（rdd-arch arch-done 时写入，含 `completed_adr_ids` / `architecture_dir` / `adr_count` / `arch_complete_at`）。
+   **根必须是 canonical**（ADR-0066 D5）：linked worktree 下按 cwd 相对路径读不到（`.rddf/state` 是 gitignored 的树内副本）。用 resolver 读：
+
+   ```bash
+   source "$(dirname "${BASH_SOURCE[0]:-$0}")/../_lib/orchestrator_entry.sh"
+   rddf arch handoff --project-root "$(_resolve_project_root)"
+   ```
+
 2. **PRIMARY（交叉引用源）**: `docs/architecture/README.md` Doc Map 表的 **Primary ADRs 列**——这是 rdd-arch 实际维护的"当前架构组成决策"权威索引（per-Page theme doc 不含 `## Primary ADRs` section；该信息集中于 README.md Doc Map）
 3. **FALLBACK**: 若以上两者均缺失或陈旧，**直接 glob** `docs/architecture/*.md`（theme doc；per ADR-0057，rdd-arch owns）并读各 doc 的 `## References` 段（拉取 ADR 编号）
 
@@ -248,7 +255,7 @@ Active objectives: N | Deferred: M
 ### LLM 推理任务
 
 `docs/architecture/README.md` Doc Map 表的 **Primary ADRs 列**是 rdd-arch 实际维护的"当前架构组成决策"索引（per-Page theme doc 不含此 section）。Agent 必须：
-- 读 Doc Map 各行的 Primary ADRs 编号 → 与 `.arch-handoff.json::completed_adr_ids` 比对，识别**已记录但未在 Doc Map 中**的 ADR（可能孤立）或**在 Doc Map 中但未 implemented**的 ADR
+- 读 Doc Map 各行的 Primary ADRs 编号 → 与上述 canonical handoff 的 `completed_adr_ids`（同一 `rddf arch handoff --project-root "$(_resolve_project_root)"` 读出）比对，识别**已记录但未在 Doc Map 中**的 ADR（可能孤立）或**在 Doc Map 中但未 implemented**的 ADR
 - 读相关 theme doc 的 `## Gap → 实现状态映射` 或 `## References`（如有），识别已被 `.rddf/improvements/*.md` 覆盖的能力 vs 未覆盖的
 - 输出 **recommended_actions** 列表（≤3 个，附 ADR 编号 + 行动建议：起草对应 improvement 草稿 / 主题文档需要补 Doc Map 入口 / 跨文档链接已陈旧待 doc-drift）
 
