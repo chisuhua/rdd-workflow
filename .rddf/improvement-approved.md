@@ -262,7 +262,6 @@
 
 
 
-| [align-arch-state-root-diagnostics](improvements/align-arch-state-root-diagnostics.md) | P1 | 2026-12-08 | 已批准（2026-12-08 · 用户确认 planner 的 2 项裁决建议）—— 段 B 执行 ADR-0066 D3/D4/D5：fingerprint 写入 + stale 判定消费 fingerprint（修 F2 主诉，`planner_feedback.py:553-556`）+ 跨树 notice（非 check 通道，strict 不升级；`artifact_root` 补 fingerprint 的同集盲区）+ `_read_arch_handoff_paths` 双根 + submodule 三条实际路径（handoff/sessions.json 在自身根、ledger.jsonl 在 superproject）+ planner 读路径改 `rddf arch handoff --project-root` canonical。裁决：① 段 B 不拆（submodule 为环境门控）；② roadmap_migrate.sh 不加注释。9 条 AC；新 capability arch-handoff-cross-tree-diagnostics |
 
 ## 已实施
 | [fix-phase2-worktree-fallback-runs-in-main-repo](improvements/fix-phase2-worktree-fallback-runs-in-main-repo.md) | P1 | 2026-11-30 | 已实施 |
@@ -304,6 +303,7 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [align-arch-state-root-diagnostics](improvements/align-arch-state-root-diagnostics.md) | P1 | 2026-12-08 | 已实施 |
 | [align-arch-state-root-in-worktree](improvements/align-arch-state-root-in-worktree.md) | P1 | 2026-12-08 | 已实施 |
 | [fix-stage-entry-root-alignment](improvements/fix-stage-entry-root-alignment.md) | P2 | 2026-12-08 | 已实施 |
 | [fix-worktree-state-write-target](improvements/fix-worktree-state-write-target.md) | P2 | 2026-12-07 | 已实施 |
