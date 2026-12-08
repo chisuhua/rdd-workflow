@@ -143,3 +143,74 @@ PY
     [ "$rc" -eq 0 ] || { echo "rc=$rc"; cat "$TMP/entries.out"; false; }
     [ -f "$MAIN/.rddf/state/.arch-handoff.json" ]
 }
+
+@test "Task3: 假阳反向 —— 项目自身 clone 在 /.rddf/wt/foo 且 cwd 是仓根 => 放行" {
+    local proj="$TMP/proj/.rddf/wt/foo"
+    mkdir -p "$proj"
+    git -C "$proj" init -q -b main
+    git -C "$proj" config user.email t@t.invalid
+    git -C "$proj" config user.name t
+    printf 'x\n' >"$proj/x.txt"
+    git -C "$proj" add -A && git -C "$proj" commit -q -m init
+    mkdir -p "$proj/docs/adr"
+    local rc=0
+    ( cd "$proj" && env -u PROJECT_ROOT -u STATE_ROOT -u RDDF_PROJECT_ROOT \
+        bash -c '
+            set -u
+            source "$1/skills/rdd-arch/scripts/write_arch_handoff.sh"
+            write_arch_handoff
+            echo "NO_GUARD_TRIGGER" >"$2/guard.out"
+        ' _ "$REPO_ROOT" "$TMP" >"$TMP/proj.out" 2>&1 ) || rc=$?
+    [ "$rc" -eq 0 ] || { echo "rc=$rc"; cat "$TMP/proj.out"; false; }
+    ! grep -q "change worktree" "$TMP/proj.out"
+}
+
+@test "Task3: 拒绝时后续命令不执行（函数化拒绝契约）" {
+    local rc=0
+    ( cd "$WT" && env -u PROJECT_ROOT -u STATE_ROOT -u RDDF_PROJECT_ROOT \
+        bash -c '
+            source "$1/skills/rdd-arch/scripts/write_arch_handoff.sh"
+            write_arch_handoff || exit 3
+            echo HOOK_RAN
+        ' _ "$REPO_ROOT" >"$TMP/hook.out" 2>&1 ) || rc=$?
+    [ "$rc" -eq 3 ]
+    ! grep -q "HOOK_RAN" "$TMP/hook.out"
+}
+
+@test "Task3: 写失败不回落 —— canonical .rddf/state 被普通文件占位 => 非零且不写 worktree" {
+    local pwt="$TMP/persistent-wt2"
+    git -C "$MAIN" worktree add -q -b feature-y "$pwt" main
+    # 用普通文件占住 <main>/.rddf/state（目录不可创建 ⇒ 写必失败，与 uid 无关）
+    rm -rf "$MAIN/.rddf/state"
+    printf 'blocked\n' >"$MAIN/.rddf/state"
+    local rc=0
+    _run_entries_in "$pwt" env -u PROJECT_ROOT -u RDDF_PROJECT_ROOT || rc=$?
+    [ "$rc" -ne 0 ]
+    [ ! -e "$pwt/.rddf/state/.arch-handoff.json" ]
+}
+
+@test "Task3: 陈旧副本告警 —— worktree 侧残留旧 handoff => 一行告警（不阻断）" {
+    mkdir -p "$PWT/.rddf/state"
+    printf '{"version": 3, "stale": true}\n' >"$PWT/.rddf/state/.arch-handoff.json"
+    local rc=0
+    _run_entries_in "$PWT" env -u PROJECT_ROOT -u STATE_ROOT -u RDDF_PROJECT_ROOT || rc=$?
+    [ "$rc" -eq 0 ]
+    grep -q "残留旧 handoff" "$TMP/entries.out"
+}
+
+@test "AC-14: 全局安装布局（~/.agents/skills symlink）下 source 可用" {
+    local global="${HOME}/.agents/skills/rdd-workflow"
+    [ -f "$global/skills/rdd-arch/scripts/write_arch_handoff.sh" ] || skip "no global install here"
+    # 只有全局安装指向**本工作树**时这条才有判别力；指向主仓时测的是另一份代码。
+    [ "$(readlink -f "$global")" = "$(readlink -f "$REPO_ROOT")" ] \
+        || skip "global install points to another checkout"
+    local rc=0
+    ( cd "$PWT" && env -u PROJECT_ROOT -u STATE_ROOT -u RDDF_PROJECT_ROOT \
+        bash -c '
+            set -u
+            source "$1/skills/rdd-arch/scripts/write_arch_handoff.sh"
+            write_arch_handoff
+        ' _ "$global" >"$TMP/global.out" 2>&1 ) || rc=$?
+    [ "$rc" -eq 0 ] || { echo "rc=$rc"; cat "$TMP/global.out"; false; }
+    [ -f "$MAIN/.rddf/state/.arch-handoff.json" ]
+}

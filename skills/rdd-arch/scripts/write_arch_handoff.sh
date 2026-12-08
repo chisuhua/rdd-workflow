@@ -38,6 +38,13 @@ write_arch_handoff() {
       arch_state_entry_guard "$ARTIFACT_ROOT" "$STATE_ROOT" "$TOOL_ROOT" || return $?
   fi
 
+  # 陈旧副本告警（ADR-0066 Decision 3 的最低诊断）：cwd 侧若留着旧 handoff，
+  # canonical 的消费者看到的可能不是它 ⇒ 一行告警（不阻断）。
+  if [ "$ARTIFACT_ROOT" != "$STATE_ROOT" ] && [ -f "$ARTIFACT_ROOT/.rddf/state/.arch-handoff.json" ]; then
+      printf '⚠️  检测到本工作树残留旧 handoff：%s/.rddf/state/.arch-handoff.json（canonical 是 %s）\n' \
+        "$ARTIFACT_ROOT" "$STATE_ROOT" >&2
+  fi
+
   # Re-run discovery to ensure latest values (Phase 5 idempotency)
   if [ -n "$TOOL_LIB" ] && [ -f "$TOOL_LIB/skill_root.sh" ]; then
       # shellcheck source=/dev/null
