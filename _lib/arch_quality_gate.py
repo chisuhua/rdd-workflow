@@ -705,7 +705,7 @@ def _check_handoff_actionable(ctx: dict) -> tuple[bool, Optional[str]]:
       - file exists and is valid JSON
       - `current_phase` is not `default` or empty (a real roadmap phase)
       - `discovered.adr_dir.found` is `true` (handoff is honest about artifacts)
-      - `version` is 1 (consumer compatibility)
+      - `version` is 1 or 3 (consumer compatibility; the writer emits 3)
     """
     # handoff is STATE: read it from state_root (canonical), never from the
     # artifact tree (ADR-0066 Decision 1 — otherwise the check is a false red

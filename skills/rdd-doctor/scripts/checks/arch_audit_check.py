@@ -191,13 +191,16 @@ def _check_arch_handoff(project_root: Path) -> List[Finding]:
         )]
 
     version = data.get("version")
-    if version not in (1, 2):
+    # Accepted set mirrors the schema enum (1 / 2 / 3) — the writer has emitted
+    # `version: 3` since the v3 schema, so accepting only 1 / 2 left every
+    # project that ran arch with a permanent "unknown schema version" WARNING.
+    if version not in (1, 2, 3):
         return [Finding(
             severity=Severity.WARNING,
             category=_CATEGORY,
             file=str(handoff_path),
             line=None,
-            snippet=f"unknown schema version: {version!r} (expected 1 or 2)",
+            snippet=f"unknown schema version: {version!r} (expected 1, 2 or 3)",
             fix_hint="re-run skill_use('rdd-arch') or migrate schema; see _lib/schemas/arch_handoff_schema.json",
         )]
 

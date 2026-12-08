@@ -1032,3 +1032,21 @@ def test_shape_diff_accepts_a_new_but_clean_adr(tmp_path):
     ) == []
     result = _run_shape_cli(tmp_path, "--all", "--diff-baseline")
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+# ---------------------------------------------------------------------------
+# docstring ↔ implementation consistency (ADR-0066 errata 2026-12-08)
+# ---------------------------------------------------------------------------
+
+
+def test_check_handoff_actionable_docstring_matches_accepted_versions():
+    """The docstring must not claim "version is 1" while the code accepts 1 or 3.
+
+    A stale docstring makes a reader believe the implementation is wrong
+    (the writer emits `version: 3`); this locks docstring ↔ code agreement.
+    """
+    from _lib.arch_quality_gate import _check_handoff_actionable
+
+    doc = _check_handoff_actionable.__doc__ or ""
+    assert "`version` is 1 (consumer compatibility)" not in doc
+    assert "1" in doc and "3" in doc

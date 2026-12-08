@@ -195,6 +195,53 @@ def test_handoff_v1_valid_returns_info(tmp_path: Path):
     assert "adr_count=5" in findings[0].snippet
 
 
+def test_handoff_v3_valid_returns_info(tmp_path: Path):
+    """Valid v3 handoff → INFO summary (writer emits version 3; schema enum is [1,2,3]).
+
+    The writer has produced `version: 3` since the arch-handoff v3 schema; the
+    doctor check still only accepted 1 / 2 ⇒ every project that ran arch with
+    the current writer carried a permanent "unknown schema version: 3" WARNING.
+    """
+    state = tmp_path / ".rddf" / "state"
+    state.mkdir(parents=True)
+    (state / ".arch-handoff.json").write_text(json.dumps({
+        "version": 3,
+        "adr_count": 31,
+        "arch_complete_at": "2026-12-08T00:00:00Z",
+    }))
+    findings = _check_arch_handoff(tmp_path)
+    assert len(findings) == 1
+    assert findings[0].severity == Severity.INFO
+    assert "v3" in findings[0].snippet
+
+
+def test_handoff_accepted_versions_have_no_version_finding(tmp_path: Path):
+    """version 1 / 2 / 3 → no version finding at all (no WARNING)."""
+    for version in (1, 2, 3):
+        state = tmp_path / ".rddf" / "state"
+        state.mkdir(parents=True, exist_ok=True)
+        (state / ".arch-handoff.json").write_text(json.dumps({
+            "version": version,
+            "adr_count": 1,
+            "arch_complete_at": "2026-12-08T00:00:00Z",
+        }))
+        findings = _check_arch_handoff(tmp_path)
+        assert not any(f.severity == Severity.WARNING for f in findings), (version, findings)
+        assert not any("unknown schema version" in f.snippet for f in findings), (version, findings)
+
+
+def test_handoff_unknown_version_warning_names_accepted_set(tmp_path: Path):
+    """Unknown version → WARNING whose snippet names the accepted set (1, 2 or 3)."""
+    state = tmp_path / ".rddf" / "state"
+    state.mkdir(parents=True)
+    (state / ".arch-handoff.json").write_text(json.dumps({"version": 99}))
+    findings = _check_arch_handoff(tmp_path)
+    assert len(findings) == 1
+    assert findings[0].severity == Severity.WARNING
+    assert "unknown schema version" in findings[0].snippet
+    assert "expected 1, 2 or 3" in findings[0].snippet
+
+
 def test_handoff_v2_valid_returns_info(tmp_path: Path):
     """Valid v2 handoff → INFO summary."""
     state = tmp_path / ".rddf" / "state"
