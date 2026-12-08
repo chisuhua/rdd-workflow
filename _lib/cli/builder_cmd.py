@@ -61,6 +61,10 @@ Exit codes:
   1 = Phase 0 rejected/deferred
   2 = plan quality FAIL
   3 = worktree / plan-file fail (no commit gate: archive.sh::check_worktree_commits enforces commit semantics)
+      ALSO the upstream stage scripts' cwd pre-check (phase0/phase1/phase1.5 and planner
+      entry/exit refuse a linked-worktree cwd). That check runs BEFORE the missing
+      <change-name> check, so a missing argument from a worktree cwd also returns 3
+      (not 2).
   4 = verifier halted (retry exceeded or needs_human)
   5 = review revise/abandon
   6 = deps gate FAIL (STRICT_DEPS_GATE)

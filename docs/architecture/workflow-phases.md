@@ -169,6 +169,30 @@ worktree 且未显式设置 `PROJECT_ROOT` 时，它们以 **rc=3** 拒绝（与
 并打印可直接 `cd` 过去的 main 根路径。原因：这些入口的 state 写入（`.rddf/state/**`）在 worktree
 里落的是 gitignored 副本 ⇒ 主仓永远读不到，且不报错。
 
+**写点不止 state。** 这 5 个入口既写 state（`.rddf/state/**`），也写 artifact
+（`openspec/changes/<c>/proposal.md`、`openspec/changes/<c>/tasks.md`、spec delta、
+`.rddf/plans/<c>.md`、`AGENTS.md` 的 objectives 哨兵）。守卫要挡的是 **state 落进 worktree 的
+gitignored 副本**（主仓读不到且不报错）；artifact 则落在**当次 cwd 所在的那份副本**上。
+
+**逃生阀的准确语义。** `PROJECT_ROOT=<main>` 只把 **state** 指回主仓，**artifact 的读/写仍落在主仓副本**。
+按 per-root 规则，worktree 已存在时 artifact 的权威副本在 **worktree** ⇒ 此时从主仓重跑会读/改主仓的
+**陈旧副本**：
+
+- `phase1_5_deps.sh` 的 `task_count` 取自主仓 `tasks.md` ⇒ `execution_mode_decision` 可能按陈旧值翻转（此处不告警）；
+- `phase2_execute.sh` 的 `_carry_artifacts` 不覆盖已存在且内容不同的目标 ⇒ 分叉在 stderr 报出；
+- 归档侧 `sync_worktree_artifacts` 对同一情形报冲突。
+
+⇒ **这 5 个脚本应在建树前运行**；worktree 已存在时的重跑必须显式决定 artifact 用哪一份。
+
+**守卫的覆盖边界。** 它只挡「脚本被从 worktree cwd 调用」这一条路径；agent 用 Write/Edit 直接在
+worktree 里写 `.rddf/state/**`（或直接调 `_lib.builder_handoff` 等模块）不在守卫范围内。
+
+**判据口径。** helper `_lib/worktree.sh::guard_stage_script_cwd` 比较
+`git rev-parse --absolute-git-dir` 与归一后的 `--git-common-dir`（主仓**及其子目录**两者相等 ⇒ 放行）；
+它与 Python 侧 `_lib/cli/__main__.py::_is_in_worktree()` 是**同族判据**而非同一实现：bash 两侧都做
+symlink 物理解析、Python 两侧用 `os.path.abspath`（不解析 symlink）；实测主仓与 linked worktree
+两种形态下两者结论一致。
+
 ### v4.0.1 — P0 5-option (HARD pause, per ADR-0048 §Decision 3)
 
 The P0 approval gate now offers 5 choices (was 4 in v4.0):

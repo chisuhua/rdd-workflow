@@ -55,6 +55,8 @@ role:
 > - `.rddf/plans/quick-*.md` —— 归 `rdd-quick` 所有（per ADR-0047），本 skill 只读。
 
 > ⚠️ **执行位置**：P0/P1/P1.5 的脚本（`phase0_approval.sh` / `phase1_plan.sh` / `phase1_5_deps.sh`）**必须在项目根执行**。cwd 位于 linked worktree 且未显式设置 `PROJECT_ROOT` 时，它们以 **rc=3** 拒绝并打印 main 根路径 —— 这些入口的 state 写入（`.rddf/state/**`）在 worktree 里落的是 gitignored 副本，主仓永远读不到且不报错。
+>
+> **写点不止 state**：这 3 个脚本同时写 artifact（`openspec/changes/<c>/proposal.md`、`tasks.md`、spec delta、`.rddf/plans/<c>.md`）。逃生阀 `PROJECT_ROOT=<main>` **只修 state**，artifact 的读/写仍落在主仓副本；而 worktree 已存在时 artifact 权威副本在 worktree ⇒ **这 3 个脚本应在建树前运行**，worktree 已存在时的重跑需显式决定用哪一份 artifact（否则 `phase1_5_deps.sh` 的 `task_count` 会取主仓陈旧值）。守卫只挡脚本入口，不覆盖 agent 直接写 `.rddf/state/**` 的路径。
 
 ## Stage 1 Hook（强制前置步骤, per add-guide-polling-loop-implementation AC-8）
 
