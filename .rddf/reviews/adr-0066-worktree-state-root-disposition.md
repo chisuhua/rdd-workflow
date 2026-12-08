@@ -94,3 +94,29 @@ oracle 10 条全部处置，无遗留。
 3. sourced 函数不能 `exit`（会杀调用方 shell 并跳过 `rddf_session_hook_close`）—— 用 `return 3` + 调用点 `|| exit 3`，AC-8 有机判断言。
 
 **段 B 的验收项**（本 ADR 的 V-10 / V-11 / V-12 剩余部分）：fingerprint 检测（`artifact_root` + `adr_fingerprint` + 消费侧告警）、并发确定性、submodule 两条路径断言、`rdd-planner/SKILL.md:242,251` 的读路径。
+
+---
+
+## 段 B 收口（2026-12-08 · `align-arch-state-root-diagnostics` 归档后回填）
+
+**段 B = `align-arch-state-root-diagnostics`**（已归档 2026-12-08；验收 **9 pass / 0 partial / 0 fail**；报告 `.rddf/reviews/align-arch-state-root-diagnostics-verify.md`）。本段是 ADR 元数据「审稿报告」指针所指的**段 B 交付与遗留**落点。
+
+| ADR 判据 | 段 B 交付 | 证据 |
+|---|---|---|
+| V-7（fingerprint 比对半） | ✅ AC-4 / AC-5：handoff 携带 `adr_fingerprint`，消费者在指纹或 `artifact_root` 不一致时各产生一条**非阻断** notice | `_lib/arch_fingerprint.py`、`tests/unit/test_arch_quality_gate_dual_root.py`、端到端 `run_arch_quality_report` 输出 |
+| V-10 并发确定性 | **部分**：跨树 notice 机制已交付（AC-4 / AC-5），但「两棵 worktree 按固定顺序写 ⇒ 最终内容与 revision 等于**后一个**写者」这条**直接断言未写**（段 B 拆解时被换成 notice 类 AC）。行为由「单文件原子写 + `arch_complete_revision` 递增」保证 | `tests/unit/test_arch_quality_gate_dual_root.py`；**断言缺口登记为遗留** |
+| V-11 submodule 语义 | ✅ AC-7（**落点与本篇 V-11 / Decision 4-2 的措辞不符 —— 错在 ADR 文本，不在实现**，见下方 errata） | `tests/integration/test_arch_submodule_paths.bats`（4 条，本机真跑未 skip） |
+| V-12 消费者对齐 | ✅ AC-8（**粒度较本篇要求粗**：本篇要求「两个读路径各一条断言」，实落 **1 条命令级** bats（默认读空 + resolver 命中两半）） | `tests/integration/test_arch_submodule_paths.bats` 的 planner 读路径用例；`skills/rdd-planner/SKILL.md:242,251` |
+
+**其它遗留（不在本篇范围，登记待裁）**：
+
+1. `_lib/loop/actions.py:350` / `_lib/loop/detectors.py:184` 仍以单根调用 `_read_arch_handoff_paths(project_root)`；段 B 只提供了 `state_root` 关键字（单参零改动），这两个调用点没有 canonical 根信息 ⇒ 未改。
+2. V-10 的「两棵 worktree 按序写」直接断言缺失：建议与第 1 条合并为一个小的 change 补齐。
+3. 本篇 `ADR:27` / `ADR:118`（背景失败模式 4 / Decision 5 表的「现状：相对 cwd 读」）在段 A / 段 B 后已陈旧 —— **只登记，不修改**（背景与决策表不在本次修订面）。
+
+### errata（本篇文本与代码事实不符之处）
+
+| 位置 | 本篇原文 | 代码事实 | 处置 |
+|---|---|---|---|
+| `Decision 4-2` / V-11 | 「`rddf_session_hook_close` 写 `sessions.json` 到 superproject」 | `sessions.json` 用 `PROJECT_ROOT`（= `git rev-parse --show-toplevel`）⇒ 落 **submodule 自身根**（`skills/rddf-session/scripts/rddf_session_hooks.sh:492,498,529`）；只有治理 `ledger.jsonl` 用 `_rddf_resolve_state_root` ⇒ superproject（`:502`） | **本篇文本错，实现正确**。判据文本属决策面，事后改判据 = 移动球门 ⇒ 本次不改，另开 errata / change 走审查 |
+| 「未决」条目 `version == 1` vs `version: 3` | 「既有缺陷，独立立项」 | `_lib/arch_quality_gate.py:734` 已为 `not in (1, 3)`（段 A 修） | **本篇三处同义表述**（`:28` 背景失败模式 4、`:155` 风险表、`:178` 未决条目）同时陈旧。单改一处会让 Accepted 文档自相矛盾；成对修正需动背景与后果章 ⇒ 本次**缓做**，按 oracle 判定采用保守路径，只在此登记 |

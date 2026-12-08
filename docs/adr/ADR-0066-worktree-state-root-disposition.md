@@ -4,9 +4,9 @@
 > **Date**: 2026-12-08
 > **Author**: architect
 > **Relates to**: [ADR-0033](ADR-0033-submodule-aware-project-root-resolution.md)（submodule 根）、[ADR-0064](ADR-0064-session-layering-contract.md)（session 层 stateRoot）；三段 taxonomy 出自已归档 change `fix-worktree-root-resolver-contract`；相邻居卫裁决出自已归档 change `fix-worktree-state-write-target`
-> **关联 change**: 段 A = `align-arch-state-root-in-worktree`（**已归档** 2026-12-08，验收 14 pass / 3 partial / 0 fail）；段 B = `backlog: worktree 跨树诊断（fingerprint / 并发 / submodule / planner 读路径）`（尚未立项）
-> **AC 映射**: V-1→AC-1/AC-3、V-2→AC-2、V-3→AC-2、V-4→AC-4/AC-5、V-5→AC-6、V-6→AC-7、V-7→AC-3/AC-17、V-8→AC-10、V-9→AC-9、V-12→AC-13；**V-10（并发）/ V-11（submodule）/ V-12 的 planner 两条未在段 A 交付**，登记为段 B 的验收项
-> **审稿报告**: `.rddf/reviews/adr-0066-worktree-state-root-disposition.md`（oracle REJECT → 10 条已闭合；critic model unavailable ⇒ 未转 Accepted）
+> **关联 change**: 段 A = `align-arch-state-root-in-worktree`（**已归档** 2026-12-08，验收 14 pass / 3 partial / 0 fail）；段 B = `align-arch-state-root-diagnostics`（**已归档** 2026-12-08，验收 9 pass / 0 partial / 0 fail，含已知边界见验收报告）
+> **AC 映射**: 段 A：V-1→AC-1/AC-3、V-2→AC-2、V-3→AC-2、V-4→AC-4/AC-5、V-5→AC-6、V-6→AC-7、V-7→AC-3/AC-17（ADR 可见性半）、V-8→AC-10、V-9→AC-9、V-12→AC-13；段 B：V-7 的 fingerprint 比对半→AC-4/AC-5、V-10→AC-4/AC-5（**行为已交付；「两棵 worktree 按序写」的直接断言缺失**，见审稿记录）、V-11→AC-7（**本篇 V-11 与 Decision 4-2 的措辞与代码不符**——sessions.json 实落 submodule 自身根、ledger 落 superproject，**错在 ADR 文本**；见审稿记录 errata）、V-12→AC-8（默认读空 + resolver 命中已断言；**本篇要求的「两条读路径各一条断言」只落了 1 条命令级**，见审稿记录）
+> **审稿报告**: `.rddf/reviews/adr-0066-worktree-state-root-disposition.md`（oracle REJECT → 10 条已闭合；critic model unavailable ⇒ 经用户批准单审豁免后于 2026-12-08 转 Accepted；段 A / 段 B 交付与遗留见该文件）
 
 ## 背景
 
