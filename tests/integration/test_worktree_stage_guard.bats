@@ -200,12 +200,14 @@ _probe_in() {
     [ "$rc" -eq 0 ]
 }
 
-@test "guard: 单设 RDDF_PROJECT_ROOT => 0（守卫只读 PROJECT_ROOT）" {
+@test "guard: 单设 RDDF_PROJECT_ROOT => 3（守卫只读 PROJECT_ROOT，不读 RDDF_）" {
     worktree_cwd::setup "$TMP" demo
     local rc=0
     ( cd "$WT" && env -u PROJECT_ROOT RDDF_PROJECT_ROOT="$MAIN" GUARD_LIB="$GUARD_LIB" \
-        timeout "$WORKTREE_CWD_TIMEOUT" "$BASH_ABS" "$PROBE" </dev/null ) || rc=$?
-    [ "$rc" -eq 0 ]
+        timeout "$WORKTREE_CWD_TIMEOUT" "$BASH_ABS" "$PROBE" </dev/null \
+        >"$TMP/rddf.out" 2>&1 ) || rc=$?
+    [ "$rc" -eq 3 ]
+    grep -q "RDDF_PROJECT_ROOT" "$TMP/rddf.out"
 }
 
 @test "guard: 双设且不同 => 0（PROJECT_ROOT 是唯一逃生阀）" {
@@ -381,6 +383,21 @@ _probe_in() {
     [ "$rc" -eq 3 ]
     after="$(cd "$MAIN" && find .rddf -path .rddf/wt -prune -o -type f -print0 | sort -z | xargs -0 sha256sum)"
     [ "$before" = "$after" ]
+}
+
+@test "entry: 5 个入口在主仓子目录 => rc=3 + subdirectory token（AC-2 入口级）" {
+    worktree_cwd::setup "$TMP" demo
+    mkdir -p "$MAIN/sub/dir"
+    local rel rc
+    for rel in "${ENTRIES[@]}"; do
+        rc=0
+        ( cd "$MAIN/sub/dir" && env -u PROJECT_ROOT -u RDDF_PROJECT_ROOT \
+            timeout "$WORKTREE_CWD_TIMEOUT" bash "$REPO_ROOT/$rel" demo </dev/null \
+            >"$BATS_TEST_TMPDIR/sub_entry.out" 2>"$BATS_TEST_TMPDIR/sub_entry.err" ) || rc=$?
+        [ "$rc" -eq 3 ] || { echo "$rel: rc=$rc (want 3)"; return 1; }
+        grep -q "subdirectory of the project root" "$BATS_TEST_TMPDIR/sub_entry.err" \
+            || { echo "$rel: missing subdirectory token"; return 1; }
+    done
 }
 
 @test "shape: 守卫调用行早于 PROJECT_ROOT 默认化行（5 个入口）" {
