@@ -214,3 +214,17 @@ PY
     [ "$rc" -eq 0 ] || { echo "rc=$rc"; cat "$TMP/global.out"; false; }
     [ -f "$MAIN/.rddf/state/.arch-handoff.json" ]
 }
+
+@test "Task3: 幂等 —— 持久 worktree 连跑两次 => 同一 canonical 文件 + revision 单调" {
+    local rc=0
+    _run_entries_in "$PWT" env -u PROJECT_ROOT -u STATE_ROOT -u RDDF_PROJECT_ROOT || rc=$?
+    [ "$rc" -eq 0 ]
+    local rev1 rev2
+    rev1="$(python3 -c "import json;print(json.load(open('$MAIN/.rddf/state/.arch-handoff.json')).get('arch_complete_revision',0))")"
+    rc=0
+    _run_entries_in "$PWT" env -u PROJECT_ROOT -u STATE_ROOT -u RDDF_PROJECT_ROOT || rc=$?
+    [ "$rc" -eq 0 ]
+    rev2="$(python3 -c "import json;print(json.load(open('$MAIN/.rddf/state/.arch-handoff.json')).get('arch_complete_revision',0))")"
+    [ "$rev2" -ge "$rev1" ]
+    [ ! -e "$PWT/.rddf/state/.arch-handoff.json" ]
+}
