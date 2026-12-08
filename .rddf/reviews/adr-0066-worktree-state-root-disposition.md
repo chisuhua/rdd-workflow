@@ -119,4 +119,27 @@ oracle 10 条全部处置，无遗留。
 | 位置 | 本篇原文 | 代码事实 | 处置 |
 |---|---|---|---|
 | `Decision 4-2` / V-11 | 「`rddf_session_hook_close` 写 `sessions.json` 到 superproject」 | `sessions.json` 用 `PROJECT_ROOT`（= `git rev-parse --show-toplevel`）⇒ 落 **submodule 自身根**（`skills/rddf-session/scripts/rddf_session_hooks.sh:492,498,529`）；只有治理 `ledger.jsonl` 用 `_rddf_resolve_state_root` ⇒ superproject（`:502`） | **本篇文本错，实现正确**。判据文本属决策面，事后改判据 = 移动球门 ⇒ 本次不改，另开 errata / change 走审查 |
-| 「未决」条目 `version == 1` vs `version: 3` | 「既有缺陷，独立立项」 | `_lib/arch_quality_gate.py:734` 已为 `not in (1, 3)`（段 A 修） | **本篇三处同义表述**（`:28` 背景失败模式 4、`:155` 风险表、`:178` 未决条目）同时陈旧。单改一处会让 Accepted 文档自相矛盾；成对修正需动背景与后果章 ⇒ 本次**缓做**，按 oracle 判定采用保守路径，只在此登记 |
+| 「未决」条目 `version == 1` vs `version: 3` | 「既有缺陷，独立立项」 | `_lib/arch_quality_gate.py:734` 已为 `not in (1, 3)`（段 A 修） | **已闭合（2026-12-08）**：按 oracle 判定的形状 A 处理 —— 正文原句保留 + 句末加勘误指针 + 文末「修订 2026-12-08（段 A / 段 B 交付后的勘误）」段集中记录今日事实；正文行号指针（`:723` / `:183`）是**签批时快照**（已用 `git show 38fca6b8^1` 核对：段 A 之前确实命中那两处） |
+
+### 补充登记（同批，2026-12-08 · oracle 第 2 轮抓出）
+
+| 位置 | 情况 | 处置 |
+|---|---|---|
+| 背景首句（`:13`） | 「今天两者都用一个 `PROJECT_ROOT` 变量承担三个角色」—— 段 A 已拆成三角色，时间性断言已不成立 | 已勘误（文末修订段第 1 条 + 句末指针） |
+| 背景失败模式 4 的 `adr_count` 半句 | **仍字面为真**：`adr_count` 标量至今无消费者与 artifact 集比对（它是 handoff schema 必填字段；`_lib/recommender.py:182-183` 以 `adr_count < 1` 作恢复路由输入，是其唯一非展示用途）；段 B 补上的是**集合**这一半（`adr_fingerprint`） | 修订段明确区分两半，**不**把标量半句标成已覆盖（避免过度更正） |
+| Decision 3（`:100`） | 本篇写 `adr_fingerprint` = 「`adr_count` + 排序后 `completed_adr_ids` 的哈希」，实现只哈希 id 集（`_lib/arch_fingerprint.py`） | **登记不改**（决策面）：实现为准，另案 |
+| 背景章表格的 `arch_quality_gate.py:70,706` 与 `:723` / `:183` 等行号指针 | 段 A 增行后部分指针已漂移 | 正文保留（**签批时快照**），另案统一刷新 |
+| 背景失败模式 3（`:27`）/ Decision 5 表（`:118`） | 「现状：相对 cwd 读」在段 A / 段 B 后已陈旧 | **登记不改**（背景与决策表不在本次修订面），另案 |
+| 代码注释 `_lib/arch_quality_gate.py` 的 `_check_handoff_actionable` docstring | 仍写「`version` is 1 (consumer compatibility)」，与实现（接受 1 与 3）矛盾 | **属实现面（builder 域）**，architect 不写 `_lib/**` ⇒ 另案交 builder |
+
+**形状选择（记录）**：本轮采用 oracle 推荐的**形状 A**（正文原句保留 + 句末勘误指针 + 文末修订段），依据 = 本仓 ADR 不可变口径（`docs/architecture/extension-points.md`「ADRs are immutable historical records」；`ADR-0057` / `ADR-0046` 的「头部加指针、不改正文」先例；同型先例 `ADR-0017` 的「Status 前向指针 + 文末修订段」（critic 指出同型不止一处：`ADR-0060` / `ADR-0036` / `ADR-0061` 亦是「正文指针 + 修订段」））。形状 B（就地改写正文）与该口径冲突，已排除。
+
+**backlog 登记**：Status 行已 172 字符（< `ARCH_ADR_STATUS_MAX` 200），行内既有审稿史负担属既有债；本轮范围不动 Status 原措辞 ⇒ 登记 backlog，不在本轮处理。
+
+**闭合复审后的追加登记（2026-12-08）**
+
+| 位置 | 情况 | 处置 |
+|---|---|---|
+| `rddf doctor` 的 arch-audit 检查（`skills/rdd-doctor/scripts/checks/arch_audit_check.py`） | 仍只接受 `version` 1 / 2，而写者产 `version: 3` ⇒ 用当前写者跑过 arch 的项目，每次 `rddf doctor` 仍报一条 `WARNING: unknown schema version: 3` —— 与本篇「永久 warning」同根因的**滞后消费者**（本仓自身未暴露：其 `.rddf/state/.arch-handoff.json` 是 2026-08-15 的 v2 旧件） | **登记不改**（属实现面 / builder 域），另案；修订段第 2、3 条的「接受 1 与 3」已限定到 `_check_handoff_actionable` |
+| 修订段第 2 条括注「消费者接受 1 与 3」 | 原措辞过宽（绝对化断言） | 已限定到具体 check，并指向 doctor 那条另案 |
+| 未决章条目句末「。」 | 加指针时被删（与 `:28` / `:155` 不一致） | 已补回 |

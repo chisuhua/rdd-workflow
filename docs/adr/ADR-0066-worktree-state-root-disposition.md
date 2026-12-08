@@ -1,6 +1,6 @@
 # ADR-0066: Worktree 形态下的 state 根处置 —— state-only 入口的三角色拆分与 change worktree 拒执行
 
-> **Status**: Accepted（2026-12-08）—— oracle 第 1 轮 REJECT 的 10 条全部闭合；critic **连续不可用**（`Model unavailable`），经用户明确批准「oracle 单审 + 内置自检」豁免后转 Accepted（见审稿记录）
+> **Status**: Accepted（2026-12-08）—— oracle 第 1 轮 REJECT 的 10 条全部闭合；critic **连续不可用**（`Model unavailable`），经用户明确批准「oracle 单审 + 内置自检」豁免后转 Accepted（见审稿记录）；2026-12-08 勘误见文末修订段
 > **Date**: 2026-12-08
 > **Author**: architect
 > **Relates to**: [ADR-0033](ADR-0033-submodule-aware-project-root-resolution.md)（submodule 根）、[ADR-0064](ADR-0064-session-layering-contract.md)（session 层 stateRoot）；三段 taxonomy 出自已归档 change `fix-worktree-root-resolver-contract`；相邻居卫裁决出自已归档 change `fix-worktree-state-write-target`
@@ -10,7 +10,7 @@
 
 ## 背景
 
-`rdd-arch` 的两个入口（`write_arch_handoff.sh`、`arch_quality_report.sh`）只**写 state**，但**读 artifact**（ADR / roadmap / theme doc）。今天两者都用 `PROJECT_ROOT="${PROJECT_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"`，一个变量同时承担三个角色：
+`rdd-arch` 的两个入口（`write_arch_handoff.sh`、`arch_quality_report.sh`）只**写 state**，但**读 artifact**（ADR / roadmap / theme doc）。今天两者都用 `PROJECT_ROOT="${PROJECT_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"`，一个变量同时承担三个角色〔2026-12-08 勘误：见文末修订段〕：
 
 | 角色 | 用法 | 位置 |
 |---|---|---|
@@ -25,7 +25,7 @@
 1. **「state-only」名不副实**：`write_arch_handoff.sh:52-80` 的后置钩子用同一个 root 跑 reflect（写 `reflect-friction.log`）与 `safe_recompute_planner_feedback(root)`（**读** handoff / improvements、**写** `.planner-feedback.json`）。只挪 handoff 的落点会让 feedback 继续落 worktree，且用「已被迁走的 handoff」判成「无 arch」⇒ ADR-0042 反馈链静默分裂。
 2. **Python 门是单根签名**：`ArchQualityReport.verify(project_root)` 把 artifact 扫描与 handoff 检查绑在 `ctx = {"project_root": ...}`（`arch_quality_gate.py:783-802`）。只拆 bash 变量 ⇒ 传 artifact 根则 handoff 读不到（假红，`STRICT_ARCH_GATE=yes` 直接 exit 1）、传 state 根则扫主仓陈旧 ADR（假绿）。
 3. **消费者名单不完整**：`rdd-planner/SKILL.md:242,251` 按 **cwd 相对路径**读 `.rddf/state/.arch-handoff.json`；`rdd-arch/SKILL.md:147` 跑 `rddf arch status --project-root "$PROJECT_ROOT"`，而 `:235/:294/:431` 把它设为 `--show-toplevel`。归一到 canonical 后，这两条读路径仍读 worktree 空目录。
-4. **`adr_count` 与 artifact 集无任何消费者比对**；且 `_check_handoff_actionable` 要求 `version == 1`（`arch_quality_gate.py:723`）而写者写 `version: 3`（`write_arch_handoff.py:183`）⇒ 今天每次真实 run 都带一条**永久 warning**，该 check 不能当陈旧信号用。
+4. **`adr_count` 与 artifact 集无任何消费者比对**；且 `_check_handoff_actionable` 要求 `version == 1`（`arch_quality_gate.py:723`）而写者写 `version: 3`（`write_arch_handoff.py:183`）⇒ 今天每次真实 run 都带一条**永久 warning**，该 check 不能当陈旧信号用。〔2026-12-08 勘误：见文末修订段〕
 5. **「A 树的裁决 + B 树的状态」**：report 写 canonical、`verify()` 扫 artifact_root ⇒ canonical 消费者会把 worktree 的裁决当成 canonical 的裁决。
 
 ### 两个必须分开的 worktree 形态
@@ -152,7 +152,7 @@ state_root    = _resolve_project_root() —— 写 .rddf/state/**
 - **submodule 是 worktree**：Decision 4-1 的缺口未修，登记。
 - **canonical 不可写**：state-only 入口 MUST 响亮失败（非零 + 消息），**不得**回落 worktree。
 - **`.arch-handoff.json.lock` 跨树共享**（timeout 10s）：慢盘/高并发可能超时；本 ADR 不缓解。
-- `_check_handoff_actionable` 的 `version == 1` 与写者 `version: 3` 冲突是**既有缺陷**（永久 warning），独立立项修；本 ADR 不以它为陈旧信号。
+- `_check_handoff_actionable` 的 `version == 1` 与写者 `version: 3` 冲突是**既有缺陷**（永久 warning），独立立项修；本 ADR 不以它为陈旧信号。〔2026-12-08 勘误：见文末修订段〕
 
 **回滚路径**：撤销两个入口的双根拆分即回到现状（state 落 cwd）；`artifact_root` / `adr_fingerprint` 是 handoff 的**增量字段**（`version: 3` 已存在），回滚时消费者忽略即可，**无数据迁移**；本 ADR 未引入锁或仲裁机制 ⇒ 无额外并发状态需要回滚。
 
@@ -175,7 +175,29 @@ state_root    = _resolve_project_root() —— 写 .rddf/state/**
 
 ## 未决 / 不在本篇范围
 
-- `_check_handoff_actionable` 的 `version == 1` vs 写者 `version: 3`（既有缺陷，独立立项）。
+- `_check_handoff_actionable` 的 `version == 1` vs 写者 `version: 3`（既有缺陷，独立立项）。〔2026-12-08 勘误：见文末修订段〕
 - session 层 submodule 语义统一（Decision 4 只登记）。
 - deps 两个 state-only 入口与 `scripts/approve_proposal.sh` 的归一（另案，见 `fix-stage-entry-root-alignment` 登记项）。
 - mixed 入口守卫（段 1，已归档）。
+
+## 修订 2026-12-08（段 A / 段 B 交付后的勘误）
+
+本段只记录**事实性勘误**，**不取代**本篇任何决策（ADR 不可变原则见 `docs/architecture/extension-points.md`；增补范式同 [ADR-0017](ADR-0017-rddf-session.md) 文末修订段）。正文各句保留**签批时**的字面表述（其行号指针亦为签批时快照），今日事实集中在本段。
+
+**已勘误**
+
+1. **背景首句**（两个入口「今天」共用一个 `PROJECT_ROOT` 变量承担三个角色）：段 A 已把该变量拆成三个角色 —— `ARTIFACT_ROOT`（artifact 读根）/ `STATE_ROOT`（canonical 写根）/ `TOOL_ROOT`（工具包定位）；`PROJECT_ROOT` 保留为 artifact 根的默认值来源与导出别名。
+2. **背景失败模式 4**：
+   - `adr_count` **至今无任何消费者拿它与 artifact 集比对**（它是 handoff schema 的必填字段；`_lib/recommender.py` 以 `adr_count < 1` 作恢复路由输入）—— 该半句仍成立；被补上的是**集合**这一半：handoff 携带 `adr_fingerprint`，与消费者自身 ADR 集不一致时产生一条**非阻断** notice。
+   - `version == 1` vs 写者 `version: 3` 造成的**永久 warning 已消失**（就本篇点名的 `_check_handoff_actionable` 而言）：它接受 `version` 1 与 3；`rddf doctor` 的 arch-audit 检查仍只接受 1 / 2（另案，见下）。
+3. **后果章风险行**：「独立立项修」已由段 A 顺手修掉（`_check_handoff_actionable` 接受 1 与 3）；本篇「不以它为陈旧信号」的结论不变。
+4. **未决章条目**：`version == 1` vs `version: 3` **已解决（段 A）**，保留为历史登记 —— 签批时判为独立立项，实际由兄弟 change 顺手修掉。
+
+**登记不改（另案）**
+
+- **Decision 3** 对 `adr_fingerprint` payload 的描述（本篇写作「`adr_count` + 排序后 `completed_adr_ids` 的哈希」，实现只哈希 id 集）—— 实现为准；改 Decision 属决策面修订。
+- 背景章表格与 Decision 5 表中**签批时快照**的行号指针与「现状：相对 cwd 读」等表述 —— 统一刷新属另案。
+- `_check_handoff_actionable` 的 docstring 仍写「`version` is 1」，与实现（接受 1 与 3）不一致 —— 属实现面（builder 域），另案。
+- `rddf doctor` 的 arch-audit 检查仍只接受 `version` 1 / 2（`skills/rdd-doctor/scripts/checks/arch_audit_check.py`）⇒ 写者产出 `version: 3` 时它仍报一条 WARNING —— 同根因的滞后消费者，属实现面（builder 域），另案。
+
+逐条证据见 `.rddf/reviews/adr-0066-worktree-state-root-disposition.md`。
