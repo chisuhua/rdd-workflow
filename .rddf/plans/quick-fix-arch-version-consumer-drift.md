@@ -38,5 +38,8 @@
 
 ## Acceptance
 
-- [x] AC-1: `arch_audit_check` 对 `version` 为 1 / 2 / 3 的 handoff **不产生** version finding；对未知版本（如 99）**仍产生**一条 WARNING（不误放行）。
-- [x] AC-2: `_check_handoff_actionable` 的 docstring 不再出现「`version` is 1」，且明确写出接受 1 与 3；既有 `_check_handoff_actionable` / arch 门测试仍全绿（接受集合本身不变）。
+> **判定**：2 / 2 pass（2026-12-08）—— verdict 见 `.rddf/reviews/fix-arch-version-consumer-drift-verify.md`，审计记录见 `.rddf/state/.quick-history.jsonl`。
+> 本段的勾选框保持未勾选：它是**判据清单**（quick 路径的 AC 唯一来源，由 `sync_ac_to_proposal.py` 同步到 proposal.md），执行进度记在上方 TDD 步骤的勾选框。
+
+- [ ] AC-1: `arch_audit_check` 对 `version` 为 1 / 2 / 3 的 handoff **不产生** version finding；对未知版本（如 99）**仍产生**一条 WARNING（不误放行）。
+- [ ] AC-2: `_check_handoff_actionable` 的 docstring 不再出现「`version` is 1」，且明确写出接受 1 与 3；既有 `_check_handoff_actionable` / arch 门测试仍全绿（接受集合本身不变）。
