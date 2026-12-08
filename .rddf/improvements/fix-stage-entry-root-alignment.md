@@ -4,7 +4,7 @@
 阶段: phase-1
 分类: core-impl
 类型: fix
-状态: 待审查（2026-12-08 · planner · metis 第 1 轮 15 条 finding 已逐条并入 · 拆为段 1 / 段 2）
+状态: 已批准（2026-12-08 · planner · metis 第 1 轮 15 条 finding 已逐条并入 · 4 个待裁决点按建议采纳 · 段 1 待实施，段 2 另开 change）
 主题: 段 1 = cwd 身份判定 + 有界分类表（机制）；段 2 = state-only 入口的 state 根归一（依赖两个待裁决点）
 依赖: fix-worktree-state-write-target（已归档 2026-12-08，守卫 `guard_stage_script_cwd`）；fix-worktree-root-resolver-contract（已归档，三个根的 taxonomy + canonical-root 契约）；fix-spec-delta-modified-body-duplication（已归档 2026-11-29，delta 载体形态已可用）
 roadmap_ref:
@@ -197,9 +197,11 @@ AC-11 的判据是 `grep -rn 'PROJECT_ROOT:-$(pwd)' skills/ scripts/` ⇒ 只覆
 - 段 1 建议拆成 3 个 commit：① 守卫谓词收紧 + 形态用例（含既有那条翻转）；② 分类表 + 扫描器自测；③ 文档反回归 + delta 载体。
 - 先跑 AC-1/AC-4 的红→绿，再扩 AC-6..AC-8。
 
-## 待裁决点（P0 / 用户）
+## 裁决结论（2026-12-08 · 用户已确认，4/4 按建议采纳）
 
-1. **段 2 的语义裁决 · change worktree (a) vs 持久 worktree (b)**：metis #2 —— (a) rdd-builder P2 建的 change worktree（arch 的 artifact 在那棵树、handoff 若归一到主仓会「描述主仓不存在的 ADR」）；(b) 用户项目本身就是 linked worktree（canonical = 主仓，归一是 ADR-0033 的既定语义）。**倾向方案**：段 2 采用「**state 归一到 canonical + artifact 读根留在 cwd**」的三角色拆分，并额外规定「cwd 位于 `<project>/.rddf/wt/**`（change worktree）⇒ 拒绝执行」——因为 change worktree 里跑 arch 本就不该发生（arch 在建树前），而持久 worktree 必须能跑 ⇒ **待确认**。
-2. **段 2 的并发取舍**：归一后多个 worktree 的 arch 写同一个 canonical `.arch-handoff.json` ⇒ last-writer-wins（`FileLock` 只防 JSON 损坏）。**注意**：这不是本稿引入的新风险 —— per-root 规则早已规定 state → canonical，P2/P2.5/P3 就在 worktree 里写主仓 state ⇒ 同类覆盖已存在。**倾向**：显式接受并登记（与既有规则一致），不引入来源记录机制。**待确认**。
-3. **AC-4 的 deps 两项**：段 1 不做（已登记到段 2）—— **待确认**（metis 要求二选一，不得留逃生条款）。
-4. **段 1 是否带 delta**：建议带（只 MODIFIED）；若不带须走 `skip_specs`。**待确认**。
+1. **段 2 语义 · change worktree (a) vs 持久 worktree (b)** ⇒ **采纳倾向方案**：段 2 采用三角色拆分（`state_root` = canonical、`artifact_root` = cwd 的 toplevel、`tool_root` = `BASH_SOURCE`/`PKG_ROOT`），并规定「cwd 位于 `<project>/.rddf/wt/**`（change worktree）⇒ 拒绝执行」。理由：(a) 下 arch 的 artifact 在 worktree、state 归主仓会产生「描述主仓不存在的 ADR」的半真状态，而 arch 本应在建树前跑；(b) 是 ADR-0033 的既定语义，必须能跑。
+2. **段 2 并发** ⇒ **采纳**：显式接受 last-writer-wins 并登记（per-root 规则早已规定 state → canonical，P2/P2.5/P3 就是从 worktree 写主仓 state）⇒ 不引入来源记录机制。
+3. **deps 两项** ⇒ **采纳**：段 1 不做，`disposition = registered` 指向本稿 §登记项（段 2 候选），不留「若仅登记则写理由」这类逃生条款。
+4. **段 1 delta** ⇒ **采纳**：带 delta，且**只 MODIFIED** `upstream-stage-scripts-fail-loud-in-worktree`（生成器单模式，见 §delta 需求）。
+
+**对段 1 的影响**：无阻塞。上述 4 条中只有 1、2 约束段 2（另开 change），3、4 已按裁决写进本文的登记项与 delta 需求段。
