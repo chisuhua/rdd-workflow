@@ -261,6 +261,8 @@
 
 
 
+| [align-arch-state-root-in-worktree](improvements/align-arch-state-root-in-worktree.md) | P1 | 2026-12-08 | 已批准（2026-12-08 · 用户确认 planner 的 3 项裁决建议）—— 执行 ADR-0066 D1/D2/D5：**段 A** = 三角色拆分（tool/artifact/state）+ 四个写入落点 + Python 双根门（handoff 从 state 读、路径在 artifact join）+ change worktree 拒绝（三判据，2/3 仅在 linked worktree 下生效）+ 函数化拒绝契约（return 3 + 调用点失败即 exit 3）+ `write_arch_handoff_env` 兼容 + `artifact_root` 字段 + 陈旧副本告警 + `arch status` 读路径 + ledger 翻面 + ADDED 3 条 requirement。裁决：① ADR-0066 在 P1 完成前补审转 Accepted；② `version in (1,3)` 纳入本 change；③ 段 B（fingerprint/并发/submodule/planner 读路径）另开 change。17 条 AC；段 A 无阻塞 |
+
 ## 已实施
 | [fix-phase2-worktree-fallback-runs-in-main-repo](improvements/fix-phase2-worktree-fallback-runs-in-main-repo.md) | P1 | 2026-11-30 | 已实施 |
 | [fix-planner-handoff-awaiting-builder-prune](improvements/fix-planner-handoff-awaiting-builder-prune.md) | P2 | 2026-11-30 | 已实施 |

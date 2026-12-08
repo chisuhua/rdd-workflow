@@ -4,7 +4,7 @@
 阶段: phase-4
 分类: core-impl
 类型: fix
-状态: 待审查（2026-12-08 · planner · metis 第 1 轮 23 条已并 · 交付分段 A / B）
+状态: 已批准（2026-12-08 · planner · metis 第 1 轮 23 条已并 · 3 项待裁决点按建议采纳 · 段 A 待实施，段 B 另开 change）
 主题: 多方对称与回归
 依赖: ADR-0066（Proposed；critic 模型不可用待补审）；fix-stage-entry-root-alignment（段 1 已归档 2026-12-08）；fix-worktree-root-resolver-contract（三根 taxonomy）；fix-worktree-state-write-target（mixed 入口守卫）
 roadmap_ref:
@@ -180,8 +180,10 @@ roadmap_ref:
   3. 形态分治保护 + 函数化拒绝 + `arch status` 读路径 + ledger 翻面 + delta
 - AC-15 的三条命令在每个 commit 前都跑；`bats` 只跑目标文件（31 条），不跑全量 integration。
 
-## 待裁决点（P0 / 用户）
+## 裁决结论（2026-12-08 · 用户已确认，3/3 按建议采纳）
 
-1. **ADR-0066 的补审时机**：ADR 仍 Proposed（critic 模型不可用）。**倾向**：P1 完成前必须补审转 Accepted；若到时仍不可用，按「用户批准单审豁免」处理并记录。**待确认**。
-2. **`version in (1,3)` 是否纳入本 change**：metis 指出它是永久 warning；纳入 = 多改 1 个文件 + 1 条 AC，但让 gate 报告可读。**倾向纳入**。**待确认**。
-3. **段 B 是否合并**：倾向不合并（段 A 已含 `arch status` 出口，不留盲区）。**待确认**。
+1. **ADR-0066 补审时机** ⇒ **采纳**：P1 完成前必须补审转 Accepted；届时 critic 仍不可用 ⇒ 按「用户批准单审豁免」处理并写入审稿记录。
+2. **`version in (1,3)`** ⇒ **采纳纳入本 change**（接受 1 与 3，消掉每次真实 run 的永久 warning）。
+3. **段 B 是否合并** ⇒ **采纳不合并**：段 A 已含 `arch status` 出口，不留盲区；段 B 另开 change。
+
+**对段 A 的影响**：无阻塞，可立即立项（P0 前置：improvement 已批准 + planner-handoff 已登记）。
