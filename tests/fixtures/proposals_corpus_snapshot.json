@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-09T02:53:10.852115+00:00",
+  "generated_at": "2026-12-09T03:02:48.955280+00:00",
   "corpus_count": 355,
   "shape_labels": {
-    "table_row": 2494,
+    "table_row": 2509,
     "bullet": 12521,
     "numbered": 1219,
-    "other": 16600
+    "other": 16604
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1864,10 +1864,10 @@
     },
     "fix-rdd-quick-closeout-gaps": {
       "labels": {
-        "table_row": 5,
+        "table_row": 20,
         "bullet": 37,
         "numbered": 3,
-        "other": 53
+        "other": 57
       },
       "sha256": "ffbcf03195828f66ce5305dc32d5bf53c0d395e7ad66a04e20b09daf3782ab99"
     },

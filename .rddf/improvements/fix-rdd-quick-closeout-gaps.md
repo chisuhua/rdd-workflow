@@ -132,6 +132,29 @@ P3 有 fail 且重试耗尽。期望：**不跑收口**；`dispatch_quick_outcom
 - [ ] **AC-20** `project_root != state_root`（worktree）时收口拒绝（exit 2），不静默按单根处理。
 - [ ] **AC-21** 回归：`./test.sh --gates` + `--quick` 全绿；`bash tests/scripts/check_test_isolation.sh` 通过。
 
+## metis 结论（2026-12-09 · 第 2 轮）
+
+metis 针对本次重写给出 6 节材料（无判定行）。14 条建议的处置：
+
+| # | 建议 | 处置 |
+|---|---|---|
+| 1 | AC 形态不可机读（精确匹配标题 + 只数 checkbox + 表格只认 `AC-N`） | ✅ 采纳：5 段 + `## Acceptance` + 21 条 checkbox；三个消费端实测通过 |
+| 2 | `git commit --amend` 无条件有害（tracked=false 从未 amend） | ✅ 采纳：改 tracked=true 专属 + AC-13 判两态 |
+| 3 | AC-11 与 AC-4/AC-6 三方矛盾 | ✅ 采纳：改直调 python 入口 + 禁止桥副本（AC-10/AC-11） |
+| 4 | ADR-0066 段 B 两条遗留该拆 | ✅ 采纳：拆到 Out of Scope（`fix-loop-arch-handoff-state-root`） |
+| 5 | 「本稿修不修由 P0 定」把未决推给审批门 | ✅ 采纳：改「不修」+ Out of Scope 具名 |
+| 6 | `openspec archive` 调用者二选一 | ✅ 采纳：写死为收口脚本 + 声明解释覆盖 ADR 表末行字面 |
+| 7 | AC-8 用「守卫被复用」判幂等不成立（守卫 warn-only） | ✅ 采纳：改「不调用 archive + 目录数不变 + mtime 不变」 |
+| 8 | `quick_closeout.sh` 双形态危险 | ✅ 采纳：纯库 + 直接执行 fail loud |
+| 9 | 补 5 条 AC（升级路径 / mode b builder 写面 / 断点 / 文件缺失 / 逃生阀失败路径） | ✅ 采纳：AC-3 / AC-5 / AC-16 / AC-14 / AC-17 |
+| 10 | 脏工作区守卫 | ✅ 采纳：AC-18 |
+| 11 | 「metis 处置表 + 流程留痕」属 review 内容 | ⚠️ 部分采纳：删了 13 行处置表；「流程留痕」三行保留（跨稿固定约定，3 行，不影响 5 段提取） |
+| 12 | AC-14 句内矛盾（替换 vs 新增） | ✅ 采纳：改为「保留原两条 + 新增一条」（AC-15） |
+| 13 | delta 只写 Requirement 名会漏后半句 | ✅ 采纳：§What Changes 5 指名两个子句 + 明写「`archive script keeps its content hash` 不改」 |
+| 14 | AC-12 依赖现状不可重复 | ✅ 采纳：改 fixture 复现 |
+
+未采纳 1 条（#11 的「流程留痕」移出）：它已是本仓 improvement 的跨稿约定，且只有 3 行。
+
 ## 流程留痕
 
 - 起草者：builder（代 planner，用户口令「按你推荐的路径实施」）· 2026-12-08
