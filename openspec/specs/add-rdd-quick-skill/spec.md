@@ -2,7 +2,9 @@
 
 ## Purpose
 TBD - created by archiving change add-rdd-quick-skill. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: rdd-quick skill exists with ADR-0028 role boundaries
 A new skill MUST exist at `skills/rdd-quick/SKILL.md` with complete frontmatter (`name`, `description`, `license`, `compatibility`, `metadata`, `role`) where `role.boundaries` declares ownership of the quick-path artifacts and explicitly disclaims all four-stage artifacts.
 
@@ -117,7 +119,10 @@ Each execution MUST append exactly one JSONL line to `.rddf/state/.quick-history
 - **AND** the write MUST use a temp-file-plus-rename sequence
 
 ### Requirement: zero pollution of the four-stage path
+
 The implementation MUST be additive only — it MUST NOT modify the archive or planner contracts, and MUST NOT write four-stage state files.
+
+**Mode (a) exception**: when rdd-quick was dispatched from rdd-builder P0 (`approval_status=dispatched_to_quick`), the **archive-side closeout entry** (not rdd-quick itself) MUST reconcile that change's own bookkeeping — its `iteration.json` entry, its membership in `.planner-handoff.json`, its `dispatch_quick_outcome` in the builder handoff, and its `plan_path`. rdd-quick MUST NOT write those files in either mode; the write is owned by the archive side, and the write scope is limited to the dispatched change.
 
 #### Scenario: archive script keeps its content hash
 - **WHEN** the change is complete
@@ -136,12 +141,22 @@ The implementation MUST be additive only — it MUST NOT modify the archive or p
 - **AND** the `role:` frontmatter block MUST be byte-identical
 
 #### Scenario: four-stage state files are not written
-- **WHEN** a full rdd-quick run completes
+- **WHEN** a full rdd-quick run completes in mode (b) (direct invocation, no openspec change)
 - **THEN** `.rddf/state/iteration.json` MUST be unchanged
 - **AND** `.rddf/state/sessions.json` MUST be unchanged
 - **AND** `.rddf/state/roadmap-state.json` MUST be unchanged
 - **AND** no directory under `.rddf/wt/` MUST be created
 - **AND** no file under `openspec/changes/` or `openspec/specs/` MUST be created
+
+#### Scenario: mode (a) closeout reconciles only its own change
+- **WHEN** a rdd-quick run completes in mode (a) (dispatched from rdd-builder P0) and the archive-side closeout entry runs
+- **THEN** `iteration.json` MUST be unchanged EXCEPT for the dispatched change's own entry, which MUST be marked `archived`
+- **AND** `.planner-handoff.json` MUST be unchanged EXCEPT that the dispatched change MUST be absent from both `awaiting_builder` and `proposals_ready`
+- **AND** the dispatched change's builder handoff MUST carry `dispatch_quick_outcome` in `{completed, escalated, unverified}`
+- **AND** `.rddf/state/sessions.json` MUST NOT be written by the closeout entry
+- **AND** `.rddf/state/roadmap-state.json` MUST be unchanged
+- **AND** no directory under `.rddf/wt/` MUST be created
+- **AND** the only path created under `openspec/changes/` MUST be `openspec/changes/archive/<date>-<change>/` for the dispatched change
 
 #### Scenario: environment variables use a reserved prefix
 - **WHEN** rdd-quick environment variables are documented
@@ -169,4 +184,3 @@ A new ADR plus AGENTS.md and README updates MUST distinguish rdd-quick from the 
 - **THEN** it MUST contain an rdd-quick section listing the reserved environment variables
 - **WHEN** `README.md` skill list is read
 - **THEN** it MUST contain a `rdd-quick/SKILL.md` entry
-

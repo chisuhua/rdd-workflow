@@ -263,10 +263,7 @@
 
 
 
-| [fix-arch-version-consumer-drift](improvements/fix-arch-version-consumer-drift.md) | P2 | 2026-12-08 | 已批准（2026-12-08 · 用户口令「切 builder 开个小 change 清掉」）—— 清 ADR-0066 勘误段登记的两条 builder 域遗留：① doctor 的 arch-audit 仍判 version not in (1,2) ⇒ 用当前写者跑过 arch 的项目每次 doctor 都留一条 WARNING；② arch 门 `_check_handoff_actionable` docstring 仍写「version is 1」与实现矛盾。2 条 AC；rdd-quick 路径（无 openspec change / 无 worktree） |
 
-| [fix-rdd-quick-ac-bridge](improvements/fix-rdd-quick-ac-bridge.md) | P1 | 2026-12-08 | 已批准（2026-12-08 · 用户口令「按你推荐的路径实施」）—— 修 rdd-quick 的 AC 桥接从未生效：消费端 `_lib/verifier/protocol.py` 的 `_AC_SECTION_HEADERS` 不容带后缀的段头（实测 parse_acs 返回空），生产端 `sync_ac_to_proposal.py` 只认未勾选 AC。4 条 AC；无 delta（spec 只要求协议 specify AC extraction rules） |
-| [fix-rdd-quick-closeout-gaps](improvements/fix-rdd-quick-closeout-gaps.md) | P2 | 2026-12-09 | 已批准（2026-12-09 · 用户口令「切 planner 并动手」）—— rdd-quick mode (a) 的归档收口真正归位：实测复现三次（iteration 停在 proposed / planner-handoff 残留 / dispatch_quick_outcome 无写入方 / plan_path 悬空 / improvement 停在「已批准」段）。架构前提 = ADR-0067（Accepted 2026-12-09）；本稿按其对账重写 + metis 第 2 轮 14 条处置。**21 条 AC**（AC-1..AC-12 由 ADR-0067 V-1..V-12 映射，AC-13..AC-21 为本次补充：tracked 两态 / delta 预检 / SKILL 断言 / 断点恢复 / 逃生阀失败路径 / 脏工作区 / 逃生阀不继承 / worktree 拒绝 / 回归）。~10 文件：`_lib/quick_closeout.sh`（新，纯库）/ `post_archive.py` + `repair.py`（plan_path 可选参数）/ `cleanup_context.sh`（第三值）/ `rdd-quick/SKILL.md`（mode 分治）/ `v4-pipeline-data-flow.md` / delta / 测试。**范围拆出**：ADR-0066 段 B 的 loop 双根遗留归 `fix-loop-arch-handoff-state-root`（待立项）。recommended_route=complex |
 
 ## 已实施
 | [fix-phase2-worktree-fallback-runs-in-main-repo](improvements/fix-phase2-worktree-fallback-runs-in-main-repo.md) | P1 | 2026-11-30 | 已实施 |
@@ -308,6 +305,9 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [fix-rdd-quick-closeout-gaps](improvements/fix-rdd-quick-closeout-gaps.md) | P2 | 2026-12-09 | 已实施 |
+| [fix-rdd-quick-ac-bridge](improvements/fix-rdd-quick-ac-bridge.md) | P1 | 2026-12-09 | 已实施 |
+| [fix-arch-version-consumer-drift](improvements/fix-arch-version-consumer-drift.md) | P2 | 2026-12-09 | 已实施 |
 | [align-arch-state-root-diagnostics](improvements/align-arch-state-root-diagnostics.md) | P1 | 2026-12-08 | 已实施 |
 | [align-arch-state-root-in-worktree](improvements/align-arch-state-root-in-worktree.md) | P1 | 2026-12-08 | 已实施 |
 | [fix-stage-entry-root-alignment](improvements/fix-stage-entry-root-alignment.md) | P2 | 2026-12-08 | 已实施 |
