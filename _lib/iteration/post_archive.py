@@ -190,6 +190,7 @@ def sync_iteration_after_archive(
     project_root: str,
     change_name: str,
     archive_commit_sha: Optional[str] = None,
+    plan_path: Optional[str] = None,
 ) -> Optional[str]:
     """Transition a change to 'archived' in iteration.json (idempotent).
 
@@ -207,7 +208,9 @@ def sync_iteration_after_archive(
         HIGHER (fix-iteration-tasks-done-stale-after-archive); never lowered,
         so a skeleton tasks.md cannot zero out a good value
       - tasks_total: raised to the archive's real count the same way
-      - plan_path: set to .rddf/plans/<name>.md if not already set
+      - plan_path: set to .rddf/plans/<name>.md if not already set;
+        an explicit ``plan_path`` argument OVERWRITES whatever is there
+        (rdd-quick mode (a) plans live at ``.rddf/plans/quick-<name>.md``)
       - no effective change ⇒ the file is NOT rewritten at all
 
     Args:
@@ -320,8 +323,16 @@ def sync_iteration_after_archive(
         if not isinstance(recorded_total, int) or total > recorded_total:
             fields["tasks_total"] = total
 
-    # plan_path: standard convention
-    if "plan_path" not in existing:
+    # plan_path: standard convention unless the caller knows the real one.
+    #
+    # The `plan_path` argument exists for rdd-quick mode (a), whose plan file
+    # is `.rddf/plans/quick-<change>.md` (ADR-0067 Decision 7). It OVERWRITES
+    # an existing value on purpose: a stale `.rddf/plans/<change>.md` pointer
+    # is exactly the drift this parameter repairs, and "the existing value
+    # looks right" is not something the archive side can judge.
+    if plan_path is not None:
+        fields["plan_path"] = plan_path
+    elif "plan_path" not in existing:
         fields["plan_path"] = f".rddf/plans/{change_name}.md"
 
     # Apply mutation via store (handles lock + schema validation + atomic write)

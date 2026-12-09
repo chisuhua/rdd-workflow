@@ -140,9 +140,12 @@ setup() {
 # worktree copy are byte-identical (including both-missing), the pair is judged
 # "no real divergence" and the sync is a no-op instead of a conflict. The
 # four-grid decision logic is otherwise untouched, and the change adds NO writes
-# (the new path writes strictly less than before). rdd-quick never reaches this
-# function (`skills/rdd-quick/` references neither `archive_change` nor
-# `sync_worktree_artifacts`) => the zero-pollution invariant still holds.
+# (the new path writes strictly less than before). rdd-quick itself still never
+# reaches this function: `skills/rdd-quick/` references neither `archive_change` nor
+# `sync_worktree_artifacts`. Since ADR-0067 mode (a) delegates archiving to the
+# archive-side entry `_lib/quick_closeout.sh` (which DOES call into this library),
+# the invariant is now stated as: the skill layer must not call it directly.
+# => the zero-pollution invariant still holds.
 LOCKED_ARCHIVE_SH="be52504c2241348b8dd431d2dbcba684dd8007f8727646ccb33bfaf822d2471c"
 # Note (2026-11-18, fix-path-anchoring-residue): recaptured (10th time). The only
 # change to _lib/archive.sh is the SKIP_RDD_VERIFIER bypass audit: it now pins

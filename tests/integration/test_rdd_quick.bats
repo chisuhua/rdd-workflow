@@ -250,6 +250,13 @@ teardown() {
     echo "$body" | grep -qF "sync_ac_to_proposal.py"
 }
 
+@test "rdd-quick: SKILL.md mode a P4 delegates to the archive-side closeout entry" {
+    [ -f "$SKILL_FILE" ]
+    body="$(awk 'BEGIN{c=0} /^---$/{c++; next} c>=2{print}' "$SKILL_FILE")"
+    echo "$body" | grep -qF "_lib/quick_closeout.sh"
+    echo "$body" | grep -qF "quick_closeout"
+}
+
 @test "rdd-quick v2.1: SKILL.md P4 completion AND escalation call cleanup_context.sh" {
     [ -f "$SKILL_FILE" ]
     body="$(awk 'BEGIN{c=0} /^---$/{c++; next} c>=2{print}' "$SKILL_FILE")"

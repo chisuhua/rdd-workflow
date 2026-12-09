@@ -6,7 +6,10 @@
 # Per rdd-workflow v2.1 fix (2026-09-28): closes stale advisory on next mode a call.
 #
 # Usage:
-#   cleanup_context.sh --reason completed|escalated
+#   cleanup_context.sh --reason completed|escalated|unverified
+#
+# `unverified` is the outcome-unknown reason: rdd-quick mode (a) writes it when the
+# archive succeeded but the bookkeeping closeout failed (ADR-0067 Decision 6).
 #
 # Environment:
 #   RDDF_QUICK_STATE_DIR     default ".rddf/state"
@@ -25,7 +28,7 @@ while [[ $# -gt 0 ]]; do
             shift 2
             ;;
         -h|--help)
-            echo "Usage: cleanup_context.sh --reason completed|escalated"
+            echo "Usage: cleanup_context.sh --reason completed|escalated|unverified"
             exit 0
             ;;
         *)
@@ -36,12 +39,12 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ -z "$REASON" ]]; then
-    echo "ERROR: --reason required (completed|escalated)" >&2
+    echo "ERROR: --reason required (completed|escalated|unverified)" >&2
     exit 2
 fi
 
-if [[ "$REASON" != "completed" && "$REASON" != "escalated" ]]; then
-    echo "ERROR: --reason must be 'completed' or 'escalated' (got: $REASON)" >&2
+if [[ "$REASON" != "completed" && "$REASON" != "escalated" && "$REASON" != "unverified" ]]; then
+    echo "ERROR: --reason must be 'completed', 'escalated' or 'unverified' (got: $REASON)" >&2
     exit 2
 fi
 

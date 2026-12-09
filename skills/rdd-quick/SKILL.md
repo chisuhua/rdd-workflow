@@ -100,13 +100,23 @@ The agent MUST (mode a — invoked from builder P0):
 
 - **Completion**: one JSONL line appended to `.rddf/state/.quick-history.jsonl` via
   `python3 skills/rdd-quick/scripts/append_history.py` with `outcome: "completed"`.
-  - If invoked from builder (mode a): completion triggers `openspec archive <change> --yes` (skipping rdd-builder P1-P3)
+  - If invoked from builder (mode a): completion runs the **archive-side closeout entry**
+    `_lib/quick_closeout.sh` (archive + bookkeeping in one entry; ADR-0067). This replaces the
+    previous "invoke `openspec archive` directly" step — quick itself never writes the
+    four-stage ledgers.
   - If invoked directly (mode b): completion is final
 - **Escalation** (per ADR-0048 AMENDMENT): one JSONL line appended with `outcome: "escalated"` plus a stdout upgrade summary. **升级契约修订**: `skill_use("rdd-builder")` 回 P0 重新决策 (而非 `skill_use("rdd-planner")`, 避免 planner→builder→quick→planner 循环). No file is created under `openspec/changes/` or `openspec/specs/`.
 
-### Mode (a) P4 — pre-archive hooks (added 2026-09-28, per ADR-0048 amendment + v2.1 fix)
+### Mode (a) P4 — hooks + closeout entry (ADR-0067)
 
-Before invoking `openspec archive <change> --yes`, the agent MUST run three idempotent hooks in order. None touch tasks.md content beyond minimal one-shot generation, none mutate proposal.md beyond appending `## Acceptance (from rdd-quick plan)` segment.
+**Order contract**: `verify → finalize(closeout) → append_history → cleanup_context`.
+The closeout entry must run **after** the two pre-hooks below (it needs `tasks.md` for the
+archive gate) and **before** `append_history` (so `outcome: completed` can only be written
+when the bookkeeping actually succeeded).
+
+The two pre-hooks are idempotent. Neither touches tasks.md content beyond minimal one-shot
+generation, and neither mutates proposal.md beyond appending the `## Acceptance (from
+rdd-quick plan)` segment.
 
 ```bash
 # 1. Generate minimal tasks.md for archive_gate_check compatibility
@@ -120,17 +130,30 @@ python3 skills/rdd-quick/scripts/sync_ac_to_proposal.py \
     --plan ".rddf/plans/quick-<change_name>.md" \
     --proposal "openspec/changes/<change_name>/proposal.md"
 
-# 3. (existing) openspec archive <change_name> --yes (skips P1-P3)
+# 3. Archive-side closeout entry (ADR-0067): archive + bookkeeping in one process.
+#    It owns the writes quick must never do:
+#      - openspec archive (and the secondary-archive guard / delta preflight / tasks gate)
+#      - iteration.json entry (status=archived, plan_path=.rddf/plans/quick-<change>.md)
+#      - .planner-handoff.json prune, collect_l2_count, builder-handoff outcome
+#      - post_archive_cleanup (+ git commit --amend only when git.openspec_tracked=true)
+source _lib/quick_closeout.sh && quick_closeout "<change_name>"
 ```
+
+Exit codes: `0` all good; `2` precondition refused (no writes); `3` archive succeeded but
+bookkeeping failed (prints `partial` and writes **one** `unverified` audit line — do NOT
+then append `completed`).
 
 ### Mode (a/b) P4 — post-audit cleanup hook (added 2026-09-28, per v2.1 fix)
 
-After `append_history.py` writes the outcome entry (completed OR escalated), the agent MUST clean up the transient context file. This prevents stale advisory on subsequent invocations.
+After the outcome entry is written (completed / escalated / unverified), the agent MUST clean
+up the transient context file. This prevents stale advisory on subsequent invocations.
 
 ```bash
 bash skills/rdd-quick/scripts/cleanup_context.sh --reason completed
 # OR
 bash skills/rdd-quick/scripts/cleanup_context.sh --reason escalated
+# OR (closeout exited 3: archive done, bookkeeping failed — the entry already wrote unverified)
+bash skills/rdd-quick/scripts/cleanup_context.sh --reason unverified
 ```
 
 ## Permission Context (added 2026-09-28, per v2.1 fix)
@@ -250,7 +273,8 @@ The AI agent MUST:
 
 - Run on the current branch (NEVER `git worktree add`; NEVER create an `openspec/*` branch).
 - NEVER write to `openspec/changes/<name>/tasks.md` (no tasks.md writeback).
-- NEVER invoke `openspec change create` / `openspec archive`.
+- NEVER invoke `openspec change create` / `openspec archive` **directly**.
+  (mode (a) delegates archiving to the archive-side closeout entry; mode (b) never archives.)
 - Track progress by updating the plan file's own `- [ ]` checkboxes (not tasks.md).
 - Stop and return to P1 if a discovered complication changes the complexity signal
   (e.g. a "simple" change turns out to touch `_lib/schemas/`).
@@ -318,7 +342,8 @@ Recommendation: re-frame by running skill_use("rdd-builder") — 回到 P0 重�
 ```
 
 The agent MUST NOT create any file under `openspec/changes/` or `openspec/specs/`
-during escalation. Escalation is guidance-only.
+during escalation. Escalation is guidance-only — and in mode (a) escalation does **not**
+run the closeout entry, so the change stays actionable for a re-run.
 
 > **变更说明 (per ADR-0048, 2026-09-09)**: 原升级契约 `skill_use("rdd-planner")` 已修订为 `skill_use("rdd-builder")` 回 P0 重新决策. 原因: (a) rdd-planner 阶段已完成, 不再接收从 quick 升级的 change; (b) rdd-builder P0 是变更执行的权威决策点, 用户在 5-option 中重新选择 (1-5).
 
@@ -338,12 +363,21 @@ reserved variable is the most likely way for rdd-quick to corrupt the formal
 workflow. The variable names use a deliberately distinct `RDDF_QUICK_` prefix
 and the forbidden list is mirrored in `tests/integration/test_rdd_quick.bats`.
 
-## Hard Constraints (verbatim, never violate)
+## Hard Constraints (per-mode; see ADR-0067 for mode (a))
 
-- MUST NOT create `openspec/changes/<name>/` or `openspec/specs/<name>/`.
+These bind **rdd-quick itself** in both modes. Mode (a)'s extra writes are owned by the
+archive-side closeout entry (`_lib/quick_closeout.sh`), not by this skill.
+
+- MUST NOT create `openspec/changes/<name>/` or `openspec/specs/<name>/` (mode (b)).
+  Mode (a) creates neither directly: the closeout entry's `openspec archive` creates the
+  archive directory and applies the delta.
 - MUST NOT create `.rddf/wt/<name>/`.
-- MUST NOT invoke `git worktree add` or `openspec archive`.
-- MUST NOT write to `iteration.json` / `sessions.json` / `roadmap-state.json`.
+- MUST NOT invoke `git worktree add`.
+- MUST NOT invoke `openspec archive` **directly** — mode (a) delegates to
+  `_lib/quick_closeout.sh`; mode (b) never archives.
+- MUST NOT write `iteration.json` / `sessions.json` / `roadmap-state.json` /
+  `.rddf/state/builder/<change>.json` in **either** mode. Mode (a)'s reconciliation of the
+  dispatched change is performed by the archive-side closeout entry (ADR-0067 Decision 1).
 - MUST NOT read `openspec/changes/<name>/proposal.md` for AC extraction.
 - MUST NOT read or write the rdd-builder-reserved environment variables listed in frontmatter `metadata.forbidden_env_vars`.
 - MUST keep `select_worktree.sh` / `tasks_writeback.sh` / `_lib/archive.sh`

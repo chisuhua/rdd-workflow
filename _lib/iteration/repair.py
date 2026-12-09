@@ -121,6 +121,7 @@ def force_mark_archived(
     project_root: str,
     change_name: str,
     archive_commit_sha: Optional[str] = None,
+    plan_path: Optional[str] = None,
 ) -> bool:
     """Force-mark a change as archived in iteration.json from on-disk truth.
 
@@ -164,6 +165,11 @@ def force_mark_archived(
         fields["archived_at"] = datetime.now(timezone.utc).isoformat()
     if archive_commit_sha and "archive_commit_sha" not in existing:
         fields["archive_commit_sha"] = archive_commit_sha
+    # Same contract as the archive entry point (ADR-0067 Decision 7): an
+    # explicit plan_path overwrites; omitted leaves the field alone (this
+    # function never invented one before, and still does not).
+    if plan_path is not None:
+        fields["plan_path"] = plan_path
     # implementation_commit_sha: same source and same semantics as the archive
     # entry point — delegated to the shared helper so the two entry points
     # agree **by construction** (fix-archive-sibling-commit-semantics AC-2),
