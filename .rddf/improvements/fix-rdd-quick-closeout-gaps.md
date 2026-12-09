@@ -1,6 +1,8 @@
 ---
 优先级: P2
-来源: 2026-12-08 实测（rdd-quick 跑 `fix-arch-version-consumer-drift`）+ metis 第 1 轮 18 条；2026-12-09 第三次实测（`fix-rdd-quick-ac-bridge` 收口时漏跑 `post_archive_cleanup` ⇒ `improvement-approved.md` 的「已批准提案」段仍留着已归档条目、「已实施」段 0 条）
+来源: 2026-12-08 实测（rdd-quick 跑 `fix-arch-version-consumer-drift`）+ metis 第 1 轮 18 条；2026-12-09
+  第三次实测（`fix-rdd-quick-ac-bridge` 收口时漏跑 `post_archive_cleanup` ⇒ `improvement-approved.md`
+  的「已批准提案」段仍留着已归档条目、「已实施」段 0 条）
 阶段: phase-4
 分类: core-impl
 类型: fix
@@ -10,6 +12,10 @@
 roadmap_ref:
   project_id: 多方对称与回归
   phase: phase-4
+revision_count: 1
+last_feedback_id: feedback-20261209-001
+last_feedback_at: '2026-12-09T07:18:18+00:00'
+feedback_status: needs-revision
 ---
 
 ## Why
@@ -160,3 +166,32 @@ metis 针对本次重写给出 6 节材料（无判定行）。14 条建议的�
 - 起草者：builder（代 planner，用户口令「按你推荐的路径实施」）· 2026-12-08
 - 重写：planner · 2026-12-09（按 ADR-0067 对账 + metis 第 2 轮 14 条）
 - 批准人：待用户
+
+## Feedback
+
+### feedback-20261209-001
+
+- **source**: rdd-verifier
+- **kind**: ac-fail
+- **created_at**: 2026-12-09T07:18:18+00:00
+- **ref_change**: fix-rdd-quick-closeout-gaps
+- **resolution**: open
+
+#### Body
+
+验收第 1 轮：18 pass / 3 fail（AC-3 / AC-12 / AC-17），分类 implementation_gap ⇒ 回 builder。
+
+阻塞点（逐条 file:line / 用例）：
+1. AC-3 —— 升级路径写 dispatch_quick_outcome=escalated 未实现。全仓唯一写入点 `_lib/quick_closeout.sh:163` 只传 completed / unverified；grep 'dispatch_quick_outcome=' _lib/ skills/ 无第三值，grep 'escalated' 只命中值域校验与读取。需要 escalation-only 入口（只写 outcome，不跑归档/记账，不改 iteration.json 的 status）。
+2. AC-12 —— improvement 文件自身的 `状态:` 未更新。probe A（/tmp/opencode/qc_probeA.sh）实测：索引已迁到「已实施」段，但 `.rddf/improvements/demo.md` 仍是 `状态: 待审查`。`_lib/state.sh::sweep_implemented_proposals` 只改索引，写回只在 `_lib/cli/migrate_improvement_status_cmd.py`，收口未调用。
+3. AC-17 —— 第三子情形未 fail-fast。probe 17（/tmp/opencode/qc_probe17.sh）实测 `quick_closeout demo --assume-mode-a` exit 0：iteration.json 由 changes=[] 重建出 demo(status=archived)，并凭空创建 `.rddf/state/builder/demo.json`。缺少「archive 目录存在 + iteration 无该条目 + 无 builder-handoff ⇒ exit 2 零写」的守卫。
+
+已完成 / 未完成：
+- 已完成：实现（12 files，分支 tip b9b0e4ef）+ 24 条 closeout bats + 5 条单测；`./test.sh --gates` / `--quick` 全绿；18 条 AC 已取证。
+- 未完成：上述 3 条 AC 的实现与对应用例（现有 24 条 bats 均不覆盖）。
+
+建议的下一步指令草案：
+`切 builder`，修 3 处并各补一条 bats 用例（escalation-only 写 escalated 且 iteration 不变；收口后 improvement `状态:` 变为已实施；--assume-mode-a 在「archive 存在 + 无 iteration 条目 + 无 handoff」时 exit 2 零写），然后重跑 `./test.sh --gates` 与 `bats tests/integration/test_quick_closeout.bats`，再交 verifier 第 2 轮。
+
+证据：`.rddf/reviews/fix-rdd-quick-closeout-gaps-verify.md`；verdict cache `.rddf/state/verifier/.ac-verdict-fix-rdd-quick-closeout-gaps.json`（failed_acs=AC-3/AC-12/AC-17，codebase_commit=b9b0e4ef）。
+

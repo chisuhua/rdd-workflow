@@ -97,6 +97,19 @@ def _rewrite_front_matter(path: Path, marker: str, old_status: str) -> str:
     note = "inserted"
     for i, line in enumerate(lines):
         if _STATUS_KEY_RE.match(line):
+            # A plain YAML scalar may continue on more-indented lines
+            # (`状态: 待审查（…` + `  阻塞已解）`). Replacing only the first
+            # physical line leaves the continuation dangling and corrupts the
+            # front matter; the rewritten value is a single line, so its
+            # continuation lines must go with it.
+            drop = []
+            for j in range(i + 1, len(lines)):
+                if lines[j].strip() and lines[j][:1] in (" ", "\t"):
+                    drop.append(j)
+                    continue
+                break
+            for j in reversed(drop):
+                del lines[j]
             lines[i] = f"状态: {_yaml_quote(value)}"
             note = "replaced"
             break
@@ -144,6 +157,63 @@ def _verify(path: Path) -> tuple[bool, str]:
     if not terminal:
         return False, f"status is not terminal after rewrite: {status[:40]}"
     return True, "ok"
+
+
+def apply_terminal_status(project_root: str, name: str, *, source: str, date: str) -> str:
+    """Write the terminal 「状态」 marker of ONE delivered improvement.
+
+    The per-name entry point for callers that deliver a single change and must
+    not sweep every other improvement (``rddf-quick`` mode (a)'s archive-side
+    closeout). The write path is the same one the batch command uses —
+    ``_terminal_marker`` + ``_rewrite_front_matter`` + ``_verify`` — so the two
+    callers can never drift apart.
+
+    Args:
+        project_root: project root holding ``.rddf/improvements/``.
+        name: improvement basename (without ``.md``).
+        source: ``"archived"`` or ledger-已实施 (see ``_terminal_marker``).
+        date: delivery date (from the archive dir name / ledger row).
+
+    Returns:
+        ``"absent"`` (no such improvement file — nothing to do),
+        ``"already"`` (already terminal), ``"written"`` (rewritten), or
+        ``"failed"`` (unusable file / failed verification).
+    """
+    import yaml
+
+    from _lib.dashboard.improvement_status import classify_improvement_status
+
+    path = Path(project_root) / ".rddf" / "improvements" / f"{name}.md"
+    if not path.is_file():
+        return "absent"
+
+    content = path.read_text(encoding="utf-8")
+    if not content.startswith("---\n"):
+        return "failed"
+    end = content.find("\n---", 4)
+    if end == -1:
+        return "failed"
+    try:
+        meta = yaml.safe_load(content[4:end])
+    except Exception:  # noqa: BLE001 - unusable front matter, report below
+        return "failed"
+    if not isinstance(meta, dict):
+        return "failed"
+
+    raw_status = meta.get("状态") or meta.get("status") or ""
+    if not isinstance(raw_status, str):
+        raw_status = ""
+    if raw_status:
+        terminal, _label = classify_improvement_status(raw_status)
+        if terminal:
+            return "already"
+
+    try:
+        _rewrite_front_matter(path, _terminal_marker(source, date), raw_status)
+    except (OSError, ValueError):
+        return "failed"
+    ok, _why = _verify(path)
+    return "written" if ok else "failed"
 
 
 def _print_help() -> None:

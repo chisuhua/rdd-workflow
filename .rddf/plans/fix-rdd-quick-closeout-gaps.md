@@ -1,7 +1,37 @@
 # fix-rdd-quick-closeout-gaps Implementation Plan
 
 > **架构前提**：ADR-0067（Accepted 2026-12-09）。本计划是它的实施分解；AC 的唯一真源是
-> `openspec/changes/fix-rdd-quick-closeout-gaps/proposal.md` 的 `## Acceptance`（21 条）。
+> `openspec/changes/fix-rdd-quick-closeout-gaps/proposal.md` 的 `### Task 10: 升级路径只写回执（AC-3）
+
+**服务 AC-3**
+
+- [x] **Step 1: Write the failing test** —— `--outcome escalated` 应写 `dispatch_quick_outcome` 且账本一字不动。
+- [x] **Step 2: Run test to verify it fails** —— 入口无 `--outcome` ⇒ 报 unknown option。
+- [x] **Step 3: Write minimal implementation** —— `quick_closeout --outcome escalated`：只调 `_qc_write_outcome`，不跑 finalize；只接受 `escalated`；无 builder-handoff ⇒ exit 2 零写。
+- [x] **Step 4: Run test to verify it passes** —— `test_quick_closeout.bats` 第 25-27 条绿。
+- [x] **Step 5: Defer commit**
+
+### Task 11: improvement `状态:` 写回（AC-12）
+
+**服务 AC-12**
+
+- [x] **Step 1: Write the failing test** —— 收口后 improvement 文件 `状态:` 仍为 `待审查`（probe A）。
+- [x] **Step 2: Run test to verify it fails** —— 第 28 条红。
+- [x] **Step 3: Write minimal implementation** —— 新增 `_lib/cli/migrate_improvement_status_cmd.py::apply_terminal_status`（复用同一写盘路径），收口在 cleanup 之后调用它；顺带修 `_rewrite_front_matter` 对多行 plain scalar 的处理（只替换首行会把续行留成悬空）。
+- [x] **Step 4: Run test to verify it passes** —— 第 28 条 + 单测 4 条（含多行 scalar）绿。
+- [x] **Step 5: Defer commit**
+
+### Task 12: `--assume-mode-a` 第三守卫（AC-17）
+
+**服务 AC-17**
+
+- [x] **Step 1: Write the failing test** —— 归档目录在、账本无条目、无 handoff ⇒ 现为 exit 0 且凭空建 builder-handoff（probe 17）。
+- [x] **Step 2: Run test to verify it fails** —— 第 29 条红。
+- [x] **Step 3: Write minimal implementation** —— 该组合 ⇒ exit 2 零写。
+- [x] **Step 4: Run test to verify it passes** —— 第 29 条绿；`SKILL.md` / 架构文档的 escalation 口径同步。
+- [x] **Step 5: Defer commit**
+
+## Acceptance`（21 条）。
 > 计划内不再复制 AC 正文，只标「本 Task 服务哪几条 AC」。
 
 ## File Structure
@@ -287,11 +317,11 @@
 
 **服务 AC-6 / AC-21**
 
-- [ ] **Step 1: Write the failing test** —— 无新增测试；跑既有全量。
-- [ ] **Step 2: Run test to verify it fails** —— 先跑一次基线（预期因上面改动而红或绿，记录）。
-- [ ] **Step 3: Write minimal implementation** —— 修回归。
-- [ ] **Step 4: Run test to verify it passes** —— `./test.sh --gates` + `--quick` 全绿；ADR-0047 D8 四锁 sha256 不变；`check_test_isolation.sh` 通过。
-- [ ] **Step 5: Defer commit**
+- [x] **Step 1: Write the failing test** —— 无新增测试；跑既有全量。
+- [x] **Step 2: Run test to verify it fails** —— 先跑一次基线（预期因上面改动而红或绿，记录）。
+- [x] **Step 3: Write minimal implementation** —— 修回归。
+- [x] **Step 4: Run test to verify it passes** —— `./test.sh --gates` + `--quick` 全绿；ADR-0047 D8 四锁 sha256 不变；`check_test_isolation.sh` 通过。
+- [x] **Step 5: Defer commit**
 
 ## Acceptance
 

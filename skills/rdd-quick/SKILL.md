@@ -106,6 +106,13 @@ The agent MUST (mode a — invoked from builder P0):
     four-stage ledgers.
   - If invoked directly (mode b): completion is final
 - **Escalation** (per ADR-0048 AMENDMENT): one JSONL line appended with `outcome: "escalated"` plus a stdout upgrade summary. **升级契约修订**: `skill_use("rdd-builder")` 回 P0 重新决策 (而非 `skill_use("rdd-planner")`, 避免 planner→builder→quick→planner 循环). No file is created under `openspec/changes/` or `openspec/specs/`.
+  - Mode (a) also records the outcome in the builder handoff — `dispatch_quick_outcome`
+    has exactly one writer (ADR-0067 Decision 8), and for escalation it is called
+    **outcome-only** (Decision 5: escalation never runs the finalize):
+    `source _lib/quick_closeout.sh && quick_closeout "<change_name>" --outcome escalated`
+    It writes the field and nothing else (no archive, no ledger write); a change with no
+    builder handoff (mode (b)) is refused rather than having one invented.
+  - Mode (b) has no handoff ⇒ nothing to record.
 
 ### Mode (a) P4 — hooks + closeout entry (ADR-0067)
 
@@ -343,7 +350,8 @@ Recommendation: re-frame by running skill_use("rdd-builder") — 回到 P0 重�
 
 The agent MUST NOT create any file under `openspec/changes/` or `openspec/specs/`
 during escalation. Escalation is guidance-only — and in mode (a) escalation does **not**
-run the closeout entry, so the change stays actionable for a re-run.
+run the finalize (no archive, no ledger write); it only records `dispatch_quick_outcome=escalated`
+via `quick_closeout "<change_name>" --outcome escalated`, so the change stays actionable for a re-run.
 
 > **变更说明 (per ADR-0048, 2026-09-09)**: 原升级契约 `skill_use("rdd-planner")` 已修订为 `skill_use("rdd-builder")` 回 P0 重新决策. 原因: (a) rdd-planner 阶段已完成, 不再接收从 quick 升级的 change; (b) rdd-builder P0 是变更执行的权威决策点, 用户在 5-option 中重新选择 (1-5).
 

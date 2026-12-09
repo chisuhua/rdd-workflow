@@ -373,3 +373,70 @@ print(e.get(os.environ["QC_FIELD"], ""))'
     [ ! -d "$WORK_TMP/openspec/changes/archive/2026-12-09-demo" ]
     [ ! -f "$WORK_TMP/.rddf/state/.quick-closeout-audit.jsonl" ]
 }
+
+# ============================================================================
+# 第 2 轮补齐（verifier 第 1 轮的三条 fail：AC-3 / AC-12 / AC-17）
+# ============================================================================
+
+@test "closeout: --outcome escalated records the outcome only (no finalize)" {
+    _seed_project demo
+    iter_before="$(sha256sum "$WORK_TMP/.rddf/state/iteration.json" | cut -d' ' -f1)"
+
+    run bash -c "cd '$WORK_TMP'; PROJECT_ROOT='$WORK_TMP'; source '$CLOSEOUT'; quick_closeout demo --outcome escalated"
+    [ "$status" -eq 0 ]
+
+    run python3 -c "import json;print(json.load(open('$WORK_TMP/.rddf/state/builder/demo.json')).get('dispatch_quick_outcome',''))"
+    [ "$output" = "escalated" ]
+
+    # Decision 5：升级路径不跑 finalize ⇒ 账本一字不动、不归档
+    [ "$(sha256sum "$WORK_TMP/.rddf/state/iteration.json" | cut -d' ' -f1)" = "$iter_before" ]
+    [ ! -d "$WORK_TMP/openspec/changes/archive/2026-12-09-demo" ]
+    [ ! -s "$OPENSPEC_CALLS" ]
+}
+
+@test "closeout: --outcome only accepts escalated (completed cannot be forged)" {
+    _seed_project demo
+    run bash -c "cd '$WORK_TMP'; PROJECT_ROOT='$WORK_TMP'; source '$CLOSEOUT'; quick_closeout demo --outcome completed"
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"accepts only 'escalated'"* ]]
+    run python3 -c "import json;print(json.load(open('$WORK_TMP/.rddf/state/builder/demo.json')).get('dispatch_quick_outcome',''))"
+    [ -z "$output" ]
+}
+
+@test "closeout: --outcome escalated refuses to invent a builder-handoff in mode (b)" {
+    mkdir -p "$WORK_TMP/.rddf/state"
+    run bash -c "PROJECT_ROOT='$WORK_TMP'; source '$CLOSEOUT'; quick_closeout demo --outcome escalated"
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"no builder-handoff"* ]]
+    [ ! -d "$WORK_TMP/.rddf/state/builder" ]
+}
+
+@test "closeout: the improvement file's own 状态 becomes terminal" {
+    _seed_project demo
+    run bash -c "cd '$WORK_TMP'; PROJECT_ROOT='$WORK_TMP'; source '$CLOSEOUT'; quick_closeout demo"
+    [ "$status" -eq 0 ]
+
+    run python3 -c "
+import yaml
+t = open('$WORK_TMP/.rddf/improvements/demo.md', encoding='utf-8').read()
+print(yaml.safe_load(t[4:t.find(chr(10)+'---', 4)])['状态'])"
+    [[ "$output" == *"已完成并归档"* ]]
+    [[ "$output" == *"原记录：待审查"* ]]
+}
+
+@test "closeout: --assume-mode-a refuses an archive the ledger cannot explain" {
+    _seed_project demo
+    # 归档目录在，但账本里没有该条目、也没有 builder-handoff
+    printf '{"version":4,"current_phase":"v2.2","updated_at":"2026-12-01T00:00:00+00:00","changes":[]}' \
+        > "$WORK_TMP/.rddf/state/iteration.json"
+    rm -f "$WORK_TMP/.rddf/state/builder/demo.json"
+    mkdir -p "$WORK_TMP/openspec/changes/archive/2026-12-09-demo"
+    iter_before="$(sha256sum "$WORK_TMP/.rddf/state/iteration.json" | cut -d' ' -f1)"
+
+    run bash -c "cd '$WORK_TMP'; PROJECT_ROOT='$WORK_TMP'; source '$CLOSEOUT'; quick_closeout demo --assume-mode-a"
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"has neither an iteration entry nor a builder-handoff"* ]]
+    # 零写：账本不变、不凭空建 builder-handoff
+    [ "$(sha256sum "$WORK_TMP/.rddf/state/iteration.json" | cut -d' ' -f1)" = "$iter_before" ]
+    [ ! -f "$WORK_TMP/.rddf/state/builder/demo.json" ]
+}

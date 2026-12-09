@@ -159,6 +159,41 @@ append_entry(entry, Path(os.environ["QC_HIST"]))
 print("audit: one line written with outcome=unverified")'
 }
 
+# ---------------------------------------------------------------- improvement 状态写回
+# AC-12 的后半句：收口后该 improvement **文件自身**的 `状态:` 必须变成终态。
+# 复用 `_lib/cli/migrate_improvement_status_cmd.py::apply_terminal_status`（单一实现），
+# **不用**批量命令 `rddf migrate-improvement-status --apply` —— 那会顺带改写其它
+# improvement 的文件，超出本次收口的范围。
+_qc_improvement_status() {
+    local root="$1" change="$2"
+    local date
+    date="$(ls -1d "$root"/openspec/changes/archive/*-"$change" 2>/dev/null \
+            | head -1 | xargs -r -n1 basename | cut -d- -f1-3)"
+    QC_ROOT="$root" QC_CHANGE="$change" QC_DATE="${date:-}" python3 -c 'import os, sys
+root = os.environ["QC_ROOT"]
+sys.path.insert(0, root)
+from _lib.builder_handoff import read_builder_handoff
+from _lib.cli.migrate_improvement_status_cmd import apply_terminal_status
+
+change = os.environ["QC_CHANGE"]
+date = os.environ.get("QC_DATE") or ""
+if not date:
+    print("WARNING: no archive directory for %r — skipping the improvement 状态 write-back"
+          % change, file=sys.stderr)
+    raise SystemExit(0)
+
+handoff = read_builder_handoff(root, change) or {}
+# ADR-0065 Decision 2: 一个 improvement 可派生多个 change，故名字优先取 handoff。
+name = handoff.get("improvement_name") or change
+result = apply_terminal_status(root, name, source="archived", date=date)
+if result == "failed":
+    print("WARNING: could not write the terminal 状态 of improvement %r" % name,
+          file=sys.stderr)
+    raise SystemExit(1)
+if result == "absent":
+    print("note: no improvement file for %r — nothing to mark" % name, file=sys.stderr)'
+}
+
 _qc_write_outcome() {
     local root="$1" change="$2" outcome="$3"
     QC_ROOT="$root" QC_CHANGE="$change" QC_OUTCOME="$outcome" python3 -c 'import os,sys
@@ -339,6 +374,9 @@ _quick_closeout_run() {
             ( cd "$root" && SKIP_POST_ARCHIVE_CLEANUP=no post_archive_cleanup "$root" "$change" ) || rc=3
         fi
     fi
+    if ! _qc_skip_step "$root" "$change" improvement-status; then
+        _qc_improvement_status "$root" "$change" || rc=3
+    fi
     case "${RDDF_QUICK_CLOSEOUT_FAULT:-}" in
         after-cleanup)
             echo "injected fault: after-cleanup" >&2
@@ -366,7 +404,7 @@ _quick_closeout_run() {
 # ---------------------------------------------------------------- 逃生阀（AC-19）
 # 唯一允许跳过步骤的入口。既有的 `SKIP_POST_ARCHIVE_CLEANUP` /
 # `SKIP_ARCHIVE_AUTO_COMMIT` / `SKIP_TASKS_GATE` 等**不继承**（见各步骤调用点）。
-_QC_STEPS="preflight gate archive commit iteration prune-handoff l2 cleanup outcome"
+_QC_STEPS="preflight gate archive commit iteration prune-handoff l2 cleanup improvement-status outcome"
 
 _qc_skip_list() {
     printf '%s' "${RDDF_QUICK_CLOSEOUT_SKIP:-}"
@@ -426,13 +464,16 @@ _qc_skip_step() {
 
 # ---------------------------------------------------------------- 入口
 quick_closeout() {
-    local change="" assume=no dry=no
+    local change="" assume=no dry=no outcome=""
     while [ $# -gt 0 ]; do
         case "$1" in
             --assume-mode-a) assume=yes; shift ;;
             --dry-run-mode)  dry=yes; shift ;;
+            --outcome)
+                outcome="${2:-}"
+                shift 2 || shift ;;
             -h|--help)
-                echo "Usage: quick_closeout <change-name> [--assume-mode-a]"
+                echo "Usage: quick_closeout <change-name> [--assume-mode-a] [--outcome escalated]"
                 return 0 ;;
             -*)
                 echo "ERROR: unknown option: $1" >&2; return 2 ;;
@@ -454,6 +495,26 @@ quick_closeout() {
 
     local root
     root="$(_quick_closeout_root)"
+
+    # --outcome escalated（AC-3 第 3 分句 + ADR-0067 Decision 5/8）：
+    # 升级路径**只写回执**，不跑 finalize（不归档、不记账、不动 iteration.json）。
+    # 允许用户传 completed/unverified 等于允许伪造完成 —— 一律拒绝。
+    if [ -n "$outcome" ]; then
+        if [ "$outcome" != "escalated" ]; then
+            echo "ERROR: --outcome accepts only 'escalated' (got: $outcome)" >&2
+            echo "       completed / unverified are derived by the closeout itself" >&2
+            return 2
+        fi
+        local handoff="$root/.rddf/state/builder/$change.json"
+        if [ ! -f "$handoff" ]; then
+            echo "ERROR: cannot record an escalation for '$change': no builder-handoff at .rddf/state/builder/$change.json" >&2
+            echo "       (mode (b) changes have no handoff — refusing to create one)" >&2
+            return 2
+        fi
+        _qc_write_outcome "$root" "$change" escalated || return 3
+        echo "✅ quick escalation recorded: $change"
+        return 0
+    fi
 
     # --assume-mode-a 的守卫（AC-17）：change 必须真实存在 —— 逃生阀不得成为
     # 「把一次不存在的 quick 归档」的入口。
@@ -486,6 +547,28 @@ except OSError:
 print((last or {}).get("outcome", ""))' 2>/dev/null)
             if [ "$last_outcome" = "escalated" ]; then
                 echo "ERROR: --assume-mode-a refused: '$change' has an escalated record and is not archived ⇒ still needs rework" >&2
+                return 2
+            fi
+        fi
+
+        # 第三子情形（AC-17）：已经归档，但账本里没有该条目、且没有 builder-handoff
+        # ⇒ 这次归档不是本流程产生的（或账本已丢），收口没有任何可对账的依据。
+        # 放行会从磁盘事实**重建**条目、并凭空创建 builder-handoff —— 那正是
+        # AC-5 明令防的「凭空建文件」形态。
+        if ls -1d "$root"/openspec/changes/archive/*-"$change" >/dev/null 2>&1; then
+            local has_entry
+            has_entry=$(QC_ITER="$root/.rddf/state/iteration.json" QC_CHANGE="$change" \
+                python3 -c 'import json, os
+try:
+    doc = json.load(open(os.environ["QC_ITER"], encoding="utf-8"))
+except Exception:
+    print("no"); raise SystemExit
+names = {c.get("name") for c in (doc.get("changes") or []) if isinstance(c, dict)}
+print("yes" if os.environ["QC_CHANGE"] in names else "no")' 2>/dev/null)
+            if [ "$has_entry" != "yes" ] \
+               && [ ! -f "$root/.rddf/state/builder/$change.json" ]; then
+                echo "ERROR: --assume-mode-a refused: '$change' is already archived but has neither an iteration entry nor a builder-handoff" >&2
+                echo "       (nothing to reconcile — the ledger does not explain this archive)" >&2
                 return 2
             fi
         fi

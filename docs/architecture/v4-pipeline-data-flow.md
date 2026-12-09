@@ -465,12 +465,15 @@ This section walks through the **happy path** end-to-end, step by step. All file
                                  already wrote ONE unverified line + printed partial
           - escalated → append history line outcome=escalated
                         ➡️ Back to rdd-builder P0 case 1-4 (per ADR-0048 amendment)
-                        (does NOT run the closeout entry: the change must stay actionable)
+                        (mode (a) records the outcome only:
+                         quick_closeout <change> --outcome escalated
+                         — no archive, no ledger write; the change stays actionable)
           - unverified → similar to escalated (P0 case 1-4)
 [Step 4a.9] Builder-handoff dispatch_quick_outcome updated:
           - the closeout entry is the ONLY writer (ADR-0067 Decision 8)
             .rddf/state/builder/<change>.json::dispatch_quick_outcome = <outcome>
-            completed only when archive AND bookkeeping both succeeded
+            completed only when archive AND bookkeeping both succeeded;
+            escalated is written outcome-only (Decision 5: no finalize)
 ```
 
 #### Entry Mode (b) — direct invocation (旁路, fallback per ADR-0047 D1)
@@ -602,7 +605,7 @@ rdd-quick P1 (mode a, reads planner-handoff.json::recommended_route)
 | rdd-builder P3 → openspec archive | archive_gate pass | `archive.sh` | worktree commits, tasks.md | `openspec/changes/archive/<date>-<name>/` |
 | rdd-builder P3 ↔ rdd-verifier | verifier verdict routing | `_lib/builder_retry.py` | `.rddf/state/verifier/<change>.json` | `.rddf/state/builder/<change>.json::retry_count` |
 | rdd-quick mode (a) entry | orchestrator sees marker | orchestrator decision | `DISPATCH_TO_QUICK=1` marker | (calls rdd-quick) |
-| rdd-quick P4 → builder P0 | outcome=escalated/unverified | upgrade contract (per ADR-0048 amendment) | `.rddf/state/.quick-history.jsonl` | (none — change stays actionable) |
+| rdd-quick P4 → builder P0 | outcome=escalated | upgrade contract (per ADR-0048 amendment) | `.rddf/state/.quick-history.jsonl` | `.rddf/state/builder/<change>.json::dispatch_quick_outcome=escalated` (outcome-only, no finalize; mode (b) has no handoff ⇒ none) |
 | rdd-quick P4 → closeout entry | outcome=completed OR bookkeeping-failed | `_lib/quick_closeout.sh` (ADR-0067) | `.rddf/state/.quick-history.jsonl` | `openspec/changes/archive/<date>-<name>/` + `iteration.json` + `.planner-handoff.json` + `.rddf/state/builder/<change>.json::dispatch_quick_outcome` |
 | rdd-planner → rdd-arch (advisory) | `rddf arch feedback` | read-only | `.planner-feedback.json` | (none) |
 | rdd-builder → rdd-planner (advisory) | Phase 2 ADR-drift detection | `rddf feedback add --kind ac-fail` + builder_feedback_router | worktree commits vs ADR assumptions | `.planner-feedback.json` |

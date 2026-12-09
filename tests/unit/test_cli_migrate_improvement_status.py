@@ -228,3 +228,77 @@ def test_help_exits_zero(tmp_path, monkeypatch, capsys):
     rc, out = _run(tmp_path, monkeypatch, capsys, ["--help"])
     assert rc == 0
     assert "--apply" in out
+
+
+# --- per-name entry point (used by the rdd-quick closeout, ADR-0067) ---------
+
+
+def test_apply_terminal_status_writes_one_file_and_ignores_the_rest(tmp_path):
+    from _lib.cli.migrate_improvement_status_cmd import apply_terminal_status
+
+    _improvement(tmp_path, "target", status="待审查")
+    _improvement(tmp_path, "bystander", status="待审查")
+
+    assert apply_terminal_status(
+        str(tmp_path), "target", source="archived", date="2026-12-09"
+    ) == "written"
+
+    target = (tmp_path / ".rddf/improvements/target.md").read_text(encoding="utf-8")
+    bystander = (tmp_path / ".rddf/improvements/bystander.md").read_text(encoding="utf-8")
+    assert "✅ **已完成并归档**（2026-12-09 归档）" in target
+    assert "原记录：待审查" in target
+    assert "✅" not in bystander, "the per-name entry point must not sweep other files"
+
+
+def test_apply_terminal_status_missing_file_is_absent_not_an_error(tmp_path):
+    from _lib.cli.migrate_improvement_status_cmd import apply_terminal_status
+
+    assert apply_terminal_status(
+        str(tmp_path), "nope", source="archived", date="2026-12-09"
+    ) == "absent"
+
+
+def test_apply_terminal_status_is_idempotent(tmp_path):
+    from _lib.cli.migrate_improvement_status_cmd import apply_terminal_status
+
+    _improvement(tmp_path, "target", status="待审查")
+    assert apply_terminal_status(
+        str(tmp_path), "target", source="archived", date="2026-12-09"
+    ) == "written"
+    assert apply_terminal_status(
+        str(tmp_path), "target", source="archived", date="2026-12-09"
+    ) == "already"
+
+
+def test_apply_terminal_status_collapses_a_multi_line_status_scalar(tmp_path):
+    """A plain YAML scalar may continue on indented lines.
+
+    Replacing only the first physical line used to leave the continuation
+    dangling (`  阻塞已解）`) and corrupt the front matter — the file then
+    failed verification with an empty reason.
+    """
+    import yaml
+
+    from _lib.cli.migrate_improvement_status_cmd import apply_terminal_status
+
+    (tmp_path / ".rddf/improvements").mkdir(parents=True)
+    (tmp_path / ".rddf/improvements/target.md").write_text(
+        "---\n"
+        "优先级: P1\n"
+        "状态: 待审查（2026-12-08 · builder 起草\n"
+        "  阻塞已解）\n"
+        "主题: 多方对称\n"
+        "---\n\n# target\n",
+        encoding="utf-8",
+    )
+
+    assert apply_terminal_status(
+        str(tmp_path), "target", source="archived", date="2026-12-09"
+    ) == "written"
+
+    text = (tmp_path / ".rddf/improvements/target.md").read_text(encoding="utf-8")
+    meta = yaml.safe_load(text[4:text.find("\n---", 4)])
+    assert meta["主题"] == "多方对称"
+    assert meta["状态"].startswith("✅ **已完成并归档**（2026-12-09 归档）")
+    assert "阻塞已解" in meta["状态"], "the old text must survive in 原记录"
+    assert "  阻塞已解）" not in text, "the continuation line must be gone"
