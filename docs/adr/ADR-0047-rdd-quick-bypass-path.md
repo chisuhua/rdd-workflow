@@ -1,9 +1,10 @@
 # ADR-0047: rdd-quick bypass path — 无 openspec change 的快速执行路径
 
-> **状态**: 已采纳 + AMENDED (per ADR-0048, 2026-09-09)
-> **日期**: 2026-09-07 (original); 2026-09-09 (amended)
-> **决策者**: rdd-workflow maintainer + user override (D1 amendment per ADR-0048)
-> **关联**: ADR-0028 (role model), ADR-0045 (verifier self-contained pattern), ADR-0048 (v4 stage-merge revision)
+> **状态**: 已采纳 + AMENDED (per ADR-0048, 2026-09-09) + AMENDED #2 (per ADR-0067, 2026-12-09, mode (a) 记账语义)
+> **日期**: 2026-09-07 (original); 2026-09-09 (amended); 2026-12-09 (AMENDED #2 per ADR-0067)
+> **决策者**: rdd-workflow maintainer + user override (D1 amendment per ADR-0048; AMENDED #2 per ADR-0067)
+> **关联**: ADR-0028 (role model), ADR-0045 (verifier self-contained pattern), ADR-0048 (v4 stage-merge revision), ADR-0067 (mode (a) 归档收口语义)
+> **关联 change**: `backlog: fix-rdd-quick-closeout-gaps`（B 稿已就位；立项后回填 change 名与 AC 映射）
 
 > **AMENDMENT (2026-09-09, per ADR-0048 §Decision 3)**:
 > D1 立场从 "rdd-quick self-triages regardless" 反转为 "**rdd-builder P0 触发为主路径, self-triage 仅 fallback**":
@@ -22,6 +23,14 @@
 > **backward feedback**: rdd-quick → rdd-builder P0 (升级, 不再回 planner)
 >
 > rdd-quick 的"独立 skill"+"无 openspec change"+"无 worktree"三大立场**全部保留**. 仅修订决策点位置和升级契约.
+
+> **AMENDMENT #2 (2026-12-09, mode (a) 的归档收口语义 —— 全文见 [ADR-0067](ADR-0067-quick-mode-a-closeout.md)，本篇只留指针)**:
+> per ADR-0048 §Decision 3b, mode (a) 完成后走 `openspec archive` —— 但四阶段的**归档侧记账收口**只挂在 `_lib/archive.sh::archive_change` 上, mode (a) 绕过了它 ⇒ **归档在磁盘完成, 四阶段账本停在半途**.
+> 本次增补**只**定义 mode (a) 的收口语义（谁写 / 写到哪 / 什么算完成）:
+> - **D7 的字面不变** —— quick 自身仍不写四阶段记账; mode (a) 的收口**由归档侧执行**, 不是 quick 写.
+> - **mode (a) 的「完成」= 归档 + 归档侧记账收口**; 裸 `openspec archive` 返回 0 只算前半段.
+> - mode (b)（guide 旁路直调）**不受影响**: 无 openspec change ⇒ 无收口对象 ⇒ D7 全字面适用.
+> - §D8 的四个 sha256 锁**不变** —— 收口复用归档侧既有实现, 不要求 quick 触碰 `_lib/archive.sh`.
 
 ## 背景
 
@@ -84,11 +93,11 @@ rdd-verifier   → AC 从 proposal.md 的 ## 验收标准 段提取
 
 ### D7 — 追溯：独立审计日志
 
-`.rddf/state/.quick-history.jsonl` append-only 11 字段原子写，**不接入** `iteration.json` / `sessions.json` / `roadmap-state.json`。理由：零污染正式流程视图。
+`.rddf/state/.quick-history.jsonl` append-only 11 字段原子写，**不接入** `iteration.json` / `sessions.json` / `roadmap-state.json`。理由：零污染正式流程视图。〔2026-12-09 增补 per ADR-0067：mode (a) 的归档收口由**归档侧**执行，不改变本句对 quick 自身的约束〕
 
 ### D8 — 零污染契约：可验证
 
-**spec Scenario 锁文件 hash**：`select_worktree.sh` / `tasks_writeback.sh` / `_lib/archive.sh` / `rdd-planner/SKILL.md::role:` 块的 sha256 必须不变。理由：把"零污染"从文字承诺变成机器可验的 AC，实施时一旦触碰立即失败。
+**spec Scenario 锁文件 hash**：`select_worktree.sh` / `tasks_writeback.sh` / `_lib/archive.sh` / `rdd-planner/SKILL.md::role:` 块的 sha256 必须不变。理由：把"零污染"从文字承诺变成机器可验的 AC，实施时一旦触碰立即失败。〔2026-12-09 增补 per ADR-0067：mode (a) 的收口**复用**归档侧既有实现（`_lib/archive.sh` 的 `mark_iteration_archived` / `prune_planner_handoff_change`），故本条的四个 sha256 锁不变〕
 
 ### 五阶段状态机
 
@@ -117,7 +126,7 @@ P4 完成 / 重试 / 升级  → 全 pass: append history / 有 fail: 重试 ≤
 | 起点 | 已有 change，剩余任务 ≤2 且均为文档/状态更新 | 无 change，仅一段自然语言提案文本 |
 | 跳过 | worktree + plan 生成 + execute | openspec change 创建 + worktree |
 | 计划文件 | 明确不产出（其技术约束第 3 条） | 必产出 `.rddf/plans/quick-<name>.md` |
-| 终点 | review → archive | Oracle 验证 → 完成（无 archive） |
+| 终点 | review → archive | Oracle 验证 → 完成（无 archive）〔2026-12-09 增补 per ADR-0067：mode (b) 成立；mode (a) 的完成 = 归档 + 记账收口两段〕 |
 
 **不合并、不修改、不废弃** `.rddf/improvements/guide-ship-quick-finish.md`。两个场景互补，长期共存。
 
@@ -190,10 +199,22 @@ P4 完成 / 重试 / 升级  → 全 pass: append history / 有 fail: 重试 ≤
 - `tests/integration/test_rdd_quick.bats` — 14 集成测试
 - `tests/integration/test_rdd_quick_isolation.bats` — 4 零污染 hash 锁定测试
 
+## 修订 2026-12-09（mode (a) 的归档收口语义 → ADR-0067）
+
+本篇的三处条款由 [ADR-0067](ADR-0067-quick-mode-a-closeout.md) 增补（**不取代**本篇其余决策）：D7（追溯：独立审计日志）、D8（零污染契约：可验证）、以及「与 `guide-ship-quick-finish` 提案的边界」表的「终点」行。
+
+增补要点（完整口径见 ADR-0067）：
+
+1. **D7 的字面不变** —— quick 自身仍不写四阶段记账（`iteration.json` / `sessions.json` / `roadmap-state.json`）。mode (a) 的记账收口由**归档侧**执行：归档侧提供专用收口入口（落点在归档侧目录，**不在** `skills/rdd-quick/` 下），quick 的 mode (a) P4 只**调用**它 ⇒ ADR-0028 的角色边界不被触碰。
+2. **D8 的四个 sha256 锁不变** —— 收口**复用**归档侧既有实现（`mark_iteration_archived` / `prune_planner_handoff_change`），不要求 quick 触碰 `_lib/archive.sh`。
+3. **「终点」行按 mode 分治** —— mode (b) 仍是「Oracle 验证 → 完成（无 archive）」；mode (a) 的完成 = **归档 + 归档侧记账收口**两段（裸 `openspec archive` 返回 0 只算前半段），收口幂等可重入。
+
+mode (a) 与 mode (b) 的完整分治口径、mode 判定的三个来源与逃生阀、半完成态（归档成功、记账失败）的持久表示、`plan_path` 参数化、`dispatch_quick_outcome` 的写入方、以及归档侧步骤的逐项取舍，均在 ADR-0067。
+
 ## 参考
 
 - 上游 improvement：`.rddf/improvements/add-rdd-quick-skill.md`
-- 相关 ADR：ADR-0003 / ADR-0028 / ADR-0034 / ADR-0043 / ADR-0044 / ADR-0045
+- 相关 ADR：ADR-0003 / ADR-0028 / ADR-0034 / ADR-0043 / ADR-0044 / ADR-0045 / **ADR-0067**（mode (a) 归档收口语义）
 - 共存提案：`.rddf/improvements/guide-ship-quick-finish.md`
 - 复用协议：`skills/rdd-verifier/SKILL.md` § LLM Verification Protocol
 - 约束来源：`skills/rdd-doctor/scripts/checks/plan_tdd_check.py`

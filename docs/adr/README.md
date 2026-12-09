@@ -73,7 +73,7 @@
 | [ADR-0044](ADR-0044-v4-stage-merge-wave3-hard-removal.md) | ADR-0044: v4 Stage Merge Wave 3 — Hard Removal of guide-* Skills | 已采纳 (2026-09-04) | 2026-09-04 |
 | [ADR-0045](ADR-0045-inline-ac-verifier-into-rdd-verifier.md) | ADR-0045: 内联 ac-verifier 到 rdd-verifier（v2.0 自包含 LLM 验证） | 已采纳 | 2026-09-07 |
 | [ADR-0046](ADR-0046-arch-analyzer-protocol-subset.md) | ADR-0046: arch-analyzer protocol subset | 已替代为 ADR-0057（gap-analysis 协议已删除；rdd-arch 简化为 ADR + theme doc 双工件） | 2026-09-07 |
-| [ADR-0047](ADR-0047-rdd-quick-bypass-path.md) | ADR-0047: rdd-quick bypass path — 无 openspec change 的快速执行路径 | 已采纳 + AMENDED (per ADR-0048, 2026-09-09) | 2026-09-07 (original); 2026-09-09 (amended) |
+| [ADR-0047](ADR-0047-rdd-quick-bypass-path.md) | ADR-0047: rdd-quick bypass path — 无 openspec change 的快速执行路径 | 已采纳 + AMENDED (per ADR-0048, 2026-09-09) + AMENDED #2 (per ADR-0067, 2026-12-09, mode (a) 记账语义) | 2026-09-07 (original); 2026-09-09 (amended); 2026-12-09 (AMENDED #2 per ADR-0067) |
 | [ADR-0048](ADR-0048-v4-stage-merge-revision.md) | ADR-0048: v4 stage-merge 修订 — rdd-arch 完全脱离 roadmap + rdd-builder P0 触发 rdd-quick | 已采纳 (2026-09-09) | 2026-09-09 |
 | [ADR-0049](ADR-0049-rdd-builder-phase0-llm-integration.md) | ADR-0049: rdd-builder Phase 0 LLM Integration (Pre-flight Reasoning + Feedback Generation + Hidden Complexity Check) | 已采纳（2026-12-03 追认 as-built；Decision 4 与 `:139-141` 被 [ADR-0065](ADR-0065-p0-input-contract.md) 取代） | 2026-09-10 |
 | [ADR-0050](ADR-0050-rdd-builder-auto-pick-mode.md) | ADR-0050: rdd-builder / rdd-quick 全自动决策模式 (per 用户 UX 需求) | 已采纳（2026-12-03 追认 as-built；Decision 5 被 [ADR-0065](ADR-0065-p0-input-contract.md) 取代） | 2026-09-10 |
@@ -93,6 +93,7 @@
 | [ADR-0064](ADR-0064-session-layering-contract.md) | ADR-0064: 会话四层分离 —— 执行身份归治理面、工作流状态归项目层 | 已采纳 · 已实施（2026-12-03/04：Decision 1–5 随 change-1 归档落地；Decision 6 改名随 change-2 `rename-rdd-session-bootstrap-to-boot-brief` 归档落地） | 2026-12-02 |
 | [ADR-0065](ADR-0065-p0-input-contract.md) | ADR-0065: rdd-builder P0 输入契约 —— 数据源用途分治、来源解析与缺失即失败 | 已采纳，已实施（2026-12-03 决策生效；change `fix-p0-improvement-change-name-coupling` 已归档落地，验收 10/10 pass） | 2026-12-03 |
 | [ADR-0066](ADR-0066-worktree-state-root-disposition.md) | ADR-0066: Worktree 形态下的 state 根处置 —— state-only 入口的三角色拆分与 change worktree 拒执行 | Accepted（2026-12-08）—— oracle 第 1 轮 REJECT 的 10 条全部闭合；critic **连续不可用**（`Model unavailable`），经用户明确批准「oracle 单审 + 内置自检」豁免后转 Accepted（见审稿记录）；2026-12-08 勘误见文末修订段 | 2026-12-08 |
+| [ADR-0067](ADR-0067-quick-mode-a-closeout.md) | ADR-0067: rdd-quick mode (a) 的归档收口语义 —— 归档侧入口、账实一致与半完成态 | Accepted（2026-12-09） | 2026-12-09 |
 <!-- ADR_INDEX_END -->
 
 ## 架构演进
