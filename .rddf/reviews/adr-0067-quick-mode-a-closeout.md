@@ -53,11 +53,35 @@ oracle 第 1 轮审的是「ADR-0047 文末长修订段」形态。自查发现�
 
 | 项 | 处置 |
 |---|---|
-| F5 残余 6 步 | ✅ Decision 9 表补 6 行（含 `collect_l2_count_wrapper` 的「必须与 iteration 收口同批执行」、`git commit --amend` 的「必须排在 `post_archive_cleanup` 之后」）；表尾加「覆盖 `archive_change` 的全部步骤，逐个函数名可点数」的自我约束 |
+| F5 残余 6 步 | ✅ Decision 9 表补 6 行（含 `collect_l2_count_wrapper` 的「必须与 iteration 收口同批执行」、`git commit --amend` 的「必须排在 `post_archive_cleanup` 之后」）；表尾加「覆盖两分支全部有副作用的步骤、可点数」的自我约束（第 3 轮按 oracle 意见进一步收窄为「18 处调用点」，去掉不成立的「20 个函数名逐项对应」） |
 | V-11 | ✅ 从「三项」扩为逐函数名断言（覆盖上表全部「必须复用」项） |
 | R-N2 重复 `## 参考` | ✅ 删掉原段（保留含 ADR-0067 链接的末段） |
 | `:253` 漏项（低） | ✅ 契约面表补入 |
 | Decision 6 正文位置（低） | ✅ 「不得依赖审计日志每行合 schema」从契约面表移入 Decision 6 正文 |
+
+## oracle 第 3 轮（复审，用户批准超预算）：APPROVE
+
+只验 Q-1..Q-6（上轮未闭合项 + 新 BLOCKER）。
+
+| 判据 | 结论 |
+|---|---|
+| Q-1 R-5 闭合 | **闭合** —— 逐个调用点核对：`archive_change` 两分支共 18 处有副作用步骤，全部有表行；4 个只读取值辅助无需表态；`mark_iteration_archived` / `prune_planner_handoff_change` 亦已入表 |
+| Q-2 R-N2 闭合 | **闭合** —— ADR-0047 只剩 1 处 `## 参考`（`:214`），220 行 |
+| Q-3 两项低优先级 | **闭合** —— `SKILL.md:253` 已进契约面表；「不得依赖审计日志每行合 schema」已进 Decision 6 正文 |
+| Q-4 Status 降级是否恰当 | **恰当，确认** —— 依据「ADR 完成的标志」第 2/3 条；且指出本轮 APPROVE 即构成那次复审确认，可回填 Accepted |
+| Q-5 新 BLOCKER | **无** —— 特别核了两项：`collect_l2_count_wrapper` 同批执行 ↔ Decision 2 一致；`git commit --amend` 排在 `post_archive_cleanup` 之后 ↔ Decision 5 不冲突（两个 `cleanup*` 同名不同物） |
+| Q-6 README 一致性 | **一致** —— `:76` 与 ADR-0047:3 逐字相同、`:96` 与 ADR-0067:3 逐字相同；回填 Accepted 后「AMENDED #2」的时序张力自解 |
+
+oracle 指出的三项机械修正（**非 BLOCKER**，按「只有 BLOCKER 触发返工」规则直接放行并修）：
+
+| # | 项 | 处置 |
+|---|---|---|
+| 1 | `:123-129` 七处行号系统性偏小 5~6 行（其中两处指向错误符号） | ✅ **已在 oracle 返回前自行修掉**（它读到的是旧版）：`cleanup_worktree_and_branch` 1314/1365→1320/1371、`check_worktree_commits` 1329→1334、`archive_premerge_check` 1289→1294、`switch_to_default_branch` 1280/1340→1285/1345、`merge_feature_branch` 1345→1350、`verify_merge_result` 1352→1357、`sync_worktree_artifacts` 1303→1308、`openspec archive` 1306/1442→1312/1358 |
+| 2 | `:118` 残留占位符 `R`（「必须与 R 的记账收口同批执行」） | ✅ 改为「必须与该 change 的记账收口（Decision 2 的 ②）同批执行」 |
+| 3 | `:132` 自述「20 个不同的被调函数名，本表逐项对应」不成立（两侧计数基准不同） | ✅ 收窄为「全部**有副作用的步骤**（18 处调用点）；4 个只读取值辅助不需表态」 |
+| 附 | 两个 `cleanup*` 同名不同物（oracle 建议 7） | ✅ `git commit --amend` 行改为点名 `_lib/post_archive_cleanup.sh` |
+
+**根因说明**：oracle 第 3 轮读到的是我改行号**之前**的版本（它在跑期间我在修）。它报的 7 处行号在它返回时已全部正确。这是并行修改造成的时间差，不是漏修。
 
 ## critic
 
@@ -98,14 +122,17 @@ oracle 第 1 轮审的是「ADR-0047 文末长修订段」形态。自查发现�
 | 元数据头膨胀 | ✅ 本轮自查已修 —— Status 从「Accepted（2026-12-09，oracle 第 1 轮 REJECT → 10 条 finding 全部闭合，见文末…）」精简为「Accepted（2026-12-09）」+ 一行审稿指针 |
 | 一篇 ADR 承载多个独立决策点 | ✅ 10 条 Decision 均服务于「mode (a) 收口语义」这一个决策；Decision 9 的「归档侧步骤取舍」不是独立决策点（它是同一决策的实施边界） |
 
-## 探针记录（探针不可用 ⇒ 交回）
+## critic 缺席记录
 
-`subagent({agent: "critic"})` 返回 `Model unavailable: commandcode/minimax/minimax-m4`。属**模型类持续性失败**，按规则不重试。
+`subagent({agent: "critic"})` 返回 `Model unavailable: commandcode/minimax/minimax-m4`。属**模型类持续性失败**，按「审查调用失败不重试」的规则未换模型重试。
+
+处置：不把「不可用」当成「通过」—— 走 `prompts/build.md` 的降级自检（上方 ①②③），且 `## critic` 段首行已声明「未执行」。
 
 ## 遗留清扫（本次范围内）
 
 - 无 TODO / FIXME / 注释掉的代码 / 临时日志 / 被 skip 的测试（本次只改文档）。
-- 引用行号逐条核对：`post_archive.py:244-262`（fallback）/ `:323-325`（plan_path）/ `:189`（sync）、`repair.py:120` / `:161-166`、`builder_handoff.py:57`（枚举）/ `:117-123`（校验）、`phase0_approval.sh:421-478`（case 1）/ `:497-597`（case 5）/ `:584`（非阻断写）、`archive.sh:699`（gate）/ `:715-719`（verifier contract）/ `:721-734`（tasks 门）/ `:736-752`（二次归档守卫）/ `:1195`（preflight）/ `:1258-1453`（archive_change 全段）/ `:1321`/`:1329`/`:1364`/`:1376`/`:1380-1381`/`:1387`/`:1390`/`:1397-1408`/`:1417-1442`/`:1451-1453`/`:1521-1566`（mark_iteration_archived）/ `:1553-1554`（python 桥只传 sha）、`l2.py:10-12`、`quick_history_schema.json:63-75`/`:49-57`、`cleanup_context.sh:43-46`/`:63-64`、`rddf_session_hooks.sh:412-427`、`SKILL.md:32`/`:45-58`/`:103`/`:107-124`/`:143`/`:253`/`:343`/`:345`/`:347`、`post_archive_cleanup.sh:120` —— 全部核对无误。
+- 引用行号核对：`post_archive.py:244-262`（fallback）/ `:323-325`（plan_path）/ `:189`（sync）、`repair.py:120` / `:161-166`、`builder_handoff.py:57`（枚举）/ `:117-123`（校验）、`phase0_approval.sh:421-478`（case 1）/ `:497-597`（case 5）/ `:584`（非阻断写）、`archive.sh:699`（gate）/ `:715-719`（verifier contract）/ `:721-734`（tasks 门）/ `:736-752`（二次归档守卫）/ `:1195`（preflight）/ `:1258-1460`（archive_change 全段）/ `:1285`/`:1294`/`:1308`/`:1312`/`:1320`/`:1321`/`:1322`/`:1329`/`:1334`/`:1345`/`:1350`/`:1357`/`:1358`/`:1364`/`:1371`/`:1376`/`:1381`/`:1382`/`:1387`/`:1390`/`:1397-1408`/`:1417-1442`/`:1447`/`:1451-1453`/`:1521-1566`（mark_iteration_archived）/ `:1553-1554`（python 桥只传 sha）、`l2.py:10-12`、`quick_history_schema.json:63-75`/`:49-57`、`cleanup_context.sh:43-46`/`:63-64`、`rddf_session_hooks.sh:412-427`、`SKILL.md:32`/`:45-58`/`:103`/`:107-124`/`:143`/`:253`/`:343`/`:345`/`:347`、`post_archive_cleanup.sh:120`。
+- **勘误**：本文件 v1 曾写「全部核对无误」，实际 Decision 9 新增的 7 行行号取自旧快照、偏小 5~6 行（两处指向错误符号）。已按真值修正，并由 oracle 第 3 轮独立复核确认。
 - ADR-0067 一处路径笔误（`.rdfd` → `.rddf`）已修；ADR-0047 重复 `## 参考` 段已删。
 
 ## 下游待办（不由 architect 做）

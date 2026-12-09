@@ -1,6 +1,6 @@
 # ADR-0067: rdd-quick mode (a) 的归档收口语义 —— 归档侧入口、账实一致与半完成态
 
-> **Status**: Proposed（2026-12-09）—— 决策内容已定；oracle 复审指出的 Decision 9 残余已补，**复审确认未完成**（见「审稿」段）
+> **Status**: Accepted（2026-12-09）
 > **Date**: 2026-12-09
 > **Author**: architect
 > **Amends**: [ADR-0047](ADR-0047-rdd-quick-bypass-path.md) 的 D7（追溯：独立审计日志）、D8（零污染契约：可验证）、以及「与 `guide-ship-quick-finish` 提案的边界」表的「终点」行（**不取代** ADR-0047 其余决策；ADR-0047 同步一段指针）
@@ -115,15 +115,23 @@ mode (a) 走裸 `openspec archive`，绕过了 `archive_change` 的多个步骤�
 | `post_archive_cleanup`（`:1329`；`improvement-approved.md` 同步 + stale suggestions 清扫 + plan 文件清理） | **必须复用** | `sweep_implemented_proposals` 的「Path 1：archive 目录匹配 ⇒ 移到『已实施』段」正依赖它；不跑 ⇒ mode (a) 的 improvement 永远停在「已批准」段（实测：`fix-rdd-quick-ac-bridge` 与 `fix-arch-version-consumer-drift` 归档后仍列在「已批准提案」段） |
 | `commit_archive_moves`（`:1376`；tracked=true 时提交归档三件套） | **必须复用** | 不跑 ⇒ tracked=true 项目里 `openspec/specs/` 的 delta 结果不入库，`archive_commit_sha` 也会取到实现提交而非归档提交（与 Decision 2 的语义分叉） |
 | `close_issues_for_change_hook`（`:1364`；关闭关联 GitHub issue，ADR-0027 change-b） | **必须复用** | 属**记账面**（issue 状态与归档事实对齐）；跳过 ⇒ 已归档的 change 的 issue 永远开着 |
-| `collect_l2_count_wrapper`（`:1390`；经 `_lib/iteration/l2.py:10-12` 写 `iteration.json` 的 `l2_violation_count_after` / `l2_violation_kind`） | **必须复用，且必须与 R 的记账收口同批执行** | 它**直接写 `iteration.json`** ⇒ 跳过会让 mode (a) 的 iteration 条目比四阶段路径少两个字段；若与收口分开执行，两次写盘的顺序会决定最终值（后者胜）⇒ 必须同批 |
+| `collect_l2_count_wrapper`（`:1390`；经 `_lib/iteration/l2.py:10-12` 写 `iteration.json` 的 `l2_violation_count_after` / `l2_violation_kind`） | **必须复用，且必须与该 change 的记账收口（Decision 2 的 ②）同批执行** | 它**直接写 `iteration.json`** ⇒ 跳过会让 mode (a) 的 iteration 条目比四阶段路径少两个字段；若与收口分开执行，两次写盘的顺序会决定最终值（后者胜）⇒ 必须同批 |
 | `check_tasks_completion`（`:1387`；tasks.md < 100% 时告警，`STRICT_TASKS_GATE=yes` 时阻断） | **必须复用** | quick 的 tasks.md 是 `generate_tasks_md.py` 生成的骨架（全 `[x]`），该门恒通过 ⇒ 复用的成本为零；跳过则 mode (a) 与四阶段路径的门集不一致 |
 | tasks.md sidecar（`:1397-1408`；快照原 tasks.md 到 `.archived-snapshot` + 换成 archived-skeleton） | **必须复用** | 依赖 `mark_iteration_archived` 之后的原始 `[x]` 计数（注释 `:1395-1396` 明写）；不复用 ⇒ 归档后的 tasks.md 与 iteration 的 `tasks_done/tasks_total` 无对账源 |
 | `reflect_engine(ship)`（`:1417-1442`；`SKIP_WORKFLOW_REFLECTION=1` 可关） | **复用（非阻断）** | 失败永不影响归档结果（`:1418-1419`），且是 issue 提案的入口 ⇒ 跳过纯属丢能力 |
-| `git commit --amend`（`:1451-1453`；把 `post_archive_cleanup` 的清场 stage 进归档提交） | **必须复用，且必须排在 `post_archive_cleanup` 之后** | 不跑 ⇒ 清场留下的暂存变更成为下一次提交的噪声（`reduce-archive-commit-noise v2.2.4+` 的原始动机）；顺序反了则 amend 的是清场前的提交 |
-| `cleanup_worktree_and_branch` | **有意跳过** | mode (a) 无 worktree（ADR-0047 D2/D8 立场） |
-| `check_worktree_commits` / `archive_premerge_check` / `switch_to_default_branch` | **有意跳过** | 同上 —— mode (a) 原地执行，无分支可合并 |
+| `git commit --amend`（`:1451-1453`；把 `_lib/post_archive_cleanup.sh` 的清场 stage 进归档提交） | **必须复用，且必须排在 `post_archive_cleanup` 之后** | 不跑 ⇒ 清场留下的暂存变更成为下一次提交的噪声（`reduce-archive-commit-noise v2.2.4+` 的原始动机）；顺序反了则 amend 的是清场前的提交 |
+| `cleanup_worktree_and_branch`（`:1320`/`:1371`，两分支各一处） | **有意跳过** | mode (a) 无 worktree（ADR-0047 D2/D8 立场） |
+| `check_worktree_commits`（`:1334`） | **有意跳过** | 无分支可比较 |
+| `archive_premerge_check`（`:1294`） | **有意跳过** | 同上 —— 无待合并实现 |
+| `switch_to_default_branch`（`:1285`/`:1345`） | **有意跳过** | mode (a) 原地执行，本就在默认分支上 |
+| `merge_feature_branch`（`:1350`） | **有意跳过** | 同上 |
+| `verify_merge_result`（`:1357`） | **有意跳过** | 同上 |
+| `sync_worktree_artifacts`（`:1308`，仅 `wt_path` 非空时） | **有意跳过** | 前提（worktree）在 mode (a) 下不成立；change artifacts 就在当前树 |
+| `openspec archive`（`:1312`/`:1358`） | **quick 自身调用** | 这是 mode (a) 的归档动作本身（ADR-0048 §3b）；收口入口在它**之后**执行记账 |
+| `mark_iteration_archived`（`:1321`/`:1381`） | **必须复用**（收口入口直调；plan_path 需带参数，见 Decision 7） | 这是「账实一致」的核心；`_lib/archive.sh:1553-1554` 的 python 桥只传 sha ⇒ plan_path 必须由收口入口直调 `sync_iteration_after_archive` / `force_mark_archived` |
+| `prune_planner_handoff_change`（`:1322`/`:1382`） | **必须复用** | `.planner-handoff.json` 的两个名单必须同批剪枝（`prune_change_from_handoff` 的契约是不允许半剪枝） |
 
-> 上表覆盖 `archive_change`（`_lib/archive.sh:1258-1453`）的**全部**步骤 —— 判据是「逐个函数名可点数」，不靠「看起来够了」。实施时若 `archive_change` 新增步骤，本表需同步（列入 Verification 的回归项）。
+> 上表覆盖 `archive_change`（`_lib/archive.sh:1258-1460`）两分支的全部**有副作用的步骤**（18 处调用点）—— 判据是「逐个调用点可点数」，不靠「看起来够了」。四个只读取值的辅助（`wt_path_for_branch` / `find_default_branch` / `main_repo_root` / `project_yaml_get`）无副作用，不需表态。实施时若 `archive_change` 新增步骤，本表需同步（列入 Verification 的回归项）。
 
 ### Decision 10 — `sessions.json` 显式豁免
 
@@ -196,12 +204,14 @@ ADR-0047 D7 列的三个文件里，`sessions.json` **不**属 quick 的记账�
 - [ ] **V-8**：收口幂等 —— 连跑两次，第二次**不产生第二个归档目录**、不重复剪枝；且二次归档守卫生效（Decision 9：`archive_gate_check` 的二次归档守卫被复用，第二次运行被识别为「已归档」而非新建目录）。
 - [ ] **V-9**：记账失败 ⇒ 退出码非零**且**输出含固定串 `quick closeout failed:`；归档成功但记账失败 ⇒ 输出含 `partial` **且**审计日志写一行 `outcome=unverified`（不是 `completed`、不是零行）；退出码与其他非零失败可区分（约定：记账失败用退出码 3）。
 - [ ] **V-10**：**归属判据** —— `skills/rdd-quick/**` 内不存在写 `iteration.json` / `.planner-handoff.json` / `.rddf/state/builder/<change>.json` 的代码；收口入口落点在归档侧目录（`_lib/` 侧）。
-- [ ] **V-11**：Decision 9 表中标「必须复用」的步骤在 mode (a) 路径上被调用 —— 即 `archive_spec_preflight` / `post_archive_cleanup` / `commit_archive_moves` / `close_issues_for_change_hook` / `collect_l2_count_wrapper` / `check_tasks_completion` / tasks.md sidecar / `git commit --amend`（且 amend 排在 `post_archive_cleanup` 之后）；`archive_gate_check` 的二次归档守卫被调用，其余三门有 mode (a) 的等价物。**判据形态**：对 `archive_change` 的每个函数名逐个断言（可点数），不靠「看起来够了」；`collect_l2_count_wrapper` 与 iteration 收口同批执行（两次写盘的最终值不因顺序而异）。
+- [ ] **V-11**：Decision 9 表中标「必须复用」的步骤在 mode (a) 路径上被调用 —— 即 `archive_spec_preflight` / `post_archive_cleanup` / `commit_archive_moves` / `close_issues_for_change_hook` / `collect_l2_count_wrapper` / `check_tasks_completion` / `mark_iteration_archived` / `prune_planner_handoff_change` / tasks.md sidecar / `git commit --amend`（且 amend 排在 `post_archive_cleanup` 之后）；`archive_gate_check` 的二次归档守卫被调用，其余三门有 mode (a) 的等价物。**判据形态**：对 `archive_change` 的每个函数名逐个断言（可点数），不靠「看起来够了」；`collect_l2_count_wrapper` 与 iteration 收口同批执行（两次写盘的最终值不因顺序而异）。
 - [ ] **V-12**：mode (a) 归档后，`.rddf/improvement-approved.md` 中该 improvement 移到「已实施」段（`post_archive_cleanup` 的 `sweep_implemented_proposals` 生效）。
 
 ## 审稿
 
-oracle 首轮判 REJECT（10 条 finding）；逐条闭合后复审判 Decision 9 只覆盖 `archive_change` 的 4 / 10 步，遂补全 6 步表态并与 V-11 对齐。**该残余部分的复审确认尚未进行** —— oracle 的「1 轮 + 1 次复审」预算已用尽，是否开下一轮需用户裁决。critic 模型不可用（`Model unavailable`），已走 `prompts/build.md` 的降级：必备四要素 + arch 档判据摘要逐条自检。
+oracle 三轮：首轮 REJECT（10 条 finding）→ 复审判 Decision 9 只覆盖 `archive_change` 的 4 / 10 步 → 补全后**第三轮 APPROVE**（逐个调用点核对：18 处有副作用步骤全覆盖；三项机械修正已随本版落地：行号真值、去掉残留占位符、收窄表尾自述）。
+
+critic **模型不可用**（`Model unavailable: commandcode/minimax/minimax-m4`），按 `prompts/build.md` 的「审查者不可用时」降级：必备四要素 + arch 档判据摘要逐条自检，并在审查记录首行注明。**本篇未取得独立 critic 审查**，这是已知缺口。
 
 逐条处置、自检明细与遗留清扫见 `.rddf/reviews/adr-0067-quick-mode-a-closeout.md`。
 
