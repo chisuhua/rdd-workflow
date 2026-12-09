@@ -1,79 +1,139 @@
 ---
 优先级: P2
-来源: 2026-12-08 实测（rdd-quick 跑 `fix-arch-version-consumer-drift`）+ metis 第 1 轮 18 条 —— 归档后 `iteration.json` 停在 `proposed`、`.planner-handoff.json` 的 `awaiting_builder` 残留、`rdd-quick-context.json` 被 cleanup 删后无法再判 mode、`dispatch_quick_outcome` 全仓无写入方（builder handoff 永远停在 `dispatched_to_quick`）
+来源: 2026-12-08 实测（rdd-quick 跑 `fix-arch-version-consumer-drift`）+ metis 第 1 轮 18 条；2026-12-09 第三次实测（`fix-rdd-quick-ac-bridge` 收口时漏跑 `post_archive_cleanup` ⇒ `improvement-approved.md` 的「已批准提案」段仍留着已归档条目、「已实施」段 0 条）
 阶段: phase-4
 分类: core-impl
 类型: fix
-状态: 待审查（2026-12-08 · builder 起草 · metis 18 条已并 · **需 architect 先做 ADR-0047 增补** —— 见「阻塞点」）
+状态: 待审查（2026-12-08 · builder 起草 · 2026-12-09 planner 按 ADR-0067 与 metis 第 2 轮重写 · 阻塞已解）
 主题: 多方对称与回归
-依赖: ADR-0047（其 `:87` 明写「不接入 iteration.json」、`:120` 写「完成（无 archive）」—— 与本稿冲突，需增补）；ADR-0048 §决策 3b（mode a 已引入 archive）
+依赖: ADR-0067（Accepted 2026-12-09，mode (a) 归档收口语义 —— 本稿的架构前提）；ADR-0048 §决策 3b
 roadmap_ref:
   project_id: 多方对称与回归
   phase: phase-4
 ---
 
-**优先级**: P2 | **来源**: 2026-12-08 实测 + metis 第 1 轮 | **阶段**: phase-4 | **分类**: core-impl | **类型**: fix
+## Why
 
-**主题**: quick mode (a) 的归档收口（iteration / planner-handoff / builder-handoff）真正归位
+rdd-quick 的 mode (a)（从 rdd-builder P0 派发）在 quick 完成后走裸 `openspec archive`，**绕过** `_lib/archive.sh::archive_change`。后果实测三次：
 
-> **本稿拆自 `fix-rdd-quick-closeout-gaps`**：母稿混了「AC 桥接」与「归档收口」两块，规模被低估 2~3 倍且后半与 ADR-0047 冲突。AC 桥接已独立为 `fix-rdd-quick-ac-bridge`（无 ADR 冲突，可先落）；本稿只留收口部分。
+1. `fix-arch-version-consumer-drift`（2026-12-08）：`iteration.json` 停在 `proposed`、`.planner-handoff.json` 的 `awaiting_builder` 残留。
+2. `fix-rdd-quick-ac-bridge`（2026-12-08）：同上 + `dispatch_quick_outcome` 无写入方（builder handoff 永远停在 `dispatched_to_quick`）+ `plan_path` 指向 `.rddf/plans/<change>.md` 而实际文件是 `quick-<change>.md`（悬空）。
+3. `fix-rdd-quick-ac-bridge` 收口时（2026-12-09）：漏跑 `post_archive_cleanup` ⇒ `improvement-approved.md` 的「已批准提案」段仍留着已归档条目，「已实施」段 0 条。
 
-## 阻塞点（必须先解）
+三次都是**人手补收口**，说明这不是偶发，而是 mode (a) 缺一个定义好的收口动作。
 
-1. **ADR 层冲突**：`docs/adr/ADR-0047-rdd-quick-bypass-path.md:87` 明写 quick「**不接入** `iteration.json` / `sessions.json` / `roadmap-state.json`」，`:120` 写终点是「完成（无 archive）」。而 ADR-0048 §决策 3b 已让 mode (a) 触发 `openspec archive`。⇒ 本稿要求 mode (a) **回收**既有 iteration 条目，与 ADR-0047 正文相反。**处置**：architect 在 ADR-0047 加 amendment 注记（或标注由 ADR-0048 覆盖），本稿再立项。
-2. **spec 冲突**：`openspec/specs/add-rdd-quick-skill/spec.md` 的「zero pollution of the four-stage path」scenario 要求 iteration.json MUST be unchanged ⇒ 需 MODIFIED delta（按 mode 分治），且该 delta 的措辞必须与 ADR 增补一致。
+**架构前提已就位**：ADR-0067（Accepted 2026-12-09）定 mode (a) 的收口归**归档侧**（入口落 `_lib/` 侧、不在 `skills/rdd-quick/` 下），完成 = 归档 + 记账收口两段，半完成态写 `unverified` + `verdict_summary.fail ≥ 1`。本稿是它的实施载体。
 
-## metis 第 1 轮处置
+## What Changes
 
-| # | finding | 处置 |
-|---|---|---|
-| 2 | mode 判定时点未钉：`cleanup_context.sh` 会删 context ⇒ finalize 若在其后跑永远判 mode b | ✅ 顺序契约写死 `verify → finalize → append_history → cleanup`；mode 判定加第二来源（`.rddf/state/builder/<change>.json::approval_status == dispatched_to_quick`），缺失时按 builder-handoff 判定并告警 |
-| 5 | AC-4 的 sessions.json 零写与强制 Stage 1 hook 冲突 | ✅ sessions.json **豁免**；零写只断言 iteration 的 changes[]、roadmap-state.json 逐字节、`.rddf/wt/` 不新增 |
-| 6 | AC-6 与 Scope 互斥：`test_rdd_quick.bats:241-251` 断言 SKILL.md 含两脚本名 | ✅ 两条断言改为断言 SKILL.md 指向 `finalize_archive.sh`，并在 AC 里显式写明「这两条被修正」 |
-| 7 | `archive_commit_sha` 无条件要求非空与 schema 冲突（`iteration_schema.json:119`） | ✅ 按 `git.openspec_tracked` 两态分别定义 |
-| 8 | 「不得创建」与 `force_mark_archived`（`_lib/iteration/post_archive.py:244-262`）语义相反 | ✅ 改为「finalize 前置校验条目存在，缺失则 `quick closeout failed:` 非零」 |
-| 9 | 第 4 个僵尸未登记：`dispatch_quick_outcome` 全仓无写入方 | ✅ 纳入本稿（架构文档 `v4-pipeline-data-flow.md:466-468` 说由 builder 侧写），AC 断言值 ∈ `completed\|escalated\|unverified` |
-| 12 | 两个 helper 永不非零 ⇒ 退出码不可信 | ✅ 脚本必须**读回**文件自证，区分 `partial`（归档成功但记账失败）与成功 |
-| 10 | ADR 层未对账 | ✅ 见「阻塞点 1」 |
-| 14 | 0 条 AC / 二次归档未定义 | ✅ 0 AC 判失败；二次归档用 `openspec/changes/archive/*-<name>` 前置判定（规则同 `_lib/archive.sh:740-752`） |
-| — | 事实行号错（`:1462`/`:1476` 是注释头） | ✅ 已改为 `:1521`（`mark_iteration_archived` 定义）/`:1487`（prune 定义），调用点 `:1321-1322`/`:1381-1382` |
-| 补充 | `plan_path` 悬空：`post_archive` 写 `.rddf/plans/<change>.md`，而 quick 的 plan 是 `quick-<change>.md` ⇒ dashboard 显示 ✅ 但文件不存在。**2026-12-08 实测复现**（本库 `fix-rdd-quick-ac-bridge` 的 iteration 条目即悬空指针） | ✅ 纳入 AC（`plan_path` 必须指向 `quick-<change>.md`） |
+**1. `_lib/quick_closeout.sh`（新）—— 收口入口**
 
-## 范围（待 architect 增补后细化）
+形态：**纯库**（与同目录 `_lib/post_archive_cleanup.sh` 同型），直接执行时 fail loud（exit 2，提示「source 后调用」）。理由：`post_archive_cleanup.sh` 尾段的先例明写「直接执行曾被当成静默 no-op，这正是 improvement-approved 同步丢失的成因」；「可执行 + 可 source」双形态会让「忘传参 ⇒ 静默成功」成为默认失败模式，与本篇主题直接相悖。入口函数对缺参 `return 2`。
 
-**In Scope**
+调用形态：`source _lib/quick_closeout.sh && quick_closeout <change> [--assume-mode-a]`
 
-1. `skills/rdd-quick/scripts/finalize_archive.sh`（新）：`archive_spec_preflight`（`_lib/archive.sh:1195`）→ `openspec archive --yes` → `commit_archive_moves`（`:1615-1670`）→ **仅 mode (a)** `mark_iteration_archived` + `prune_planner_handoff_change` + 写 `dispatch_quick_outcome`；每步读回自证。
-2. `skills/rdd-quick/SKILL.md`：P4 改为单入口脚本 + 顺序契约。
-3. `skills/rdd-builder/SKILL.md`：mode (a) 归档后写 `dispatch_quick_outcome` 的那一步（若架构文档指定 builder 侧）。
-4. delta：MODIFIED `zero pollution of the four-stage path`（mode 分治）+ ADDED `closeout-reconciles-mode-a`。
-5. 测试：`tests/integration/test_rdd_quick.bats`（修正两处 SKILL 断言）、新增 closeout 用例（mode a / mode b / 二次归档 / 0 AC / 部分失败）。
+步骤（按 ADR-0067 Decision 9 逐项）：
+
+| 阶段 | 动作 |
+|---|---|
+| 前置 | 脏工作区守卫（非白名单 staged ⇒ exit 2）；`archive_spec_preflight`（delta 预检）；`archive_gate_check` 的二次归档守卫；0 AC 判失败 |
+| 归档 | `openspec archive --yes`（archive 目录已存在则跳过） |
+| 记账（同批） | 直调 `sync_iteration_after_archive(..., plan_path=)` 或 `force_mark_archived(..., plan_path=)`；`prune_change_from_handoff`；`collect_l2_count_wrapper`；`update_builder_handoff(dispatch_quick_outcome=…)` |
+| 收尾 | `post_archive_cleanup` → **`git commit --amend` 仅当 `git.openspec_tracked=true`** |
+
+**关于 `openspec archive` 的调用者**：由本收口脚本调用（而非 quick 的 prose 直接调）。本条**解释覆盖** ADR-0067 Decision 9 表末行「`openspec archive` … quick 自身调用」的**字面** —— 只有单进程才能把「归档成功但记账失败」判成 `partial` 并返回退出码 3。ADR 的**决策意图**（记账归归档侧）不变。
+
+**关于 `mark_iteration_archived`**：其 shell 包装的 python 桥只传 sha（`_lib/archive.sh:1553-1554`），而本稿需要 `plan_path` ⇒ 收口脚本**直调**其底层 `sync_iteration_after_archive` / `force_mark_archived`，**不复制**任何记账实现。ADR-0067 Decision 9 的「复用 `mark_iteration_archived`」在此读作「复用其底层 python 入口」。
+
+**为什么 amend 只限 tracked=true**：`archive_change` 的 false 分支在 `_lib/archive.sh:1329-1331` 收尾后 `return 0`，**从不 amend**（本仓就是 tracked=false）。无条件 amend 会改写用户上一条提交，并违反 spec `archive-openspec-tracked-skip-commit`「false 分支 SHALL NOT contain a new commit」。
+
+**2. `_lib/iteration/post_archive.py` + `_lib/iteration/repair.py`**
+
+`sync_iteration_after_archive` / `force_mark_archived` 增**可选** `plan_path` 参数。语义定死：
+
+- **不传** ⇒ 保持既有行为（`_lib/iteration/post_archive.py:323-325`：字段缺失才写 `.rddf/plans/<name>.md`）。
+- **传了** ⇒ **总是覆盖**该字段（mode (a) 的计划文件只有一个正确答案 `quick-<change>.md`；「既存值正确就不动」会让历史悬空指针永远修不掉）。
+
+**3. `skills/rdd-quick/scripts/cleanup_context.sh`**
+
+`--reason` 增第三值 `unverified`（ADR-0067 Decision 6）。**不修**它追加的 `{"event": "context_cleanup"}` 非 schema 行 —— 见 Out of Scope。
+
+**4. `skills/rdd-quick/SKILL.md`**
+
+P4 改为单入口（指向 `_lib/quick_closeout.sh`）+ 顺序契约；**Hard Constraints 段与 P2 段按 mode 分治**（`:253` / `:343` / `:345` / `:347` 现在与 mode (a) 直接矛盾 —— ADR-0067「待同步的契约面」表已点名）。
+
+**5. delta（MODIFIED `four-stage state files are not written`）**
+
+该 Scenario 有**两个子句**都要改：① `iteration.json` MUST be unchanged；② no file under `openspec/changes/` or `openspec/specs/` MUST be created（mode (a) 必然创建 archive 目录并改 spec）。同 Requirement 下的 `archive script keeps its content hash` **不改**，应在 delta 里明写。
+
+**6. `docs/architecture/v4-pipeline-data-flow.md`**
+
+`:466-468` / `:600` / `:601` 三处互斥口径统一为 ADR-0067 Decision 8。
+
+**7. 测试**
+
+`tests/integration/test_rdd_quick.bats`（保留两条既有断言 + 新增一条）、新增 closeout bats、`tests/unit/` 补 `plan_path` 覆盖语义。
 
 **Out of Scope**
 
-- AC 桥接（`sync_ac_to_proposal.py` 两态 + 段头可见性）—— 已独立为 `fix-rdd-quick-ac-bridge`。
-- 无 delta 的 P0 不落 `skip_specs: true` —— 已由 `fix-wallclock-perf-assertion-residue` 登记。
+- **拆出**：`fix-loop-arch-handoff-state-root`（待立项）—— `_lib/loop/actions.py:350` / `_lib/loop/detectors.py:184` 单根调用 `_read_arch_handoff_paths`（ADR-0066 段 B 遗留）。**理由**：与 quick 收口不是同一根因（worktree 双根解析 vs 归档记账），文件集不相交，且 `_lib/loop/**` 全仓无 `state_root` 字样 ⇒ 来源本身未调研，塞进本稿会把一个未完成调研项带进实施。
+- **登记不修**：`cleanup_context.sh:63-64` 追加的 `{"event": "context_cleanup"}` 行不合审计 schema（缺必填字段 + `additionalProperties:false`）。另案。
+- **登记不修**：`_lib/gate.py:153` 的 `_check_adr_exists` 单根调用 —— 同形态但未登记，另案。
+- AC 桥接（`sync_ac_to_proposal.py`）—— 已由 `fix-rdd-quick-ac-bridge` 归档。
 - Stage 1 Hook 缺失检测 —— 另案（待用户裁决）。
-- `openspec` 外部 CLI 行为（不 fork、不 monkey-patch）。
+- 手工补跑 `post_archive_cleanup` 把 `fix-rdd-quick-ac-bridge` 移到「已实施」段 —— **不手工做**：那是本稿要修的缺口，用 fixture 复现（AC-12）。
 
-## 规模（按 metis 口径，不是「4 个文件」）
+## 关键场景
 
-`finalize_archive.sh`（新）+ `rdd-quick/SKILL.md` + `rdd-builder/SKILL.md` + `test_rdd_quick.bats` + 新 closeout bats + `openspec/changes/<x>/specs/.../spec.md` + `docs/architecture/v4-pipeline-data-flow.md`（口径同步）≈ 7~8 个文件，其中 2 份是跨阶段契约。
+**场景 1：mode (a) 正常收口**
+P0 派发 → quick 执行 → P3 全 pass → 收口脚本：delta 预检 → archive → 记账 → cleanup。期望：`iteration.json` 该条目 `archived`、planner-handoff 两名单清空、`dispatch_quick_outcome=completed`、`plan_path` 指向 `quick-*.md`、improvement 移到「已实施」。
 
-## 验收标准（草案，立项前随 ADR 增补复核）
+**场景 2：归档成功但记账失败**
+archive 返回 0，`sync_iteration_after_archive` 抛错或返回 warning。期望：退出码 3、输出 `partial`、审计写一行 `outcome=unverified`（不是 `completed`、不是零行）。重跑 ⇒ 跳过 archive（目录已存在）只补记账。
 
-- [ ] **AC-1（mode a 收口）** fixture 预置该 change 在 iteration（`status=proposed`）与 planner-handoff 两个名单 ⇒ 跑 finalize ⇒ iteration `status=archived`、`archive_commit_sha` 按 `openspec_tracked` 语义取值、两个名单均不含它、builder handoff 的 `dispatch_quick_outcome` 非空。
-- [ ] **AC-2（mode b 零写）** 无 context 且无 builder-handoff 标记 ⇒ finalize **拒绝执行**（`skip=iteration (mode b)`）+ iteration 的 `changes[]` 无新增、roadmap-state.json 逐字节不变、`.rddf/wt/` 无新增。
-- [ ] **AC-3（cleanup 之后仍可判 mode）** 删掉 context 文件后重跑 ⇒ 仍按 mode (a) 收口（第二来源生效）。
-- [ ] **AC-4（幂等 + 二次归档）** 连跑两次：第二次输出「already archived」且不新增第二个归档目录、不重复剪枝。
-- [ ] **AC-5（失败不静默）** 人为让 iteration 写入失败 ⇒ 退出非零且输出含 `quick closeout failed:`；归档成功但记账失败 ⇒ 输出 `partial`（不得打印成功）。
-- [ ] **AC-6（delta 预检）** 构造重名 scenario ⇒ finalize 在 `openspec archive` 之前拒绝，归档目录不产生。
-- [ ] **AC-7（0 条 AC 判失败）** plan 的 `## Acceptance` 为空 ⇒ finalize 非零退出。
-- [ ] **AC-8（回归 + 锁）** `tests/integration/test_rdd_quick*.bats`（修正后的）+ `tests/unit/test_quick_*.py` + `./test.sh --gates` + `--quick` 全绿；`_lib/archive.sh` / `select_worktree.sh` / `tasks_writeback.sh` sha256 不变。
-- [ ] **AC-9（delta 可机判）** `openspec validate --strict` 绿；MODIFIED 保留原 scenario 并新增 mode 分治 scenario。
+**场景 3：mode (b) 误入收口**
+无 context、无 builder-handoff 标记、无磁盘事实。期望：按 mode (b) 处理并告警；`iteration.json` 的 `changes[]` 无新增、`roadmap-state.json` 逐字节不变、`.rddf/wt/` 与 `.rddf/state/builder/` 均无新增。
 
-## 流程留痕（固定三行，写进验收报告）
+**场景 4：升级路径（escalated / unverified）**
+P3 有 fail 且重试耗尽。期望：**不跑收口**；`dispatch_quick_outcome` 写 `escalated`；`iteration.json` 该条目**不被标 archived**（否则一次失败的 quick 会把仍待重做的 change 永久标成已归档）。
 
-- 起草者：builder（代 planner，用户口令「按你推荐的路径实施」）· 日期 2026-12-08
+**场景 5：tracked 两态**
+`git.openspec_tracked=false`（本仓）：收口后 `HEAD` 不变、无新 commit、归档目录以 untracked 呈现。`=true`：`HEAD` 前进，提交只含归档三件套，`archive_commit_sha` 取该提交。
+
+## 技术约束
+
+- **`_lib/archive.sh` 字节不变**（ADR-0047 D8 的四个 sha256 锁：`_lib/archive.sh` / `select_worktree.sh` / `tasks_writeback.sh` / `rdd-planner/SKILL.md::role:` 块）。
+- **不引入第二套记账实现**：收口脚本只调既有入口（`archive_spec_preflight` / `archive_gate_check` / `post_archive_cleanup` / `sync_iteration_after_archive` / `force_mark_archived` / `prune_change_from_handoff` / `collect_l2_count_wrapper` / `update_builder_handoff`），不复制其逻辑。
+- **逃生阀必须显式表态**：`SKIP_POST_ARCHIVE_CLEANUP` / `SKIP_ARCHIVE_AUTO_COMMIT` / `SKIP_TASKS_GATE` / `FORCE_ARCHIVE_INCOMPLETE` / `SKIP_WORKFLOW_REFLECTION` —— 收口脚本**不继承**这些逃逸阀（否则「必须复用」的步骤可被环境变量绕过而 AC 仍绿）。若需逃生，另设 `RDDF_QUICK_CLOSEOUT_SKIP=<step>` 并写入审计。
+- **mode (a) 无 worktree**：收口脚本应断言 `project_root == state_root`（ADR-0066 D1 的 canonical 归一口径），不等则拒绝 —— 本稿不覆盖 worktree 下的 mode (a)（ADR-0067 假设它不存在）。
+- **并发**：`force_mark_archived` 直接 `iter_file.write_text`（`_lib/iteration/repair.py:186`）不走 store 锁。本稿不修（改它属 iteration 层另案），但收口脚本须**串行化**：同 change 的收口用文件锁互斥。
+
+## Acceptance
+
+- [ ] **AC-1** mode (a) 收口后 `iteration.json` 该条目 `status=archived`；`archive_commit_sha` 按 `git.openspec_tracked` 两态 —— false → **不新增、不覆盖**该字段（既有条目可能已带历史值），true → 等于归档提交 sha。
+- [ ] **AC-2** 收口后 `.planner-handoff.json` 的 `awaiting_builder` 与 `proposals_ready` **均**不含该 change（不允许半剪枝）。
+- [ ] **AC-3** `dispatch_quick_outcome` 有唯一写入方（调用点存在 + 写后读回）；完成路径写 `completed` 的前提是记账收口已成功；升级路径写 `escalated` 且**不改** `iteration.json` 的 status（ADR-0067 Decision 5 的「升级路径不跑 finalize」）。
+- [ ] **AC-4** `plan_path` 指向 `.rddf/plans/quick-<change>.md` 且文件存在；**既有值为 `.rddf/plans/<change>.md` 时被覆盖**（传参即覆盖语义可判）；该写入由归档侧入口完成（quick 侧无直接写 `iteration.json` 的代码）。
+- [ ] **AC-5** mode (b) 收口后 —— `iteration.json` 的 `changes[]` 无新增、`roadmap-state.json` 逐字节不变、`.rddf/wt/` 无新增、**`.rddf/state/builder/*.json` 不新建不修改**（防 mode (b) 误走 closeout 时 `update_builder_handoff` 凭空建文件）；`sessions.json` 豁免（ADR-0067 Decision 10）。
+- [ ] **AC-6** ADR-0047 D8 的四个 sha256 不变。
+- [ ] **AC-7** 删掉 `rdd-quick-context.json` 后重跑收口 ⇒ 仍按 mode (a) 判定（ADR-0067 Decision 4 的来源 2 或 3 命中）。
+- [ ] **AC-8** 幂等：连跑两次 ⇒ 第二次**不调用 `openspec archive`**（测试替身或日志断言）+ 归档目录数量不变 + `iteration.json` 的 mtime 不变。**不**用「二次归档守卫被复用」当幂等判据（该守卫默认 warn-only，`_lib/archive.sh:744-751`）。
+- [ ] **AC-9** 记账失败 ⇒ 退出码 **3** 且输出含 `quick closeout failed:`；归档成功但记账失败 ⇒ 输出含 `partial` **且**审计日志写一行 `outcome=unverified`（判据只统计 `append_history.py` 写入的条目，不统计 `cleanup_context.sh` 的非 schema 行）。
+- [ ] **AC-10** 归属判据：`skills/rdd-quick/**` 内不存在写 `iteration.json` / `.planner-handoff.json` / `.rddf/state/builder/<change>.json` 的代码；收口入口落点在 `_lib/` 侧；且收口脚本内**不出现** `sync_iteration_after_archive` 的 python 桥副本（否则就是第二套实现）。
+- [ ] **AC-11** 步骤复用（逐调用点断言，不列 `mark_iteration_archived` 的 shell 包装 —— 它只传 sha）：`archive_spec_preflight` / `archive_gate_check` 的二次归档守卫 / `post_archive_cleanup` / `sync_iteration_after_archive`（或 `force_mark_archived`）/ `prune_change_from_handoff` / `collect_l2_count_wrapper` / `update_builder_handoff` 均在 mode (a) 路径被调用；`collect_l2_count_wrapper` 与 iteration 收口**同批**（两次写盘不因顺序而异）。
+- [ ] **AC-12** improvement 迁移：**fixture 项目**（预置一个已归档 change + 一行停在「已批准提案」段的 improvement）跑收口后，该行移到「已实施」段。**不依赖 `fix-rdd-quick-ac-bridge` 的当前状态**（它被 sweep 之后就复现不出来）。同时该 improvement 文件自身的 `状态:` 字段被更新为已实施。
+- [ ] **AC-13** tracked 两态：false ⇒ 收口后 `git rev-parse HEAD` 不变、无新 commit、归档目录以 untracked 呈现；true ⇒ HEAD 前进且提交只含归档三件套（不含无关 staged 改动）。
+- [ ] **AC-14** delta 预检 + 0 AC + 缺文件：构造重名 scenario ⇒ 在 `openspec archive` 之前拒绝且归档目录不产生；plan 的 `## Acceptance` 为空 ⇒ **退出码 2**（不是靠 `archive_gate_check` 的 `completed==0` 顺手拒）；`iteration.json` **文件**不存在 ⇒ **退出码 3**（不静默 0 —— `_lib/archive.sh:1526-1529` 现在静默 return 0）。
+- [ ] **AC-15** SKILL.md 断言：**保留**既有两条（`generate_tasks_md.py` / `sync_ac_to_proposal.py` 仍在 pre-archive hooks 里），**新增**一条断言 SKILL.md 含 `quick_closeout.sh`；Hard Constraints 段已按 mode 分治（`:253` / `:343` / `:345` / `:347` 不再与 mode (a) 矛盾）；`tests/integration/test_rdd_quick_isolation.bats:144` 的理由注释更新（quick 现在引用归档侧入口，但不得调用 `archive_change`）。
+- [ ] **AC-16** 断点恢复：在 `post_archive_cleanup` 前后各注入一次中断（`RDDF_QUICK_CLOSEOUT_FAULT=<step>` 测试用），重跑后收敛到与正常路径一致的状态（无重复归档目录、无重复剪枝、审计不多行）。
+- [ ] **AC-17** `--assume-mode-a` 的失败路径：change 不存在 / 该 change 已有 `escalated` 记录（仍待重做）/ 已有 archive 目录但 iteration 无条目且无 builder-handoff ⇒ **fail-fast（exit 2）且零写**，不得把失败的 quick 归档。
+- [ ] **AC-18** 脏工作区守卫：`git status --porcelain` 存在非白名单 staged 改动 ⇒ 拒绝（exit 2）。（mode (a) 无 worktree 隔离，amend/sweep 会带走别人的改动。）
+- [ ] **AC-19** 逃生阀不继承：设置 `SKIP_POST_ARCHIVE_CLEANUP=yes` / `SKIP_ARCHIVE_AUTO_COMMIT=yes` 后跑收口，`post_archive_cleanup` / `commit_archive_moves` **仍被调用**（`RDDF_QUICK_CLOSEOUT_SKIP=<step>` 是唯一逃生口，且写审计）。
+- [ ] **AC-20** `project_root != state_root`（worktree）时收口拒绝（exit 2），不静默按单根处理。
+- [ ] **AC-21** 回归：`./test.sh --gates` + `--quick` 全绿；`bash tests/scripts/check_test_isolation.sh` 通过。
+
+## 流程留痕
+
+- 起草者：builder（代 planner，用户口令「按你推荐的路径实施」）· 2026-12-08
+- 重写：planner · 2026-12-09（按 ADR-0067 对账 + metis 第 2 轮 14 条）
 - 批准人：待用户
-- 写入者：待定（`awaiting_builder` 由 builder 手写会在下一次 planner stage exit 被整文件覆盖 —— `_lib/planner_handoff.py:85-88`，故留痕以验收报告为准）
