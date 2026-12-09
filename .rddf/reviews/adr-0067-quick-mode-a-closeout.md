@@ -142,3 +142,51 @@ oracle 指出的三项机械修正（**非 BLOCKER**，按「只有 BLOCKER 触�
 1. `.rddf/improvements/fix-rdd-quick-closeout-gaps.md:46` 的脚本落点 `skills/rdd-quick/scripts/finalize_archive.sh` → 改到 `_lib/` 侧（`_lib/quick_closeout.sh` 或等价 `rddf` 子命令），否则与 Decision 1 / V-10 冲突。
 2. 同文件 `:38` 的「二次归档用 archive 目录前置判定」→ 改为「复用 `archive_gate_check` 的二次归档守卫（`:736-752`）」，避免 quick 侧重实现守卫（与 R1 的「单一实现」相反）。
 3. AC 清单需对齐 ADR-0067 的 V-1..V-12（当前 AC-1..AC-9 缺 V-10 归属判据、V-11 步骤复用、V-12 improvement 迁移）。
+
+## 2026-12-09 收口复审（oracle 第 4 轮，change 归档后的回填）
+
+**触因**：change 已实施并归档（`openspec/changes/archive/2026-12-09-fix-rdd-quick-closeout-gaps/`），ADR 元数据的 `backlog:` 指针与 Verification 的「AC 待映射」需要回填。首版回填只加了指针 + 一句「V-1…V-12 → AC-1…AC-12 一一对应；AC-13…AC-21 不新增决策」。
+
+### oracle 判定：REJECT（3 组 finding，全部成立）
+
+| # | finding | 取证 |
+|---|---|---|
+| 1 | V↔AC 不是一一对应 | V-1（tracked=false「不写该字段」）vs AC-1（「不新增、不覆盖」，保留历史值）；V-8 用「二次归档守卫」作幂等判据，AC-8 **明确弃用**它改用 archive 计数 + 目录数 + mtime；V-11 覆盖 6 类步骤，AC-11 只断言 5 个 shell + 3 个 python 入口；V-12 只要求索引迁移，AC-12 追加 `状态:` 写回 |
+| 2 | 「AC-13…AC-21 不新增决策」不成立 | AC-17 给 `--assume-mode-a` 加第三拒绝条件，收窄 Decision 4（原意：三来源皆缺且操作者确知即可强制收口）；AC-19 不只「不继承」，而是**新增** `RDDF_QUICK_CLOSEOUT_SKIP` 运行控制 + 审计口径，可跳过 Decision 9 标「必须复用」的步骤 |
+| 3 | 时态与指针矛盾 | `:195` 写「change 立项后由 planner 映射」却紧接声称已回填；`:30` 的「（backlog）」「因此无法立项」与新归档指针冲突 |
+
+### 处置（本轮已落地）
+
+1. Verification 的引用块改为**逐项标注的对照表**（`等价` / `细化` / `判据替换` / `拆分` / `扩展` / `派生`），并在表中明写 V-1 / V-8 / V-11 / V-12 的差异要点；V-11 行显式标注「`commit_archive_moves` 的 amend 顺序、issue hook、tasks sidecar 在 AC 层无独立落点，仍以 Decision 9 表为验收依据」。
+2. 两条决策级差异**不立「修订记录」章节**（ADR 形态门会把 `## 修订记录` 判为过程日志、直接 FAIL），改为**增补段落写进 Decision 4 / Decision 9 正文**，各含「改了什么 / 为什么 / 代价 / 验收落点 = AC-17 或 AC-19」。
+3. 时态修正：`:30` →「当时是 backlog」「该 change 当时因此无法立项（2026-12-09 已立项、实施、归档）」；Verification 引用块 →「AC 映射已于 2026-12-09 回填」。
+4. 参考段 →「已归档，`openspec/changes/archive/2026-12-09-fix-rdd-quick-closeout-gaps/`」。
+
+### 备忘
+
+- **ADR 形态门的约束被本轮发现**：`## 修订记录（Amendments）` 这类标题会被 `[process_log_heading]` 判为新增 debt（基线外）⇒ 决策增补只能写在 Decision 段内，不能另立版本史章节。后续同类修订按此形态。
+- 语句口径：AC-13…AC-21 是**派生判据**，其中 AC-17 / AC-19 触及决策，已追认进 Decision 4 / 9；AC-14 / AC-18 / AC-20 属实现层安全守卫（拒绝路径与退出码），不构成决策变化。
+
+### critic（本轮第 2 次尝试）：模型不可用 ⇒ 降级自检
+
+`subagent({agent:"critic"})` 再次返回 `Model unavailable: commandcode/minimax/minimax-m4`（与首审同一失败），按「审查调用失败不重试」未换模型重试。按 `prompts/build.md`「审查者不可用时」降级，逐条自检 arch 档判据：
+
+**BLOCKER 四类**
+
+| 类 | 结论 | 依据 |
+|---|---|---|
+| 与已签批 ADR 冲突且未走取代流程 | 无 | 元数据 `Amends` 已声明（ADR-0047 D7/D8 + 边界表「终点」行）；两条增补不触碰 ADR-0047 条文 |
+| 决策缺备选方案 / 取舍理由 / 回滚路径 | **本轮自检发现，已补** | 原修改只写了「为什么 + 代价」，缺备选与回滚 ⇒ 两条增补各补一句：Decision 4「备选 = 只告警不拒绝（已否决：等于允许凭空造账）；回滚 = 删守卫」；Decision 9「备选 = 完全不给逃生口（已否决：某步有 bug 时永久卡死）；回滚 = 忽略该变量」 |
+| 文档内对同一决策自相矛盾 | 无 | Decision 4 增补显式写「原表述不再无条件成立」—— 是收窄并声明，不是并存矛盾 |
+| 把未决问题写成已决 | 无 | V-11 的 `amend 顺序 / issue hook / tasks sidecar` 三处「在 AC 层无独立落点」已明写为缺口并指回 Decision 9 表；AC-17 / AC-19 是已实施且经 21/21 验收的行为，属事实追认 |
+
+**SHOULD_FIX 六类**
+
+| 类 | 结论 |
+|---|---|
+| 决策陈述被稀释 | 不适用（238 行；决策 / 后果 / 备选为主体） |
+| 过程日志混入决策文档 | **本轮触发，已修** —— 原把 oracle 两轮 finding 列进 `## 审稿`，压成一行指针（明细在本文件） |
+| 缺独立「后果 / 代价」章 | 有（`## 后果`） |
+| Verification 只写实测日志 | 否：全前瞻判据 + 本轮新增的判据/AC 对照表 |
+| 元数据头膨胀 | 否：`Status` 仍一行，未承载版本史 |
+| 一篇 ADR 承载多个独立决策点 | 否：两条增补分别是 Decision 4 的收窄与 Decision 9 的补充，各自归属，不另立决策 |

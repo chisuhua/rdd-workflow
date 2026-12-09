@@ -5,7 +5,7 @@
 > **Author**: architect
 > **Amends**: [ADR-0047](ADR-0047-rdd-quick-bypass-path.md) 的 D7（追溯：独立审计日志）、D8（零污染契约：可验证）、以及「与 `guide-ship-quick-finish` 提案的边界」表的「终点」行（**不取代** ADR-0047 其余决策；ADR-0047 同步一段指针）
 > **关联**: [ADR-0048](ADR-0048-v4-stage-merge-revision.md)（mode (a) 的入口与 `openspec archive` 触发点）、[ADR-0028](ADR-0028-role-model-per-phase.md)（角色模型 / `role.boundaries`）、[ADR-0016](ADR-0016-arch-artifact-discovery-contract.md)（schema 版本治理）
-> **关联 change**: `backlog: fix-rdd-quick-closeout-gaps`（improvement 已就位；立项后回填 change 名与 AC 映射）
+> **关联 change**: `openspec/changes/archive/2026-12-09-fix-rdd-quick-closeout-gaps/`（2026-12-09 归档；AC 映射见 Verification 章）
 > **审稿报告**: `.rddf/reviews/adr-0067-quick-mode-a-closeout.md`
 
 ## 背景
@@ -27,7 +27,7 @@ ADR-0048 §Decision 3b 让 mode (a)（从 rdd-builder P0 派发）在 quick 完�
 
 ### 为什么现在
 
-`fix-rdd-quick-closeout-gaps`（backlog）要收口 mode (a) 的 iteration / planner-handoff / builder-handoff 三处僵尸条目，但其实现前提是「mode (a) 归档后应当如何收口」有权威定义 —— 而 ADR-0047 的 D7/D8 与 ADR-0048 §Decision 3b 在这一点上**字面相反**（D7 说 quick 不接入 `iteration.json`；§3b 让 mode (a) 走归档）。该 change 因此无法立项。
+`fix-rdd-quick-closeout-gaps`（当时是 backlog）要收口 mode (a) 的 iteration / planner-handoff / builder-handoff 三处僵尸条目，但其实现前提是「mode (a) 归档后应当如何收口」有权威定义 —— 而 ADR-0047 的 D7/D8 与 ADR-0048 §Decision 3b 在这一点上**字面相反**（D7 说 quick 不接入 `iteration.json`；§3b 让 mode (a) 走归档）。该 change 当时因此无法立项（2026-12-09 已立项、实施、归档）。
 
 ### 三个边界事实（避免把问题定错位置）
 
@@ -70,6 +70,8 @@ mode (b)（guide 旁路直调）不产生 openspec change ⇒ 无归档 ⇒ 无�
 4. 以上皆缺 ⇒ 按 mode (b) 处理并**告警**（保守方向：宁可不收口，也不误改四阶段账）。
 
 **逃生阀**：收口入口提供显式 `--assume-mode-a` 开关 —— 当 1/2/3 三来源皆缺但操作者确知本次是 mode (a) 时可强制收口。理由：来源 2/3 都是持久证据，三者同时缺失只可能是人为删除或异常；此时静默判成 mode (b) 会永久留下本篇要消灭的僵尸条目。
+
+**逃生阀的拒绝条件（2026-12-09 增补，change 实施期发现）**：逃生阀只用于「三来源缺失但确知是 mode (a)」，**不**用于「没有账本依据」的归档。以下三种情形一律 exit 2 且零写：change 不存在；该 change 已有 `escalated` 记录且尚未归档（仍待重做）；已归档但 `iteration.json` 无该条目**且**无 builder-handoff。理由：这三种都不是「来源缺失」而是「无法对账」—— 放行会从磁盘事实重建条目并凭空创建 builder-handoff，正是 Decision 1 要消灭的账实不符。代价：原表述「三来源皆缺可强制收口」不再无条件成立，这类归档须先补账本或说明来源。备选方案是「只告警不拒绝」（已否决：等于允许凭空造账）。回滚 = 删掉这三条守卫即可恢复原语义（无数据迁移）。验收落点 = change 的 **AC-17**。
 
 ### Decision 5 — 顺序契约
 
@@ -133,6 +135,8 @@ mode (a) 走裸 `openspec archive`，绕过了 `archive_change` 的多个步骤�
 
 > 上表覆盖 `archive_change`（`_lib/archive.sh:1258-1460`）两分支的全部**有副作用的步骤**（18 处调用点）—— 判据是「逐个调用点可点数」，不靠「看起来够了」。四个只读取值的辅助（`wt_path_for_branch` / `find_default_branch` / `main_repo_root` / `project_yaml_get`）无副作用，不需表态。实施时若 `archive_change` 新增步骤，本表需同步（列入 Verification 的回归项）。
 
+**唯一逃生口与「不继承」（2026-12-09 增补，change 实施期发现）**：收口**不继承**既有的 `SKIP_POST_ARCHIVE_CLEANUP` / `SKIP_ARCHIVE_AUTO_COMMIT` / `SKIP_TASKS_GATE` / `FORCE_ARCHIVE_INCOMPLETE` / `SKIP_WORKFLOW_REFLECTION` —— 否则「必须复用」可被调用方环境变量静默绕过，AC 仍绿而账本没动，与本篇主题正面冲突。唯一的跳过通道是新变量 `RDDF_QUICK_CLOSEOUT_SKIP=<step>`，取值是**闭集步骤名**（`preflight gate archive commit iteration prune-handoff l2 cleanup improvement-status outcome`），未知名 ⇒ exit 2；每跳过一个都写审计（stderr + `.rddf/state/.quick-closeout-audit.jsonl`）。代价：该变量可以跳过上表标「必须复用」的步骤（含 `cleanup` / `iteration`），此时 `completed` 只覆盖**实际跑过**的步骤，审计文件是唯一追溯线索。备选方案是「完全不给逃生口」（已否决：某步有 bug 时收口永久卡死）。回滚 = 忽略该变量即回到「无逃生口」语义（审计文件可保留）。验收落点 = change 的 **AC-19**。
+
 ### Decision 10 — `sessions.json` 显式豁免
 
 ADR-0047 D7 列的三个文件里，`sessions.json` **不**属 quick 的记账面：它是 rddf-session 层由**强制的 Stage 1 hook**（`skills/rdd-quick/SKILL.md` 的 Stage 1 Hook 段 → `skills/rddf-session/scripts/rddf_session_hooks.sh:412-427` 写 `sessions.json`）产生的，与 quick 的四阶段记账无关。
@@ -192,7 +196,17 @@ ADR-0047 D7 列的三个文件里，`sessions.json` **不**属 quick 的记账�
 
 ## Verification（可勾选验收判据）
 
-> 前瞻判据；change 立项后由 planner 映射为 AC 编号。
+> 前瞻判据。**AC 映射已于 2026-12-09（change 归档后）回填**，逐项标注关系（V-1 / V-8 / V-11 / V-12 与对应 AC 存在措辞或判据差异，不做「一一对应」的笼统声称）：
+
+| 判据 | change AC | 关系 | 差异要点 |
+|---|---|---|---|
+| V-1 | AC-1 | 细化 | tracked=false 从「不写该字段」细化为「不新增、不覆盖」（保留既有历史值）；语义相容，措辞更严 |
+| V-2 … V-7 | AC-2 … AC-7 | 等价 | 判据原文一致 |
+| V-8 | AC-8 | 判据替换 | 弃用「二次归档守卫」作幂等判据（该守卫默认 warn-only，`_lib/archive.sh:744-751`），改用 archive 调用计数 + 归档目录数 + `iteration.json` mtime |
+| V-9 … V-10 | AC-9 … AC-10 | 等价 | 判据原文一致 |
+| V-11 | AC-11 | 拆分 | AC-11 只逐点断言 5 个 shell 入口 + 3 个 python 入口；`commit_archive_moves` 的 amend 顺序、issue hook、tasks sidecar 在 AC 层**无独立落点**，仍以 Decision 9 表为验收依据 |
+| V-12 | AC-12 | 扩展 | V-12 只要求索引迁移；AC-12 追加要求写回 improvement 文件自身的 `状态:` |
+| — | AC-13 … AC-21 | 派生 | 把上表判据细化为可测形态（tracked 两态 / delta 预检 / SKILL.md 断言 / 断点恢复 / 脏工作区守卫 / 双根 / 回归）。其中 **AC-17 / AC-19 触及决策**，已作为增补写入 Decision 4 / Decision 9 |
 
 - [ ] **V-1**：mode (a) 收口后 `iteration.json` 该条目 `status=archived`；`archive_commit_sha` 按 `git.openspec_tracked` 两态取值 —— false → **不写该字段**（等价 null，归档侧 `_lib/archive.sh:1321` 传空串），true → 归档提交 sha（`:1380-1381`）。收口**不得**在 false 态下自行填 sha（否则与归档侧同名字段语义分叉）。
 - [ ] **V-2**：mode (a) 收口后 `.planner-handoff.json` 的 `awaiting_builder` 与 `proposals_ready` **均**不含该 change（不允许半剪枝）。
@@ -213,10 +227,12 @@ oracle 三轮：首轮 REJECT（10 条 finding）→ 复审判 Decision 9 只覆
 
 critic **模型不可用**（`Model unavailable: commandcode/minimax/minimax-m4`），按 `prompts/build.md` 的「审查者不可用时」降级：必备四要素 + arch 档判据摘要逐条自检，并在审查记录首行注明。**本篇未取得独立 critic 审查**，这是已知缺口。
 
+**2026-12-09 收口复审**：oracle 首轮 REJECT（V↔AC 非一一对应 / AC-17·AC-19 触及决策 / 时态矛盾）→ 按上述处置后**复审 APPROVE**；详细 finding 与逐条处置见 `.rddf/reviews/adr-0067-quick-mode-a-closeout.md`。
+
 逐条处置、自检明细与遗留清扫见 `.rddf/reviews/adr-0067-quick-mode-a-closeout.md`。
 
 ## 参考
 
-- 上游 improvement：`.rddf/improvements/fix-rdd-quick-closeout-gaps.md`（backlog，待立项）
+- 上游 improvement：`.rddf/improvements/fix-rdd-quick-closeout-gaps.md`（已归档，`openspec/changes/archive/2026-12-09-fix-rdd-quick-closeout-gaps/`）
 - 相关 ADR：ADR-0016（schema 版本治理）/ ADR-0028（角色模型）/ ADR-0047（rdd-quick bypass path）/ ADR-0048（v4 stage-merge 修订）
 - 实测样本：`fix-arch-version-consumer-drift`（2026-12-08 第一次复现）/ `fix-rdd-quick-ac-bridge`（2026-12-08 第二次复现）
