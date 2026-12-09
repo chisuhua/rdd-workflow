@@ -1,6 +1,6 @@
 # ADR-0067: rdd-quick mode (a) 的归档收口语义 —— 归档侧入口、账实一致与半完成态
 
-> **Status**: Accepted（2026-12-09）
+> **Status**: Proposed（2026-12-09）—— 决策内容已定；oracle 复审指出的 Decision 9 残余已补，**复审确认未完成**（见「审稿」段）
 > **Date**: 2026-12-09
 > **Author**: architect
 > **Amends**: [ADR-0047](ADR-0047-rdd-quick-bypass-path.md) 的 D7（追溯：独立审计日志）、D8（零污染契约：可验证）、以及「与 `guide-ship-quick-finish` 提案的边界」表的「终点」行（**不取代** ADR-0047 其余决策；ADR-0047 同步一段指针）
@@ -201,11 +201,9 @@ ADR-0047 D7 列的三个文件里，`sessions.json` **不**属 quick 的记账�
 
 ## 审稿
 
-逐条处置、判据自检与遗留清扫见 `.rddf/reviews/adr-0067-quick-mode-a-closeout.md`。
+oracle 首轮判 REJECT（10 条 finding）；逐条闭合后复审判 Decision 9 只覆盖 `archive_change` 的 4 / 10 步，遂补全 6 步表态并与 V-11 对齐。**该残余部分的复审确认尚未进行** —— oracle 的「1 轮 + 1 次复审」预算已用尽，是否开下一轮需用户裁决。critic 模型不可用（`Model unavailable`），已走 `prompts/build.md` 的降级：必备四要素 + arch 档判据摘要逐条自检。
 
-## 参考` 段。critic 模型不可用（`Model unavailable`），按 `prompts/build.md` 的「审查者不可用时」走内置自检（必备四要素 + arch 档判据摘要逐条）。
-
-逐条处置、判据自检与遗留清扫见 `.rddf/reviews/adr-0067-quick-mode-a-closeout.md`。
+逐条处置、自检明细与遗留清扫见 `.rddf/reviews/adr-0067-quick-mode-a-closeout.md`。
 
 ## 参考
 

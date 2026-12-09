@@ -93,7 +93,7 @@
 | [ADR-0064](ADR-0064-session-layering-contract.md) | ADR-0064: 会话四层分离 —— 执行身份归治理面、工作流状态归项目层 | 已采纳 · 已实施（2026-12-03/04：Decision 1–5 随 change-1 归档落地；Decision 6 改名随 change-2 `rename-rdd-session-bootstrap-to-boot-brief` 归档落地） | 2026-12-02 |
 | [ADR-0065](ADR-0065-p0-input-contract.md) | ADR-0065: rdd-builder P0 输入契约 —— 数据源用途分治、来源解析与缺失即失败 | 已采纳，已实施（2026-12-03 决策生效；change `fix-p0-improvement-change-name-coupling` 已归档落地，验收 10/10 pass） | 2026-12-03 |
 | [ADR-0066](ADR-0066-worktree-state-root-disposition.md) | ADR-0066: Worktree 形态下的 state 根处置 —— state-only 入口的三角色拆分与 change worktree 拒执行 | Accepted（2026-12-08）—— oracle 第 1 轮 REJECT 的 10 条全部闭合；critic **连续不可用**（`Model unavailable`），经用户明确批准「oracle 单审 + 内置自检」豁免后转 Accepted（见审稿记录）；2026-12-08 勘误见文末修订段 | 2026-12-08 |
-| [ADR-0067](ADR-0067-quick-mode-a-closeout.md) | ADR-0067: rdd-quick mode (a) 的归档收口语义 —— 归档侧入口、账实一致与半完成态 | Accepted（2026-12-09） | 2026-12-09 |
+| [ADR-0067](ADR-0067-quick-mode-a-closeout.md) | ADR-0067: rdd-quick mode (a) 的归档收口语义 —— 归档侧入口、账实一致与半完成态 | Proposed（2026-12-09）—— 决策内容已定；oracle 复审指出的 Decision 9 残余已补，**复审确认未完成**（见「审稿」段） | 2026-12-09 |
 <!-- ADR_INDEX_END -->
 
 ## 架构演进
