@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-14T13:43:30.228763+00:00",
+  "generated_at": "2026-12-14T16:19:54.235806+00:00",
   "corpus_count": 369,
   "shape_labels": {
     "table_row": 2656,
@@ -366,7 +366,7 @@
         "numbered": 5,
         "other": 35
       },
-      "sha256": "77083e0684d417c6cb163ac6bedd0dce4d9b2182a033bd40026b13292bd13604"
+      "sha256": "ff2fab490e1d0338abc8618aa374e3d300041e2faf8842f63119024c4efbbbb7"
     },
     "add-planner-feedback-lifecycle-drive": {
       "labels": {
@@ -384,7 +384,7 @@
         "numbered": 11,
         "other": 37
       },
-      "sha256": "f8e6ac93beb6db1cdc5270ef1032ff13c5c32136db738a3a0cff7dbc700b259b"
+      "sha256": "b25266669a94a38ea5ef083788764ecd968d763e3ae2f12fdb97de8beb9984b9"
     },
     "add-plugin-loader-tests": {
       "labels": {
@@ -3291,7 +3291,7 @@
         "numbered": 12,
         "other": 41
       },
-      "sha256": "23f14b4bb39ed4b80b4a9ecb0f9be20b032ebf9ddb478f8d5c1aba2506b28c87"
+      "sha256": "0cb5632aaf88cff17905610361ee9b25981753f32721a6897d3820c9daa1b176"
     },
     "wire-design-content-review-gate": {
       "labels": {

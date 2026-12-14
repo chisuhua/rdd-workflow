@@ -7,7 +7,7 @@
 分类: governance
 类型: feature
 主题: 流程定制层
-状态: 待审查
+状态: 已批准（2026-12-15 · planner 批次审查通过 + oracle/metis 各 1 轮 · D1 已裁决（planner VALID_KINDS 增 ac-fail）· rdd-builder P0 approve → openspec change 立项，P1.5 mode=worktree）
 roadmap_ref:
   project_id: 流程定制层
   phase: phase-3
@@ -88,7 +88,7 @@ roadmap_ref:
 
 7. **`--recompute` 改为单临界区（E3）**：`_lib/cli/planner_cmd.py:255-258` 现在是 `compute_planner_feedback()` + `write_planner_feedback()` **两次独立加锁**（与 `recompute_planner_feedback` 的注释正相反）⇒ 与 hook 侧并发会丢写。改为直接调 `recompute_planner_feedback(project_root)`（`_lib/planner_feedback.py:357-376`，单锁 read→compute→write）。
 
-**Rejected alternatives**
+## 否决的备选（Rejected alternatives）
 
 - **R1：用 `FeedbackEntry` 反射自动生成 schema**。否决：dataclass 反射无法区分「必填」与「有默认值」（`Optional[str]` 既有必填字段也有可选字段），生成的 required 集必错；且既有 schema 全是手写 JSON + 注释，混入生成物会让两套源并存。
 - **R2：把校验塞进 `read_planner_feedback()` 抛异常**。否决：会让一个畸形条目炸掉整个读路径（现状是「读得到、计数少」）⇒ 诊断必须只读不改读语义。

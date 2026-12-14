@@ -85,7 +85,7 @@ roadmap_ref:
 3. **接线点（唯一）**：`_lib/cli/feedback_cmd.py` 的 `add` 分支 —— `--from rdd-builder` + `--kind ac-fail` 时，写完成 improvement 的 `## Feedback` 段后调 `route_feedback(...)`，`current_change` **从 `openspec/changes/` 推导真实活跃 change**（不得传 `ref_change` 自身，见 O3-4）。best-effort：失败只 stderr 一行警告，不改 `rddf feedback add` 退出码。
 4. **不动**：`.rddf/improvements/<x>.md` 的 `## Feedback` 段写入（ADR-0037 单一写者）、`rddf arch feedback` 的只读语义、`compute_planner_feedback` 的 `unmapped_proposal` 检测。
 
-**Rejected alternatives**
+## 否决的备选（Rejected alternatives）
 
 - **R1：`rddf feedback add` 里复制一份路由逻辑**。否决：两套写入逻辑必漂移，漂移的正是「schema 合法性」这件事。
 - **R2：在 builder 的 P2/P3 脚本里直接调 router（不经 CLI）**。否决：`ref_change` 匹配语义在脚本层更难保证，且 CLI 是单一写入口（ADR-0037）。

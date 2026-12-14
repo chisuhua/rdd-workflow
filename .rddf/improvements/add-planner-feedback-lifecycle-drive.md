@@ -58,7 +58,7 @@ ADR-0042 §Consequences 记的风险是「累积大量 acknowledged/resolved/dis
    - ⚠ **不得**写 `$(_resolve_project_root)` —— 该函数在本脚本里不存在（见 A7）。
 2. **planner 侧出口可见**：`planner_stage_exit.sh` 在双门控通过之后、写 handoff 之前，打印一行 `Planner feedback: N open (X critical)`（**只 stderr**，不写 `.planner-handoff.json` —— 避免改 handoff schema）。
 
-**Rejected alternatives**
+## 否决的备选（Rejected alternatives）
 
 - **R1：在 `arch_done_gate.sh` 加「`open_critical > 0` 则失败」的阻断门**。否决：与 `skills/rdd-arch/SKILL.md:156`「planner 反馈**仅 advisory**，不阻断 arch-done 门控」**正面冲突**；本仓现存 150 条 critical 会让 arch-done 永久红。改该边界属 ADR 决策 —— **另案（backlog：planner-feedback-gating-policy）**。
 - **R2：自动 ack/resolve（compute 时把 stale 自动标 acknowledged）**。否决：`acknowledged` 语义是「人看过并接单」，机器代签让状态面失去意义；且「必须 ack 才能过门」的软门会退化成批量代签，门本身制造假状态。

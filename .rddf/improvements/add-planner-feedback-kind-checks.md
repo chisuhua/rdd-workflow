@@ -85,7 +85,7 @@ total: 221 | by kind: {'unmapped_proposal': 221} | by status: {'open': 221}
 4. **空集哨兵**：`_parse_main_doc_phase_skeleton` 返回空 ⇒ `roadmap_staleness` / `coverage_gap` **均不产出**；`.arch-handoff.json` 不存在或无 `completed_adr_ids` ⇒ `adr_drift` **不产出**。
 5. `summary` 结构不变（severity 由既有 `compute_summary()` 归类）。
 
-**Rejected alternatives**
+## 否决的备选（Rejected alternatives）
 
 - **R1：把 3 个空 kind 从 `VALID_KINDS` 删掉**。否决：ADR-0042 Context 明写两方向是通道存在的理由；删词表 = 把「已记载但未实现」改成「决策作废」，属 ADR 决策域。
 - **R2：`adr_drift` per-ADR 逐条对比状态**。否决：`adr_catalog._parse_frontmatter` 只认 YAML `---`，本仓 68 份 ADR 全用 `> **状态**: 已采纳` 引用块 ⇒ 实测 `status dist = {'未知': 68}` ⇒ 恒静默。属**另案（backlog：adr-catalog-adr-status-parse）**。
