@@ -6,7 +6,7 @@
 分类: governance
 类型: feature
 主题: 流程定制层
-状态: 待审查
+状态: 已批准（2026-12-15 · planner 批次审查通过 + oracle/metis 各 1 轮 · 可见性两件（arch 环境检查 + planner stage exit 打印）；不做阻断门、不做自动 ack、不新增清理命令 · rdd-builder P0 approve → openspec change 立项，P1.5 mode=worktree）
 roadmap_ref:
   project_id: 流程定制层
   phase: phase-3

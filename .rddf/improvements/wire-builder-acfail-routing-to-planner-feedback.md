@@ -6,7 +6,7 @@
 分类: governance
 类型: feature
 主题: 流程定制层
-状态: 待审查（D1 已裁决 2026-12-14：planner VALID_KINDS 增 `ac-fail`；不再阻塞）
+状态: 已批准（2026-12-15 · planner 批次审查通过 + oracle/metis 各 1 轮 · D1 已裁决（planner VALID_KINDS 增 ac-fail）；实装 --accept-builder-source + 修 router 写入形态 + 接线 rddf feedback add · rdd-builder P0 approve → openspec change 立项，P1.5 mode=worktree）
 依赖: 需在 `add-planner-feedback-schema-and-doctor`（含保留规则 D2）与 `add-planner-feedback-lifecycle-drive`
   之后
 roadmap_ref:
