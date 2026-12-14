@@ -1,0 +1,248 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "version": {
+    "const": "v1",
+    "description": "Schema contract version of this file (repo convention: top-level version const, distinct from properties.version — the business field of the state file)."
+  },
+  "$id": "https://rdd-workflow.local/schemas/planner_feedback_schema.json",
+  "title": "planner-feedback-v1",
+  "description": "Contract for .rddf/state/.planner-feedback.json — the planner→arch advisory channel. Top-level required = the intersection of what compute_planner_feedback writes (11 keys) and what the builder router bootstraps (5 keys); items forbid extra keys on purpose (the router used to write an extra `from_builder` key).",
+  "type": "object",
+  "required": [
+    "schema",
+    "version",
+    "owner",
+    "feedbacks",
+    "summary"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "schema": {
+      "const": "planner-feedback-v1",
+      "description": "Contract version of this file."
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "owner": {
+      "const": "rdd-planner",
+      "description": "Role boundary (ADR-0028): rdd-planner owns this file; rdd-arch reads it read-only."
+    },
+    "branch": {
+      "type": "string"
+    },
+    "worktree_root": {
+      "type": "string"
+    },
+    "codebase_commit": {
+      "type": "string"
+    },
+    "arch_handoff_revision": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "arch_complete_revision of .arch-handoff.json (0 when absent)."
+    },
+    "state_revision": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "state_revision of .planner-state.json (0 when absent)."
+    },
+    "planner_state_last_sync_at": {
+      "type": "string"
+    },
+    "accept_builder_source": {
+      "type": "boolean",
+      "description": "Whether builder-sourced ac-fail entries are accepted (default true, per ADR-0043 §5)."
+    },
+    "feedbacks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "feedback_id",
+          "kind",
+          "severity",
+          "status",
+          "fingerprint",
+          "proposal",
+          "theme",
+          "related_adr_ids",
+          "message",
+          "suggested_action",
+          "created_at",
+          "last_seen_at",
+          "acknowledged_at",
+          "resolved_at",
+          "resolved_by",
+          "dismissed_at",
+          "dismissed_by",
+          "computed_from"
+        ],
+        "properties": {
+          "feedback_id": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "unmapped_proposal",
+              "coverage_gap",
+              "adr_drift",
+              "roadmap_staleness"
+            ],
+            "description": "Feedback kind. Mirrors planner_feedback.VALID_KINDS (single source — a unit test asserts the two sets are equal)."
+          },
+          "severity": {
+            "enum": [
+              "critical",
+              "warning",
+              "info"
+            ]
+          },
+          "status": {
+            "enum": [
+              "open",
+              "acknowledged",
+              "resolved",
+              "dismissed"
+            ]
+          },
+          "fingerprint": {
+            "type": "string",
+            "description": "Dedup key — sha256(kind + proposal + theme + related_adr_ids + reason)[:16]."
+          },
+          "proposal": {
+            "type": "string"
+          },
+          "theme": {
+            "type": "string"
+          },
+          "related_adr_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "message": {
+            "type": "string"
+          },
+          "suggested_action": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "last_seen_at": {
+            "type": "string"
+          },
+          "acknowledged_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resolved_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resolved_by": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dismissed_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dismissed_by": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "computed_from": {
+            "type": "object",
+            "required": [
+              "state_revision",
+              "arch_handoff_revision"
+            ],
+            "additionalProperties": true,
+            "properties": {
+              "state_revision": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "arch_handoff_revision": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "codebase_commit": {
+                "type": "string"
+              },
+              "adr_fingerprint": {
+                "type": "string"
+              }
+            }
+          },
+          "stale": {
+            "type": "boolean"
+          },
+          "reopened_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "advisory_warning": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "open_critical",
+        "open_warning",
+        "open_info",
+        "acknowledged",
+        "resolved",
+        "dismissed"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "open_critical": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "open_warning": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "open_info": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "acknowledged": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "resolved": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dismissed": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}
