@@ -186,7 +186,11 @@
                 "type": "string"
               },
               "adr_fingerprint": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "ADR set fingerprint (null when the arch handoff carries none)."
               }
             }
           },

@@ -48,7 +48,8 @@ def _valid_entry() -> dict:
         "resolved_by": None,
         "dismissed_at": None,
         "dismissed_by": None,
-        "computed_from": {"state_revision": 1, "arch_handoff_revision": 0},
+        "computed_from": {"state_revision": 1, "arch_handoff_revision": 0,
+                           "codebase_commit": "", "adr_fingerprint": None},
         "stale": False,
     }
 
