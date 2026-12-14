@@ -60,6 +60,40 @@ def test_discover_projects_marks_unmapped(tmp_path):
     assert p["phase"] == "unmapped"
 
 
+def test_discover_projects_reads_chinese_priority_alias(tmp_path):
+    """`优先级` (the Chinese alias of `priority`) must be honoured.
+
+    Most improvements in this repo use the Chinese key. Reading only the
+    English key silently fell back to the "P2" default ⇒ the sprint table's
+    Priority column rendered every row as P2 and carried no information.
+    """
+    imp_dir = tmp_path / ".rddf" / "improvements"
+    imp_dir.mkdir(parents=True, exist_ok=True)
+    (imp_dir / "cn-p1.md").write_text(
+        "---\n优先级: P1\nroadmap_ref:\n  project_id: p1\n  phase: phase-4\n---\n# proposal\n",
+        encoding="utf-8",
+    )
+    (imp_dir / "cn-p3.md").write_text(
+        "---\n优先级: P3\n---\n# proposal\n",
+        encoding="utf-8",
+    )
+    projects = {p["proposal"]: p for p in discover_projects(tmp_path)}
+    assert projects["cn-p1"]["priority"] == "P1"
+    assert projects["cn-p3"]["priority"] == "P3"
+
+
+def test_discover_projects_prefers_english_priority_key(tmp_path):
+    """English key wins when both are present (same order as state_reader)."""
+    imp_dir = tmp_path / ".rddf" / "improvements"
+    imp_dir.mkdir(parents=True, exist_ok=True)
+    (imp_dir / "both.md").write_text(
+        "---\npriority: P2\n优先级: P0\n---\n# proposal\n",
+        encoding="utf-8",
+    )
+    projects = {p["proposal"]: p for p in discover_projects(tmp_path)}
+    assert projects["both"]["priority"] == "P2"
+
+
 def test_parse_feedback_status_returns_none_when_no_feedback(tmp_path):
     """parse_feedback_status returns 'none' when ## Feedback section absent."""
     f = _make_improvement(tmp_path, "x")

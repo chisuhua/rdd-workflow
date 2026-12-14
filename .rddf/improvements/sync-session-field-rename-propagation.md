@@ -1,15 +1,18 @@
 ---
+
 优先级: P2
 来源: 2026-12-03 change `align-rddf-session-delegate-identity` 归档后的传播面核查
 阶段: phase-1
 分类: docs-contract
 类型: feature
-状态: pending
+
 主题: 完整多会话支持
 依赖: ADR-0064
 roadmap_ref:
   project_id: 完整多会话支持
   phase: phase-1
+状态: 已批准（2026-12-14 · planner 批次审查通过 + 修订（载体清单补 2 处）· metis 已审 · 前置：architect 裁决 AC-2 的字段语义）
+
 ---
 
 **优先级**: P2 | **来源**: 2026-12-03 传播面核查 | **阶段**: phase-1 | **分类**: docs-contract | **类型**: feature
@@ -31,15 +34,25 @@ roadmap_ref:
 | P2-4 歧义 | `docs/migration/` 落点与标题未定（ADR 明文「版本号不 bump」⇒ 无版本号的迁移说明放哪？） | **采纳并定案**：新建 `docs/migration/session-identity-field-rename.md`（与版本号解耦、spoke 可直接 grep），并在 `docs/migration/v3-to-v4.md` 加一行指针 |
 | P2-4 缺 AC | 裁决的机判形式二选一未写；「零残留」判据须**白名单公开参数名**（ADR 明文保留 `owner_opencode_session_id` 参数名） | **采纳**：AC-4/AC-5 给两种裁决各自的机判形式；AC-6 明确白名单，防误报 |
 
+## planner 复核（2026-12-14 · batch review）
+
+| # | 复核发现 | 处置 |
+|---|---|---|
+| R1 · 载体清单不全 | 原稿列「三处活载体」，实测 `grep -rn owner_opencode_session_id --include=*.py --include=*.sh _lib skills` 落在 **5 类**载体上：漏了 ① `skills/rddf-session/scripts/rddf_session_hooks.sh` 的 **6 处真实调用点**（events 侧**写者**）② `skills/rdd-doctor/scripts/checks/state_schema_check.py` 的 docstring 口径描述 | **采纳**：架构依据段改为「五处活载体」并补全两类；AC-1 的四类归类表相应扩为五类（events 侧读 + events 侧写 + 口径描述 + 公开参数名 + 待正名的活载体） |
+| R2 · 结论未变 | 复核后结论**不变**：state_vector 那个字段在本仓**既无读者也无写者**（仅 schema 声明）⇒ 「改名」的连锁成本仍然全部落在存量数据与 spoke 侧 | AC-1 的读者/写者/存量清单仍按原口径交付 |
+| R3 · 坐标核实 | `state_vector_schema.json:120` ✅、`rdd-env-bootstrap/SKILL.md:106` ✅、`rddf_session.py:9` ✅、`grep -rl execution_session_id docs/migration/` 空 ✅ | 坐标无误，AC 的 grep 判据成立 |
+
 ## 架构依据
 
 - ADR-0064 Decision 5 只闭环了**数据面**：`sessions.json` 的 `owner_opencode_session_id` → `execution_session_id`，读时归一化、不写回。**语义面**（其余载体仍用旧名指代什么）未闭环。
-- 实测残留（三处活载体）：
+- 实测残留（**五处活载体**，2026-12-14 planner 复核补全 —— 原稿记 3 处，漏 2 处）：
   1. `_lib/schemas/state_vector_schema.json:120` —— `session_management.sessions[]` 内仍有 `owner_opencode_session_id`，描述写「Links to rddf-session via ADR-0017」⇒ 读者无法判断该值指发起者还是执行体；
   2. `skills/rdd-env-bootstrap/SKILL.md:106` —— 「skill entry SHOULD bind to a rddf-session via `owner_opencode_session_id`」（**活文档**，非历史归档）；
   3. `skills/rddf-session/scripts/rddf_session.py:9` 模块 docstring 同。注意：**公开参数名 `owner_opencode_session_id` 是 ADR-0064 明文保留的**（防破坏调用方）⇒ 这里要改的是「描述」而非「签名」。
+  4. **（复核新增）** `skills/rddf-session/scripts/rddf_session_hooks.sh` —— **6 处真实调用点**（`owner_opencode_session_id=opencode_sid` 作为关键字实参传入）⇒ 不是文档提及，是**活的写者**（写 events 侧）；按 ADR-0064「events 侧有意不对称」的先例它**可能不需要改**，但必须由 AC-1 明确归类，不允许漏在清单外；
+  5. **（复核新增）** `skills/rdd-doctor/scripts/checks/state_schema_check.py` —— docstring 内仍以 `owner_opencode_session_id` 描述 schema 字段；属「诊断器口径描述」，改不改取决于该 category 的 schema 是否指向 sessions schema。
 - `grep -rl execution_session_id docs/migration/` → **空**：schema 随 skill 分发给使用方仓，兼容读已交付（AC-1/2/3 of change-1），但**没有任何一处告诉 spoke 作者字段改名与语义变更**。
-- 影响面初判（本仓）：`grep -rn owner_opencode_session_id --include=*.py --include=*.sh _lib skills` 命中仅剩 events 侧（`session_show_cmd.py`、`events_log.py` 归 `rddf-session` 目录）、归一化模块自身与注释 ⇒ **state_vector 那个字段在本仓既无读者也无写者**，仅 schema 声明。真实暴露面在存量数据与 spoke 侧（需 AC-1 查清）。
+- 影响面初判（本仓）：`grep -rn owner_opencode_session_id --include=*.py --include=*.sh _lib skills` 命中落在 5 类载体上 —— ① events 侧（`_lib/cli/session_show_cmd.py`、`skills/rddf-session/scripts/events_log.py`）② **events 侧写者**（`skills/rddf-session/scripts/rddf_session_hooks.sh`，6 处调用点）③ 归一化模块自身（`_lib/session_normalize.py`）④ 口径描述（`_lib/state_reader.py`、`skills/rdd-doctor/scripts/checks/state_schema_check.py` 的 docstring）⑤ **公开参数名**（`skills/rddf-session/scripts/rddf_session.py`，ADR-0064 明文保留）⇒ **没有一处命中是 state_vector 的读者或写者**：该字段在本仓**仅是 schema 声明**。真实暴露面在存量数据与 spoke 侧（需 AC-1 查清）。
 
 ## 范围
 

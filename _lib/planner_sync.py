@@ -161,7 +161,14 @@ def discover_projects(project_root: Path) -> List[Dict[str, Any]]:
             "project_id": ref.get("project_id") if isinstance(ref, dict) else None,
             "phase": ref.get("phase") if has_ref else "unmapped",
             "theme": ref.get("theme") if isinstance(ref, dict) else None,
-            "priority": fm.get("priority", "P2"),
+            # Priority accepts BOTH conventions: the English key `priority`
+            # and its Chinese alias `优先级`. Most improvements in the wild
+            # use the Chinese one (353 of 378 in this repo), so reading only
+            # the English key made the sprint table render every row as the
+            # "P2" default — i.e. the priority column carried no information.
+            # The alias order matches `_lib/state_reader.read_improvement_entries`
+            # (`_first_str(meta, "priority", "优先级")`) — the single source.
+            "priority": fm.get("priority") or fm.get("优先级") or "P2",
             "proposal_path": str(f),
             "feedback_status": parse_feedback_status(f),
             "mapped": has_ref,

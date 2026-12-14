@@ -265,6 +265,45 @@
 
 
 
+| [fix-doctor-state-schema-root](improvements/fix-doctor-state-schema-root.md) | P1 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 · metis 真审查 1 轮（批量 10 份）· 事实核验回源码）—— 3 条 `schema X not found` 误报属实，且 spoke 仓的 state 文件**从未被 schema 校验过**（比误报更严重）；`:78` 的 version 元数据子检查恒死属**同 category 的伴随缺陷**（另案 backlog，version.const 口径需 architect 裁决） |
+
+
+| [fix-arch-audit-adr-pattern-hardcoded](improvements/fix-arch-audit-adr-pattern-hardcoded.md) | P1 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + 修订 · metis 真审查 1 轮）—— **危害收窄**：门控 `arch_done_gate.sh:45-46` 已用 `DISCOVERED_ADR_PATTERN` ⇒ **门控是对的、诊断是错的**（不动 gate）；修订为「单一发现函数 + 两个消费者」，并把 `:118` 的编号正则盲点（`latest: ADR-0000`）纳入；AC-3 的「v1/v2 handoff」是构造不存在的工件（`adr_pattern` 自 v1 即 required）⇒ 改为 handoff 缺失 / 空串 / 非法 glob 三条真实回退 |
+
+
+| [fix-layout-class-mismatch-missing-entry](improvements/fix-layout-class-mismatch-missing-entry.md) | P2 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + 修订 · metis 真审查 1 轮）—— 事实核验通过；`state` 的 `required_when="always"` ⇒ 加存在性门是「双报变单报」不是「少报」；修订：门的数据源写死为 `present`，新增「双报变单报」判据，本仓恒真的 AC-3 换成临时仓判别 |
+
+
+| [fix-plan-tdd-archive-name-and-recency](improvements/fix-plan-tdd-archive-name-and-recency.md) | P2 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + 修订 · metis 真审查 1 轮）—— 事实核验通过；修订：recency 判据收敛为 **creation 时间**（取 min，不切 `%at`/`%ct`），「diff 触及非注释行」降为 Rejected（需词法分析、不可测）；边界规则二选一为 `stem + "-"` 边界（移除长度门）；`active` 也参与前缀比较且优先；补 untracked / 非 git 仓的保守方向回归 |
+
+
+| [add-review-debt-vocabulary-config](improvements/add-review-debt-vocabulary-config.md) | P2 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + 修订 · metis 真审查 1 轮）—— **落点冲突已解**：`.rddf/config/**` 是「rdd 不读不写不校验」的外部工具区 ⇒ 改落 `.rddf/review-debt-exemptions.txt`（顶层，同 `deferral-exemptions.txt` 形态）+ 同步登记 `RDFF_LAYOUT`；行尾注释**不剥离**（既有 `load_exemptions` 语义）⇒ 既不匹配该文件、又会被报 stale；AC-2 改集合比对、AC-3 拆两条 |
+
+
+| [add-ai-context-bootstrap-exclusion](improvements/add-ai-context-bootstrap-exclusion.md) | P2 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + 修订 · metis 真审查 1 轮）—— **范围收窄**：落点改为 `project.yaml` 的 `doctor.ai_context`（`.rddf/config` 冲突）；**砍掉 `external`** 只留 `disabled` + 必填 reason；只 gate「有文件无块」这一条 WARNING 分支；check 与 `rddf setup ai-context` 共用检测逻辑 ⇒ 写侧分叉另案 backlog |
+
+
+| [fix-doctor-review-debt-vendor-skip](improvements/fix-doctor-review-debt-vendor-skip.md) | P2 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + 修订 · metis 真审查 1 轮）—— 定案「名字枚举 + `project.yaml` 可扩展」，**否决**「含 `.git` 判定」（会静默吞掉把核心源码放 submodule 的仓）；写死顺序契约（内置跳过 > allowlist > 扫描）；「删掉排除项复现」的变异测试 AC 换成两条正向对照 + 「只对顶层生效」 |
+
+
+| [fix-feature-view-active-fragment-no-change](improvements/fix-feature-view-active-fragment-no-change.md) | P2 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + 修订 · metis 真审查 1 轮）—— 事实核验通过，并**补强**：`feat-*` 是产品**自身**的 fragment 命名惯例 ⇒ 派生正则（只认 `feature-`）与产品自身不一致；修订：路线收敛为「前缀扩展 + doctor 分级」（否决播种与「文档钉死」），前缀扩展须**两处副本同改**，并新增**收敛路径**判据（doctor 读的是已落盘的 `feature_view` ⇒ 不重算不会自动修好真实 spoke） |
+
+
+| [fix-doctor-baseline-freshness-spoke-script](improvements/fix-doctor-baseline-freshness-spoke-script.md) | P3 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + 修订 · metis 真审查 1 轮）—— 「三选一」收敛为 **opt-in 单一开关**（`project.yaml doctor.baseline_freshness.enabled`，默认关）；「采纳」信号**不用「文件存在」**（spoke 可能建了基线却无消费者 ⇒ 反而开始报 stale）；未采纳时给 INFO（可与「被静默关掉」区分）；②③ 降为 Rejected（「fix_hint 可执行」不可机判） |
+
+
+| [add-layout-user-check-handoff-dirs](improvements/add-layout-user-check-handoff-dirs.md) | P3 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + 修订 · metis 真审查 1 轮）—— 事实核验通过；定案**源码登记**两条（否决 `layout.extra_user_dirs`：与「manifest 是唯一声明点」冲突 + 改 `rddf layout --json` 对外契约）；**三处同步**（manifest + `test_rddf_layout.py` 的精确 expected 表 + `rddf-layout.md` 的表）**外加一条 doc 表 ↔ manifest 全等测试**（顺带修掉已存在的 `commit-gate.json` / `deferral-exemptions.txt` 两条漂移）；严重度是 INFO，收益是消掉不可执行的建议 |
+
+
+| [cleanup-rddf-session-residue](improvements/cleanup-rddf-session-residue.md) | P3 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + 修订 · metis 已审 · **前置：architect 裁决 AC-4 的版本谱系**）—— ①②③④ 事实核验通过；修订：② 的「零调用方」需限定（`tests/integration/test_rddf_sessions_gc.bats` 是其唯一消费者且用**旧 schema 键**造 fixture ⇒ 删除须同批删该 bats，接线须改读键）；④ 的版本矛盾比原稿多一层（`sessions_schema.json:3` const=v3 vs `:19` 自述 v4）⇒ 裁决问题补全 |
+
+
+| [sync-session-field-rename-propagation](improvements/sync-session-field-rename-propagation.md) | P2 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + 修订 · metis 已审 · **前置：architect 裁决 AC-2 的字段语义**）—— 事实核验通过；修订：载体清单由 3 处补为 **5 类**（漏了 `rddf_session_hooks.sh` 的 6 处真实调用点与 `state_schema_check.py` 的口径描述）；结论不变（state_vector 那个字段在本仓既无读者也无写者，仅 schema 声明） |
+
+
+| [fix-theme-doc-p0-source-contract-drift](improvements/fix-theme-doc-p0-source-contract-drift.md) | P2 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + **优先级 P3 → P2** · metis 已审）—— 6 处漂移逐条核实在位；ADR-0065 的挂点表（`:145`/`:147`）确含本项且状态「待立项」⇒ 「本轮直接改 = 推翻已采纳 ADR 的挂点登记」的论证成立；**提级理由**：漂移陈述的是与被强制契约**相反**的内容（E2）、读方是 agent、且无任何门会报告 ⇒ 不会自愈；⚠ 与 ADR 登记表的 P3 不一致，差异已登记（ADR 为登记日快照，不回改） |
+
+
 ## 已实施
 | [fix-phase2-worktree-fallback-runs-in-main-repo](improvements/fix-phase2-worktree-fallback-runs-in-main-repo.md) | P1 | 2026-11-30 | 已实施 |
 | [fix-planner-handoff-awaiting-builder-prune](improvements/fix-planner-handoff-awaiting-builder-prune.md) | P2 | 2026-11-30 | 已实施 |

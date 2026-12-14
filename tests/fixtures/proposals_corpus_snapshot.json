@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-09T08:44:01.268898+00:00",
-  "corpus_count": 355,
+  "generated_at": "2026-12-14T13:43:30.228763+00:00",
+  "corpus_count": 369,
   "shape_labels": {
-    "table_row": 2509,
-    "bullet": 12528,
-    "numbered": 1222,
-    "other": 16619
+    "table_row": 2656,
+    "bullet": 12788,
+    "numbered": 1288,
+    "other": 17124
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -16,6 +16,15 @@
         "other": 171
       },
       "sha256": "e58ed68ca53636a76f89477cdfb4f42329520afd5b408e3d4fec6f269d133436"
+    },
+    "add-ai-context-bootstrap-exclusion": {
+      "labels": {
+        "table_row": 7,
+        "bullet": 19,
+        "numbered": 3,
+        "other": 31
+      },
+      "sha256": "f9b68f9366caeaf298b3c64d89c0598e80f62106e25a96f52978df9a3ceba600"
     },
     "add-archive-post-commit-hook-and-force-flag": {
       "labels": {
@@ -287,6 +296,15 @@
       },
       "sha256": "9faddfc10cc0470b81dd3d1b4bc552f9c1d315fb0f440f23e3d7016d92083000"
     },
+    "add-layout-user-check-handoff-dirs": {
+      "labels": {
+        "table_row": 9,
+        "bullet": 13,
+        "numbered": 0,
+        "other": 34
+      },
+      "sha256": "da10b2837451152414b8d0b5ee1070305f5a503bd158e8f513110f5681f08151"
+    },
     "add-mcp-cross-repo-protocol": {
       "labels": {
         "table_row": 0,
@@ -340,6 +358,33 @@
         "other": 41
       },
       "sha256": "6497098a7ffb6c8194f1cc7b4bc28fe4490aab2135f38cb3ab93e21f6388c7dd"
+    },
+    "add-planner-feedback-kind-checks": {
+      "labels": {
+        "table_row": 28,
+        "bullet": 26,
+        "numbered": 5,
+        "other": 35
+      },
+      "sha256": "77083e0684d417c6cb163ac6bedd0dce4d9b2182a033bd40026b13292bd13604"
+    },
+    "add-planner-feedback-lifecycle-drive": {
+      "labels": {
+        "table_row": 7,
+        "bullet": 19,
+        "numbered": 5,
+        "other": 34
+      },
+      "sha256": "3a9a79d125cf1ff63cf7b7bee3bb0598820fd7f26b7be57ae073ea47494f654d"
+    },
+    "add-planner-feedback-schema-and-doctor": {
+      "labels": {
+        "table_row": 5,
+        "bullet": 44,
+        "numbered": 11,
+        "other": 37
+      },
+      "sha256": "f8e6ac93beb6db1cdc5270ef1032ff13c5c32136db738a3a0cff7dbc700b259b"
     },
     "add-plugin-loader-tests": {
       "labels": {
@@ -511,6 +556,15 @@
         "other": 52
       },
       "sha256": "3b9e7d904a14c2a24b160633bfc141df8fadb6b701f4f9e5b507e3f9f969b0ce"
+    },
+    "add-review-debt-vocabulary-config": {
+      "labels": {
+        "table_row": 9,
+        "bullet": 16,
+        "numbered": 4,
+        "other": 35
+      },
+      "sha256": "a645739a5ed04ebb7d2572f1de20de091d8acd993e445ce3e3a34533d1ebf2ad"
     },
     "add-rfc-draft-template": {
       "labels": {
@@ -946,12 +1000,12 @@
     },
     "cleanup-rddf-session-residue": {
       "labels": {
-        "table_row": 15,
+        "table_row": 20,
         "bullet": 28,
         "numbered": 0,
-        "other": 27
+        "other": 29
       },
-      "sha256": "52fd409d89fa4436d52c4f53a1b8521e0974759d082e5c26254788da081429da"
+      "sha256": "cf70dadf5ea5d8f27130373cd584b695efa06436b9e176db7a932b849c423bbf"
     },
     "collect-l2-violation-count-on-archive": {
       "labels": {
@@ -1241,6 +1295,15 @@
       },
       "sha256": "f492ad7bb9de9234a088b9889c996e579f25515d5fb3d1b98309c27f97cedac2"
     },
+    "fix-arch-audit-adr-pattern-hardcoded": {
+      "labels": {
+        "table_row": 9,
+        "bullet": 18,
+        "numbered": 3,
+        "other": 33
+      },
+      "sha256": "4fc8ceb96a5d1110c47c0eba7f8d2ee9c714c0a120b54273946917d78d102a93"
+    },
     "fix-arch-env-check-adr-count-bug": {
       "labels": {
         "table_row": 5,
@@ -1511,6 +1574,33 @@
       },
       "sha256": "91a1cac23a49d31652d2ab55506eff3f40418bcb1603e1062bf57b2c61909eca"
     },
+    "fix-doctor-baseline-freshness-spoke-script": {
+      "labels": {
+        "table_row": 7,
+        "bullet": 9,
+        "numbered": 1,
+        "other": 32
+      },
+      "sha256": "29e9ca9f796ea28d3808cb92ebacf025265e5ce7753847e2069f7cc8df7fc273"
+    },
+    "fix-doctor-review-debt-vendor-skip": {
+      "labels": {
+        "table_row": 7,
+        "bullet": 12,
+        "numbered": 0,
+        "other": 26
+      },
+      "sha256": "ba5adca68c46d59e6bc85a2ffde0db773d3c685ba16f2f157e75073f0de712f4"
+    },
+    "fix-doctor-state-schema-root": {
+      "labels": {
+        "table_row": 8,
+        "bullet": 13,
+        "numbered": 8,
+        "other": 34
+      },
+      "sha256": "77503b94ed8615d0c88535266f774b5096addf756e5f32fa759a9173cbf152a2"
+    },
     "fix-events-log-blocking-lock": {
       "labels": {
         "table_row": 0,
@@ -1546,6 +1636,15 @@
         "other": 17
       },
       "sha256": "e12b2d40e2ed06760dac20ec5540080508ab6a1da375e9615fd09fb084db5c37"
+    },
+    "fix-feature-view-active-fragment-no-change": {
+      "labels": {
+        "table_row": 7,
+        "bullet": 12,
+        "numbered": 3,
+        "other": 38
+      },
+      "sha256": "41d7ee24f045a2ff2d3eed454f9ef51f7007aa2401c8c2a237fed7fdb2516b89"
     },
     "fix-flaky-perf-assertion-blocks-commit-gate": {
       "labels": {
@@ -1628,6 +1727,15 @@
       },
       "sha256": "b7d4d00be928e3fe95807489c67375d74eb3caac7f148e90a54aa6598a5d68d8"
     },
+    "fix-layout-class-mismatch-missing-entry": {
+      "labels": {
+        "table_row": 6,
+        "bullet": 13,
+        "numbered": 3,
+        "other": 39
+      },
+      "sha256": "38b28741f0539589bda849322821a840c9c65c74cf4b602a2e59214b6c76672a"
+    },
     "fix-lightweight-branch-and-archive": {
       "labels": {
         "table_row": 66,
@@ -1639,12 +1747,12 @@
     },
     "fix-lint-deferred-findings": {
       "labels": {
-        "table_row": 0,
+        "table_row": 3,
         "bullet": 15,
         "numbered": 9,
-        "other": 43
+        "other": 59
       },
-      "sha256": "4b3804b441b5f688f049caad98fa6c252da43727d1133c6fe342b6a268912ddf"
+      "sha256": "159380641820ed7e5801ef5838bc33625bb0a281e177101ebbdb9b704d47eea4"
     },
     "fix-lsp-dash-bridge": {
       "labels": {
@@ -1762,6 +1870,15 @@
         "other": 59
       },
       "sha256": "0d7e65f8fb669631afa2fb9d6ce66a8f702c1127bcb5ac6a4b00def0363877f8"
+    },
+    "fix-plan-tdd-archive-name-and-recency": {
+      "labels": {
+        "table_row": 10,
+        "bullet": 16,
+        "numbered": 6,
+        "other": 34
+      },
+      "sha256": "ba42cc3a368e7786f901e7477d9952acae8877432bc4e1e92a16a8af8ac7621e"
     },
     "fix-planner-feedback-theme-ref-escape-hatch": {
       "labels": {
@@ -2233,12 +2350,12 @@
     },
     "fix-theme-doc-p0-source-contract-drift": {
       "labels": {
-        "table_row": 34,
+        "table_row": 38,
         "bullet": 36,
         "numbered": 0,
-        "other": 86
+        "other": 88
       },
-      "sha256": "bba759d2ee96465363aeafb7431444b207845e48f86c1882084b28e34c22ce29"
+      "sha256": "cd8b60b35a30865b42b00f45aecc72aa9df28f5b7a5d35f7c445a096a476db40"
     },
     "fix-update-doctor-main-category-count": {
       "labels": {
@@ -3025,12 +3142,12 @@
     },
     "sync-session-field-rename-propagation": {
       "labels": {
-        "table_row": 9,
+        "table_row": 13,
         "bullet": 34,
-        "numbered": 3,
-        "other": 25
+        "numbered": 5,
+        "other": 27
       },
-      "sha256": "0e7d8211cdf506cff5229cd3e834f8f43019580f742737badbdaef698ac14598"
+      "sha256": "0cb9987668ed226231e868f705e79d8086aa671d1b3bbdae0f6a1d2571464563"
     },
     "task-parallel-throttle": {
       "labels": {
@@ -3166,6 +3283,15 @@
         "other": 63
       },
       "sha256": "94867cc3ef4f1423d2bbe9c19eeb1e56ebabd709d37b4d62750d933754a09f81"
+    },
+    "wire-builder-acfail-routing-to-planner-feedback": {
+      "labels": {
+        "table_row": 12,
+        "bullet": 30,
+        "numbered": 12,
+        "other": 41
+      },
+      "sha256": "23f14b4bb39ed4b80b4a9ecb0f9be20b032ebf9ddb478f8d5c1aba2506b28c87"
     },
     "wire-design-content-review-gate": {
       "labels": {

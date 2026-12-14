@@ -40,35 +40,82 @@
 - `objective-proposal-lifecycle-truth` — 提案产物与状态面的可信性 —— 立项产物一次成型 + 状态/队列不再静默失效 (status: active, priority: P0)
 
 <!-- AUTO-SPRINT-START -->
-## Current Sprint: sprint-2026-11
+## Current Sprint: sprint-2026-12
 
 | Project | Phase | Priority | Feedback | Proposal |
 |---------|-------|----------|----------|----------|
+| 多方对称 + 回归 (P1-P3, 后续) | phase-4 | P2 | none | add-ai-context-bootstrap-exclusion |
 | 流程定制层 | phase-3 | P1 | none | add-env-bootstrap-skill |
-| 完整多会话支持 | phase-1 | P2 | needs-revision | add-guide-polling-loop-implementation |
-| 流程定制层 | phase-3 | P2 | none | add-objective-tracking |
-| 完整多会话支持 | phase-1 | P2 | none | add-stage-guide-e2e-cross-process-coverage |
-| 完整多会话支持 | phase-2 | P2 | resolved | complete-guide-orchestrator-flow |
+| 完整多会话支持 | phase-1 | P0 | needs-revision | add-guide-polling-loop-implementation |
+| 多方对称 + 回归 (P1-P3, 后续) | phase-4 | P3 | none | add-layout-user-check-handoff-dirs |
+| 流程定制层 | phase-3 | P1 | none | add-objective-tracking |
+| 流程定制层 | phase-3 | P2 | none | add-planner-feedback-kind-checks |
+| 流程定制层 | phase-3 | P2 | none | add-planner-feedback-lifecycle-drive |
+| 流程定制层 | phase-3 | P2 | none | add-planner-feedback-schema-and-doctor |
+| 多方对称 + 回归 (P1-P3, 后续) | phase-4 | P2 | none | add-review-debt-vocabulary-config |
+| 流程定制层 | phase-3 | P1 | noted | add-skill-onboarding |
+| 完整多会话支持 | phase-1 | P1 | none | add-stage-guide-e2e-cross-process-coverage |
+| 多方对称与回归 | phase-4 | P1 | none | add-worktree-mode-chain-e2e |
+| 多方对称与回归 | phase-4 | P1 | none | add-worktree-script-smoke-matrix |
+| 多方对称与回归 | phase-4 | P1 | none | align-arch-state-root-diagnostics |
+| 多方对称与回归 | phase-4 | P1 | none | align-arch-state-root-in-worktree |
+| 完整多会话支持 | phase-1 | P1 | none | align-rddf-session-delegate-identity |
+| 完整多会话支持 | phase-1 | P3 | none | cleanup-rddf-session-residue |
+| 完整多会话支持 | phase-2 | P0 | resolved | complete-guide-orchestrator-flow |
+| 多方对称 + 回归 (P1-P3, 后续) | phase-4 | P1 | none | fix-arch-audit-adr-pattern-hardcoded |
+| 多方对称与回归 | phase-4 | P2 | none | fix-arch-version-consumer-drift |
+| 编排能力完善 | phase-2 | P1 | none | fix-archive-artifact-sync-false-conflict |
+| 编排能力完善 | phase-2 | P3 | none | fix-archive-prune-log-escape |
+| 编排能力完善 | phase-2 | P2 | none | fix-archive-sibling-commit-semantics |
+| 多方对称 + 回归 (P1-P3, 后续) | phase-4 | P3 | none | fix-doctor-baseline-freshness-spoke-script |
+| 多方对称 + 回归 (P1-P3, 后续) | phase-4 | P2 | none | fix-doctor-review-debt-vendor-skip |
+| 多方对称 + 回归 (P1-P3, 后续) | phase-4 | P1 | none | fix-doctor-state-schema-root |
+| 多方对称 + 回归 (P1-P3, 后续) | phase-4 | P2 | none | fix-feature-view-active-fragment-no-change |
+| 阶段步骤化执行 | phase-2 | P2 | none | fix-flow-drift-batch-1 |
+| 多方对称 + 回归 (P1-P3, 后续) | phase-4 | P2 | none | fix-layout-class-mismatch-missing-entry |
+| 编排能力完善 | phase-2 | P2 | none | fix-p0-delta-carrier-form-classifier |
+| 编排能力完善 | phase-2 | P2 | none | fix-p0-improvement-change-name-coupling |
+| 阶段步骤化执行 | phase-2 | P1 | none | fix-p3-verifier-gate |
+| 阶段步骤化执行 | phase-2 | P1 | none | fix-phase3-cleanup-wiring |
+| 多方对称 + 回归 (P1-P3, 后续) | phase-4 | P2 | none | fix-plan-tdd-archive-name-and-recency |
+| 多方对称与回归 | phase-4 | P1 | none | fix-rdd-quick-ac-bridge |
+| 多方对称与回归 | phase-4 | P2 | needs-revision | fix-rdd-quick-closeout-gaps |
+| 编排能力完善 | phase-2 | P2 | none | fix-script-project-root-anchoring |
 | 流程定制层 | phase-3 | P1 | none | fix-skill-post-install-discoverability |
+| 多方对称与回归 | phase-4 | P2 | none | fix-stage-entry-root-alignment |
+| 2026-08-26 文档与代码一致性审计后续修复 | phase-1 | P2 | none | fix-theme-doc-p0-source-contract-drift |
+| 多方对称与回归 | phase-4 | P2 | none | fix-verifier-staged-context-anchor |
+| 多方对称 + 回归 (P1-P3, 后续) | phase-4 | P2 | noted | fix-wallclock-perf-assertion-residue |
+| 阶段步骤化执行 | phase-2 | P1 | none | fix-worktree-archive-path |
+| 多方对称与回归 | phase-4 | P2 | none | fix-worktree-state-write-target |
+| 编排能力完善 | phase-2 | P1 | none | fix-worktree-task-authority-readside |
+| 编排能力完善 | phase-2 | P2 | none | own-planner-handoff-archive-prune |
 | rdd-workflow | phase-3 | P1 | none | rdd-builder-auto-pick-mode |
 | rdd-workflow | phase-3 | P2 | none | rdd-builder-phase0-llm-integration |
 | 多方对称与回归 | phase-4 | P1 | none | rddf-layout-manifest |
-| 完整多会话支持 | phase-3 | P2 | none | wave3-opencode-session-injection |
+| 阶段步骤化执行 | phase-2 | P2 | none | register-change-in-iteration |
+| 完整多会话支持 | phase-1 | P2 | none | sync-session-field-rename-propagation |
+| 完整多会话支持 | phase-3 | P1 | none | wave3-opencode-session-injection |
 | 完整多会话支持 | phase-3 | P2 | none | wave3-phase-heartbeat-progressing |
 | 完整多会话支持 | phase-3 | P2 | none | wave3-rddf-session-show-events |
+| 流程定制层 | phase-3 | P2 | none | wire-builder-acfail-routing-to-planner-feedback |
 
-### Unmapped (261)
+### Unmapped (314)
 - RDDF-0001-fix-rddf-session-import-path
 - add-archive-post-commit-hook-and-force-flag
 - add-auto-rfc-from-approve
 - add-brainstorm-hardgate-enforcement
 - add-change-content-review
 - add-cli-coverage-rdd-doctor-roadmap-rdd-hub
+- add-commit-gate-baseline-doctor-carrier
+- add-commit-gate-baseline-known-failures
+- add-commit-gate-declaration-bootstrap
 - add-config-validation
-- add-contract-lint-ci-gate
-- add-cross-repo-deps-orchestration
-- add-cross-repo-impact-detection
-- ... and 251 more
+- ... and 304 more
 
 <!-- AUTO-SPRINT-END -->
+
+
+
+
 

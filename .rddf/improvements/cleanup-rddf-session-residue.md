@@ -1,15 +1,18 @@
 ---
+
 优先级: P3
 来源: 2026-12-03 change `align-rddf-session-delegate-identity` 实施期登记的顺手项 + 归档后复核
 阶段: phase-1
 分类: core-impl
 类型: bugfix
-状态: pending
+
 主题: 完整多会话支持
 依赖: ADR-0064
 roadmap_ref:
   project_id: 完整多会话支持
   phase: phase-1
+状态: 已批准（2026-12-14 · planner 批次审查通过 + 修订（AC-2 连带 bats / AC-4 补 v3-v4 口径层）· metis 已审 · 前置：architect 裁决 AC-4 的版本谱系）
+
 ---
 
 **优先级**: P3 | **来源**: 2026-12-03 实施期登记 + 归档后复核 | **阶段**: phase-1 | **分类**: core-impl | **类型**: bugfix
@@ -31,6 +34,15 @@ roadmap_ref:
 | P3-5 边界 | ② 删除会破坏 `test_global_install_external_project.bats` 的 symlink 计数（若在清单内） | **采纳**：已实测不在清单内；AC-2 仍要求该 bats 绿作为回归门 |
 | P3-5 歧义（**新发现**） | ④ 有更深一层漂移：schema 自述「v3 = per-session metrics fields」（`sessions_schema.json:3`），而 ADR-0064:101 说「v3 加 `stage_guide`」⇒ **两份真源对同一版本号的叙述矛盾**，把 ④ 当「SKILL.md 改个数字」处理会先撞上这个未裁决矛盾 | **采纳**：④ 的前置=先裁决谱系叙述（属 ADR-0064 决策域 ⇒ 需 architect），本稿只在裁决后统一表述（AC-4） |
 | P3-5 缺 AC | 逐项缺机判出口 | **采纳**：AC-1~AC-4 逐项给出可 grep / 可跑的出口判据 |
+
+## planner 复核（2026-12-14 · batch review）
+
+| # | 复核发现 | 处置 |
+|---|---|---|
+| R1 · 事实修正 | ② 的「零调用方」**需要限定**：全仓 `grep -rn rddf_sessions_gc` **并非**零命中 —— `tests/integration/test_rddf_sessions_gc.bats`（4 个 case）以该脚本为唯一被测对象。metis 表里的「零命中」结论**限定在** `skills/INSTALL.md` / `install.sh` / `test_global_install_external_project.bats` / `package.json` / `docs/**` / `skills/**` 这几个路径上（该限定是对的），但「零调用方」这一表述在**生产代码**层面成立、在**测试**层面不成立 | **采纳并改写 AC-2**：删除路径必须**同批删除**该 bats（否则 4 个 case 全红）；「接线」路径必须同时把脚本读键从 `id`/`status`/`owner_opencode_session_id` 改成 schema 的 `session_id`/`state`/`execution_session_id` —— 该 bats 现在用**旧 schema 键**造 fixture（`'id'` / `'status'` / `'owner_opencode_session_id'`），它与脚本**同时错**才使测试今天能绿 |
+| R2 · 新增事实（③ 的现实炸点） | ④ 的版本谱系矛盾比原稿记的**多一层**：`sessions_schema.json:3` 的 `version.const` = `v3`、description 自述「v3 = per-session metrics fields」；但同文件 `properties.version.description`（`:19`）自述「**v4** adds stage_builder/verify/quick kinds…」⇒ **同一个 schema 文件内部**就有 v3 / v4 两套叙述（原稿只记了「与 ADR-0064:101 矛盾」这一层） | **采纳**：AC-4 的裁决问题补上这一层 ⇒ architect 需要裁决的不只是「v3 是什么」，还有「const 是否要从 v3 升到 v4」 |
+| R3 · 坐标微漂 | ① `orchestrate_cmd.py:123` 读 `data.get("current", {})` ✅；③ `RddfSession` dataclass 确在 `skills/rddf-session/scripts/rddf_session_pkg/_types.py:107`，确无 `metrics` 字段，且 `RddfSession(**s)` 出现在 `_binding.py:31/54/82` ✅；④ `skills/rddf-session/SKILL.md:306` 写「`_lib/schemas/sessions_schema.json` v1」✅ | 坐标核实无误，AC-1/AC-3/AC-4 的机判判据成立 |
+| R4 · 坐标微漂 | 「`rddf sessions gc` 实际走 `coord.check_heartbeat_timeouts()`」✅ 成立，坐标为 `_lib/cli/sessions_cmd.py:582`（原稿写 :566） | 坐标修正，不影响结论 |
 
 ## 架构依据
 
@@ -71,7 +83,7 @@ roadmap_ref:
 ## Acceptance
 
 - [ ] **AC-1** ① 出口：`grep -n '"current"' _lib/cli/orchestrate_cmd.py` 为 0 命中；且存在一条测试断言「`RDDF_OPENCODE_SESSION_ID` 缺失时回落 UUID、存在时用 env」（行为与删除前一致）。
-- [ ] **AC-2** ② 出口（二选一，均须可判）：删除 ⇒ `grep -rn rddf_sessions_gc` 全仓 0 命中（白名单：`docs/CHANGELOG.md` 历史条目）且 `bats tests/integration/test_global_install_external_project.bats` 绿；接线 ⇒ `rddf sessions gc` 的单测覆盖到脚本路径且不再是死码。
+- [ ] **AC-2** ② 出口（二选一，均须可判）：删除 ⇒ `grep -rn rddf_sessions_gc` 全仓 0 命中（白名单：`docs/CHANGELOG.md` 历史条目）**且 `tests/integration/test_rddf_sessions_gc.bats` 同批删除**（该文件 4 个 case 全部以「脚本存在」为前提，单独留着必然红）**且** `bats tests/integration/test_global_install_external_project.bats` 绿；接线 ⇒ `rddf sessions gc` 的单测覆盖到脚本路径且不再是死码，且脚本读键改为 `session_id` / `state` / `execution_session_id`（现读 `id` / `status` / `owner_opencode_session_id` 三个**已不存在的键**）。
 - [ ] **AC-3** ③ 出口（条件式）：默认路径 ⇒ `grep -n '"metrics"' _lib/schemas/sessions_schema.json` 为 0 且 `rddf doctor --category state` 绿；若改为加字段 ⇒ 必须有一条「带 `metrics` 的记录 `RddfSession(**s)` 不抛 + `to_dict()` 往返一致」的测试。
 - [ ] **AC-4** ④ 出口：architect 对「v3/v4 谱系」的裁决已记录（ADR-0064 增补段或新 ADR），随后 `skills/rddf-session/SKILL.md`、`sessions_schema.json` description、ADR 三处**指向同一表述**（判据：三处版本号叙述字符串一致，`grep` 可判）。
 - [ ] **AC-5** ⑤ 已登记不悬空：后续挂点在**入库载体**（improvement 文件或 `improvement-suggestions.md`）中可见，判据 = `grep -rn add-delegate-session-leak-visibility .rddf/` 非空。
