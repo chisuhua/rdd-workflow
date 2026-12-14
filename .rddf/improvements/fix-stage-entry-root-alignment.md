@@ -4,7 +4,7 @@
 阶段: phase-4
 分类: core-impl
 类型: fix
-状态: 已批准（2026-12-08 · planner · metis 第 1 轮 15 条 finding 已逐条并入 · 4 个待裁决点按建议采纳 · 段 1 待实施，段 2 另开 change）
+状态: "✅ **已完成并归档**（2026-12-08 归档） · 原记录：已批准（2026-12-08 · planner · metis 第 1 轮 15 条 finding 已逐条并入 · 4 个待裁决点按建议采纳 · 段 1 待实施，段 2 另开 change）"
 主题: 段 1 = cwd 身份判定 + 有界分类表（机制）；段 2 = state-only 入口的 state 根归一（依赖两个待裁决点）
 依赖: fix-worktree-state-write-target（已归档 2026-12-08，守卫 `guard_stage_script_cwd`）；fix-worktree-root-resolver-contract（已归档，三个根的 taxonomy + canonical-root 契约）；fix-spec-delta-modified-body-duplication（已归档 2026-11-29，delta 载体形态已可用）
 roadmap_ref:

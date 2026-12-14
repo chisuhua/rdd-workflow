@@ -1,10 +1,10 @@
 ---
 优先级: P2
-来源: ADR-0066 勘误修订段（2026-12-08）登记的两条 **builder 域**遗留 —— ① `skills/rdd-doctor/scripts/checks/arch_audit_check.py` 仍判 `version not in (1, 2)`，而写者产 `version: 3` ⇒ 用当前写者跑过 arch 的项目，每次 `rddf doctor` 仍报一条 `WARNING: unknown schema version: 3 (expected 1 or 2)`（与 ADR 原文所指的「永久 warning」同根因的**滞后消费者**）；② `_lib/arch_quality_gate.py` 的 `_check_handoff_actionable` docstring 仍写「`version` is 1 (consumer compatibility)」，与实现（接受 1 与 3）矛盾。用户 2026-12-08 口令：切 builder 开个小 change 清掉
+来源: 'ADR-0066 勘误修订段（2026-12-08）登记的两条 **builder 域**遗留 —— ① `skills/rdd-doctor/scripts/checks/arch_audit_check.py` 仍判 `version not in (1, 2)`，而写者产 `version: 3` ⇒ 用当前写者跑过 arch 的项目，每次 `rddf doctor` 仍报一条 `WARNING: unknown schema version: 3 (expected 1 or 2)`（与 ADR 原文所指的「永久 warning」同根因的**滞后消费者**）；② `_lib/arch_quality_gate.py` 的 `_check_handoff_actionable` docstring 仍写「`version` is 1 (consumer compatibility)」，与实现（接受 1 与 3）矛盾。用户 2026-12-08 口令：切 builder 开个小 change 清掉'
 阶段: phase-4
 分类: core-impl
 类型: fix
-状态: 已批准（2026-12-08 · 用户口令「切 builder 开个小 change 清掉」· rdd-quick 路径 · AC 2 条）
+状态: "✅ **已完成并归档**（2026-12-08 归档） · 原记录：已批准（2026-12-08 · 用户口令「切 builder 开个小 change 清掉」· rdd-quick 路径 · AC 2 条）"
 主题: 多方对称与回归
 依赖: ADR-0066（Accepted 2026-12-08，含 2026-12-08 勘误修订段）
 roadmap_ref:

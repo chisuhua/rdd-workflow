@@ -4,7 +4,7 @@
 阶段: phase-4
 分类: core-impl
 类型: fix
-状态: 待审查（2026-12-08 · builder 起草 · metis 第 1 轮已并 · 无 ADR 冲突）
+状态: "✅ **已完成并归档**（2026-12-09 归档） · 原记录：待审查（2026-12-08 · builder 起草 · metis 第 1 轮已并 · 无 ADR 冲突）"
 主题: 多方对称与回归
 依赖: ADR-0047（rdd-quick 旁路）、ADR-0048（mode a）；`inline-ac-verifier-into-rdd-verifier` spec 只要求协议「specify AC extraction rules」，未钉死正则 ⇒ 本稿是修复，不需 delta
 roadmap_ref:

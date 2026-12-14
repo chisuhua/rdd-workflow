@@ -4,7 +4,7 @@
 阶段: phase-4
 分类: core-impl
 类型: fix
-状态: 已批准（2026-12-08 · planner · metis 第 1 轮 13 条已并 · 2 项待裁决按建议采纳 · 段 B 不拆）
+状态: "✅ **已完成并归档**（2026-12-08 归档） · 原记录：已批准（2026-12-08 · planner · metis 第 1 轮 13 条已并 · 2 项待裁决按建议采纳 · 段 B 不拆）"
 主题: 多方对称与回归
 依赖: ADR-0066（Accepted）；align-arch-state-root-in-worktree（段 A 已归档 2026-12-08）；fix-worktree-root-resolver-contract（三根 taxonomy）
 roadmap_ref:
