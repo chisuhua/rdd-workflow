@@ -85,7 +85,9 @@ def test_non_rdd_entries_name_their_actual_writer():
         "actions": ["user"],
         "commit-gate.json": ["user"],
         "config": ["external-tool"],
+        "checks": ["user"],
         "deferral-exemptions.txt": ["agent"],
+        "handoffs": ["user"],
         "review-debt-exemptions.txt": ["agent"],
         "detectors": ["user"],
         "project.yaml": ["user"],
@@ -178,3 +180,66 @@ def test_assertion_b_class_matches_gitignore_reality():
             assert ignored(probe), f"{d['path']} 应被 gitignore"
         else:
             assert not ignored(probe), f"{d['path']} 不应被 gitignore"
+
+
+# ---------------------------------------------------------------------------
+# add-layout-user-check-handoff-dirs: user-owned directories + doc anti-drift
+# ---------------------------------------------------------------------------
+
+def test_user_owned_dirs_are_registered():
+    """AC-5 ①: checks / handoffs are manifest entries (dir, user, committed, INFO)."""
+    by_path = {d["path"]: d for d in as_dicts()}
+    for name in ("checks", "handoffs"):
+        e = by_path[name]
+        assert e["kind"] == "dir"
+        assert e["read_by"] == ["user"]
+        assert e["write_by"] == ["user"]
+        assert e["required_when"] == "never"
+        assert e["class"] == "committed"
+        assert e["severity"] == "INFO"
+
+
+def test_layout_json_entries_stay_same_field_set():
+    """AC-3: new entries appear but the field set of each entry is unchanged."""
+    keys = {tuple(sorted(d.keys())) for d in as_dicts()}
+    assert keys == {(
+        "class", "kind", "path", "read_by", "required_when",
+        "severity", "transient", "write_by",
+    )}
+
+
+def test_doc_table_matches_manifest_exactly():
+    """AC-5 ④: docs/architecture/rddf-layout.md 条目表 ↔ as_dicts() 全等."""
+    import re
+
+    doc = (PROJECT_ROOT / "docs" / "architecture" / "rddf-layout.md").read_text(
+        encoding="utf-8"
+    )
+    rows = {}
+    for line in doc.splitlines():
+        m = re.match(
+            r"^\|\s*`([^`]+)`\s*\|\s*(\w+)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*(\w+)\s*\|\s*([\w-]+)\s*\|\s*$",
+            line,
+        )
+        if m:
+            rows[m.group(1)] = {
+                "kind": m.group(2),
+                "read_by": [x.strip() for x in m.group(3).split(",")],
+                "write_by": [x.strip() for x in m.group(4).split(",")],
+                "required_when": m.group(5),
+                "class": m.group(6),
+            }
+    manifest = {
+        d["path"]: {
+            "kind": d["kind"],
+            "read_by": d["read_by"],
+            "write_by": d["write_by"],
+            "required_when": d["required_when"],
+            "class": d["class"],
+        }
+        for d in as_dicts()
+    }
+    assert rows == manifest, {
+        "only_in_doc": sorted(set(rows) - set(manifest)),
+        "only_in_manifest": sorted(set(manifest) - set(rows)),
+    }
