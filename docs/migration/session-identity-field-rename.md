@@ -38,7 +38,7 @@ PY
 
 ## 影响面五类清单（全仓 `owner_opencode_session_id` 命中归类）
 
-统计口径：`git ls-files`（tracked 文件）内逐文件计出现次数；C1–C4 为显式类（**互斥**），其余归 C5；**排除本文件自身、校验它的单测文件、以及本次 change 工件**（`openspec/changes/sync-session-field-rename-propagation/**`）。分类与计数由一个单测机器校验（`tests/unit/test_session_identity_migration_doc.py`）。**2026-12-16 复基**（`cleanup-rddf-session-residue`）：删 `rddf_sessions_gc.py` 及其 bats、修订 improvement 文案 ⇒ C5 331 → 327，合计 387 → 383。
+统计口径：`git ls-files`（tracked 文件）内逐文件计出现次数；C1–C4 为显式类（**互斥**），其余归 C5；**排除本文件自身、校验它的单测文件、以及本次 change 工件**（`openspec/changes/sync-session-field-rename-propagation/**`）。分类与计数由一个单测机器校验（`tests/unit/test_session_identity_migration_doc.py`）。**2026-12-16 复基**（`cleanup-rddf-session-residue`）：删零调用方 gc 脚本及其 bats、修订 improvement 文案 ⇒ C5 331 → 327，合计 387 → 383。
 
 | 类 | 含义 | 处置 | 命中数 |
 |---|---|---|---:|
