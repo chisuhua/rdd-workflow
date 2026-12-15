@@ -272,7 +272,6 @@
 
 
 
-| [add-review-debt-vocabulary-config](improvements/add-review-debt-vocabulary-config.md) | P2 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + 修订 · metis 真审查 1 轮）—— **落点冲突已解**：`.rddf/config/**` 是「rdd 不读不写不校验」的外部工具区 ⇒ 改落 `.rddf/review-debt-exemptions.txt`（顶层，同 `deferral-exemptions.txt` 形态）+ 同步登记 `RDFF_LAYOUT`；行尾注释**不剥离**（既有 `load_exemptions` 语义）⇒ 既不匹配该文件、又会被报 stale；AC-2 改集合比对、AC-3 拆两条 |
 
 
 | [add-ai-context-bootstrap-exclusion](improvements/add-ai-context-bootstrap-exclusion.md) | P2 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + 修订 · metis 真审查 1 轮）—— **范围收窄**：落点改为 `project.yaml` 的 `doctor.ai_context`（`.rddf/config` 冲突）；**砍掉 `external`** 只留 `disabled` + 必填 reason；只 gate「有文件无块」这一条 WARNING 分支；check 与 `rddf setup ai-context` 共用检测逻辑 ⇒ 写侧分叉另案 backlog |
@@ -341,6 +340,7 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [add-review-debt-vocabulary-config](improvements/add-review-debt-vocabulary-config.md) | P2 | 2026-12-15 | 已实施 |
 | [fix-plan-tdd-archive-name-and-recency](improvements/fix-plan-tdd-archive-name-and-recency.md) | P2 | 2026-12-15 | 已实施 |
 | [fix-layout-class-mismatch-missing-entry](improvements/fix-layout-class-mismatch-missing-entry.md) | P2 | 2026-12-15 | 已实施 |
 | [fix-verifier-staged-context-anchor](improvements/fix-verifier-staged-context-anchor.md) | P2 | 2026-12-15 | 已实施 |
