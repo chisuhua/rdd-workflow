@@ -7,3 +7,7 @@ git:
 doctor:
   v4_residue:
     scan_specs: true
+  # baseline-freshness 是 opt-in（fix-doctor-baseline-freshness-spoke-script）—— 本仓有
+  # tests/KNOWN_FAILURES.txt 基线 ⇒ 显式开启（AC-3：本仓 findings 逐条不变）。
+  baseline_freshness:
+    enabled: true

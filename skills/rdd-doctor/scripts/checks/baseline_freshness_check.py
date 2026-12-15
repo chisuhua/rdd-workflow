@@ -37,6 +37,28 @@ _WARNING_DAYS = 30
 _CRITICAL_DAYS = 90
 
 
+_BASELINE_ENABLED_SWITCH = ("doctor", "baseline_freshness", "enabled")
+
+
+def _baseline_enabled(project_root: Path) -> bool:
+    """Opt-in signal: project.yaml ``doctor.baseline_freshness.enabled: true``."""
+    yaml_file = project_root / ".rddf" / "project.yaml"
+    if not yaml_file.is_file():
+        return False
+    try:
+        import yaml
+
+        cfg = yaml.safe_load(yaml_file.read_text(encoding="utf-8")) or {}
+    except Exception:
+        return False
+    node = cfg
+    for key in _BASELINE_ENABLED_SWITCH:
+        node = node.get(key) if isinstance(node, dict) else None
+        if node is None:
+            return False
+    return node is True or str(node).lower() == "true"
+
+
 def _latest_refresh_date(path: Path) -> Optional[datetime]:
     """Return the date of the most recent refresh summary comment.
 
@@ -73,6 +95,22 @@ def _count_placeholder_reasons(path: Path) -> int:
 def run(project_root: Path | None = None) -> List[Finding]:
     if project_root is None:
         project_root = Path(os.environ.get("RDDF_PROJECT_ROOT", "."))
+
+    if not _baseline_enabled(project_root):
+        return [Finding(
+            severity=Severity.INFO,
+            category="baseline-freshness.disabled",
+            file=str(project_root / ".rddf" / "project.yaml"),
+            line=None,
+            snippet=(
+                "baseline-freshness is opt-in; enable via "
+                ".rddf/project.yaml doctor.baseline_freshness.enabled: true"
+            ),
+            fix_hint=(
+                "set doctor.baseline_freshness.enabled: true in .rddf/project.yaml "
+                "if this project adopted a tests/KNOWN_FAILURES.txt baseline"
+            ),
+        )]
 
     baseline = project_root / "tests" / "KNOWN_FAILURES.txt"
     if not baseline.is_file():
