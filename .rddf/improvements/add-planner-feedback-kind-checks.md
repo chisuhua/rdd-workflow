@@ -6,7 +6,7 @@
 分类: governance
 类型: feature
 主题: 流程定制层
-状态: 已批准（2026-12-15 · planner 批次审查通过 + oracle/metis 各 1 轮 · 实装 coverage_gap / roadmap_staleness / adr_drift 三种 kind（合法集合用 list_valid_projects / 主题等价类 / adr_drift 按方向二分） · rdd-builder P0 approve → openspec change 立项，P1.5 mode=worktree）
+状态: "✅ **已完成并归档**（2026-12-15 归档） · 原记录：已批准（2026-12-15 · planner 批次审查通过 + oracle/metis 各 1 轮 · 实装 coverage_gap / roadmap_staleness / adr_drift 三种 kind（合法集合用 list_valid_projects / 主题等价类 / adr_drift 按方向二分） · rdd-builder P0 approve → openspec change 立项，P1.5 mode=worktree）"
 roadmap_ref:
   project_id: 流程定制层
   phase: phase-3
