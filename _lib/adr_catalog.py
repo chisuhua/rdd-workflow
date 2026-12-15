@@ -21,6 +21,70 @@ from typing import Optional
 
 ADR_PATTERN = re.compile(r"^ADR-(\d{4})-.*\.md$")
 
+# Candidate glob sequence when no usable adr_pattern is available (in order).
+_ADR_CANDIDATE_GLOBS = ("ADR-*.md", "adr-*.md")
+
+
+def _read_arch_handoff_doc(project_root: Path) -> dict:
+    path = Path(project_root) / ".rddf" / "state" / ".arch-handoff.json"
+    if not path.is_file():
+        return {}
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError, UnicodeDecodeError):
+        return {}
+    return doc if isinstance(doc, dict) else {}
+
+
+def discover_adr_files(
+    project_root: Path,
+    adr_dir: Optional[str] = None,
+    adr_pattern: Optional[str] = None,
+) -> tuple[Path, list[Path], Optional[str]]:
+    """Single ADR-file discovery, shared by doctor arch-audit and adr_catalog.
+
+    Returns ``(adr_dir_path, sorted_files, pattern_used)``.
+    Directory source: explicit ``adr_dir`` > handoff ``adr_dir`` > ``docs/adr``.
+    Pattern source: explicit ``adr_pattern`` > handoff ``adr_pattern`` (only
+    when it looks like a glob and yields hits) > candidate glob sequence
+    ``ADR-*.md`` → ``adr-*.md`` (first one with hits).
+    Missing dir / no hits yields an empty file list (never raises).
+    """
+    root = Path(project_root)
+    handoff = _read_arch_handoff_doc(root)
+    rel_dir = adr_dir
+    if not (isinstance(rel_dir, str) and rel_dir.strip()):
+        rel_dir = handoff.get("adr_dir")
+    if not (isinstance(rel_dir, str) and rel_dir.strip()):
+        rel_dir = "docs/adr"
+    dir_path = root / rel_dir
+    if not dir_path.is_dir():
+        return dir_path, [], None
+
+    candidates = []
+    if isinstance(adr_pattern, str) and adr_pattern.strip():
+        candidates.append(adr_pattern.strip())
+    handoff_pattern = handoff.get("adr_pattern")
+    if isinstance(handoff_pattern, str) and handoff_pattern.strip():
+        candidates.append(handoff_pattern.strip())
+
+    for pattern in candidates:
+        if not any(ch in pattern for ch in "*?["):
+            continue  # regex-shaped string is not a usable glob
+        try:
+            hits = sorted(p for p in dir_path.glob(pattern) if p.is_file())
+        except (ValueError, OSError):
+            hits = []
+        if hits:
+            return dir_path, hits, pattern
+
+    for cand in _ADR_CANDIDATE_GLOBS:
+        hits = sorted(p for p in dir_path.glob(cand) if p.is_file())
+        if hits:
+            return dir_path, hits, cand
+
+    return dir_path, [], None
+
 
 @dataclass
 class AdrMeta:
@@ -51,7 +115,7 @@ def _parse_frontmatter(text: str) -> dict:
 
 def scan_adr_catalog(
     project_root: Path,
-    adr_dir: str = "docs/adr",
+    adr_dir: Optional[str] = None,
     adr_pattern: Optional[str] = None,
 ) -> dict[str, AdrMeta]:
     """Scan {project_root}/{adr_dir}/ADR-*.md, return {adr_id: AdrMeta}.
@@ -74,12 +138,19 @@ def scan_adr_catalog(
     """
     if adr_pattern is None:
         adr_pattern = _read_project_yaml_adr_pattern(project_root)
-    root = Path(project_root) / adr_dir
     out: dict[str, AdrMeta] = {}
-    if not root.is_dir():
-        return out
-    pattern = re.compile(adr_pattern) if adr_pattern else ADR_PATTERN
-    for f in sorted(root.glob("ADR-*.md")):
+    if adr_pattern:
+        root = Path(project_root) / (adr_dir or "docs/adr")
+        if not root.is_dir():
+            return out
+        pattern = re.compile(adr_pattern)
+        files = sorted(root.glob("ADR-*.md"))
+    else:
+        root, files, _used = discover_adr_files(project_root, adr_dir=adr_dir)
+        if not root.is_dir():
+            return out
+        pattern = re.compile(ADR_PATTERN.pattern, re.IGNORECASE)
+    for f in files:
         m = pattern.match(f.name)
         if not m:
             continue
