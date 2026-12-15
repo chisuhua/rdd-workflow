@@ -6,7 +6,9 @@ rddf_session_pkg/ submodules (types, store, commands, binding).
 Original docstring:
 Wraps the v2.0 SessionCoordinator concepts with:
 - File-backed persistence to .rddf/state/sessions.json (atomic write via temp+rename)
-- OpenCode session binding via owner_opencode_session_id
+- OpenCode session binding via the public parameter `owner_opencode_session_id`
+  (name retained so existing callers keep working; semantics = the EXECUTION OpenCode
+  session id, not the originator — ADR-0064 Decision 5 + amendment A, 2026-12-15)
 - 5-minute heartbeat refresh, 30-minute timeout → orphaned
 - 4-option soft-prompt conflict detection
 - Schema validation via sessions_schema.json

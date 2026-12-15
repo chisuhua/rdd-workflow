@@ -119,7 +119,7 @@
               "label": { "type": "string", "description": "Optional human-readable label for this session." },
               "owner_opencode_session_id": {
                 "type": ["string", "null"],
-                "description": "Optional OpenCode session ID that owns this session. Links to rddf-session via ADR-0017."
+                "description": "Optional OpenCode session ID of the EXECUTION body (not the originator) that owns this session — semantically identical to sessions.json's execution_session_id. The field NAME is retained on purpose (ADR-0064 amendment A, 2026-12-15): this record has no reader or writer in rdd-workflow, and spoke-side payloads may still carry it. Links to rddf-session via ADR-0017."
               },
               "rddf_session_id": {
                 "type": ["string", "null"],

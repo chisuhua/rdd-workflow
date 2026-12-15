@@ -239,3 +239,10 @@ rm -f ~/.agents/skills/status
 ```
 
 `status_helpers.sh`（`detect_sync_issues` / `repair_sync_state`）随之归档 —— 其唯一消费者就是本 skill。
+
+## 相关迁移：会话身份字段正名（与版本号解耦）
+
+[session-identity-field-rename.md](session-identity-field-rename.md) —— `sessions.json` 的
+`owner_opencode_session_id` → `execution_session_id`（语义 = **执行体**；读时归一化；`events.jsonl`
+与 `state_vector_schema.json` 保留旧键）。对应 [ADR-0064](../adr/ADR-0064-session-layering-contract.md)
+Decision 5 与 2026-12-15 增补 A。

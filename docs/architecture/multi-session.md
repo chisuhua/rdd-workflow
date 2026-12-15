@@ -115,6 +115,13 @@ Practical rule:
 > （ADR-0063 Decision 7），历史事件里键名已固化；改名会让新旧事件出现两个键、消费方必须双读。
 > 语义以 `sessions.json` 侧的正名为准（schema 的 `execution_session_id`）。
 
+> **另一个有意保留的旧字段名（ADR-0064 增补 A，2026-12-15）**：`_lib/schemas/state_vector_schema.json`
+> 的 `session_management.active_sessions[].owner_opencode_session_id` **同样保留旧名**，但语义 =
+> **执行体**的 OpenCode 会话 id（与 `sessions.json` 的 `execution_session_id` 同义，**不是发起者**）。
+> 理由：该记录在本仓**既无读者也无写者**（改名收益为零），而 spoke 侧存量不可取证 ⇒ 保留字段名 +
+> 在 schema description 里固定语义；若该 schema 日后出现读者/写者，按 ADR-0064 增补 A 的 revisit
+> 触发条件重开裁决。
+
 Starting v4.1, the event bus lets **`rddf monitor`** observe rddf-session progress across **multiple OpenCode windows** running on the same machine. This solves the user scenario "I run a stage in window A and `rdd-builder` in window B; I want A to see B's progress." (The `stage_guide` polling loop that originally drove this was retired per ADR-0063.)
 
 ### Architecture
