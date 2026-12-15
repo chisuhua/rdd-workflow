@@ -287,7 +287,6 @@
 | [cleanup-rddf-session-residue](improvements/cleanup-rddf-session-residue.md) | P3 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + 修订 · metis 已审 · **前置：architect 裁决 AC-4 的版本谱系**）—— ①②③④ 事实核验通过；修订：② 的「零调用方」需限定（`tests/integration/test_rddf_sessions_gc.bats` 是其唯一消费者且用**旧 schema 键**造 fixture ⇒ 删除须同批删该 bats，接线须改读键）；④ 的版本矛盾比原稿多一层（`sessions_schema.json:3` const=v3 vs `:19` 自述 v4）⇒ 裁决问题补全 |
 
 
-| [sync-session-field-rename-propagation](improvements/sync-session-field-rename-propagation.md) | P2 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + 修订 · metis 已审 · **前置：architect 裁决 AC-2 的字段语义**）—— 事实核验通过；修订：载体清单由 3 处补为 **5 类**（漏了 `rddf_session_hooks.sh` 的 6 处真实调用点与 `state_schema_check.py` 的口径描述）；结论不变（state_vector 那个字段在本仓既无读者也无写者，仅 schema 声明） |
 
 
 
@@ -334,6 +333,7 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [sync-session-field-rename-propagation](improvements/sync-session-field-rename-propagation.md) | P2 | 2026-12-15 | 已实施 |
 | [add-layout-user-check-handoff-dirs](improvements/add-layout-user-check-handoff-dirs.md) | P3 | 2026-12-15 | 已实施 |
 | [fix-doctor-baseline-freshness-spoke-script](improvements/fix-doctor-baseline-freshness-spoke-script.md) | P3 | 2026-12-15 | 已实施 |
 | [fix-theme-doc-p0-source-contract-drift](improvements/fix-theme-doc-p0-source-contract-drift.md) | P2 | 2026-12-15 | 已实施 |

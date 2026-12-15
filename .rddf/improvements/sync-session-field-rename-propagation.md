@@ -11,7 +11,7 @@
 roadmap_ref:
   project_id: 完整多会话支持
   phase: phase-1
-状态: 已批准（2026-12-14 · planner 批次审查通过 + 修订（载体清单补 2 处）· metis 已审 · 前置：architect 裁决 AC-2 的字段语义）
+状态: "✅ **已完成并归档**（2026-12-15 归档） · 原记录：已批准（2026-12-14 · planner 批次审查通过 + 修订（载体清单补 2 处）· metis 已审 · 前置：architect 裁决 AC-2 的字段语义）"
 
 ---
 
