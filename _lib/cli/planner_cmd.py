@@ -243,18 +243,26 @@ def cmd_planner(args: List[str]) -> int:
         if ns.subcommand == "feedback":
             from _lib.planner_feedback import (
                 acknowledge_feedback,
-                compute_planner_feedback,
                 dismiss_feedback,
                 prune_resolved_feedback,
                 read_planner_feedback,
                 resolve_feedback,
-                write_planner_feedback,
             )
             import json as _json
 
             if ns.recompute:
-                data = compute_planner_feedback(str(project_root))
-                write_planner_feedback(str(project_root), data)
+                # Single critical section (read → compute → write under one
+                # lock).  The old path computed and wrote in two separate
+                # locks, so a concurrent hook-side recompute could lose the
+                # write.  A corrupt file must also NOT be overwritten: the
+                # recompute path raises instead of replacing it with an
+                # empty document.
+                from _lib.planner_feedback import recompute_planner_feedback
+                try:
+                    data = recompute_planner_feedback(str(project_root))
+                except RuntimeError as exc:
+                    sys.stderr.write(f"ERROR: {exc}\n")
+                    return 1
                 sys.stdout.write(f"✓ Recomputed {len(data['feedbacks'])} feedback entry(ies)\n")
                 return 0
 

@@ -54,6 +54,7 @@ _CHECKERS: dict[str, Union[str, Callable]] = {
     "openspec-quota": "checks.openspec_quota_check.run",
     "deferral-registration": "checks.deferral_registration_check.run",
     "commit-gate": "checks.commit_gate_check.run",
+    "planner-feedback": "checks.planner_feedback_check.run",
 }
 
 

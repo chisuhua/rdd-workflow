@@ -51,6 +51,7 @@
 | [`plan_handoff_schema.json`](../../_lib/schemas/plan_handoff_schema.json) | v1 | `.rddf/state/.plan-handoff.json` | `rdd-planner`（legacy plan-done, per ADR-0044 RETIRE） | legacy fallback |
 | [`planner_handoff_schema.json`](../../_lib/schemas/planner_handoff_schema.json) | **v1.1** | `.rddf/state/.planner-handoff.json` | `rdd-planner` stage exit (per ADR-0048 §Decision 2) | `rdd-builder` P0 dispatch-quick (REQUIRED `recommended_route`) |
 | [`planner_state_schema.json`](../../_lib/schemas/planner_state_schema.json) | v1 | `.rddf/state/.planner-state.json` | `rdd-planner` | planner advisor |
+| [`planner_feedback_schema.json`](../../_lib/schemas/planner_feedback_schema.json) | v1 | `.rddf/state/.planner-feedback.json` | `rdd-planner` | architect advisory pool (per ADR-0042) |
 | [`builder_handoff_schema.json`](../../_lib/schemas/builder_handoff_schema.json) | v1 | `.rddf/state/builder/<change>.json` | `rdd-builder` P0-P3 | `rdd-builder` 内 P0/P1/P1.5/P2/P2.5/P3 流转 |
 | [`builder_retry_schema.json`](../../_lib/schemas/builder_retry_schema.json) | v1 | `.rddf/state/builder/<change>.retry.json` | `rdd-verifier` 失败回路由 | `rdd-builder` P1/P2 重试 |
 | [`rfc_draft_schema.json`](../../_lib/schemas/rfc_draft_schema.json) | v1 | RFC draft 工件 | `rdd-planner`（D3 设计产物, per ADR-0032） | `rdd-planner` approve 流程 |

@@ -14,11 +14,12 @@ import json
 import os
 import re
 import subprocess
+import sys
 import uuid
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from _lib.core.atomic_write import atomic_write_json
 from _lib.core.lock import FileLock
@@ -128,6 +129,56 @@ def compute_summary(entries: List[FeedbackEntry]) -> Dict[str, int]:
     return s
 
 
+def _safe_summary(entries: List[Dict[str, Any]]) -> Tuple[Dict[str, int], int]:
+    """Build the summary from the entries that can be constructed.
+
+    Returns ``(summary, skipped)``.  ``skipped`` counts the entries that are
+    structurally invalid (missing / extra keys, bad enum): they stay in the
+    file (they are evidence) but they do not contribute to the counters.
+
+    Before this helper every call site built the list itself and blew up on
+    the first malformed entry — one bad row took down `acknowledge`,
+    `resolve`, `dismiss` and `prune` alike.
+    """
+    built: List[FeedbackEntry] = []
+    skipped = 0
+    for e in entries:
+        try:
+            built.append(FeedbackEntry(**e))
+        except (TypeError, ValueError):
+            skipped += 1
+    return compute_summary(built), skipped
+
+
+def _warn_skipped(skipped: int) -> None:
+    """Report skipped entries on stderr — only when there are any."""
+    if skipped:
+        print(f"\u26a0 skipped {skipped} unparseable feedback entr(ies)", file=sys.stderr)
+
+
+def _read_feedback_raw(project_root: str) -> Dict[str, Any]:
+    """Read the feedback file, **raising** on corruption.
+
+    ``read_planner_feedback_unlocked`` swallows ``JSONDecodeError`` and
+    returns an empty schema — which turns "the file is corrupt" into "the
+    file has no entries", so a recompute would overwrite the whole thing
+    with an empty document.  This helper is the fail-closed counterpart:
+    a missing file still yields the empty schema (a fresh project is
+    normal), a corrupt file raises.
+    """
+    path = _feedback_path(project_root)
+    if not os.path.exists(path):
+        return _empty_schema(project_root)
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return json.load(fh)
+    except (json.JSONDecodeError, OSError) as exc:
+        raise RuntimeError(
+            f"planner feedback file is corrupt ({path}): {exc}; "
+            "back it up and repair it by hand before recomputing"
+        ) from exc
+
+
 def _feedback_path(project_root: str) -> str:
     return os.path.join(project_root, ".rddf", "state", FILENAME)
 
@@ -183,7 +234,7 @@ def acknowledge_feedback(project_root: str, feedback_id: str) -> bool:
     """Transition feedback to acknowledged status. Returns True if found and updated."""
     lock = _lock_path(project_root)
     with FileLock(lock, timeout=10.0):
-        data = read_planner_feedback_unlocked(project_root)
+        data = _read_feedback_raw(project_root)
         updated = False
         now = datetime.now(timezone.utc).isoformat(timespec="seconds")
         for entry in data.get("feedbacks", []):
@@ -193,8 +244,10 @@ def acknowledge_feedback(project_root: str, feedback_id: str) -> bool:
                 updated = True
                 break
         if updated:
-            data["summary"] = compute_summary([FeedbackEntry(**e) for e in data["feedbacks"]])
+            summary, skipped = _safe_summary(data["feedbacks"])
+            data["summary"] = summary
             _write_planner_feedback_unlocked(project_root, data)
+            _warn_skipped(skipped)
         return updated
 
 
@@ -202,7 +255,7 @@ def resolve_feedback(project_root: str, feedback_id: str, by: str = "architect")
     """Transition feedback to resolved status. Returns True if found and updated."""
     lock = _lock_path(project_root)
     with FileLock(lock, timeout=10.0):
-        data = read_planner_feedback_unlocked(project_root)
+        data = _read_feedback_raw(project_root)
         updated = False
         now = datetime.now(timezone.utc).isoformat(timespec="seconds")
         for entry in data.get("feedbacks", []):
@@ -213,8 +266,10 @@ def resolve_feedback(project_root: str, feedback_id: str, by: str = "architect")
                 updated = True
                 break
         if updated:
-            data["summary"] = compute_summary([FeedbackEntry(**e) for e in data["feedbacks"]])
+            summary, skipped = _safe_summary(data["feedbacks"])
+            data["summary"] = summary
             _write_planner_feedback_unlocked(project_root, data)
+            _warn_skipped(skipped)
         return updated
 
 
@@ -222,7 +277,7 @@ def dismiss_feedback(project_root: str, feedback_id: str, by: str = "architect")
     """Transition feedback to dismissed status. Returns True if found and updated."""
     lock = _lock_path(project_root)
     with FileLock(lock, timeout=10.0):
-        data = read_planner_feedback_unlocked(project_root)
+        data = _read_feedback_raw(project_root)
         updated = False
         now = datetime.now(timezone.utc).isoformat(timespec="seconds")
         for entry in data.get("feedbacks", []):
@@ -233,8 +288,10 @@ def dismiss_feedback(project_root: str, feedback_id: str, by: str = "architect")
                 updated = True
                 break
         if updated:
-            data["summary"] = compute_summary([FeedbackEntry(**e) for e in data["feedbacks"]])
+            summary, skipped = _safe_summary(data["feedbacks"])
+            data["summary"] = summary
             _write_planner_feedback_unlocked(project_root, data)
+            _warn_skipped(skipped)
         return updated
 
 
@@ -242,14 +299,16 @@ def prune_resolved_feedback(project_root: str) -> int:
     """Remove resolved/dismissed entries. Returns count removed."""
     lock = _lock_path(project_root)
     with FileLock(lock, timeout=10.0):
-        data = read_planner_feedback_unlocked(project_root)
+        data = _read_feedback_raw(project_root)
         original = data.get("feedbacks", [])
         kept = [e for e in original if e["status"] not in ("resolved", "dismissed")]
         removed = len(original) - len(kept)
         if removed > 0:
             data["feedbacks"] = kept
-            data["summary"] = compute_summary([FeedbackEntry(**e) for e in kept])
+            summary, skipped = _safe_summary(kept)
+            data["summary"] = summary
             _write_planner_feedback_unlocked(project_root, data)
+            _warn_skipped(skipped)
         return removed
 
 
@@ -367,7 +426,7 @@ def recompute_planner_feedback(
     state_root = state_root or project_root
     lock = _lock_path(state_root)
     with FileLock(lock, timeout=10.0):
-        prior = read_planner_feedback_unlocked(state_root)
+        prior = _read_feedback_raw(state_root)
         new_state = compute_planner_feedback(
             project_root, prior=prior, state_root=state_root
         )
@@ -490,6 +549,10 @@ def compute_planner_feedback(
         codebase_commit = _current_codebase_commit(project_root)
 
     if prior is None:
+        # Tolerant read: `compute` alone never writes, so a corrupt prior
+        # simply means "rebuild from scratch".  The **writer** path
+        # (`recompute_planner_feedback`) is the fail-closed one — it refuses
+        # to overwrite a corrupt file (AC-8).
         prior = read_planner_feedback(state_root)
     prior_entries = {e["fingerprint"]: e for e in prior.get("feedbacks", [])}
     arch_handoff_rev = _current_arch_handoff_revision(state_root)
@@ -591,7 +654,11 @@ def compute_planner_feedback(
         merged.append(as_dict)
 
     for fp, prior_e in prior_entries.items():
-        if fp not in new_fps and prior_e.get("status") in ("resolved", "dismissed"):
+        if fp not in new_fps:
+            # Keep every entry this round did not produce — including
+            # externally appended `open` ones.  ADR-0043 §5 routes builder
+            # `ac-fail` entries into this very file, so deleting them here
+            # silently dropped the builder's findings on the next recompute.
             merged.append(prior_e)
 
     summary_entries: List[FeedbackEntry] = []
