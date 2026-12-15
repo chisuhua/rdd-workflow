@@ -45,7 +45,8 @@ _TICKETED_PATTERN = re.compile(
     r"\b(?:TODO|FIXME|HACK|WORKAROUND)\s*\(\s*[a-zA-Z][\w-]*-\d+\s*\)"
 )
 _SCAN_EXTENSIONS = (".py", ".sh", ".bats")
-_SKIP_TOP_DIRS = (".rddf", "node_modules", "__pycache__", ".git")
+_SKIP_TOP_DIRS = (".rddf", "node_modules", "__pycache__", ".git",
+                   "third_party", "vendor", "external")
 
 # Markers in tests/ are fixtures or assertions, never product debt.
 _SKIP_PATH_PREFIXES = ("tests/",)
@@ -111,14 +112,41 @@ def _is_excluded(rel_path: str, exemptions: set[str] | None = None) -> bool:
     )
 
 
+_VENDOR_DIRS_SWITCH = ("doctor", "review_debt", "vendor_dirs")
+
+
+def _read_vendor_dirs(project_root: Path) -> set[str]:
+    """Read project.yaml ``doctor.review_debt.vendor_dirs`` (extra vendor dirs)."""
+    yaml_file = project_root / ".rddf" / "project.yaml"
+    if not yaml_file.is_file():
+        return set()
+    try:
+        import yaml
+
+        cfg = yaml.safe_load(yaml_file.read_text(encoding="utf-8")) or {}
+    except Exception:
+        return set()
+    node = cfg
+    for key in _VENDOR_DIRS_SWITCH:
+        node = node.get(key) if isinstance(node, dict) else None
+        if node is None:
+            return set()
+    if not isinstance(node, list):
+        return set()
+    return {x for x in node if isinstance(x, str) and x.strip()}
+
+
 def _scan_repo(project_root: Path,
-               exemptions: set[str] | None = None) -> List[tuple[str, int, str]]:
+               exemptions: set[str] | None = None,
+               skip_top: set[str] | None = None) -> List[tuple[str, int, str]]:
     """Return (rel_path, line_no, marker_name) for each un-ticketed marker."""
     findings: List[tuple[str, int, str]] = []
     for ext in _SCAN_EXTENSIONS:
         for source_file in project_root.rglob(f"*{ext}"):
             rel = source_file.relative_to(project_root)
-            if rel.parts[0] in _SKIP_TOP_DIRS:
+            if rel.parts[0] in _SKIP_TOP_DIRS or (
+                skip_top is not None and rel.parts[0] in skip_top
+            ):
                 continue
             rel_path = str(rel)
             if _is_excluded(rel_path, exemptions):
@@ -147,8 +175,9 @@ def run(project_root: Path | None = None) -> List[Finding]:
 
     exemptions = _load_exemptions(project_root)
     valid_exemptions = {e for e in exemptions if _is_valid_exemption(e)}
-    results = _scan_repo(project_root, exemptions=valid_exemptions)
-    all_results = _scan_repo(project_root)
+    vendor_skip = _read_vendor_dirs(project_root)
+    results = _scan_repo(project_root, exemptions=valid_exemptions, skip_top=vendor_skip)
+    all_results = _scan_repo(project_root, skip_top=vendor_skip)
     findings: List[Finding] = []
     for rel_path, line_no, marker in results:
         findings.append(Finding(
