@@ -65,19 +65,54 @@ _VOCABULARY_FILES = {
 # marker left in code.
 _PLACEHOLDER_PATTERN = re.compile(r"<(?:TODO|FIXME|HACK|WORKAROUND)>")
 
+# Per-repo exemption list (top-level .rddf/, same shape as
+# deferral-exemptions.txt). Format copied verbatim from the existing
+# `load_exemptions`: one relative path per line, whole-line `#` comments,
+# inline comments are NOT stripped.
+_EXEMPTIONS_REL = ".rddf/review-debt-exemptions.txt"
+_CATEGORY = "review-debt"
+
+
+def _load_exemptions(project_root: Path) -> List[str]:
+    path = project_root / _EXEMPTIONS_REL
+    if not path.is_file():
+        return []
+    try:
+        content = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return []
+    out: List[str] = []
+    for raw in content.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        out.append(line)
+    return out
+
+
+def _is_valid_exemption(entry: str) -> bool:
+    """Reject absolute paths, traversal and Windows separators (fail-closed)."""
+    if not entry or entry.startswith(("/", "\\")):
+        return False
+    if "\\" in entry:
+        return False
+    return ".." not in entry.split("/")
+
 
 def _is_ticketed(line: str) -> bool:
     return bool(_TICKETED_PATTERN.search(line))
 
 
-def _is_excluded(rel_path: str) -> bool:
+def _is_excluded(rel_path: str, exemptions: set[str] | None = None) -> bool:
     return (
         rel_path.startswith(_SKIP_PATH_PREFIXES)
         or rel_path in _VOCABULARY_FILES
+        or (exemptions is not None and rel_path in exemptions)
     )
 
 
-def _scan_repo(project_root: Path) -> List[tuple[str, int, str]]:
+def _scan_repo(project_root: Path,
+               exemptions: set[str] | None = None) -> List[tuple[str, int, str]]:
     """Return (rel_path, line_no, marker_name) for each un-ticketed marker."""
     findings: List[tuple[str, int, str]] = []
     for ext in _SCAN_EXTENSIONS:
@@ -86,7 +121,7 @@ def _scan_repo(project_root: Path) -> List[tuple[str, int, str]]:
             if rel.parts[0] in _SKIP_TOP_DIRS:
                 continue
             rel_path = str(rel)
-            if _is_excluded(rel_path):
+            if _is_excluded(rel_path, exemptions):
                 continue
             try:
                 text = source_file.read_text(encoding="utf-8", errors="replace")
@@ -110,7 +145,10 @@ def run(project_root: Path | None = None) -> List[Finding]:
         import os
         project_root = Path(os.environ.get("RDDF_PROJECT_ROOT", "."))
 
-    results = _scan_repo(project_root)
+    exemptions = _load_exemptions(project_root)
+    valid_exemptions = {e for e in exemptions if _is_valid_exemption(e)}
+    results = _scan_repo(project_root, exemptions=valid_exemptions)
+    all_results = _scan_repo(project_root)
     findings: List[Finding] = []
     for rel_path, line_no, marker in results:
         findings.append(Finding(
@@ -120,5 +158,17 @@ def run(project_root: Path | None = None) -> List[Finding]:
             line=line_no,
             snippet=f"new {marker} marker at line {line_no} (no ticket id)",
             fix_hint=f"add ticket id (e.g. {marker}(RDDF-1234)) or remove marker",
+        ))
+    flagged_paths = {rel for rel, _, _ in all_results}
+    for entry in exemptions:
+        if entry in valid_exemptions and entry in flagged_paths:
+            continue
+        findings.append(Finding(
+            severity=Severity.WARNING,
+            category=_CATEGORY,
+            file=_EXEMPTIONS_REL,
+            line=None,
+            snippet=entry,
+            fix_hint=f"豁免条目已不再命中 —— 可清理：从清单删除 {entry}",
         ))
     return findings

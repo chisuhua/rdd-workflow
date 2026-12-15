@@ -86,6 +86,7 @@ def test_non_rdd_entries_name_their_actual_writer():
         "commit-gate.json": ["user"],
         "config": ["external-tool"],
         "deferral-exemptions.txt": ["agent"],
+        "review-debt-exemptions.txt": ["agent"],
         "detectors": ["user"],
         "project.yaml": ["user"],
         "reviews": ["agent"],

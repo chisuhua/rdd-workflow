@@ -79,3 +79,75 @@ def test_every_vocabulary_entry_carries_a_reason():
     for rel, reason in review_debt_check._VOCABULARY_FILES.items():
         assert rel.strip() == rel and rel, f"bad path: {rel!r}"
         assert reason.strip(), f"missing reason for {rel}"
+
+
+# ---------------------------------------------------------------------------
+# Per-repo exemption list: .rddf/review-debt-exemptions.txt
+# (add-review-debt-vocabulary-config)
+# ---------------------------------------------------------------------------
+
+_EXEMPT_REL = ".rddf/review-debt-exemptions.txt"
+
+
+def _flagged(findings):
+    return {(f.file, f.line) for f in findings}
+
+
+def test_exemption_list_skips_registered_file_only(tmp_path):
+    """AC-1: registered file is silent; an unregistered sibling still reports."""
+    _write(tmp_path, "tools/lint_x.py", "# TODO: find markers\n")
+    _write(tmp_path, "tools/lint_y.py", "# TODO: also a marker\n")
+    _write(tmp_path, _EXEMPT_REL, "tools/lint_x.py\n")
+
+    findings = review_debt_check.run(tmp_path)
+    files = {f.file for f in findings}
+    assert "tools/lint_x.py" not in files
+    assert "tools/lint_y.py" in files
+    assert len(findings) == 1
+
+
+def test_no_exemption_file_is_unchanged(tmp_path):
+    """AC-2: without the list the findings are the same as scanning everything."""
+    _write(tmp_path, "tools/lint_x.py", "# TODO: find markers\n")
+    _write(tmp_path, "tools/lint_y.py", "# FIXME: another\n")
+    findings = review_debt_check.run(tmp_path)
+    assert len(findings) == 2
+    assert {f.file for f in findings} == {"tools/lint_x.py", "tools/lint_y.py"}
+
+
+def test_stale_exemptions_missing_file_and_clean_file(tmp_path):
+    """AC-3: nonexistent file and clean file both yield a cleanup WARNING."""
+    _write(tmp_path, "tools/clean.py", "x = 1\n")
+    _write(tmp_path, _EXEMPT_REL, "tools/nonexistent.py\ntools/clean.py\n")
+
+    findings = review_debt_check.run(tmp_path)
+    stale = [f for f in findings if f.category == "review-debt"]
+    assert len(stale) == 2
+    for f in stale:
+        assert f.severity == Severity.WARNING
+        assert f.file == _EXEMPT_REL
+        assert "可清理" in f.fix_hint
+    snippets = {f.snippet for f in stale}
+    assert snippets == {"tools/nonexistent.py", "tools/clean.py"}
+
+
+def test_inline_comment_is_not_stripped(tmp_path):
+    """AC-4: `path  # reason` exempts nothing and lands in stale (whole string)."""
+    _write(tmp_path, "tools/lint_x.py", "# TODO: find markers\n")
+    _write(tmp_path, _EXEMPT_REL, "tools/lint_x.py  # by design\n")
+
+    findings = review_debt_check.run(tmp_path)
+    assert ("tools/lint_x.py", 1) in _flagged(findings)
+    stale = [f for f in findings if f.category == "review-debt"]
+    assert {f.snippet for f in stale} == {"tools/lint_x.py  # by design"}
+
+
+def test_invalid_entries_fail_closed(tmp_path):
+    """AC-5: abs path / traversal / Windows separator do not exempt anything."""
+    _write(tmp_path, "tools/win.py", "# TODO: marker\n")
+    _write(tmp_path, _EXEMPT_REL, "/abs/tools/win.py\n../escape.py\ntools\\win.py\n")
+
+    findings = review_debt_check.run(tmp_path)
+    assert ("tools/win.py", 1) in _flagged(findings)
+    stale = [f for f in findings if f.category == "review-debt"]
+    assert len(stale) == 3
