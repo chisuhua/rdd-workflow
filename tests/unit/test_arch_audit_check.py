@@ -320,3 +320,72 @@ def test_run_returns_list_of_finding():
     assert isinstance(findings, list)
     for f in findings:
         assert isinstance(f, Finding)
+
+# ---------------------------------------------------------------------------
+# ADR discovery honors handoff adr_pattern / fallback candidate probing
+# (fix-arch-audit-adr-pattern-hardcoded)
+# ---------------------------------------------------------------------------
+
+def _write_handoff_for_adr(root, **fields):
+    state = root / ".rddf" / "state"
+    state.mkdir(parents=True, exist_ok=True)
+    (state / ".arch-handoff.json").write_text(json.dumps(fields), encoding="utf-8")
+
+
+def test_adr_inventory_lowercase_repo_honors_handoff_pattern(tmp_path: Path):
+    adr_dir = tmp_path / "docs" / "adr"
+    adr_dir.mkdir(parents=True)
+    (adr_dir / "adr-0001-x.md").write_text("# x\n", encoding="utf-8")
+    _write_handoff_for_adr(tmp_path, version=2, adr_count=1,
+                           adr_dir="docs/adr", adr_pattern="adr-*.md")
+    findings = _check_adr_inventory(tmp_path)
+    summary = next(f for f in findings if "ADRs" in f.snippet)
+    assert "1 ADRs" in summary.snippet
+    assert "latest: ADR-0001" in summary.snippet
+    assert summary.severity == Severity.INFO
+
+
+def test_adr_inventory_uppercase_repo_unchanged(tmp_path: Path):
+    adr_dir = tmp_path / "docs" / "adr"
+    adr_dir.mkdir(parents=True)
+    (adr_dir / "ADR-0001-x.md").write_text("# x\n", encoding="utf-8")
+    findings = _check_adr_inventory(tmp_path)
+    summary = next(f for f in findings if "ADRs" in f.snippet)
+    assert "1 ADRs" in summary.snippet
+    assert "latest: ADR-0001" in summary.snippet
+    assert summary.severity == Severity.INFO
+
+
+def test_adr_inventory_handoff_fallbacks(tmp_path: Path):
+    adr_dir = tmp_path / "docs" / "adr"
+    adr_dir.mkdir(parents=True)
+    (adr_dir / "adr-0001-x.md").write_text("# x\n", encoding="utf-8")
+    # ① handoff missing ② empty adr_pattern ③ invalid glob-like pattern
+    assert "1 ADRs" in next(f for f in _check_adr_inventory(tmp_path) if "ADRs" in f.snippet).snippet
+    for bad in ("", "^adr-\\d{4}"):
+        _write_handoff_for_adr(tmp_path, version=2, adr_count=1,
+                               adr_dir="docs/adr", adr_pattern=bad)
+        findings = _check_adr_inventory(tmp_path)
+        assert "1 ADRs" in next(f for f in findings if "ADRs" in f.snippet).snippet
+
+
+def test_adr_inventory_mixed_candidates_and_catalog_agree(tmp_path: Path):
+    from _lib.adr_catalog import scan_adr_catalog
+
+    adr_dir = tmp_path / "docs" / "adr"
+    adr_dir.mkdir(parents=True)
+    (adr_dir / "ADR-0001-x.md").write_text("---\ntitle: X\n---\n# X\n", encoding="utf-8")
+    (adr_dir / "ADR-0002-y.md").write_text("---\ntitle: Y\n---\n# Y\n", encoding="utf-8")
+    (adr_dir / "adr-0003-z.md").write_text("---\ntitle: Z\n---\n# Z\n", encoding="utf-8")
+    findings = _check_adr_inventory(tmp_path)
+    summary = next(f for f in findings if "ADRs" in f.snippet)
+    assert "2 ADRs" in summary.snippet
+    assert len(scan_adr_catalog(tmp_path)) == 2
+    # With handoff pointing at the lowercase pattern both consumers must agree
+    # on that class (1 file) — this is what fails if discovery isn't shared.
+    _write_handoff_for_adr(tmp_path, version=2, adr_count=1,
+                           adr_dir="docs/adr", adr_pattern="adr-*.md")
+    summary = next(f for f in _check_adr_inventory(tmp_path) if "ADRs" in f.snippet)
+    assert "1 ADRs" in summary.snippet
+    assert "latest: ADR-0003" in summary.snippet
+    assert len(scan_adr_catalog(tmp_path)) == 1

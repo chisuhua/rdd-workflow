@@ -30,10 +30,17 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
 from pathlib import Path
 from typing import List
 
 from doctor_render import Finding, Severity
+
+_PKG_ROOT = Path(__file__).resolve().parents[4]
+if str(_PKG_ROOT) not in sys.path:
+    sys.path.insert(0, str(_PKG_ROOT))
+
+from _lib.adr_catalog import discover_adr_files  # noqa: E402
 
 _CATEGORY = "arch-audit"
 
@@ -86,7 +93,7 @@ def _check_theme_docs(project_root: Path) -> List[Finding]:
 
 def _check_adr_inventory(project_root: Path) -> List[Finding]:
     """Surface ADR inventory summary (count, latest ID, status drift)."""
-    adr_dir = project_root / "docs" / "adr"
+    adr_dir, adr_files, _used_pattern = discover_adr_files(project_root)
     if not adr_dir.is_dir():
         return [Finding(
             severity=Severity.INFO,
@@ -97,7 +104,6 @@ def _check_adr_inventory(project_root: Path) -> List[Finding]:
             fix_hint="run skill_use('rdd-arch') Phase 2 to create first ADR",
         )]
 
-    adr_files = sorted(adr_dir.glob("ADR-*.md"))
     adr_files = [p for p in adr_files if "0000-template" not in p.name]
 
     if not adr_files:
@@ -106,7 +112,10 @@ def _check_adr_inventory(project_root: Path) -> List[Finding]:
             category=_CATEGORY,
             file=str(adr_dir),
             line=None,
-            snippet="0 ADRs found (arch-done gate requires ≥1 per ADR-0048 single-gate)",
+            snippet=(
+                "0 ADRs found (arch-done gate requires ≥1 per ADR-0048 single-gate) "
+                "(tried patterns: ADR-*.md / adr-*.md)"
+            ),
             fix_hint="create first ADR via skill_use('rdd-arch') Phase 2",
         )]
 
@@ -115,7 +124,7 @@ def _check_adr_inventory(project_root: Path) -> List[Finding]:
     superseded_count = 0
     status_drift: List[str] = []
     for adr_path in adr_files:
-        m = re.match(r"ADR-(\d{4})-", adr_path.name)
+        m = re.match(r"ADR-(\d{4})-", adr_path.name, re.IGNORECASE)
         if not m:
             continue
         adr_numbers.append(int(m.group(1)))

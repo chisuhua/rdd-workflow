@@ -159,3 +159,69 @@ def test_scan_adr_catalog_no_yaml_no_override_uses_default(tmp_path):
 
     result = scan_adr_catalog(tmp_path)
     assert set(result.keys()) == {"ADR-0001"}
+
+
+# ============================================================================
+# Shared ADR discovery: single source for arch-audit + adr_catalog
+# (fix-arch-audit-adr-pattern-hardcoded)
+# ============================================================================
+
+import json as _json
+
+
+def _write_handoff(root: Path, **fields) -> None:
+    state = root / ".rddf" / "state"
+    state.mkdir(parents=True, exist_ok=True)
+    (state / ".arch-handoff.json").write_text(_json.dumps(fields), encoding="utf-8")
+
+
+def test_discover_adr_files_lowercase_handoff(tmp_path):
+    from skills._lib.adr_catalog import discover_adr_files
+
+    adr_dir = _make_adr_dir(tmp_path)
+    (adr_dir / "adr-0001-x.md").write_text("# x", encoding="utf-8")
+    _write_handoff(tmp_path, adr_dir="docs/adr", adr_pattern="adr-*.md")
+    found_dir, files, used = discover_adr_files(tmp_path)
+    assert found_dir == adr_dir
+    assert [f.name for f in files] == ["adr-0001-x.md"]
+    assert used == "adr-*.md"
+
+
+def test_discover_adr_files_fallback_missing_handoff(tmp_path):
+    from skills._lib.adr_catalog import discover_adr_files
+
+    adr_dir = _make_adr_dir(tmp_path)
+    (adr_dir / "adr-0001-x.md").write_text("# x", encoding="utf-8")
+    _, files, used = discover_adr_files(tmp_path)
+    assert [f.name for f in files] == ["adr-0001-x.md"]
+    assert used == "adr-*.md"
+
+
+def test_discover_adr_files_fallback_empty_and_invalid_pattern(tmp_path):
+    from skills._lib.adr_catalog import discover_adr_files
+
+    adr_dir = _make_adr_dir(tmp_path)
+    (adr_dir / "adr-0001-x.md").write_text("# x", encoding="utf-8")
+    for bad in ("", "^adr-\\d{4}"):
+        _write_handoff(tmp_path, adr_dir="docs/adr", adr_pattern=bad)
+        _, files, _ = discover_adr_files(tmp_path)
+        assert len(files) == 1, f"should fall back to candidate probing for {bad!r}"
+
+
+def test_discover_adr_files_mixed_candidates_take_uppercase(tmp_path):
+    from skills._lib.adr_catalog import discover_adr_files
+
+    adr_dir = _make_adr_dir(tmp_path)
+    (adr_dir / "ADR-0001-x.md").write_text("# x", encoding="utf-8")
+    (adr_dir / "ADR-0002-y.md").write_text("# y", encoding="utf-8")
+    (adr_dir / "adr-0003-z.md").write_text("# z", encoding="utf-8")
+    _, files, used = discover_adr_files(tmp_path)
+    assert used == "ADR-*.md"
+    assert [f.name for f in files] == ["ADR-0001-x.md", "ADR-0002-y.md"]
+
+
+def test_scan_adr_catalog_lowercase_repo_uses_discovery(tmp_path):
+    adr_dir = _make_adr_dir(tmp_path)
+    (adr_dir / "adr-0001-x.md").write_text("---\ntitle: X\n---\n# X\n", encoding="utf-8")
+    _write_handoff(tmp_path, adr_dir="docs/adr", adr_pattern="adr-*.md")
+    assert set(scan_adr_catalog(tmp_path).keys()) == {"ADR-0001"}
