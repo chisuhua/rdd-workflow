@@ -276,7 +276,6 @@
 
 
 
-| [fix-doctor-review-debt-vendor-skip](improvements/fix-doctor-review-debt-vendor-skip.md) | P2 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + 修订 · metis 真审查 1 轮）—— 定案「名字枚举 + `project.yaml` 可扩展」，**否决**「含 `.git` 判定」（会静默吞掉把核心源码放 submodule 的仓）；写死顺序契约（内置跳过 > allowlist > 扫描）；「删掉排除项复现」的变异测试 AC 换成两条正向对照 + 「只对顶层生效」 |
 
 
 | [fix-feature-view-active-fragment-no-change](improvements/fix-feature-view-active-fragment-no-change.md) | P2 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + 修订 · metis 真审查 1 轮）—— 事实核验通过，并**补强**：`feat-*` 是产品**自身**的 fragment 命名惯例 ⇒ 派生正则（只认 `feature-`）与产品自身不一致；修订：路线收敛为「前缀扩展 + doctor 分级」（否决播种与「文档钉死」），前缀扩展须**两处副本同改**，并新增**收敛路径**判据（doctor 读的是已落盘的 `feature_view` ⇒ 不重算不会自动修好真实 spoke） |
@@ -339,6 +338,7 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [fix-doctor-review-debt-vendor-skip](improvements/fix-doctor-review-debt-vendor-skip.md) | P2 | 2026-12-15 | 已实施 |
 | [add-ai-context-bootstrap-exclusion](improvements/add-ai-context-bootstrap-exclusion.md) | P2 | 2026-12-15 | 已实施 |
 | [add-review-debt-vocabulary-config](improvements/add-review-debt-vocabulary-config.md) | P2 | 2026-12-15 | 已实施 |
 | [fix-plan-tdd-archive-name-and-recency](improvements/fix-plan-tdd-archive-name-and-recency.md) | P2 | 2026-12-15 | 已实施 |
