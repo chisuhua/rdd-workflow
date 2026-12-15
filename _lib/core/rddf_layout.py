@@ -120,6 +120,11 @@ RDFF_LAYOUT: tuple[LayoutEntry, ...] = (
         "deferral-exemptions.txt", "file", ("rdd",), ("agent",), "never", False, "committed", "INFO",
     ),
     LayoutEntry(
+        # review-debt 豁免清单（add-review-debt-vocabulary-config）：doctor 的 review-debt
+        # category 读它（与 deferral-exemptions.txt 同款形态）。
+        "review-debt-exemptions.txt", "file", ("rdd",), ("agent",), "never", False, "committed", "INFO",
+    ),
+    LayoutEntry(
         ".roadmap-migrate-backup-*", "dir", ("rdd",), ("rdd",), "never", True, "runtime-only", "INFO",
     ),
 )
