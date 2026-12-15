@@ -159,7 +159,7 @@ _SUBCOMMAND_DESCRIPTION: Dict[str, str] = {
     "arch": "Stage 1 of v4 architecture (ADR + roadmap)",
     "builder": "Stage 3 of v4 architecture (approval + plan + execute + archive)",
     "monitor": "Live monitor dashboard (sessions + worktrees + events + phase)",
-    "openspec": "OpenSpec-side policies. Subcmds: quota (open-change cap)",
+    "openspec": "OpenSpec-side policies. Subcmds: quota (open-change cap), baseline (spec baseline guard)",
     "roadmap": "Roadmap CRUD: init / status / edit / validate / advance",
     "scheduler": "Cron / fs-watcher / webhook receiver entry point",
     "rdd-hub-bootstrap": "Hub repo (rdd-hub) bootstrap: dir + Projects V2 board + CI",
