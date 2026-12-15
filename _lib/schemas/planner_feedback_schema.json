@@ -89,7 +89,8 @@
               "unmapped_proposal",
               "coverage_gap",
               "adr_drift",
-              "roadmap_staleness"
+              "roadmap_staleness",
+              "ac-fail"
             ],
             "description": "Feedback kind. Mirrors planner_feedback.VALID_KINDS (single source — a unit test asserts the two sets are equal)."
           },

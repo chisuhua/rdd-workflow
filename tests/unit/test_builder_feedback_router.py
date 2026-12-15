@@ -30,7 +30,7 @@ class TestRouteFeedback:
         assert data["owner"] == "rdd-planner"
         assert len(data["feedbacks"]) == 1
         assert data["feedbacks"][0]["feedback_id"] == "fb-1"
-        assert data["feedbacks"][0]["from_builder"] is True
+        assert data["feedbacks"][0]["message"].startswith("[from_builder:change-A]")
 
     def test_route_non_ac_fail_does_not_promote(self, project_root):
         entry = {"feedback_id": "fb-2", "kind": "rejected", "ref_change": "change-A"}
@@ -61,8 +61,9 @@ class TestRouteFeedback:
         assert feedback_file.exists()
 
     def test_route_appends_multiple_entries(self, project_root):
+        # different ref_change => different fingerprint => distinct entries
         entry1 = {"feedback_id": "fb-6", "kind": "ac-fail", "ref_change": "change-A"}
-        entry2 = {"feedback_id": "fb-7", "kind": "ac-fail", "ref_change": "change-A"}
+        entry2 = {"feedback_id": "fb-7", "kind": "ac-fail", "ref_change": "change-B"}
         route_feedback(entry1, project_root, accept_builder_source=True)
         route_feedback(entry2, project_root, accept_builder_source=True)
         feedback_file = project_root / ".rddf" / "state" / ".planner-feedback.json"
@@ -87,7 +88,7 @@ class TestRouteFeedback:
         assert len(data["feedbacks"]) == 2
         assert data["feedbacks"][0]["feedback_id"] == "existing-fb"
         assert data["feedbacks"][1]["feedback_id"] == "fb-8"
-        assert data["feedbacks"][1]["from_builder"] is True
+        assert data["feedbacks"][1]["message"].startswith("[from_builder:change-A]")
 
     def test_route_preserves_schema(self, project_root):
         entry = {"feedback_id": "fb-9", "kind": "ac-fail", "ref_change": "change-A"}
@@ -99,15 +100,20 @@ class TestRouteFeedback:
         assert data["owner"] == "rdd-planner"
         assert "feedbacks" in data
         assert "summary" in data
-        assert data["summary"]["open_critical"] == 0
+        # summary is recomputed from the whole list by severity — a critical
+        # entry must count as open_critical, never as open_info
+        assert data["summary"]["open_critical"] == 1
         assert data["summary"]["open_warning"] == 0
+        assert data["summary"]["open_info"] == 0
 
     def test_route_marks_from_builder(self, project_root):
         entry = {"feedback_id": "fb-10", "kind": "ac-fail", "ref_change": "change-A"}
         route_feedback(entry, project_root, accept_builder_source=True)
         feedback_file = project_root / ".rddf" / "state" / ".planner-feedback.json"
         data = json.loads(feedback_file.read_text())
-        assert data["feedbacks"][0]["from_builder"] is True
+        # provenance lives in the message prefix, not in an extra dict key
+        assert data["feedbacks"][0]["message"].startswith("[from_builder:change-A]")
+        assert "from_builder" not in data["feedbacks"][0]
 
     def test_route_no_current_change_means_promote(self, project_root):
         entry = {"feedback_id": "fb-11", "kind": "ac-fail", "ref_change": "anything"}
@@ -115,3 +121,10 @@ class TestRouteFeedback:
         assert result["routed_to_planner_feedback"] is True
         feedback_file = project_root / ".rddf" / "state" / ".planner-feedback.json"
         assert feedback_file.exists()
+
+
+def test_router_tests_do_not_assert_the_old_bare_append_shape():
+    """The old assertions locked the bare-append shape (an extra dict key)."""
+    src = (Path(__file__).resolve().parent / "test_builder_feedback_router.py").read_text()
+    needle = '["feedbacks"][0]["from_' + 'builder"]'
+    assert needle not in src

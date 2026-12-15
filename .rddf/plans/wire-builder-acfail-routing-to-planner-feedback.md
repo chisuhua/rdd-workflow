@@ -37,7 +37,7 @@
 - Modify: `_lib/cli/planner_cmd.py:66-82`
 - Create: `tests/unit/test_builder_feedback_routing.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 # tests/unit/test_builder_feedback_routing.py
@@ -73,12 +73,12 @@ def test_cli_accept_builder_source_flag_exists():
     assert "--accept-builder-source" in res.stdout
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_builder_feedback_routing.py -v`
 Expected: FAIL —— `ac-fail` 不在 `VALID_KINDS`，且 CLI 无 `--accept-builder-source`。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `_lib/planner_feedback.py:45`：
 
@@ -99,12 +99,12 @@ VALID_KINDS = {"unmapped_proposal", "coverage_gap", "adr_drift", "roadmap_stalen
                       help="Accept builder-sourced ac-fail entries (default: yes)")
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_builder_feedback_routing.py -v`
 Expected: 3 passed。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit。
 
@@ -117,7 +117,7 @@ Expected: 3 passed。
 - Modify: `tests/unit/test_builder_feedback_router.py`
 - Modify: `tests/unit/test_builder_feedback_routing.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 def test_routed_entry_is_a_constructible_feedback_entry(tmp_path):
@@ -140,12 +140,12 @@ def test_routed_entry_is_a_constructible_feedback_entry(tmp_path):
     assert entry["summary" if False else "fingerprint"]
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_builder_feedback_routing.py::test_routed_entry_is_a_constructible_feedback_entry -v`
 Expected: FAIL —— 现状写出的条目缺必填字段 / 多 `from_builder` 键 ⇒ `FeedbackEntry(**entry)` 抛 `TypeError`。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `_lib/builder_feedback_router.py` 的 `_append_to_planner_feedback` 改为构造合法条目：
 
@@ -207,12 +207,12 @@ def _append_to_planner_feedback(project_root: str, feedback_entry: dict) -> None
 
 ⚠ `compute_summary` 只吃**可构造**的条目 ⇒ 这里必须保证 `entries` 全部合法（否则又是静默少计数）。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_builder_feedback_routing.py -v`
 Expected: passed。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit。
 
@@ -225,7 +225,7 @@ Expected: passed。
 - Modify: `_lib/planner_feedback.py`（`compute_planner_feedback` 的返回）
 - Modify: `tests/unit/test_builder_feedback_routing.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 def test_accept_builder_source_survives_recompute(tmp_path):
@@ -243,12 +243,12 @@ def test_accept_builder_source_survives_recompute(tmp_path):
     assert out.get("accept_builder_source") is False
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_builder_feedback_routing.py::test_accept_builder_source_survives_recompute -v`
 Expected: FAIL —— `compute_planner_feedback` 返回固定键全集 ⇒ `accept_builder_source` 被抹掉。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `_lib/planner_feedback.py` 的 `compute_planner_feedback` 返回处（`:605-617`）加透传：
 
@@ -278,12 +278,12 @@ Expected: FAIL —— `compute_planner_feedback` 返回固定键全集 ⇒ `acce
                 return 0
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_builder_feedback_routing.py -v`
 Expected: passed。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit。
 
@@ -295,7 +295,7 @@ Expected: passed。
 - Modify: `_lib/cli/feedback_cmd.py`（`add` 分支）
 - Modify: `tests/unit/test_builder_feedback_routing.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 def test_ac_fail_entry_is_routed(tmp_path):
@@ -337,12 +337,12 @@ def test_ref_change_mismatch_is_not_routed(tmp_path):
     assert doc["feedbacks"] == []
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_builder_feedback_routing.py -v`
 Expected: FAIL —— 现状 `rddf feedback add` 从不调 `route_feedback`。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `_lib/cli/feedback_cmd.py` 的 `add` 分支，在 `append_feedback(...)` 之后追加：
 
@@ -395,12 +395,12 @@ def _active_change(project_root: str) -> str | None:
 
 ⚠ **不得**传 `ns.ref_change` 当 `current_change` —— `_lib/builder_feedback_router.py:19` 的比较在两者相同时恒真（AC-5 会真空）。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_builder_feedback_routing.py -v`
 Expected: passed。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit。
 
@@ -411,7 +411,7 @@ Expected: passed。
 **Files:**
 - Modify: `tests/unit/test_builder_feedback_routing.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 def test_routed_entry_survives_a_recompute(tmp_path):
@@ -437,21 +437,21 @@ def test_routed_entry_survives_a_recompute(tmp_path):
     assert before <= after
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_builder_feedback_routing.py -v`
 Expected: 本步在 `schema-and-doctor` 的保留规则落地后**通过**；未落地则红（外部追加的 `open` 条目被删）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 无需新代码 —— 保留规则属 `add-planner-feedback-schema-and-doctor`（W#6）；本 step 确认依赖成立。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_builder_feedback_routing.py tests/unit/test_builder_feedback_router.py -v`
 Expected: passed。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit。
 
@@ -462,7 +462,7 @@ Expected: passed。
 **Files:**
 - Modify: `tests/unit/test_builder_feedback_router.py`（10 个测试 / 33 条断言：形态相关的要改，语义相关的保留）
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 def test_router_tests_do_not_assert_the_old_bare_append_shape():
@@ -471,12 +471,12 @@ def test_router_tests_do_not_assert_the_old_bare_append_shape():
     assert "from_builder" not in src or "not in entry" in src
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_builder_feedback_router.py -v`
 Expected: 旧用例（`test_route_marks_from_builder` 断言 `from_builder` 键存在、`test_route_preserves_schema` 断言旧摘要）**必红** —— 形态已变。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 改 `tests/unit/test_builder_feedback_router.py`：
 - `test_route_marks_from_builder` ⇒ 改为断言 `message` 以 `[from_builder:` 开头（不再断言独立键）；
@@ -484,7 +484,7 @@ Expected: 旧用例（`test_route_marks_from_builder` 断言 `from_builder` 键�
 - `test_route_appends_multiple_entries` / `test_route_appends_to_existing_file` ⇒ 保持语义，按新形态微调断言；
 - 其余 6 个用例（promote / non-promote / accept_false / ref_change 语义）**不改**。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/ -q`
 Expected: 全绿（当前基线 4068 passed / 3 skipped）。
@@ -492,6 +492,6 @@ Expected: 全绿（当前基线 4068 passed / 3 skipped）。
 Run: `./test.sh --gates`
 Expected: 全绿。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit；所有变更在 archive 阶段统一提交。

@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import List
 
 from _lib.planner_attach import AttachError
+from _lib.planner_feedback import VALID_KINDS
 from _lib.planner_state import PlannerStateError, read_state
 from _lib.planner_sync import apply_state, render_state
 
@@ -66,8 +67,10 @@ def _build_parser() -> argparse.ArgumentParser:
     p_fb = sub.add_parser("feedback", help="View or update planner feedback (persistent review tasks)", parents=[common])
     p_fb.add_argument("--status", choices=["open", "acknowledged", "resolved", "dismissed"],
                       help="Filter by lifecycle status")
-    p_fb.add_argument("--kind", choices=["unmapped_proposal", "coverage_gap", "adr_drift", "roadmap_staleness"],
+    p_fb.add_argument("--kind", choices=sorted(VALID_KINDS),
                       help="Filter by feedback kind")
+    p_fb.add_argument("--accept-builder-source", choices=["yes", "no"], default=None,
+                      help="Accept builder-sourced ac-fail entries (default: yes)")
     p_fb.add_argument("--json", action="store_true", help="Output JSON format")
     p_fb.add_argument("--recompute", action="store_true", help="Force recompute from filesystem")
     p_fb.add_argument("--acknowledge", default=None, metavar="FEEDBACK_ID",
@@ -247,8 +250,18 @@ def cmd_planner(args: List[str]) -> int:
                 prune_resolved_feedback,
                 read_planner_feedback,
                 resolve_feedback,
+                write_planner_feedback,
             )
             import json as _json
+
+            if ns.accept_builder_source is not None:
+                data = read_planner_feedback(str(project_root))
+                data["accept_builder_source"] = ns.accept_builder_source == "yes"
+                write_planner_feedback(str(project_root), data)
+                sys.stdout.write(
+                    f"✓ accept_builder_source = {data['accept_builder_source']}\n"
+                )
+                return 0
 
             if ns.recompute:
                 # Single critical section (read → compute → write under one
