@@ -43,7 +43,7 @@ __all__ = [
 FILENAME = ".planner-feedback.json"
 LOCK_FILENAME = ".planner-feedback.json.lock"
 
-VALID_KINDS = {"unmapped_proposal", "coverage_gap", "adr_drift", "roadmap_staleness"}
+VALID_KINDS = {"unmapped_proposal", "coverage_gap", "adr_drift", "roadmap_staleness", "ac-fail"}
 VALID_SEVERITIES = {"critical", "warning", "info"}
 VALID_STATUSES = {"open", "acknowledged", "resolved", "dismissed"}
 
@@ -1013,7 +1013,7 @@ def compute_planner_feedback(
             continue
     summary = compute_summary(summary_entries)
 
-    return {
+    result: Dict[str, Any] = {
         "schema": "planner-feedback-v1",
         "version": 1,
         "owner": "rdd-planner",
@@ -1026,3 +1026,9 @@ def compute_planner_feedback(
         "feedbacks": merged,
         "summary": summary,
     }
+    # The return is a fixed-key document, so any runtime switch kept at the
+    # top level of the file must be passed through explicitly — otherwise the
+    # next compute silently drops it (ADR-0043 §5 `--accept-builder-source`).
+    if "accept_builder_source" in prior:
+        result["accept_builder_source"] = bool(prior.get("accept_builder_source"))
+    return result

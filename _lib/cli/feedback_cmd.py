@@ -65,6 +65,41 @@ def _resolve_body(body_arg: str) -> str:
     return body_arg
 
 
+def _accept_builder_source(project_root: Path) -> bool:
+    """Read `.planner-feedback.json::accept_builder_source` (default ON)."""
+    from _lib.planner_feedback import read_planner_feedback
+
+    try:
+        return bool(read_planner_feedback(str(project_root)).get("accept_builder_source", True))
+    except Exception:
+        return True
+
+
+def _active_change(project_root: Path, ref_change: str | None = None) -> str | None:
+    """The active change derived from `openspec/changes/*/` (AC-5 definition).
+
+    A directory counts when it is not `archive`, is not a `.lock` entry, and
+    contains `proposal.md`.  With several active changes the one *other than*
+    `ref_change` is returned — passing `ref_change` itself would make the
+    router's comparison always true (and the assertion vacuous).
+    """
+    changes_dir = project_root / "openspec" / "changes"
+    if not changes_dir.is_dir():
+        return None
+    names = sorted(
+        d.name
+        for d in changes_dir.iterdir()
+        if d.is_dir()
+        and d.name != "archive"
+        and not d.name.endswith(".lock")
+        and (d / "proposal.md").is_file()
+    )
+    if len(names) == 1:
+        return names[0]
+    others = [n for n in names if n != ref_change]
+    return others[0] if others else None
+
+
 def _find_improvement(project_root: Path, proposal: str) -> Path:
     """Locate .rddf/improvements/<proposal>.md; raise FeedbackError if missing."""
     target = project_root / ".rddf" / "improvements" / f"{proposal}.md"
@@ -105,6 +140,29 @@ def cmd_feedback(args: List[str]) -> int:
                 body=body,
                 ref_change=ns.ref_change,
             )
+            # ADR-0043 §5: builder's ac-fail is also routed into the planner's
+            # advisory pool.  Best-effort — routing failure must not change
+            # this command's exit code (the improvement section is the contract).
+            if ns.source == "rdd-builder" and ns.kind == "ac-fail" and ns.ref_change:
+                try:
+                    from _lib.builder_feedback_router import route_feedback
+
+                    payload = {
+                        "feedback_id": feedback_id,
+                        "kind": ns.kind,
+                        "severity": "critical",
+                        "proposal": ns.proposal,
+                        "ref_change": ns.ref_change,
+                        "message": body[:400],
+                    }
+                    route_feedback(
+                        payload,
+                        str(project_root),
+                        accept_builder_source=_accept_builder_source(project_root),
+                        current_change=_active_change(project_root, ns.ref_change),
+                    )
+                except Exception as exc:  # best-effort
+                    sys.stderr.write(f"WARNING: builder feedback routing failed: {exc}\n")
             sys.stdout.write(
                 f"✓ Feedback appended: {feedback_id}\n"
                 f"  File: {target}\n"
