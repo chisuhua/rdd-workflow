@@ -292,7 +292,6 @@
 | [sync-session-field-rename-propagation](improvements/sync-session-field-rename-propagation.md) | P2 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + 修订 · metis 已审 · **前置：architect 裁决 AC-2 的字段语义**）—— 事实核验通过；修订：载体清单由 3 处补为 **5 类**（漏了 `rddf_session_hooks.sh` 的 6 处真实调用点与 `state_schema_check.py` 的口径描述）；结论不变（state_vector 那个字段在本仓既无读者也无写者，仅 schema 声明） |
 
 
-| [fix-theme-doc-p0-source-contract-drift](improvements/fix-theme-doc-p0-source-contract-drift.md) | P2 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + **优先级 P3 → P2** · metis 已审）—— 6 处漂移逐条核实在位；ADR-0065 的挂点表（`:145`/`:147`）确含本项且状态「待立项」⇒ 「本轮直接改 = 推翻已采纳 ADR 的挂点登记」的论证成立；**提级理由**：漂移陈述的是与被强制契约**相反**的内容（E2）、读方是 agent、且无任何门会报告 ⇒ 不会自愈；⚠ 与 ADR 登记表的 P3 不一致，差异已登记（ADR 为登记日快照，不回改） |
 
 
 
@@ -337,6 +336,7 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [fix-theme-doc-p0-source-contract-drift](improvements/fix-theme-doc-p0-source-contract-drift.md) | P2 | 2026-12-15 | 已实施 |
 | [fix-feature-view-active-fragment-no-change](improvements/fix-feature-view-active-fragment-no-change.md) | P2 | 2026-12-15 | 已实施 |
 | [fix-doctor-review-debt-vendor-skip](improvements/fix-doctor-review-debt-vendor-skip.md) | P2 | 2026-12-15 | 已实施 |
 | [add-ai-context-bootstrap-exclusion](improvements/add-ai-context-bootstrap-exclusion.md) | P2 | 2026-12-15 | 已实施 |
