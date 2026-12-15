@@ -11,7 +11,7 @@
 roadmap_ref:
   project_id: 完整多会话支持
   phase: phase-1
-状态: 已批准（2026-12-14 · planner 批次审查通过 + 修订（AC-2 连带 bats / AC-4 补 v3-v4 口径层）· metis 已审 · 前置：architect 裁决 AC-4 的版本谱系）
+状态: 已批准（2026-12-14 · planner 批次审查通过 + 修订（AC-2 连带 bats / AC-4 补 v3-v4 口径层）· metis 已审 · 2026-12-16 复核：前置已满足——ADR-0064 增补 B 已裁决（2026-12-15），AC-2/3/4/5 判据按复核结果重述）
 
 ---
 
@@ -44,6 +44,17 @@ roadmap_ref:
 | R3 · 坐标微漂 | ① `orchestrate_cmd.py:123` 读 `data.get("current", {})` ✅；③ `RddfSession` dataclass 确在 `skills/rddf-session/scripts/rddf_session_pkg/_types.py:107`，确无 `metrics` 字段，且 `RddfSession(**s)` 出现在 `_binding.py:31/54/82` ✅；④ `skills/rddf-session/SKILL.md:306` 写「`_lib/schemas/sessions_schema.json` v1」✅ | 坐标核实无误，AC-1/AC-3/AC-4 的机判判据成立 |
 | R4 · 坐标微漂 | 「`rddf sessions gc` 实际走 `coord.check_heartbeat_timeouts()`」✅ 成立，坐标为 `_lib/cli/sessions_cmd.py:582`（原稿写 :566） | 坐标修正，不影响结论 |
 
+## 推进实施前复核（2026-12-16）
+
+| # | 复核发现 | 处置 |
+|---|---|---|
+| V1 · 前置已满足 | ADR-0064 **增补 B**（commit `769225e5`，2026-12-15）已裁决 sessions 版本谱系；其 V-13 明示落地载体 = 本 improvement AC-4 ⇒ 「先裁决」的前置已解除，可实施 | AC-4 改写为直接引用增补 B / V-13 的判据 |
+| V2 · ② 读键漂移 | `skills/rddf-session/scripts/rddf_sessions_gc.py` 自 `b7a8c776` 起调用 `normalize_sessions_document` 后读 `execution_session_id`（已归一化，不再读 `owner_opencode_session_id`）；仍读 `status` 与 `id` 两个 schema 已不存在的键（schema 是 `state` / `session_id`） | AC-2 的「现读三个不存在的键」改为「现读 `status` / `id` 两个不存在的键」 |
+| V3 · ② 白名单不可达 | 删脚本后 `grep -rn rddf_sessions_gc` 仍会命中 `.rddf/` 历史记录（本 improvement 6 处 / `improvement-approved.md` 1 / reviews 2）；原白名单只列 `docs/CHANGELOG.md`（该文件当前无命中）⇒ 判据照字面不可达 | AC-2 白名单扩为 `.rddf/**` 历史记录（improvement / approved 索引 / reviews）+ `docs/CHANGELOG.md` 历史条目 |
+| V4 · ③ 守卫联动 | 默认出口（删 `metrics`）会破 `tests/unit/test_no_stale_dup_layer.py:148`（要求 `metrics` 存在于 canonical schema）与 `tests/unit/test_session_metrics.py`（4 条断言 `metrics` 存在 + `const == "v3"`）⇒ ADR-0064 增补 B 明示须同批改该守卫 | AC-3 补「同批更新两处测试」 |
+| V5 · ④ 判据具体化 | 增补 B 给出逐字判据串 + 6 处被取代叙述载体（schema top-level `version.description` / `metrics.description` 误引 / `SKILL.md:306` / `docs/schemas/README.md:7` 与 `:124` / README「Version」列 sessions 行 / ADR-0055 指针已落）；另 `tests/unit/test_session_metrics.py` 的 const 断言改 `v1` | AC-4 按 V-13 + 载体清单重写 |
+| V6 · ⑤ 自指登记 | `add-delegate-session-leak-visibility` 目前只出现在本 improvement 自身（自指），不构成「已登记不悬空」 | AC-5 改为要求独立入库载体（`improvement-suggestions.md` 行或独立 improvement 草稿） |
+
 ## 架构依据
 
 本稿四项全部来自 change-1 实施期实测，且**当前均无功能影响**，属「会咬人的坑」而非事故：
@@ -51,7 +62,7 @@ roadmap_ref:
 | # | 事实 | 证据 |
 |---|---|---|
 | ① | `_lib/cli/orchestrate_cmd.py:118-124`（`_get_session_id`）读 `sessions.json` 的 `current` 键，而该键**不在** `sessions_schema.json` 的文档级 `properties`（只有 `version`/`updated_at`/`sessions`）⇒ 恒走 env/UUID 回落，分支为死代码 | `grep -n '"current"' _lib/cli/orchestrate_cmd.py` → 123 行；schema 顶层属性实测为 `['version','updated_at','sessions']` |
-| ② | `skills/rddf-session/scripts/rddf_sessions_gc.py` **零调用方**：`rddf sessions gc` 实际走 `coord.check_heartbeat_timeouts()`（`_lib/cli/sessions_cmd.py:566`）；且该脚本读 `status`/`id` 键，schema 里是 `state`/`session_id` ⇒ 双重失效 | 全仓 grep 仅命中自身；install/INSTALL/全局安装 bats/package.json 零引用 |
+| ② | `skills/rddf-session/scripts/rddf_sessions_gc.py` **零调用方**：`rddf sessions gc` 实际走 `coord.check_heartbeat_timeouts()`（`_lib/cli/sessions_cmd.py:582`）；且该脚本读 `status`/`id` 键，schema 里是 `state`/`session_id` ⇒ 双重失效 | 全仓 grep 仅命中自身（+ `tests/integration/test_rddf_sessions_gc.bats` 是唯一消费者）；install/INSTALL/全局安装 bats/package.json 零引用 |
 | ③ | `sessions_schema.json` 声明 `metrics` 属性（`description` 自述 ADR-0036 schema v3），但 `RddfSession` dataclass **无该字段** ⇒ 任何带 `metrics` 的记录经 `RddfSession(**s)` 直接 `TypeError`（`find_session`/`_binding` 均这样构造） | 全仓无 `metrics` 写入方 ⇒ 现实炸点为 0，但 schema 与代码各说各话 |
 | ④ | `skills/rddf-session/SKILL.md` 称 schema 为「v1」，而 `_lib/schemas/sessions_schema.json:3` 的 `const` 实为 `v3`；且 schema 与 ADR-0064:101 对「v3 是什么」的叙述互相矛盾 | 两处原文对照（见上表证据行） |
 
@@ -83,10 +94,10 @@ roadmap_ref:
 ## Acceptance
 
 - [ ] **AC-1** ① 出口：`grep -n '"current"' _lib/cli/orchestrate_cmd.py` 为 0 命中；且存在一条测试断言「`RDDF_OPENCODE_SESSION_ID` 缺失时回落 UUID、存在时用 env」（行为与删除前一致）。
-- [ ] **AC-2** ② 出口（二选一，均须可判）：删除 ⇒ `grep -rn rddf_sessions_gc` 全仓 0 命中（白名单：`docs/CHANGELOG.md` 历史条目）**且 `tests/integration/test_rddf_sessions_gc.bats` 同批删除**（该文件 4 个 case 全部以「脚本存在」为前提，单独留着必然红）**且** `bats tests/integration/test_global_install_external_project.bats` 绿；接线 ⇒ `rddf sessions gc` 的单测覆盖到脚本路径且不再是死码，且脚本读键改为 `session_id` / `state` / `execution_session_id`（现读 `id` / `status` / `owner_opencode_session_id` 三个**已不存在的键**）。
-- [ ] **AC-3** ③ 出口（条件式）：默认路径 ⇒ `grep -n '"metrics"' _lib/schemas/sessions_schema.json` 为 0 且 `rddf doctor --category state` 绿；若改为加字段 ⇒ 必须有一条「带 `metrics` 的记录 `RddfSession(**s)` 不抛 + `to_dict()` 往返一致」的测试。
-- [ ] **AC-4** ④ 出口：architect 对「v3/v4 谱系」的裁决已记录（ADR-0064 增补段或新 ADR），随后 `skills/rddf-session/SKILL.md`、`sessions_schema.json` description、ADR 三处**指向同一表述**（判据：三处版本号叙述字符串一致，`grep` 可判）。
-- [ ] **AC-5** ⑤ 已登记不悬空：后续挂点在**入库载体**（improvement 文件或 `improvement-suggestions.md`）中可见，判据 = `grep -rn add-delegate-session-leak-visibility .rddf/` 非空。
+- [ ] **AC-2** ② 出口（二选一，均须可判）：删除 ⇒ `grep -rn rddf_sessions_gc` 全仓 0 命中（白名单：`.rddf/**` 历史记录——improvement / `improvement-approved.md` / reviews；`docs/CHANGELOG.md` 历史条目）**且 `tests/integration/test_rddf_sessions_gc.bats` 同批删除**（该文件 4 个 case 全部以「脚本存在」为前提，单独留着必然红）**且** `bats tests/integration/test_global_install_external_project.bats` 绿；接线 ⇒ `rddf sessions gc` 的单测覆盖到脚本路径且不再是死码，且脚本读键改为 `session_id` / `state`（现读 `id` / `status` 两个**已不存在的键**；`execution_session_id` 经 `normalize_sessions_document` 已读对）。
+- [ ] **AC-3** ③ 出口（条件式）：默认路径 ⇒ `grep -n '"metrics"' _lib/schemas/sessions_schema.json` 为 0 且 `rddf doctor --category state` 绿，且**同批更新**两处钉住 metrics 的测试（`tests/unit/test_no_stale_dup_layer.py:148` 的守卫 + `tests/unit/test_session_metrics.py` 的 metrics 断言，per ADR-0064 增补 B）；若改为加字段 ⇒ 必须有一条「带 `metrics` 的记录 `RddfSession(**s)` 不抛 + `to_dict()` 往返一致」的测试。
+- [ ] **AC-4** ④ 出口：按 **ADR-0064 增补 B**（已裁决 2026-12-15；落地判据 V-13）落地 ——（a）`sessions_schema.json` 顶层 `version.const == "v1"`，顶层 `version.description` 指向能力谱系，`properties.version.description` 保持逐字判据串为真源；（b）`skills/rddf-session/SKILL.md`、schema description、ADR 三处指向同一表述串；（c）`docs/schemas/README.md:7` 与 `:124` 改为「改载荷结构时更新 `properties.version.description` 的能力谱系；顶层 `version.const` 恒 v1」口径，README「Version」列 sessions 行改为「v1–v4（能力谱系；载荷恒 1）」；（d）`tests/unit/test_session_metrics.py` 的 const 断言改为 `v1`；（e）回归：ADR-0040 / ADR-0055 头部修订指针行仍在位。
+- [ ] **AC-5** ⑤ 已登记不悬空：后续挂点落在**独立入库载体**（`.rddf/improvement-suggestions.md` 表行或独立 improvement 草稿），不得只靠本 improvement 自指 —— 判据 = `grep -rln add-delegate-session-leak-visibility .rddf/ | grep -v cleanup-rddf-session-residue.md` 非空。
 - [ ] **AC-6** `./test.sh --gates` 绿；`bash tests/scripts/report_regression.sh` 无新增失败；`rddf doctor --category state` / `layout` 绿。
 
 ## Capabilities
