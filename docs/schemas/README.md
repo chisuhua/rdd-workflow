@@ -4,7 +4,7 @@
 > Schema **唯一落点**是仓库根 `_lib/schemas/`（canonical，34 个文件）。
 > `skills/_lib/` 只保留 shim（identity-merge），**不再有 schema 副本** ——
 > JSON 无法 identity-merge，副本会静默分叉（per remove-dead-dup-layer）。
-> 改 schema **必须 bump `version` 字段**；schema 消费者拒绝 `version=0` payload。
+> 改**载荷结构**时更新 `properties.version.description` 的**能力谱系**（载荷 `version` 值恒 `1`，per ADR-0064 Decision 5）；顶层 `version.const` 是 schema 元数据基线，恒 `v1`，不随能力演进 bump；schema 消费者拒绝 `version=0` payload。
 
 ---
 
@@ -66,7 +66,7 @@
 |---|---|---|---|---|
 | [`iteration_schema.json`](../../_lib/schemas/iteration_schema.json) | v1 | `.rddf/state/iteration.json` | `propose` / `rdd-builder` / `execute` / `deps` / `archive` 多 hook | `feature` / `status` / `guide` 扫描器 |
 | [`feature_view_schema.json`](../../_lib/schemas/feature_view_schema.json) | v1 | `.rddf/state/feature-view.json` | `feature` 子技能 | `feature graph/status/order` |
-| [`sessions_schema.json`](../../_lib/schemas/sessions_schema.json) | v1 | `.rddf/state/sessions.json` | `rddf-session` 5 子命令 | `guide` binding scan |
+| [`sessions_schema.json`](../../_lib/schemas/sessions_schema.json) | v1–v4（能力谱系；载荷恒 1） | `.rddf/state/sessions.json` | `rddf-session` 5 子命令 | `guide` binding scan |
 | [`deps_analysis_schema.json`](../../_lib/schemas/deps_analysis_schema.json) | v1 | `.rddf/state/deps-analysis.json` | `deps` Step 5b | `rdd-builder` P1.5 execution_mode 决策 |
 | [`feedback_entry_schema.json`](../../_lib/schemas/feedback_entry_schema.json) | v1 | `.rddf/state/.planner-feedback.json` | `rdd-builder` Phase 2 ADR-drift → `_lib/builder_feedback_router.py` | `rdd-planner` advisory feedback |
 | [`improvement_frontmatter_schema.json`](../../_lib/schemas/improvement_frontmatter_schema.json) | v1 | `.rddf/improvements/*.md` frontmatter | `add-improve` | `rdd-builder` P0 pre-flight |
@@ -121,7 +121,7 @@
 
 ### 修改流程
 
-1. **必须 bump `version` 字段**（v1 → v2 → v3 ...）
+1. 改**载荷结构**时更新 `properties.version.description` 的**能力谱系**（载荷 `version` 值恒 `1`，per ADR-0064 Decision 5）；顶层 `version.const` 是 schema 元数据基线，恒 `v1`，不随能力演进 bump
 2. **更新本 README 对应行**（确保 SSOT）
 3. **写 migration 指南**（如果 breaking change）
 4. **跑 `rdd-doctor --category state`** 验证无残留旧 version

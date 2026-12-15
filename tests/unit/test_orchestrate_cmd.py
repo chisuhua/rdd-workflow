@@ -1,4 +1,5 @@
 """Tests for rddf orchestrate subcommand (spec 2026-08-12)."""
+import json
 import os
 from pathlib import Path
 
@@ -119,6 +120,20 @@ def test_get_session_id_reads_from_env(monkeypatch, tmp_path):
     monkeypatch.setenv("RDDF_PROJECT_ROOT", str(tmp_path))
     monkeypatch.setenv("RDDF_OPENCODE_SESSION_ID", "ses_from_env")
     assert _get_session_id() == "ses_from_env"
+
+
+def test_get_session_id_ignores_legacy_current_key(monkeypatch, tmp_path):
+    """The dead `current` branch is gone: sessions.json never feeds the id."""
+    monkeypatch.setenv("RDDF_PROJECT_ROOT", str(tmp_path))
+    monkeypatch.delenv("RDDF_OPENCODE_SESSION_ID", raising=False)
+    state_dir = tmp_path / ".rddf" / "state"
+    state_dir.mkdir(parents=True)
+    (state_dir / "sessions.json").write_text(
+        json.dumps({"current": {"execution_session_id": "ses_dead"}})
+    )
+    sid = _get_session_id()
+    assert sid != "ses_dead"
+    assert len(sid) == 32  # UUID hex fallback
 
 
 def test_tail_file_returns_whole_file_when_small(tmp_path):

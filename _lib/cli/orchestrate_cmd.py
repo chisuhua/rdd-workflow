@@ -111,21 +111,12 @@ def _resolve_capture_mode() -> str:
 
 
 def _get_session_id() -> str:
-    """Read rddf-session execution_session_id or generate a fresh UUID.
+    """Use the env-provided session id, or generate a fresh UUID.
 
-    Per ADR-0017 fallback: try sessions.json first, then env, then fresh UUID.
+    The sessions.json ``current`` branch was removed: that key is not in
+    ``sessions_schema.json`` (top-level properties are only
+    ``version`` / ``updated_at`` / ``sessions``) ⇒ it was always a dead read.
     """
-    project_root = os.environ.get("RDDF_PROJECT_ROOT", ".")
-    sessions_path = Path(project_root) / ".rddf" / "state" / "sessions.json"
-    if sessions_path.is_file():
-        try:
-            data = json.loads(sessions_path.read_text())
-            current = data.get("current", {})
-            sid = current.get("execution_session_id")
-            if sid:
-                return sid
-        except (OSError, json.JSONDecodeError, KeyError):
-            pass
     return os.environ.get("RDDF_OPENCODE_SESSION_ID", uuid.uuid4().hex)
 
 
