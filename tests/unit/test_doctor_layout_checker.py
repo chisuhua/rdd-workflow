@@ -106,3 +106,42 @@ def test_this_repo_has_no_class_mismatch():
     """AC-3: rdd-workflow itself emits no layout.class-mismatch."""
     findings = layout_check.run(project_root=PROJECT_ROOT)
     assert "layout.class-mismatch" not in _categories(findings)
+
+
+# ---------------------------------------------------------------------------
+# add-layout-user-check-handoff-dirs: checks/handoffs registered as user dirs
+# ---------------------------------------------------------------------------
+
+def test_checks_and_handoffs_not_unregistered(tmp_path):
+    """AC-1: .rddf/checks + .rddf/handoffs produce zero layout.unregistered."""
+    _layout_fixture(tmp_path, dirs=("checks", "handoffs"))
+    findings = layout_check.run(project_root=tmp_path)
+    unregistered = [
+        f for f in findings if f.category == "layout.unregistered"
+    ]
+    assert unregistered == [], unregistered
+
+
+def test_checks_dir_is_treated_as_committed_not_ignored(tmp_path):
+    """AC-2 (temp repo, machine-checked): `.rddf/checks` is NOT gitignored."""
+    _layout_fixture(tmp_path, dirs=("checks",))
+    probe = _subprocess.run(
+        ["git", "check-ignore", "-q", "--no-index", ".rddf/checks/.probe"],
+        cwd=tmp_path,
+    )
+    assert probe.returncode == 1, "checks must not be ignored (committed class)"
+    findings = layout_check.run(project_root=tmp_path)
+    assert not any(
+        f.category == "layout.class-mismatch" and "checks" in f.snippet
+        for f in findings
+    )
+
+
+def test_other_unregistered_top_level_dir_still_reports_info(tmp_path):
+    """AC-4: a genuinely unregistered top-level dir still yields INFO."""
+    _layout_fixture(tmp_path, dirs=("my-custom-notes",))
+    findings = layout_check.run(project_root=tmp_path)
+    assert any(
+        f.category == "layout.unregistered" and "my-custom-notes" in f.snippet
+        for f in findings
+    )

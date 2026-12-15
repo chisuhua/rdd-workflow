@@ -101,6 +101,15 @@ RDFF_LAYOUT: tuple[LayoutEntry, ...] = (
         "project.yaml", "file", ("rdd",), ("user",), "always", False, "committed", "WARNING",
     ),
     LayoutEntry(
+        # 用户自建目录（add-layout-user-check-handoff-dirs）：检查台账 / 跨会话交接档。
+        # kind=dir，committed ⇒ 不要求存在、也不要求被 ignore。
+        "checks", "dir", ("user",), ("user",), "never", False, "committed", "INFO",
+    ),
+    LayoutEntry(
+        # 用户自建目录（同上）：用户交接档（≠ .rddf/state/.builder-handoff.json 机器 handoff）。
+        "handoffs", "dir", ("user",), ("user",), "never", False, "committed", "INFO",
+    ),
+    LayoutEntry(
         "reviews", "dir", ("agent",), ("agent",), "never", False, "committed", "INFO",
     ),
     LayoutEntry(
