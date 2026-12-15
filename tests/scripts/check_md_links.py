@@ -43,7 +43,7 @@ HISTORY_FILES = ("historical-evolution.md", "CHANGELOG.md")
 
 # Workflow-lineage versions that exist (each introduced by a specific ADR).
 # These are NOT the package version in package.json — different concepts.
-KNOWN_WORKFLOW_VERSIONS = ("4.0", "4.0.1")
+KNOWN_WORKFLOW_VERSIONS = ("4.0", "4.0.1", "4.0.2")
 
 # Hard floors: a checker that scanned nothing must not report success.
 MIN_FILES = 20
@@ -477,6 +477,121 @@ def version_report(files: list[Path]) -> tuple[list[str], list[str]]:
                     report.append(f"{rel}:{lineno}: {m.group(0)} -> actual {actual}")
     return findings, report
 
+# ---------------------------------------------------------------------------
+# superseded-citations guard (fix-theme-doc-p0-source-contract-drift)
+#
+# A superseded ADR clause must not be cited as live guidance in the theme docs
+# or skill docs. Rules (all machine-readable constants, asserted by tests):
+#   * SUPERSEDED_TERMS — the superseded (ADR id, clause token) set;
+#   * a line is a violation when it cites a superseded term, does NOT carry a
+#     narrative marker (the line describes the supersession), and is not
+#     explicitly whitelisted;
+#   * directory exclusions: docs/adr/** (ADR corpus narrates supersession)
+#     and openspec/** (archived artifacts legitimately cite old clauses);
+#   * zero files scanned is a finding, never "clean";
+#   * sync check — every Supersedes triple in docs/adr/*.md must exist in
+#     SUPERSEDED_TERMS so the set cannot rot.
+# Known blind spot (documented on purpose, NOT silently skipped): bare
+# ``(Decision N)`` citations are not covered — they need section-context
+# resolution to attribute an ADR id.
+# ---------------------------------------------------------------------------
+
+SUPERSEDED_TERMS = (
+    ("ADR-0049", "Decision 4"),
+    ("ADR-0050", "Decision 5"),
+    ("ADR-0049", ":139-141"),
+)
+SUPERSEDED_NARRATIVE_MARKERS = ("取代", "Supersedes", "已被")
+SUPERSEDED_EXCLUDED_PREFIXES = ("docs/adr/", "openspec/")
+SUPERSEDED_WHITELIST = (
+    ("skills/rdd-builder/SKILL.md", "取代原 ADR-0049 Decision 4"),
+    ("docs/adr/ADR-0065-p0-input-contract.md", "Supersedes"),
+)
+
+_SUPERSEDED_DECISION_TOKEN_RE = re.compile(r"Decision\s+(\d+)")
+
+
+def _line_cites_term(line: str, adr_id: str, term: str) -> bool:
+    if adr_id not in line:
+        return False
+    if term.startswith(":"):
+        return term in line
+    m = _SUPERSEDED_DECISION_TOKEN_RE.fullmatch(term)
+    if not m:
+        return False
+    return any(
+        hit.group(1) == m.group(1)
+        for hit in _SUPERSEDED_DECISION_TOKEN_RE.finditer(line)
+    )
+
+
+def _adr_superseded_claims() -> set[tuple[str, str]]:
+    """Every (ADR id, clause) triple declared by ``> **Supersedes**`` lines."""
+    claims: set[tuple[str, str]] = set()
+    adr_dir = REPO_ROOT / "docs" / "adr"
+    if not adr_dir.is_dir():
+        return claims
+    for path in sorted(adr_dir.glob("ADR-*.md")):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for line in text.splitlines():
+            if "**Supersedes**" not in line:
+                continue
+            body = line.split("**Supersedes**", 1)[1]
+            for seg in re.split(r"[;；]", body):
+                ids = re.findall(r"ADR-\d{4}", seg)
+                if not ids:
+                    continue
+                adr_id = ids[0]
+                for m in re.finditer(r"Decision\s+(\d+)", seg):
+                    claims.add((adr_id, f"Decision {m.group(1)}"))
+                for m in re.finditer(r":\d+-\d+", seg):
+                    claims.add((adr_id, m.group(0)))
+    return claims
+
+
+def check_superseded_citations(files: list[Path]) -> list[str]:
+    """Report live citations of superseded ADR clauses.
+
+    Fail-closed: zero files scanned is itself a finding.
+    """
+    findings: list[str] = []
+    scanned = 0
+    for path in files:
+        rel = _rel(path)
+        if rel.startswith(SUPERSEDED_EXCLUDED_PREFIXES):
+            continue
+        scanned += 1
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for lineno, line in enumerate(text.splitlines(), 1):
+            hits = [
+                f"{adr_id} {term}"
+                for adr_id, term in SUPERSEDED_TERMS
+                if _line_cites_term(line, adr_id, term)
+            ]
+            if not hits:
+                continue
+            if any(marker in line for marker in SUPERSEDED_NARRATIVE_MARKERS):
+                continue
+            if any(
+                wl_file == rel and wl_substr in line
+                for wl_file, wl_substr in SUPERSEDED_WHITELIST
+            ):
+                continue
+            findings.append(
+                f"{rel}:{lineno}: cites superseded ADR clause: {hits[0]}"
+            )
+    if scanned == 0:
+        findings.append(
+            "superseded-citations: 0 files scanned (scan roots wrong?)"
+        )
+    for adr_id, term in sorted(_adr_superseded_claims() - set(SUPERSEDED_TERMS)):
+        findings.append(
+            f"superseded-citations: ADR corpus declares Supersedes "
+            f"{adr_id} {term} but SUPERSEDED_TERMS lacks it"
+        )
+    return findings
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="markdown drift checker")
     parser.add_argument("--all", action="store_true", help="scan every root in SCAN_ROOTS")
@@ -488,6 +603,15 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="check schema FILE versions not written as payload field values",
     )
+    parser.add_argument(
+        "--superseded-citations",
+        action="store_true",
+        help=(
+            "check live citations of superseded ADR clauses "
+            "(known blind spot: bare `(Decision N)` citations are NOT covered; "
+            "directories excluded: docs/adr/**, openspec/**)"
+        ),
+    )
     parser.add_argument("paths", nargs="*", help="scan only these files/dirs")
     args = parser.parse_args(argv)
 
@@ -497,6 +621,7 @@ def main(argv: list[str] | None = None) -> int:
         and not args.adr_refs
         and not args.guide_names
         and not args.schema_labels
+        and not args.superseded_citations
         and not args.paths
     ):
         parser.error("nothing to do: pass --all / --versions / --adr-refs / paths")
@@ -518,6 +643,8 @@ def main(argv: list[str] | None = None) -> int:
         findings.extend(check_guide_names(files))
     if args.schema_labels:
         findings.extend(check_schema_version_labels(files))
+    if args.superseded_citations:
+        findings.extend(check_superseded_citations(files))
 
     for f in findings:
         print(f"❌ {f}")

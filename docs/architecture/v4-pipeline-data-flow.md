@@ -623,7 +623,7 @@ rdd-quick P1 (mode a, reads planner-handoff.json::recommended_route)
 | rdd-builder P0: recommended_route != simple but user picks 5 | warn-but-continue | `.rddf-quick-context.json.planner_advisory.rationale` records user override |
 | rdd-builder P0 (per ADR-0049): LLM dispatch_quick_review detects "complex" | phase0_approval.sh case 5 emits warning | user already chose 5; HARD pause preserved; `forced_by_user=true` recorded |
 | rdd-builder P0 (per ADR-0049): LLM disagrees with planner advisory | prose marks `Agreement: no` | routing unchanged (advisory priority); user reviews LLM concerns before decision |
-| rdd-builder P0 (per ADR-0049): improvement file missing | AI agent reports missing primary data source | user must run `rddf planner attach <change>` first to create improvement 5-段 |
+| rdd-builder P0 (per ADR-0065): proposal.md 与 improvement 均缺失 | AI agent reports missing primary data source（E1） | user must provide one of them；proposal.md 存在时是合法主流程（不需要 improvement） |
 | rdd-quick P1: planner-handoff missing | mode (a) entry | falls back to mode (b) self-triage |
 | rdd-quick P2: needs worktree but can't | TDD step fails | abort, escalate to builder P0 |
 | rdd-verifier: implementation_gap | verdict = 1 | back-route to builder P2 (retry, max 3) |
