@@ -274,7 +274,6 @@
 
 
 
-| [add-ai-context-bootstrap-exclusion](improvements/add-ai-context-bootstrap-exclusion.md) | P2 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + 修订 · metis 真审查 1 轮）—— **范围收窄**：落点改为 `project.yaml` 的 `doctor.ai_context`（`.rddf/config` 冲突）；**砍掉 `external`** 只留 `disabled` + 必填 reason；只 gate「有文件无块」这一条 WARNING 分支；check 与 `rddf setup ai-context` 共用检测逻辑 ⇒ 写侧分叉另案 backlog |
 
 
 | [fix-doctor-review-debt-vendor-skip](improvements/fix-doctor-review-debt-vendor-skip.md) | P2 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + 修订 · metis 真审查 1 轮）—— 定案「名字枚举 + `project.yaml` 可扩展」，**否决**「含 `.git` 判定」（会静默吞掉把核心源码放 submodule 的仓）；写死顺序契约（内置跳过 > allowlist > 扫描）；「删掉排除项复现」的变异测试 AC 换成两条正向对照 + 「只对顶层生效」 |
@@ -340,6 +339,7 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [add-ai-context-bootstrap-exclusion](improvements/add-ai-context-bootstrap-exclusion.md) | P2 | 2026-12-15 | 已实施 |
 | [add-review-debt-vocabulary-config](improvements/add-review-debt-vocabulary-config.md) | P2 | 2026-12-15 | 已实施 |
 | [fix-plan-tdd-archive-name-and-recency](improvements/fix-plan-tdd-archive-name-and-recency.md) | P2 | 2026-12-15 | 已实施 |
 | [fix-layout-class-mismatch-missing-entry](improvements/fix-layout-class-mismatch-missing-entry.md) | P2 | 2026-12-15 | 已实施 |
