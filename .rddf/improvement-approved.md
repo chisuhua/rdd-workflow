@@ -267,7 +267,6 @@
 
 
 
-| [fix-arch-audit-adr-pattern-hardcoded](improvements/fix-arch-audit-adr-pattern-hardcoded.md) | P1 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + 修订 · metis 真审查 1 轮）—— **危害收窄**：门控 `arch_done_gate.sh:45-46` 已用 `DISCOVERED_ADR_PATTERN` ⇒ **门控是对的、诊断是错的**（不动 gate）；修订为「单一发现函数 + 两个消费者」，并把 `:118` 的编号正则盲点（`latest: ADR-0000`）纳入；AC-3 的「v1/v2 handoff」是构造不存在的工件（`adr_pattern` 自 v1 即 required）⇒ 改为 handoff 缺失 / 空串 / 非法 glob 三条真实回退 |
 
 
 | [fix-layout-class-mismatch-missing-entry](improvements/fix-layout-class-mismatch-missing-entry.md) | P2 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + 修订 · metis 真审查 1 轮）—— 事实核验通过；`state` 的 `required_when="always"` ⇒ 加存在性门是「双报变单报」不是「少报」；修订：门的数据源写死为 `present`，新增「双报变单报」判据，本仓恒真的 AC-3 换成临时仓判别 |
@@ -345,6 +344,7 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [fix-arch-audit-adr-pattern-hardcoded](improvements/fix-arch-audit-adr-pattern-hardcoded.md) | P1 | 2026-12-15 | 已实施 |
 | [fix-doctor-state-schema-root](improvements/fix-doctor-state-schema-root.md) | P1 | 2026-12-15 | 已实施 |
 | [wire-builder-acfail-routing-to-planner-feedback](improvements/wire-builder-acfail-routing-to-planner-feedback.md) | P2 | 2026-12-15 | 已实施 |
 | [add-planner-feedback-kind-checks](improvements/add-planner-feedback-kind-checks.md) | P2 | 2026-12-15 | 已实施 |
