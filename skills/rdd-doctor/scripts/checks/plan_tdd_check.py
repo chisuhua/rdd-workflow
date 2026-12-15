@@ -43,8 +43,26 @@ _PLAN_DIR_REL = Path(".rddf") / "plans"
 _HISTORICAL_THRESHOLD_DAYS = 30
 _GIT_LOG_TIMEOUT_SECONDS = 30
 _GIT_TS_MARKER = "@@@"
-# `openspec archive` prefixes archived directories with the date.
+# `openspec archive` prefixes archived directories with the date; other
+# projects use a date suffix instead (`<change>-YYYY-MM-DD`) — strip both.
 _ARCHIVE_DATE_PREFIX = re.compile(r"^\d{4}-\d{2}-\d{2}-")
+_ARCHIVE_DATE_SUFFIX = re.compile(r"-\d{4}-\d{2}-\d{2}$")
+
+
+def _strip_archive_date(name: str) -> str:
+    name = _ARCHIVE_DATE_PREFIX.sub("", name)
+    return _ARCHIVE_DATE_SUFFIX.sub("", name)
+
+
+def _matches_change_prefix(name: str, stem: str) -> bool:
+    """True when ``name`` equals ``stem`` or extends it at a '-' boundary."""
+    return name == stem or name.startswith(stem + "-")
+
+
+def _matched_archive(plan_stem: str, archived: Set[str]) -> str | None:
+    """Deterministic (sorted) first archived change matching the plan stem."""
+    matches = sorted(a for a in archived if _matches_change_prefix(a, plan_stem))
+    return matches[0] if matches else None
 
 
 def _active_changes(project_root: Path) -> Set[str]:
@@ -86,8 +104,8 @@ def _active_changes(project_root: Path) -> Set[str]:
     return active
 
 
-def _git_last_commit_ts(project_root: Path) -> Dict[str, int] | None:
-    """Map ``{plan file name: unix timestamp of its last commit}``.
+def _git_creation_commit_ts(project_root: Path) -> Dict[str, int] | None:
+    """Map ``{plan file name: unix timestamp of its earliest commit}``.
 
     One single ``git log`` pass — calling it per file would mean 100+
     subprocesses. Returns ``None`` when git cannot answer (not a repo, git
@@ -126,7 +144,7 @@ def _git_last_commit_ts(project_root: Path) -> Dict[str, int] | None:
         name = path.rsplit("/", 1)[-1]
         if name.endswith(".md"):
             previous = stamps.get(name)
-            if previous is None or timestamp > previous:
+            if previous is None or timestamp < previous:
                 stamps[name] = timestamp
     return stamps
 
@@ -149,7 +167,7 @@ def _archived_change_names(project_root: Path) -> Set[str]:
     for entry in archive_dir.iterdir():
         if not entry.is_dir():
             continue
-        name = _ARCHIVE_DATE_PREFIX.sub("", entry.name)
+        name = _strip_archive_date(entry.name)
         if name:
             archived.add(name)
     return archived
@@ -157,11 +175,12 @@ def _archived_change_names(project_root: Path) -> Set[str]:
 
 def _is_in_scope(plan_file: Path, active: Set[str], archived: Set[str],
                  stamps: Dict[str, int] | None, cutoff: float) -> bool:
-    if plan_file.stem in archived:
+    stem = plan_file.stem
+    if any(_matches_change_prefix(a, stem) for a in active):
+        return True
+    if _matched_archive(stem, archived) is not None:
         # Positively archived ⇒ the plan is history, never re-executed.
         return False
-    if plan_file.stem in active:
-        return True
     if stamps is None:
         return True
     timestamp = stamps.get(plan_file.name)
@@ -180,7 +199,7 @@ def run(project_root: Path | None = None) -> List[Finding]:
 
     active = _active_changes(project_root)
     archived = _archived_change_names(project_root) - active
-    stamps = _git_last_commit_ts(project_root)
+    stamps = _git_creation_commit_ts(project_root)
     cutoff = time.time() - _HISTORICAL_THRESHOLD_DAYS * 24 * 60 * 60
 
     findings: List[Finding] = []

@@ -189,3 +189,107 @@ def test_archive_dir_without_date_prefix_is_recognised(tmp_path, monkeypatch):
 
     monkeypatch.setenv("RDDF_PROJECT_ROOT", str(tmp_path))
     assert run_check(tmp_path) == []
+
+
+# ── 归档命名双向剥日期 + 前缀边界 + creation 时间 (fix-plan-tdd-archive-name-and-recency) ──
+
+def _make_archive_dir_named(root: Path, dirname: str) -> None:
+    d = root / "openspec" / "changes" / "archive" / dirname
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "tasks.md").write_text("## Tasks\n- [x] t\n")
+
+
+def test_archive_dir_with_date_suffix_is_skipped(tmp_path, monkeypatch):
+    """AC-1: 归档目录名是 <change>-<YYYY-MM-DD>（日期后缀）⇒ plan 不报。"""
+    from checks.plan_tdd_check import run as run_check, _archived_change_names
+
+    _write_plan(tmp_path, "wave-3-finetune-base-model-pilot-phase1")
+    _make_archive_dir_named(
+        tmp_path, "wave-3-finetune-base-model-pilot-phase1-2026-09-23"
+    )
+    assert "wave-3-finetune-base-model-pilot-phase1" in _archived_change_names(tmp_path)
+    monkeypatch.setenv("RDDF_PROJECT_ROOT", str(tmp_path))
+    assert run_check(tmp_path) == []
+
+
+def test_archive_prefix_boundary(tmp_path, monkeypatch):
+    """AC-2: prefix boundary `stem + '-'`; non-boundary prefix must still report."""
+    from checks.plan_tdd_check import run as run_check
+
+    # foo + archived foo-phase1 ⇒ skipped
+    _write_plan(tmp_path, "foo")
+    _make_archive_dir(tmp_path, "foo-phase1")
+    monkeypatch.setenv("RDDF_PROJECT_ROOT", str(tmp_path))
+    assert run_check(tmp_path) == []
+
+    # bar-amend vs archived bar-amendments-x ⇒ NOT a prefix boundary ⇒ still reported
+    (tmp_path / ".rddf" / "plans" / "foo.md").unlink()
+    _write_plan(tmp_path, "bar-amend")
+    _make_archive_dir(tmp_path, "bar-amendments-x")
+    findings = run_check(tmp_path)
+    assert len(findings) == 1 and "bar-amend" in findings[0].file
+
+
+def test_creation_time_used_for_recency(tmp_path, monkeypatch):
+    """AC-3: recency is creation time (min), so a later governance commit doesn't revive it."""
+    from datetime import datetime, timedelta, timezone
+
+    from checks.plan_tdd_check import run as run_check
+
+    _init_repo(tmp_path)
+    old = (datetime.now(timezone.utc) - timedelta(days=90)).isoformat()
+    today = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
+
+    # A: one commit 90 days ago ⇒ out of scope
+    _write_plan(tmp_path, "plan-a")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-qm", "plan a", when=old)
+
+    # B: created 90 days ago, touched 1 day ago ⇒ still out of scope (creation = min)
+    _write_plan(tmp_path, "plan-b")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-qm", "plan b", when=old)
+    (tmp_path / ".rddf" / "plans" / "plan-b.md").write_text("# touched\n")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-qm", "touch b", when=today)
+
+    # C: created 1 day ago ⇒ in scope
+    _write_plan(tmp_path, "plan-c")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-qm", "plan c", when=today)
+
+    _write_state(tmp_path, [{"name": "something-else", "status": "archived"}])
+    monkeypatch.setenv("RDDF_PROJECT_ROOT", str(tmp_path))
+    findings = run_check(tmp_path)
+    files = [Path(f.file).stem for f in findings]
+    assert files == ["plan-c"], files
+
+
+def test_untracked_plan_stays_in_scope(tmp_path, monkeypatch):
+    """AC-5①: an untracked plan (no commits) stays in scope."""
+    from checks.plan_tdd_check import run as run_check
+
+    _init_repo(tmp_path)
+    _write_plan(tmp_path, "untracked-plan")
+    _write_state(tmp_path, [{"name": "other", "status": "archived"}])
+    monkeypatch.setenv("RDDF_PROJECT_ROOT", str(tmp_path))
+    assert len(run_check(tmp_path)) == 1
+
+
+def test_active_prefix_takes_priority_over_archived_prefix(tmp_path, monkeypatch):
+    """AC-6①: active family member matching the prefix wins over archived prefix."""
+    from checks.plan_tdd_check import run as run_check
+
+    _write_plan(tmp_path, "fam")
+    _make_archive_dir(tmp_path, "fam-phase1")
+    _write_state(tmp_path, [{"name": "fam-phase2", "status": "in_worktree"}])
+    monkeypatch.setenv("RDDF_PROJECT_ROOT", str(tmp_path))
+    assert len(run_check(tmp_path)) == 1
+
+
+def test_archive_match_is_deterministic_sorted_first():
+    """AC-6②: multiple prefix hits ⇒ sorted(archived) first match (deterministic)."""
+    from checks.plan_tdd_check import _matched_archive
+
+    assert _matched_archive("foo", {"foo-b", "foo-a", "unrelated"}) == "foo-a"
+    assert _matched_archive("foo", {"bar"}) is None
