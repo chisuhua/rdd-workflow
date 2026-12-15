@@ -155,6 +155,8 @@ def run(project_root: Path | None = None) -> List[Finding]:
                 if fnmatch.fnmatchcase(name, e.path)
             ]
         else:
+            if e.path not in present:
+                continue
             targets = [e.path]
         for target in targets:
             ignored = _is_ignored(project_root, target, e.kind)
