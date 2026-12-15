@@ -11,8 +11,7 @@
 roadmap_ref:
   project_id: 多方对称 + 回归 (P1-P3, 后续)
   phase: phase-4
-状态: 已批准（2026-12-14 · planner 批次审查通过 + 修订（recency 判据收敛为 creation 时间 / 边界门替换长度门）· metis
-  真审查 1 轮）
+状态: "✅ **已完成并归档**（2026-12-15 归档） · 原记录：已批准（2026-12-14 · planner 批次审查通过 + 修订（recency 判据收敛为 creation 时间 / 边界门替换长度门）· metis 真审查 1 轮）"
 ---
 
 **优先级**: P2 | **来源**: 2026-12-14 spoke 仓实测（归档命名是日期后缀；治理提交重置 recency） | **阶段**: phase-4 | **分类**: core-impl | **类型**: bugfix

@@ -270,7 +270,6 @@
 
 
 
-| [fix-plan-tdd-archive-name-and-recency](improvements/fix-plan-tdd-archive-name-and-recency.md) | P2 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + 修订 · metis 真审查 1 轮）—— 事实核验通过；修订：recency 判据收敛为 **creation 时间**（取 min，不切 `%at`/`%ct`），「diff 触及非注释行」降为 Rejected（需词法分析、不可测）；边界规则二选一为 `stem + "-"` 边界（移除长度门）；`active` 也参与前缀比较且优先；补 untracked / 非 git 仓的保守方向回归 |
 
 
 | [add-review-debt-vocabulary-config](improvements/add-review-debt-vocabulary-config.md) | P2 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + 修订 · metis 真审查 1 轮）—— **落点冲突已解**：`.rddf/config/**` 是「rdd 不读不写不校验」的外部工具区 ⇒ 改落 `.rddf/review-debt-exemptions.txt`（顶层，同 `deferral-exemptions.txt` 形态）+ 同步登记 `RDFF_LAYOUT`；行尾注释**不剥离**（既有 `load_exemptions` 语义）⇒ 既不匹配该文件、又会被报 stale；AC-2 改集合比对、AC-3 拆两条 |
@@ -342,6 +341,7 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [fix-plan-tdd-archive-name-and-recency](improvements/fix-plan-tdd-archive-name-and-recency.md) | P2 | 2026-12-15 | 已实施 |
 | [fix-layout-class-mismatch-missing-entry](improvements/fix-layout-class-mismatch-missing-entry.md) | P2 | 2026-12-15 | 已实施 |
 | [fix-verifier-staged-context-anchor](improvements/fix-verifier-staged-context-anchor.md) | P2 | 2026-12-15 | 已实施 |
 | [fix-arch-audit-adr-pattern-hardcoded](improvements/fix-arch-audit-adr-pattern-hardcoded.md) | P1 | 2026-12-15 | 已实施 |
