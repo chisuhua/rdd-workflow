@@ -282,7 +282,6 @@
 
 
 
-| [add-layout-user-check-handoff-dirs](improvements/add-layout-user-check-handoff-dirs.md) | P3 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + 修订 · metis 真审查 1 轮）—— 事实核验通过；定案**源码登记**两条（否决 `layout.extra_user_dirs`：与「manifest 是唯一声明点」冲突 + 改 `rddf layout --json` 对外契约）；**三处同步**（manifest + `test_rddf_layout.py` 的精确 expected 表 + `rddf-layout.md` 的表）**外加一条 doc 表 ↔ manifest 全等测试**（顺带修掉已存在的 `commit-gate.json` / `deferral-exemptions.txt` 两条漂移）；严重度是 INFO，收益是消掉不可执行的建议 |
 
 
 | [cleanup-rddf-session-residue](improvements/cleanup-rddf-session-residue.md) | P3 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + 修订 · metis 已审 · **前置：architect 裁决 AC-4 的版本谱系**）—— ①②③④ 事实核验通过；修订：② 的「零调用方」需限定（`tests/integration/test_rddf_sessions_gc.bats` 是其唯一消费者且用**旧 schema 键**造 fixture ⇒ 删除须同批删该 bats，接线须改读键）；④ 的版本矛盾比原稿多一层（`sessions_schema.json:3` const=v3 vs `:19` 自述 v4）⇒ 裁决问题补全 |
@@ -335,6 +334,7 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [add-layout-user-check-handoff-dirs](improvements/add-layout-user-check-handoff-dirs.md) | P3 | 2026-12-15 | 已实施 |
 | [fix-doctor-baseline-freshness-spoke-script](improvements/fix-doctor-baseline-freshness-spoke-script.md) | P3 | 2026-12-15 | 已实施 |
 | [fix-theme-doc-p0-source-contract-drift](improvements/fix-theme-doc-p0-source-contract-drift.md) | P2 | 2026-12-15 | 已实施 |
 | [fix-feature-view-active-fragment-no-change](improvements/fix-feature-view-active-fragment-no-change.md) | P2 | 2026-12-15 | 已实施 |

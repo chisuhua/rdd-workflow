@@ -6,8 +6,7 @@
 分类: feature
 类型: feature
 主题: rdd-layout / 用户目录
-状态: 已批准（2026-12-14 · planner 批次审查通过 + 修订（定案源码登记 + 三处同步 + anti-drift 测试）· metis 真审查
-  1 轮）
+状态: "✅ **已完成并归档**（2026-12-15 归档） · 原记录：已批准（2026-12-14 · planner 批次审查通过 + 修订（定案源码登记 + 三处同步 + anti-drift 测试）· metis 真审查 1 轮）"
 roadmap_ref:
   project_id: 多方对称 + 回归 (P1-P3, 后续)
   phase: phase-4
