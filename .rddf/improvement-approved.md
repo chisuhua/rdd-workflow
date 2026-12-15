@@ -278,7 +278,6 @@
 
 
 
-| [fix-feature-view-active-fragment-no-change](improvements/fix-feature-view-active-fragment-no-change.md) | P2 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + 修订 · metis 真审查 1 轮）—— 事实核验通过，并**补强**：`feat-*` 是产品**自身**的 fragment 命名惯例 ⇒ 派生正则（只认 `feature-`）与产品自身不一致；修订：路线收敛为「前缀扩展 + doctor 分级」（否决播种与「文档钉死」），前缀扩展须**两处副本同改**，并新增**收敛路径**判据（doctor 读的是已落盘的 `feature_view` ⇒ 不重算不会自动修好真实 spoke） |
 
 
 | [fix-doctor-baseline-freshness-spoke-script](improvements/fix-doctor-baseline-freshness-spoke-script.md) | P3 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + 修订 · metis 真审查 1 轮）—— 「三选一」收敛为 **opt-in 单一开关**（`project.yaml doctor.baseline_freshness.enabled`，默认关）；「采纳」信号**不用「文件存在」**（spoke 可能建了基线却无消费者 ⇒ 反而开始报 stale）；未采纳时给 INFO（可与「被静默关掉」区分）；②③ 降为 Rejected（「fix_hint 可执行」不可机判） |
@@ -338,6 +337,7 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [fix-feature-view-active-fragment-no-change](improvements/fix-feature-view-active-fragment-no-change.md) | P2 | 2026-12-15 | 已实施 |
 | [fix-doctor-review-debt-vendor-skip](improvements/fix-doctor-review-debt-vendor-skip.md) | P2 | 2026-12-15 | 已实施 |
 | [add-ai-context-bootstrap-exclusion](improvements/add-ai-context-bootstrap-exclusion.md) | P2 | 2026-12-15 | 已实施 |
 | [add-review-debt-vocabulary-config](improvements/add-review-debt-vocabulary-config.md) | P2 | 2026-12-15 | 已实施 |
