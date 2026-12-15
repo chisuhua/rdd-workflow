@@ -151,3 +151,44 @@ def test_invalid_entries_fail_closed(tmp_path):
     assert ("tools/win.py", 1) in _flagged(findings)
     stale = [f for f in findings if f.category == "review-debt"]
     assert len(stale) == 3
+
+
+# ---------------------------------------------------------------------------
+# vendor top-level dirs are skipped by default (fix-doctor-review-debt-vendor-skip)
+# ---------------------------------------------------------------------------
+
+def test_vendor_top_level_dirs_are_skipped(tmp_path):
+    """AC-1 / AC-4①: vendor top-level dirs (third_party/vendor/external) are not scanned."""
+    for d in ("third_party", "vendor", "external"):
+        _write(tmp_path, f"{d}/x/a.py", "# TODO: vendored marker\n")
+    _write(tmp_path, "src/a.py", "# TODO: product marker\n")
+
+    findings = review_debt_check.run(tmp_path)
+    files = {f.file for f in findings}
+    assert files == {"src/a.py"}, files
+
+
+def test_vendor_skip_only_applies_to_top_level(tmp_path):
+    """AC-2: nested src/third_party/a.py is still scanned (rel.parts[0] only)."""
+    _write(tmp_path, "src/third_party/a.py", "# TODO: nested marker\n")
+    findings = review_debt_check.run(tmp_path)
+    assert {f.file for f in findings} == {"src/third_party/a.py"}
+
+
+def test_configured_vendor_dirs_extend_builtin_skip(tmp_path):
+    """project.yaml doctor.review_debt.vendor_dirs adds project-specific vendor dirs."""
+    _write(tmp_path, "deps_fork/x.py", "# TODO: vendored\n")
+    _write(tmp_path, ".rddf/project.yaml", "doctor:\n  review_debt:\n    vendor_dirs:\n      - deps_fork\n")
+    assert review_debt_check.run(tmp_path) == []
+
+
+def test_builtin_vendor_skip_beats_allowlist(tmp_path):
+    """AC-5: built-in skip > allowlist (allowlist cannot bring vendor back)."""
+    _write(tmp_path, "third_party/x/a.py", "# TODO: vendored\n")
+    _write(tmp_path, ".rddf/review-debt-exemptions.txt", "third_party/x/a.py\n")
+    _write(tmp_path, ".rddf/project.yaml", "doctor:\n  review_debt:\n    vendor_dirs:\n      - third_party\n")
+    findings = review_debt_check.run(tmp_path)
+    # not reported as debt (built-in skip wins); the allowlist entry is stale
+    assert not any(f.category == "review-debt.unticketed-marker" for f in findings)
+    stale = [f for f in findings if f.category == "review-debt"]
+    assert {f.snippet for f in stale} == {"third_party/x/a.py"}
