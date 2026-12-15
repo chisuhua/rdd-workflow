@@ -208,7 +208,7 @@ rdd-builder Phase 0: Approval Gate (HARD pause, LLM-augmented per ADR-0049)
 变更: <change-name>
 Planner advisory: recommended_route = simple|complex|unknown
 LLM assessment: simple|complex|unknown (per ADR-0049 Pre-flight Reasoning)
-AC 数量: N 个 (from .rddf/improvements/<change>.md ## Acceptance, primary data source)
+AC 数量: N 个 (from openspec/changes/<change>/proposal.md ## 验收标准，存在则优先；proposal 是骨架（0 条 AC）时才回落 improvement)
 
 💡 推荐选项 (per planner advisory + LLM agreement):
    - 三者一致 (advisory=simple AND LLM=simple AND AC ≤ 2)
@@ -228,15 +228,17 @@ AC 数量: N 个 (from .rddf/improvements/<change>.md ## Acceptance, primary dat
 ══════════════════════════════════════════════
 ```
 
-### v4.0.2 (planned) — LLM-augmented P0 (per ADR-0049)
+### v4.0.2 — LLM-augmented P0 (per ADR-0049)
+
+（**已实施**；数据源契约已由 ADR-0065 对齐）
 
 Per [ADR-0049](../adr/ADR-0049-rdd-builder-phase0-llm-integration.md), P0 引入 LLM Pre-flight Reasoning：
 
-**LLM 数据源** (per ADR-0049 Decision 4)：
+**LLM 数据源** (per ADR-0065 Decision 1)：
 - **PRIMARY**: `.rddf/improvements/<change>.md` 5 段 (Why/What/How/Acceptance/Capabilities)
 - **SECONDARY**: `.rddf/state/.planner-handoff.json::recommended_route`
 - **TERTIARY**: `.rddf/state/.planner-state.json::active_projects`
-- **FALLBACK**: `openspec/changes/<change>/proposal.md` (仅当 improvement 缺失)
+- **AC 计数源**: `openspec/changes/<change>/proposal.md`（存在则优先；proposal 是骨架（0 条 AC）时才回落 improvement 的 `## 验收标准`）
 - **ALWAYS**: `docs/adr/ADR-*.md` (架构约束检查)
 
 **触发边界** (Decision 1)：
@@ -250,7 +252,7 @@ Per [ADR-0049](../adr/ADR-0049-rdd-builder-phase0-llm-integration.md), P0 引入
 - LLM 与 advisory 冲突时 prose 显式标记但不改变 routing
 - 冲突时**暂停问用户**（per 用户 UX 需求）
 
-### v4.0.2.1 (planned) — 全自动决策模式 (per 用户 UX 需求 2026-09-10)
+### v4.0.2.1 — 全自动决策模式 (per 用户 UX 需求 2026-09-10)
 
 **用户诉求**: rdd-builder / rdd-quick **用户不接入，全程自动推进**。AI 代理基于所有信号自动选 1-5。
 

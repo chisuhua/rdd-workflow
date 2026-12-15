@@ -264,6 +264,7 @@ run_md_links_gate() {
              python3 tests/scripts/check_md_links.py --versions docs/architecture && \
              python3 tests/scripts/check_md_links.py --guide-names docs/architecture && \
              python3 tests/scripts/check_md_links.py --schema-labels && \
+             python3 tests/scripts/check_md_links.py --superseded-citations && \
              python3 _lib/adr_index_generator.py --check'
 }
 
