@@ -43,6 +43,31 @@ _STATE_FILES = {
 }
 
 
+_PACKAGE_SCHEMA_DIR = _PACKAGE_ROOT / "_lib" / "schemas"
+
+
+def _resolve_schema_dir(project_root: Path) -> Path:
+    """Resolve the directory that holds state JSON schemas.
+
+    Project-root layout wins when present (``<project_root>/_lib/schemas``),
+    otherwise the package's own ``_lib/schemas`` is used. A project-root
+    ``_lib`` that symlinks to the package root resolves to the same dir.
+    """
+    candidate = Path(project_root).resolve() / "_lib" / "schemas"
+    if candidate.is_dir():
+        return candidate.resolve()
+    return _PACKAGE_SCHEMA_DIR.resolve()
+
+
+def _resolve_schema_file(project_root: Path, schema_name: str) -> Path | None:
+    """Per-file resolution: project override first, package fallback."""
+    for base in (_resolve_schema_dir(project_root), _PACKAGE_SCHEMA_DIR.resolve()):
+        candidate = base / schema_name
+        if candidate.is_file():
+            return candidate
+    return None
+
+
 def _build_schema_registry(schema_path: Path) -> Registry:
     """Load all sibling *.json schemas into a referencing.Registry.
 
@@ -128,7 +153,12 @@ def _check_tasks_total_presence(project_root: Path) -> List[Finding]:
     except (OSError, UnicodeDecodeError, json.JSONDecodeError):
         return findings  # schema check reports this elsewhere
 
-    for change in doc.get("changes", []):
+    changes = doc.get("changes")
+    if not isinstance(changes, list):
+        return findings  # schema check reports the shape error
+    for change in changes:
+        if not isinstance(change, dict):
+            continue
         status = change.get("status")
         if status not in ("in_worktree", "completed"):
             continue
@@ -198,16 +228,15 @@ def run(project_root: Path | None = None) -> List[Finding]:
                                 fix_hint="check events.jsonl syntax (per-line JSON)",
                             ))
             continue
-        try:
-            schema_path = resolve_real_lib_path(f"schemas/{schema_name}", project_root=project_root)
-        except LibPathNotFoundError as e:
+        schema_path = _resolve_schema_file(project_root, schema_name)
+        if schema_path is None:
             findings.append(Finding(
                 severity=Severity.WARNING,
                 category="state",
                 file=str(state_file),
                 line=None,
-                snippet=f"schema {schema_name} not found",
-                fix_hint=f"check that _lib/schemas/{schema_name} exists (real path)",
+                snippet=f"schema {schema_name} not found in package _lib/schemas",
+                fix_hint=f"check that the package's _lib/schemas/{schema_name} exists",
             ))
             continue
         try:

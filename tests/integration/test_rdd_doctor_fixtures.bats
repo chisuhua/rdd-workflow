@@ -47,5 +47,5 @@ EOF
 @test "doctor: --category state on diseased fixture finds state JSON drift" {
     cd "$FIXTURE_DISEASED"
     run env RDDF_PROJECT_ROOT="$FIXTURE_DISEASED" bash "$DOCTOR_SH" --category state
-    [[ "$output" == *"schema iteration_schema.json not found"* ]]
+    [[ "$output" == *"'current_phase' is a required property"* ]]
 }

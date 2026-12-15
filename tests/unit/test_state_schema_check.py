@@ -13,7 +13,9 @@ _CHECKS_DIR = _SCRIPTS_DIR / "checks"
 sys.path.insert(0, str(_SCRIPTS_DIR))
 
 from doctor_render import Finding, Severity  # noqa: E402
-from checks.state_schema_check import _STATE_FILES, run as run_check  # noqa: E402
+from checks.state_schema_check import _STATE_FILES, _resolve_schema_dir, run as run_check  # noqa: E402
+
+_PACKAGE_SCHEMA_DIR = Path(__file__).parent.parent.parent / "_lib" / "schemas"
 
 
 def _write_state(tmp_path: Path, name: str, data: dict) -> Path:
@@ -254,5 +256,77 @@ def test_sessions_document_missing_sessions_key_is_critical(tmp_path: Path, monk
     _setup_sessions_schema(tmp_path)
     _write_state(tmp_path, "sessions.json", {"version": 1})
     monkeypatch.setenv("RDDF_PROJECT_ROOT", str(tmp_path))
+    findings = run_check(project_root=tmp_path)
+    assert any(f.severity == Severity.CRITICAL for f in findings)
+
+
+def _minimal_valid_states() -> dict:
+    return {
+        "iteration.json": {
+            "version": 5,
+            "updated_at": "2026-01-01T00:00:00+00:00",
+            "current_phase": "default",
+            "changes": [],
+        },
+        "sessions.json": {"version": 1, "sessions": []},
+        ".cross-repo-deps-cache.json": {
+            "version": 1,
+            "cache_generated_at": "2026-01-01T00:00:00+00:00",
+            "spokes": [],
+            "dependency_graph": {"nodes": [], "edges": []},
+        },
+    }
+
+
+def test_resolve_schema_dir_falls_back_to_package(tmp_path: Path):
+    """无 _lib/ 的项目 ⇒ 返回包根 _lib/schemas（项目根优先、回落包根）。"""
+    resolved = _resolve_schema_dir(tmp_path).resolve()
+    assert resolved == _PACKAGE_SCHEMA_DIR.resolve()
+
+
+def test_resolve_schema_dir_project_override(tmp_path: Path):
+    """项目根有 _lib/schemas/iteration_schema.json ⇒ 返回项目根那份（override）。"""
+    project_schemas = tmp_path / "_lib" / "schemas"
+    project_schemas.mkdir(parents=True)
+    (project_schemas / "iteration_schema.json").write_text("{}")
+    resolved = _resolve_schema_dir(tmp_path).resolve()
+    assert resolved == project_schemas.resolve()
+
+
+def test_resolve_schema_dir_symlink_equivalence(tmp_path: Path):
+    """项目根 _lib 是指向包根的 symlink ⇒ resolve() 后与包根契约等价。"""
+    pkg_root = Path(__file__).parent.parent.parent
+    (tmp_path / "_lib").symlink_to(pkg_root / "_lib", target_is_directory=True)
+    resolved = _resolve_schema_dir(tmp_path).resolve()
+    assert resolved == _PACKAGE_SCHEMA_DIR.resolve()
+
+
+def test_no_lib_project_no_schema_not_found(tmp_path: Path):
+    """无 _lib/ 的临时项目 ⇒ 三个已知 state 文件不产生 schema not found。"""
+    for name, data in _minimal_valid_states().items():
+        _write_state(tmp_path, name, data)
+    findings = run_check(project_root=tmp_path)
+    assert not any("not found" in f.snippet for f in findings), [
+        f.snippet for f in findings
+    ]
+
+
+def test_no_lib_project_validation_actually_runs(tmp_path: Path):
+    """无 _lib/ 的临时项目里违反 schema 的 iteration.json ⇒ 必须产出 CRITICAL。"""
+    bad = _minimal_valid_states()["iteration.json"]
+    bad["changes"] = "not-a-list"
+    _write_state(tmp_path, "iteration.json", bad)
+    findings = run_check(project_root=tmp_path)
+    assert any(
+        f.severity == Severity.CRITICAL and "changes" in f.snippet for f in findings
+    ), [f"{f.severity}: {f.snippet}" for f in findings]
+
+
+def test_project_override_schema_used(tmp_path: Path):
+    """项目自带 _lib/schemas 时优先用它（override 语义）。"""
+    _setup_real_lib_with_iteration_schema(tmp_path)
+    data = _minimal_valid_states()["iteration.json"]
+    data["extra_field"] = 1  # 项目 schema additionalProperties: false ⇒ 应报红
+    _write_state(tmp_path, "iteration.json", data)
     findings = run_check(project_root=tmp_path)
     assert any(f.severity == Severity.CRITICAL for f in findings)
