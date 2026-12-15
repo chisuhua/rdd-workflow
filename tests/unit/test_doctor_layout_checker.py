@@ -53,3 +53,56 @@ def test_manifest_is_available_in_this_checkout():
     """Guard against the degradation path silently swallowing a broken import."""
     assert layout_check._MANIFEST_ERROR is None
     assert layout_check.RDFF_LAYOUT
+
+
+# ---------------------------------------------------------------------------
+# layout.class-mismatch existence gate (fix-layout-class-mismatch-missing-entry)
+# ---------------------------------------------------------------------------
+
+import subprocess as _subprocess
+
+
+def _layout_fixture(tmp_path, dirs=(), ignored=()):
+    (tmp_path / ".rddf").mkdir(parents=True)
+    for d in dirs:
+        (tmp_path / ".rddf" / d).mkdir(parents=True, exist_ok=True)
+    (tmp_path / ".gitignore").write_text(
+        "".join(f"{x}\n" for x in ignored) or "# empty\n", encoding="utf-8"
+    )
+    _subprocess.run(["git", "init", "-q", "."], cwd=tmp_path, check=True)
+    return tmp_path
+
+
+def _categories(findings):
+    return {f.category for f in findings}
+
+
+def test_class_mismatch_skips_absent_entries(tmp_path):
+    """AC-1: entries absent from this project must not be class-checked."""
+    _layout_fixture(tmp_path)
+    findings = layout_check.run(project_root=tmp_path)
+    assert "layout.class-mismatch" not in _categories(findings), [
+        f.snippet for f in findings if f.category == "layout.class-mismatch"
+    ]
+
+
+def test_class_mismatch_still_reports_present_violation(tmp_path):
+    """AC-2: a present runtime-only entry that is not ignored is still reported."""
+    _layout_fixture(tmp_path, dirs=("state",))
+    findings = layout_check.run(project_root=tmp_path)
+    mismatches = [f for f in findings if f.category == "layout.class-mismatch"]
+    assert len(mismatches) == 1
+    assert "state" in mismatches[0].snippet
+
+
+def test_missing_state_is_single_finding_not_class_mismatch(tmp_path):
+    """AC-4: absent state ⇒ only layout.missing-required (no class-mismatch)."""
+    _layout_fixture(tmp_path)
+    findings = layout_check.run(project_root=tmp_path)
+    assert _categories(findings) == {"layout.missing-required"}
+
+
+def test_this_repo_has_no_class_mismatch():
+    """AC-3: rdd-workflow itself emits no layout.class-mismatch."""
+    findings = layout_check.run(project_root=PROJECT_ROOT)
+    assert "layout.class-mismatch" not in _categories(findings)
