@@ -1,6 +1,7 @@
 # ADR-0040: schema v3 add session metrics opt-in 字段
 
 > **状态**: 已采纳 (2026-09-01)
+> **版本声明修订（2026-12-15）**：本篇「`sessions_schema.json` 从 v2 升级到 v3」的版本声明由 [ADR-0064](ADR-0064-session-layering-contract.md) 增补 B 修订 —— 顶层 `version.const` 是 **schema 元数据基线**（恒 `v1`），`metrics` 是 **opt-in 字段、不 bump 版本轴**；能力谱系见 `sessions_schema.json` 的 `properties.version.description`。**本篇的字段决策（新增 `metrics` + 向后兼容）不变。**
 > **日期**: 2026-09-01
 > **决策者**: sisyphus
 

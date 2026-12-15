@@ -1,6 +1,7 @@
 # ADR-0055: Guide-as-Orchestrator Session + Cross-Container Event Bus
 
 > **状态**: 已采纳 + 已实施（v4.1 release，PR 1-4）。**Superseded by ADR-0063（2026-11-19）**：仅决策 1/3/4/5 与决策 2/6 的 stage_guide 专属 per-owner 游标部分；events 总线本体保留
+> **版本声明修订（2026-12-15）**：本篇「v2 修订摘要」表第 2 行的 **schema 版本声明**（`v2 → v3` 与「ADR-0040 声称的 v3 metrics 未落地」）由 [ADR-0064](ADR-0064-session-layering-contract.md) 增补 B 修订 —— 顶层 `version.const` 是 **schema 元数据基线**（恒 `v1`），能力谱系见 `sessions_schema.json` 的 `properties.version.description`；该行记「metrics 未落地」是**当时的事实错误**（metrics 已于 2026-09-01 的 `e6b95a1b` 落地）。**本篇的决策内容（`stage_guide` kind 与 events 总线）不变。**
 > **日期**: 2026-09-22
 > **决策者**: sisyphus (受用户委托起草) + Oracle (read-only 架构审查)
 > **依据**: ADR-0017 (rddf-session), ADR-0034 (rdd-verifier), ADR-0043 (v4 stage-merge), ADR-0048 (rdd-builder auto-pick), ADR-0051 (skill description convention), ADR-0040 (schema v2 注释)

@@ -1,13 +1,14 @@
 # ADR-0064: 会话四层分离 —— 执行身份归治理面、工作流状态归项目层
 
 > **Status**: 已采纳 · 已实施（2026-12-03/04：Decision 1–5 随 change-1 归档落地；Decision 6 改名随 change-2 `rename-rdd-session-bootstrap-to-boot-brief` 归档落地）
+> **增补状态**: 2026-12-15 增补 A/B **已裁决、待实施**（落地载体 = improvement `sync-session-field-rename-propagation` 与 `cleanup-rddf-session-residue` 的后续 change；判据见本篇 Verification 的 V-12 / V-13）
 > **Date**: 2026-12-02
 > **Author**: architect
-> **Amends**: ADR-0017 的四处条款 —— Decision §3（心跳与超时）、Schema (v1) 段（字段集）、并发判定的隐含前提，以及 `skills/rddf-session/scripts/rddf_session_hooks.sh` 的 owner 解析链（**不取代** ADR-0017 其余决策；ADR-0017 同步一段增补说明）
+> **Amends**: ADR-0017 的四处条款 —— Decision §3（心跳与超时）、Schema (v1) 段（字段集）、并发判定的隐含前提，以及 `skills/rddf-session/scripts/rddf_session_hooks.sh` 的 owner 解析链（**不取代** ADR-0017 其余决策；ADR-0017 同步一段增补说明）；**2026-12-15 增补 B** 另修订 ADR-0040 的**版本声明**（其 `metrics` 字段决策不变）
 > **关联 change**: improvement `align-rddf-session-delegate-identity`（`.rddf/improvements/align-rddf-session-delegate-identity.md`，2026-12-02 已批准）；openspec change 由 **rdd-builder P0** 生成（本篇不预建）。该 improvement 拆 **2 个 change**：`align-rddf-session-delegate-identity`（执行身份对齐，共享同一数据面 ⇒ 原子落地）+ `rename-rdd-session-bootstrap-to-boot-brief`（改名 + 术语，零代码耦合 ⇒ 独立回滚）
 >   **实施状态（2026-12-03）**：change-1 已归档 = `openspec/changes/archive/2026-12-03-align-rddf-session-delegate-identity/`（tasks 10/10、`iteration.json` 标 `archived`）；change-2 **已归档** = `rename-rdd-session-bootstrap-to-boot-brief`（`openspec/changes/archive/2026-12-04-rename-rdd-session-bootstrap-to-boot-brief/`；经 ADR-0065 的 `--from-improvement` 通道派生；交付边界 = **仅 AC-11**，其余 12 条由 change-1 交付 ⇒ 归属表见该 change 的 `design.md` §1；验收 13/13 pass，报告 `.rddf/reviews/rename-rdd-session-bootstrap-to-boot-brief-verify.md`）
 > **AC 映射**: 本篇 V-1 ~ V-11 ⇒ improvement `AC-1 ~ AC-13`（V-1⇒AC-1/AC-2、V-2⇒AC-1、V-3⇒AC-4、V-4⇒AC-4/AC-9、V-5⇒AC-6、V-6⇒AC-7、V-7⇒AC-8、V-8⇒（并入 AC-2 门禁）、V-9⇒AC-12、V-10⇒AC-11、V-11⇒AC-10/AC-13；反向：improvement AC-3 直读消费者 / AC-5 pair.json fail-open 为 ADR 之外的新增判据）。**已回填**：P0 生成的 proposal.md 沿用同号 `AC-1 ~ AC-13`；verifier 判定 = 12 pass / 1 partial（AC-11 归 change-2）/ 0 fail，报告 `.rddf/reviews/align-rddf-session-delegate-identity-verify.md`
-> **审稿报告**: `.rddf/reviews/adr-0064.md`
+> **审稿报告**: `.rddf/reviews/adr-0064.md`（原始篇）· `.rddf/reviews/ADR-0064-amendment-review.md`（2026-12-15 增补 A/B 的审稿记录）
 > **跨仓关联**: 治理仓（opencode 配置仓）的执行身份台账 = `lib/delegate-core.ts`（`pair.json` / `ledger.jsonl`）与 `docs/MULTI-AGENT-DESIGN.md`。本篇只定义项目侧与之对齐的消费契约，**治理仓文件零改动**（见「影响范围」）
 
 ## 背景
@@ -99,6 +100,8 @@
 | `owner_source` | 新增（可选） | owner 解析来源（见 Decision 2 取值表） |
 | `execution_scope` | 新增（可选） | `delegate` \| `local`，冻结于创建时 |
 
+> **作用域限定（2026-12-15 增补 A 补记）**：上表字段变更的作用域 = **`sessions.json` 的记录字段**。`state_vector_schema.json` 的 `session_management.active_sessions[]` 保留旧字段名 `owner_opencode_session_id`（无读者/写者 ⇒ 改名收益为零且 spoke 存量不可取证）—— 见文末「增补 A」。
+
 **版本号不 bump（理由）**：盘上 `sessions_schema.json` 的 `properties.version` 是**能力谱系描述**（v1 原始 → v2 加 `sub_phase`/`workflow_group` → v3 加 `stage_guide` → v4 加 builder/verify/quick kinds），既有整数已被占用；代码实际写出的数据 `version` 恒为 `1`。真正的格式门是 `additionalProperties: false` + `required` ⇒ **兼容读必须在归一化之后校验**，否则新字段会被 `additionalProperties` 拒绝、旧字段会被 `required` 拒绝。故本篇只改字段集与校验顺序，**不新增版本号语义**（`properties.version.description` 补记本次字段扩展即可）。
 
 **兼容读落点（选定方案 (a) 读时归一化）**：`_store.read_unlocked()` 在 jsonschema 校验**之前**做字段归一化（旧字段名 → `execution_session_id`；旧记录无 `front_session_id` / `owner_source` / `execution_scope` 时补默认值），schema 保持单字段形态（`additionalProperties: false` + `required` 含 `execution_session_id`）；写入只写新字段名。
@@ -174,6 +177,9 @@
 - [x] **V-10** 改名后：skill 目录、manifest、README 树、INSTALL 表一致，无残留指向旧名的悬空引用；排除集 = `.rddf/reviews/**` 与 `openspec/changes/archive/**`（不改）；`docs/migration/` 有迁移说明；`rddf-session` 的目录名与 skill 名未被改动。 —— 已实施：change-2 `rename-rdd-session-bootstrap-to-boot-brief`（归档 2026-12-04，实跑 `tests/integration/test_rdd_boot_brief_rename.bats` 9/9：目录/`name:`/`skills[]` 字母序/INSTALL+overview+README/迁移说明/安装布局含旧名 broken symlink 清理；`skills/rddf-session/` 未动）；**残留旧名的分类**（逐条）见该 change 的 `design.md` §2 —— 命中只剩「已标注的历史发现记述 + 本篇决策正文 + 迁移指南的映射行/替换命令 + 该 change 的计划与测试」，**无悬空的文件路径指针**（`skills/rdd-session-bootstrap/README.md` 这类路径指针已随改名更新，含 `.rddf/improvements/rddf-layout-manifest.md` 的 backing pointer）
 - [x] **V-11** `_lib/session.py` / `_lib/session_manager.py` / `_lib/session_base.py` 及其单测移除、import 契约清单同步、ADR-0010 Status 注记补齐后，全量测试无新增失败（对照 `tests/KNOWN_FAILURES.txt`）。 —— 已勾选：四模块删除（b7a8c776）+ import 契约清单/`skills/_lib` README+INDEX/`phase2_path_migrator.py` 同步 + ADR-0010 Status 注记 + `report_regression.sh` 新增失败 0
 
+- [ ] **V-12（增补 A 落地判据 · 待实施）** `state_vector_schema.json` 的 `owner_opencode_session_id` description 含「执行体」语义且点名保留字段名；`docs/architecture/multi-session.md` 有对应术语条目；`skills/rdd-env-bootstrap/SKILL.md` 与 `skills/rddf-session/scripts/rddf_session.py` 的旧表述已改述且**公开参数名未变**。 —— 未勾选：载体 = improvement `sync-session-field-rename-propagation`（AC-1/AC-3/AC-5/AC-6）
+- [ ] **V-13（增补 B 落地判据 · 待实施）** `sessions_schema.json` 顶层 `version.const == "v1"` 且其 description 指向能力谱系；`properties.version.description` 为谱系真源；`skills/rddf-session/SKILL.md`、schema description、ADR 三处指向同一表述串；`tests/unit/test_session_metrics.py` 的 const 断言改为 v1；**回归断言**：ADR-0040 与 ADR-0055 头部的修订指针行仍在位（本次已落，实施批次只需保证不被回退）。 —— 未勾选：载体 = improvement `cleanup-rddf-session-residue`（AC-4）
+
 ## References
 
 - ADR-0017 —— rddf-session（用户视角工作流会话；本篇为其增补）
@@ -183,3 +189,59 @@
 - ADR-0051 —— skill `description` 字段约定（Decision 6 的改名须同步 `description`）
 - 治理仓 `lib/delegate-core.ts` —— pair.json / 槽位 / role_class 真源（`canonicalRoot` / `slotOccupants` / `SLOT_OCCUPYING` / `slotHolder` / `readPairs` / `registerSession`）
 - 治理仓 `docs/MULTI-AGENT-DESIGN.md` —— 多 agent / 多角色现状（术语同步待另案）
+
+## 增补（2026-12-15 · architect 裁决）
+
+> 依据：improvement `sync-session-field-rename-propagation`（AC-2）与 `cleanup-rddf-session-residue`（AC-4）的「前置：architect 裁决」。两问均属本篇 Decision 域的未闭环面（Decision 5 只闭环了 `sessions.json` 数据面）。
+> 审稿记录（轮次与 finding 处置）见 `.rddf/reviews/ADR-0064-amendment-review.md`（不写在本篇正文）。
+
+### 增补 A —— `state_vector_schema.json` 的 `owner_opencode_session_id`：**保留字段名（有意的范围裁剪）+ description 固定语义**
+
+**裁决：不改字段名。** 保留 `owner_opencode_session_id`，语义由 schema description 固定为「**执行体**的 OpenCode 会话 id」（与 `sessions.json` 的 `execution_session_id` 同义）。这是**有意的范围裁剪**，**不是**「与 events 侧同族」—— events 侧的三条理由（可重建派生流 / 历史事件键已固化 / 活写者）在本 schema 上一条都不成立。
+
+**取证分级**（已证事实 vs 未证假设）：
+
+- **已证事实**：该字段在本仓**既无读者也无写者**（`_lib/core/state_vector.py` 的 `create_default()` 只建 `active_sessions: []`；全仓无读/写该字段的代码路径）；本仓**也没有 state_vector 数据文件**（真实路径 `.rddf/state/state-vector.json`，`_lib/core/defaults.py:67`；`.rddf/state/` 下无该文件），唯一校验入口 `StateVector.load` 对缺失文件直接返回 default，doctor 的 `state_vector.json` 映射键（`state_schema_check.py:29`）与真实文件名不匹配 ⇒ 校验路径在本仓是死的。
+- **未证假设**：spoke 仓可能存在含该字段的 state_vector 存量数据（不可取证）⇒ 保守不动字段名。
+⇒ 本仓改名零破坏面，但正名收益也为零（无读者/写者 ⇒ 无消费者可验证；且该记录整体是 ADR-0010 v2.1 遗留形态：`id` / `status` / `label` / `rddf_session_id`，单改一个字段名不带来内部连贯）。保留旧名 + 修 description 是成本最低的解；真正的正名属后续 change。
+
+**已知错处（实施时勿照抄）**：improvement `sync-session-field-rename-propagation.md` 把容器写成 `session_management.sessions[]`；schema 实际是 **`session_management.active_sessions[]`**（容器 `state_vector_schema.json:104`，字段本体 `:120`）。**revisit 触发条件（必须登记）**：一旦该 schema 出现**写者或读者**，重开本裁决；届时须同批为 `active_sessions[]` 条目补 `front_session_id` / `owner_source` / `execution_scope` 三字段（现 `additionalProperties: false` 装不下 Decision 5 的四字段记录）。
+
+**实施判据**（由 `sync-session-field-rename-propagation` 落地）：
+
+1. `state_vector_schema.json` 该字段 description 写明：值为**执行体** OpenCode 会话 id（与 `sessions.json` 的 `execution_session_id` 同义）、字段名保留，并指向本增补；
+2. `docs/architecture/multi-session.md` 的术语表（或「字段名不对称」段旁）新增条目点名该字段；
+3. `skills/rdd-env-bootstrap/SKILL.md` 与 `skills/rddf-session/scripts/rddf_session.py` 的旧表述按目标措辞改述：「`owner_opencode_session_id` 是**公开参数名**（保留以免破坏调用方，per `_commands.py:204`），其语义 = **执行体** OpenCode 会话 id」；**不得改** `rddf_session.py` 的公开参数名（AC-6 白名单）；
+4. 不改字段名、不迁移 state_vector 存量数据、不复刻读时归一化（无读路径 ⇒ 无落点）；另注：该 schema 的 `properties.version.const = "2.0"` 是第三套编号，勿与 `sessions_schema.json` 的谱系混读。
+
+### 增补 B —— `sessions_schema.json` 版本谱系：**顶层 `version.const` 是 schema 元数据基线（恒 `v1`）；能力谱系真源 = `properties.version.description`**
+
+**裁决（约定选择，非勘误）**：
+
+- **能力谱系**唯一真源 = `sessions_schema.json` 的 `properties.version.description`。其完整字符串是「三处一致」的判据串（逐字）：
+  `Schema version. v1 original; v2 adds optional sub_phase and workflow_group fields; v3 adds stage_guide kind, guide-orchestrator intent, and goal.last_seen_offset (per feat-guide-orchestrator-session-event-bus); v4 adds stage_builder/verify/quick kinds and rdd-arch/planner/builder/verifier/quick intents (per complete-guide-orchestrator-flow Step A.1 / D6).`
+- **顶层 `version.const` 的语义 = schema 元数据基线，恒 `"v1"`**（与其余 34/35 个 schema 一致；依据 = 归档 change `fix-schema-version-field` D3「所有 schema const 固定为 v1」；ADR-0016 不是该约定的出处 —— 它的 `:146` bump 条款针对 **handoff 载荷版本**，与本轴同向且不冲突）。
+  - ⇒ **`sessions_schema.json` 的 `version.const` 从 `v3` 回退为 `v1`**；顶层 `version.description` 改为「schema metadata baseline per `fix-schema-version-field`（恒 v1）；能力谱系见 `properties.version.description`」。
+  - **本增补修订 ADR-0040 的版本声明**（其**决策内容不变**）：ADR-0040（已采纳 2026-09-01）Decision 写「`sessions_schema.json` 从 v2 升级到 v3, 在 `$defs.Session.properties` 加 `metrics` 字段」，其实现 `e6b95a1b` 把顶层 `version.const` 从 `v1` 改成 `v3`（并同步 `tests/unit/test_session_metrics.py` 的 `const == "v3"` 断言）。按本增补：`metrics` 仍是合法的 opt-in 字段（`additionalProperties` 与向后兼容声明不变），但**版本升级不由顶层 `version.const` 表达**；ADR-0040 的版本声明按本增补改写，ADR-0040 文件头部加一行修订指针。
+  - **为何不是「保持 v3」**：**v3 实际指向 metrics**（ADR-0040 先落地，`e6b95a1b` 2026-09-01 改顶层 `version.const` v1→v3），而**另一次 v2→v3 声称**来自 `feat-guide-orchestrator-session-event-bus`（design:9/279「v2 → v3 升级」；其**已签批决策记录 ADR-0055:14**（v2 修订摘要表第 2 行）写「schema v2 → v3」，并记「ADR-0040 声称的 v3 metrics 未落地」—— 那是**当时的事实错误**，metrics 已于三周前的 `e6b95a1b` 落地）⇒ 同一个 `v3` 被两次声称占用，所指不可分辨。保留它 = 留一个只由其自身否认的谱系解释。**本次是约定选择**（把两轴分开），**不否证**任何一份归档记录或 ADR-0040 的字段决策。
+  - **为何不是「升 v4」**：决定性理由 = 会把两轴重新耦合（下次谱系 +1 又要同步两个数字）；连带成本 = `tests/unit/test_schema_version_field.py:29` 的器白名单 `{v1,v2,v3}` 对全 schema parametrize，v4 直接红（该白名单本就是为容纳 sessions 的 v3 而放宽的）。**回退 v1 的成本** = `tests/unit/test_session_metrics.py::test_schema_version_is_v3` 钉死了 const=="v3" ⇒ 同批把该断言改为 `v1`（它 pin 的是漂移本身）。
+- **`metrics` 的谱系归属（条件式，由 `cleanup-rddf-session-residue` AC-3 出口决定）**：
+  - 默认出口（**删除** `metrics` 属性 —— 全仓无生产者）⇒ 其 description 的误引随属性一并消失，谱系串无需收录 metrics，同时须同批改 `tests/unit/test_no_stale_dup_layer.py:148` 的守卫（该守卫要求 `metrics` 存在于 canonical schema）。
+  - 若改为**保留** ⇒ 谱系串必须显式收录 metrics（否则 metrics 成为「无谱系归属」的能力）并同步上述守卫。**两出口都必须保证「谱系串 ↔ schema 实际字段」相符**；本增补不预判保留/删除。
+- **被本裁决取代的叙述载体清单**（逐条改同一口径）：
+  1. `_lib/schemas/sessions_schema.json` 顶层 `version.description`（现文「v3 = per-session metrics fields」）；
+  2. 同文件 `$defs.Session.properties.metrics.description` 的「(ADR-0036, schema v3)」误引（ADR-0036 是 `project.yaml` 配置决议；metrics 不绑定版本号）→ 删该句；
+  3. `skills/rddf-session/SKILL.md:306` 的「`sessions_schema.json` v1 (ADR-0017)」→ 改为指向能力谱系串 + 注明元数据 const=v1；
+  4. `docs/schemas/README.md:7`（「改 schema 必须 bump `version` 字段」）与 `:124`（修改流程第 1 步）→ 改为「改**载荷结构**时更新 `properties.version.description` 的**能力谱系**（载荷 `version` 值恒 `1`，per ADR-0064 Decision 5）；顶层 `version.const` 是 schema 元数据基线，恒 `v1`，不随能力演进 bump」；
+  5. `docs/schemas/README.md` 的「Version」列口径 = **载荷契约版本**（`properties.version`；该列允许在单元格里附能力谱系区间），不是顶层 metadata const；据此 **sessions 行**改为「v1–v4（能力谱系；载荷恒 1）」。⚠ 该表另有既存偏差（`ac_verdict_cache` 标 v2 而其 payload `properties.version.const = 1`；`state_vector` 标 v1 而其 payload 为 `2.0`，且路径写 `.rddf/state/.state-vector.json` 而真实路径是 `.rddf/state/state-vector.json`）⇒ **不在本增补范围内修正，登记为 follow-up**。
+  6. **ADR-0055**（已采纳 + 已实施，部分被 ADR-0063 取代）的 **v2 修订摘要表第 2 行**（`:14`，其决策记录形态的「schema v2 → v3」与「ADR-0040 声称的 v3 metrics 未落地」）⇒ 属其**起草过程的修订摘要**（历史记录），按 ADR-0064 Decision 6 的同类先例**不改写正文**；但须在 ADR-0055 头部加一行指针，声明该行的版本声明已由本增补 B 修订（其**决策内容** —— `stage_guide` kind 与 events 总线 —— 不变，且 `sessions_schema.json:47` 的 `stage_guide` enum 保留 ⇒ 无功能后果）。
+- **对账已存在的仓内不变量**：
+  - doctor `_check_schema_version_metadata`（`state_schema_check.py:126-134`）对 `const != "v1"` 判 WARNING ⇒ 回退 v1 后与之相符（该检查当前因 `resolve_real_lib_path("schemas")` 传目录而恒不起作用 —— 已另有 backlog：doctor-state-schema-version-metadata）；
+  - `tests/unit/test_schema_version_field.py` 的 `{v1,v2,v3}` 白名单无需改（v1 在内）；数据载荷 `properties.version` 保持原样（整数；代码实际写出恒 1）。
+- **不做**：不改 `properties.version` 的载荷值/类型；不新造 bump 协议或迁移脚本。
+
+#### 后果 / 代价
+
+- **正面**：两个版本轴彻底分开（metadata 基线 vs 载荷能力谱系）⇒ 「唯一真源」不再自相矛盾；`sessions_schema.json` 与其余 34 个 schema 的 metadata const 归一；spoke 侧读 schema 时不再有两个「v3」。
+- **负面 / 风险**：① ADR-0040 的版本声明被修订（其**字段决策不变**）⇒ 需要一次指针式同步（ADR-0040 头部修订行 + 本篇 Amends 行），否则后人仍会读到旧声明；② `metrics` 的谱系归属取决于 cleanup change 的出口，两出口都要求守卫同步（`test_no_stale_dup_layer.py:148`）；③ 仓内另有既存的 schema 版本叙述偏差（README 表的 Version 列 / 路径列）未在本增补修正 ⇒ 登记为 follow-up。
+- **承重安全事实**：JSON Schema 的顶层 `"version"` 是**未知关键字（annotation）** —— draft 2020-12 校验器忽略它 ⇒ 回退 `const` 对存量 `sessions.json`、spoke 侧数据与任何校验路径**零影响**（唯一成本是 `tests/unit/test_session_metrics.py` 的一条断言）。这正是「回退 v1 不破数据面」的依据。
