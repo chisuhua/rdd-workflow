@@ -201,24 +201,19 @@ def test_agents_md_auto_block_stale_reports_critical(tmp_path):
     )
 
 
-def test_iteration_json_missing_active_feature_reports_critical(tmp_path):
-    """iteration.json feature_view missing an active feature → CRITICAL finding."""
+def test_iteration_json_missing_active_feature_with_zero_changes_reports_info(tmp_path):
+    """active feature + zero tracked changes → INFO (was CRITICAL before AC-1)."""
     from checks.roadmap_feature_check import run as run_check
 
-    _make_phase(tmp_path)
-    _make_feature(tmp_path, "feat-x", (
-        "---\n"
-        "id: feat-x\nkind: feature\nstatus: active\n"
-        "phase_refs: [phase-1]\n主题: 测试\n---\n\nbody\n"
-    ))
-    _make_roadmap_md(tmp_path, ["feat-x"])
+    _active_features_fixture(tmp_path)
     _make_iteration(tmp_path, [])
     findings = run_check(project_root=tmp_path)
-    critical = [f for f in findings if f.severity == Severity.CRITICAL]
-    assert any(
-        "feat-x" in f.snippet and "iteration.json" in f.file
-        for f in critical
-    )
+    drift = [
+        f for f in findings
+        if f.category == "roadmap-feature.iteration-drift" and "feat-x" in f.snippet
+    ]
+    assert drift
+    assert all(f.severity == Severity.INFO for f in drift), drift
 
 
 def test_done_fragment_missing_from_roadmap_auto_index_reports_critical(tmp_path):
@@ -410,3 +405,125 @@ def test_multiple_views_all_aligned_no_findings(tmp_path):
     ))
     findings = run_check(project_root=tmp_path)
     assert findings == []
+
+# ---------------------------------------------------------------------------
+# fix-feature-view-active-fragment-no-change: honest active fragment visibility
+# ---------------------------------------------------------------------------
+
+def _write_iteration_raw(tmp_path: Path, changes: list, features: dict | None = None) -> None:
+    state_dir = tmp_path / ".rddf" / "state"
+    state_dir.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "version": 6,
+        "updated_at": "2026-12-14T00:00:00+00:00",
+        "current_phase": "default",
+        "changes": changes,
+        "feature_view": {
+            "schema_version": 1,
+            "updated_at": "2026-12-14T00:00:00+00:00",
+            "features": features or {},
+            "execution_order": [],
+        },
+    }
+    (state_dir / "iteration.json").write_text(json.dumps(payload))
+
+
+def _active_features_fixture(tmp_path):
+    _make_phase(tmp_path)
+    _make_feature(tmp_path, "feat-x", (
+        "---\n"
+        "id: feat-x\nkind: feature\nstatus: active\n"
+        "phase_refs: [phase-1]\n主题: 测试\n---\n\nbody\n"
+    ))
+    _make_roadmap_md(tmp_path, ["feat-x"])
+
+
+def test_active_feature_with_zero_changes_reports_info(tmp_path):
+    """AC-1: active fragment + zero tracked change ⇒ INFO (same category), not CRITICAL."""
+    from checks.roadmap_feature_check import run as run_check
+
+    _active_features_fixture(tmp_path)
+    _write_iteration_raw(tmp_path, [], {})
+    findings = run_check(project_root=tmp_path)
+    drift = [
+        f for f in findings
+        if f.category == "roadmap-feature.iteration-drift" and "feat-x" in f.snippet
+    ]
+    assert drift, findings
+    assert all(f.severity == Severity.INFO for f in drift), drift
+
+
+def test_active_feature_with_changes_but_missing_view_reports_critical(tmp_path):
+    """AC-2: a feature that has tracked changes but no feature_view entry is real drift."""
+    from checks.roadmap_feature_check import run as run_check
+
+    _active_features_fixture(tmp_path)
+    _write_iteration_raw(
+        tmp_path,
+        [{"name": "feat-x", "status": "in_progress", "parent_feature": "feat-x"}],
+        {},
+    )
+    findings = run_check(project_root=tmp_path)
+    critical = [
+        f for f in findings
+        if f.severity == Severity.CRITICAL and "feat-x" in f.snippet
+        and "iteration.json" in f.file
+    ]
+    assert critical, findings
+
+
+def test_old_feature_view_converges_after_feature_recompute(tmp_path):
+    """AC-4: stale view still reports; recomputing via `rddf feature` converges."""
+    import subprocess
+    import sys
+
+    from checks.roadmap_feature_check import run as run_check
+
+    _active_features_fixture(tmp_path)
+    _write_iteration_raw(
+        tmp_path,
+        [{"name": "feat-x", "status": "archived", "parent_feature": "feat-x"}],
+        {},
+    )
+    before = run_check(project_root=tmp_path)
+    assert any(
+        f.severity == Severity.CRITICAL and "feat-x" in f.snippet for f in before
+    ), before
+
+    repo = Path(__file__).resolve().parents[2]
+    env = dict(**__import__("os").environ)
+    env["PYTHONPATH"] = str(repo)
+    env["RDDF_PROJECT_ROOT"] = str(tmp_path)
+    proc = subprocess.run(
+        [sys.executable, "-m", "skills._lib.cli", "feature", "summary"],
+        cwd=str(tmp_path), env=env, capture_output=True, text=True,
+    )
+    assert proc.returncode == 0, proc.stderr
+
+    after = run_check(project_root=tmp_path)
+    assert not any(
+        f.severity == Severity.CRITICAL and "feat-x" in f.snippet for f in after
+    ), after
+
+
+def test_all_archived_active_mixed_state_has_no_warning(tmp_path):
+    """AC-5: fragment active but all changes archived ⇒ no un-convergeable WARNING."""
+    from checks.roadmap_feature_check import run as run_check
+
+    _active_features_fixture(tmp_path)
+    _write_iteration_raw(
+        tmp_path,
+        [{"name": "feat-x", "status": "archived", "parent_feature": "feat-x"}],
+        {"feat-x": {"name": "feat-x", "status": "done", "change_names": ["feat-x"],
+                    "change_count": 1, "archived_count": 1, "rollup_basis": "explicit",
+                    "depends_on": [], "blocks": [], "parallel_group": 0,
+                    "conflicts_with": []}},
+    )
+    findings = run_check(project_root=tmp_path)
+    warnings = [
+        f for f in findings
+        if f.severity == Severity.WARNING and "feat-x" in f.snippet
+    ]
+    assert not warnings, warnings
+    drift = [f for f in findings if "feat-x" in f.snippet]
+    assert drift and all(f.severity == Severity.INFO for f in drift), drift

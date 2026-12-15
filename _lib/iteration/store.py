@@ -553,6 +553,9 @@ def get_unblocked_planned(project_root: str) -> list[dict]:
 # ---------------------------------------------------------------------------
 
 _FEATURE_PREFIX_RE = re.compile(r"^(feature-[a-z0-9]+)(-[a-z0-9-]+)?$")
+# Feature fragment ids are conventionally `feat-<name>` (kebab; hyphens allowed
+# inside the name) — such a change groups under its own name.
+_FEAT_PREFIX_RE = re.compile(r"^feat-[a-z0-9-]+$")
 
 
 def derive_feature_name(name: str, data: Optional[dict] = None) -> str:
@@ -576,7 +579,11 @@ def derive_feature_name(name: str, data: Optional[dict] = None) -> str:
                 return pf
     # 2. Name-prefix convention
     m = _FEATURE_PREFIX_RE.match(name)
-    return m.group(1) if m else name
+    if m:
+        return m.group(1)
+    if _FEAT_PREFIX_RE.match(name):
+        return name
+    return name
 
 
 def list_feature_groups(data: dict) -> dict[str, list[dict]]:
