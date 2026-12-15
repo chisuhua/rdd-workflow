@@ -487,6 +487,142 @@ def _next_feedback_id(date_prefix: str, prior_entries: List[Dict[str, Any]]) -> 
     return f"{prefix}{max_n + 1:03d}"
 
 
+def _parse_phase_skeleton(project_root: str) -> List[Any]:
+    """Phase Skeleton rows (Theme + Status) from the roadmap.
+
+    Single parser: `_lib.populate_lib._parse_main_doc_phase_skeleton`.
+    `_extract_main_doc_phases` only returns phase ids (no Theme, no Status),
+    so it cannot feed `coverage_gap` / `roadmap_staleness`.
+    Empty list = roadmap missing / no `## Phase Skeleton` section / empty
+    table → callers must treat that as "no data", never as "all themes gone".
+    """
+    try:
+        from _lib.populate_lib import _parse_main_doc_phase_skeleton
+    except ImportError:  # pragma: no cover - import failure is a setup bug
+        return []
+    for candidate in (
+        Path(project_root) / ".rddf" / "roadmap.md",
+        Path(project_root) / "roadmap.md",
+    ):
+        if candidate.is_file():
+            try:
+                return list(_parse_main_doc_phase_skeleton(candidate))
+            except OSError:
+                return []
+    return []
+
+
+def _fragment_themes_by_phase(project_root: str) -> Dict[str, List[str]]:
+    """Map phase_id -> `主题` spellings found in `.rddf/roadmap/phases/*.md`."""
+    import yaml
+
+    phases_dir = Path(project_root) / ".rddf" / "roadmap" / "phases"
+    out: Dict[str, List[str]] = {}
+    if not phases_dir.is_dir():
+        return out
+    for f in sorted(phases_dir.glob("*.md")):
+        try:
+            text = f.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        if not text.startswith("---"):
+            continue
+        try:
+            end = text.index("\n---", 3)
+            fm = yaml.safe_load(text[3:end]) or {}
+        except (ValueError, yaml.YAMLError):
+            continue
+        phase_id = fm.get("id")
+        if not isinstance(phase_id, str) or not phase_id:
+            continue
+        raw = fm.get("主题")
+        if isinstance(raw, str):
+            raw = [raw]
+        if not isinstance(raw, list):
+            continue
+        themes = [t for t in raw if isinstance(t, str) and t]
+        if themes:
+            out.setdefault(phase_id, []).extend(themes)
+    return out
+
+
+def _theme_key(name: str) -> str:
+    """Alias key for a theme spelling: drop a trailing parenthesised note.
+
+    The Phase Skeleton writes `提案生成阶段 — 自动跨仓分析 (A1/A2/A3)` while the
+    phase fragment writes `提案生成阶段 — 自动跨仓分析` — both are the same
+    theme and both are legal project_ids.  Stripping only the *trailing*
+    parenthesised annotation keeps distinct themes of one phase apart
+    (a phase has several parallel themes, so grouping by phase_id would
+    collapse them — `定时循环与事件触发` is not an alias of `完整多会话支持`).
+    """
+    return re.sub(r"\s*[\(（][^()（）]*[\)）]\s*$", "", name or "").strip()
+
+
+def _theme_equivalence_classes(project_root: str) -> Dict[str, List[str]]:
+    """Map alias key -> theme spellings that refer to the same theme.
+
+    Both spellings are legal project_ids (`planner_attach.list_valid_projects`),
+    so a detector that compares strings alone would report a false
+    "coverage gap" for a skeleton theme whose alias already has a project.
+    """
+    classes: Dict[str, List[str]] = {}
+    names: List[str] = [rec.theme for rec in _parse_phase_skeleton(project_root)]
+    for themes in _fragment_themes_by_phase(project_root).values():
+        names.extend(themes)
+    for name in names:
+        if not name:
+            continue
+        bucket = classes.setdefault(_theme_key(name) or name, [])
+        if name not in bucket:
+            bucket.append(name)
+    return classes
+
+
+def _valid_project_ids(project_root: str) -> set:
+    """Legal project_id set: Phase Skeleton Theme ∪ phase-fragment `主题`."""
+    try:
+        from _lib.planner_attach import list_valid_projects
+    except ImportError:  # pragma: no cover - import failure is a setup bug
+        return set()
+    return list_valid_projects(Path(project_root))
+
+
+def _current_active_projects(state_root: str) -> List[Dict[str, Any]]:
+    """Read `.planner-state.json::active_projects` (empty list when absent)."""
+    path = os.path.join(state_root, ".rddf", "state", ".planner-state.json")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, json.JSONDecodeError):
+        return []
+    projects = data.get("active_projects") or []
+    return [p for p in projects if isinstance(p, dict)]
+
+
+def _read_arch_handoff(state_root: str) -> Optional[Dict[str, Any]]:
+    """Read `.arch-handoff.json` (None when absent or malformed)."""
+    path = os.path.join(state_root, ".rddf", "state", ".arch-handoff.json")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, json.JSONDecodeError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _normalize_adr_id(raw: str) -> str:
+    """Normalize an ADR id to `ADR-<int>` so 3- and 4-digit repos compare equal.
+
+    The repo uses 4-digit ids; other projects use 3-digit (`ADR-0023`).
+    Zero-padding to 4 would fabricate a mismatch for every id.
+    """
+    digits = re.sub(r"\D", "", raw or "")
+    if not digits:
+        return (raw or "").strip()
+    return f"ADR-{int(digits)}"
+
+
 def _scan_improvements(project_root: str) -> List[Dict[str, str]]:
     """Parse .rddf/improvements/*.md frontmatter → list of {name, priority, theme_ref}.
 
@@ -605,6 +741,214 @@ def compute_planner_feedback(
                     "codebase_commit": codebase_commit,
                 },
             ))
+
+    # --- roadmap_staleness: an active project points at an unknown theme ---
+    # Sentinel (AC-4): no Phase Skeleton ⇒ no roadmap-derived signal at all.
+    # Otherwise every active project would look "dangling" against an empty
+    # valid-project set.
+    skeleton = _parse_phase_skeleton(project_root)
+    valid_projects = _valid_project_ids(project_root)
+    dangling: Dict[str, List[str]] = {}
+    if skeleton:
+        for proj in _current_active_projects(state_root):
+            pid = proj.get("project_id") or ""
+            if pid and pid not in valid_projects:
+                dangling.setdefault(pid, []).append(proj.get("proposal") or "?")
+    for pid, proposals in sorted(dangling.items()):
+        fingerprint = compute_fingerprint(
+            kind="roadmap_staleness",
+            proposal=proposals[0],
+            theme=pid,
+            related_adr_ids=[],
+            reason="dangling_project_theme",
+        )
+        feedback_id = f"pf-{date_prefix}-{counter:03d}"
+        counter += 1
+        new_feedbacks.append(FeedbackEntry(
+            feedback_id=feedback_id,
+            kind="roadmap_staleness",
+            severity="warning",
+            status="open",
+            fingerprint=fingerprint,
+            proposal=proposals[0],
+            theme=pid,
+            related_adr_ids=[],
+            message=(
+                f"{len(proposals)} active project(s) reference the unknown theme "
+                f"'{pid}': {', '.join(sorted(proposals))}"
+            ),
+            suggested_action=(
+                "attach the projects to an existing theme, or add that theme "
+                "to the Phase Skeleton / phase fragment"
+            ),
+            created_at=now_iso,
+            last_seen_at=now_iso,
+            acknowledged_at=None,
+            resolved_at=None,
+            resolved_by=None,
+            dismissed_at=None,
+            dismissed_by=None,
+            computed_from={
+                "state_revision": state_rev,
+                "arch_handoff_revision": arch_handoff_rev,
+                "adr_fingerprint": adr_fp,
+                "codebase_commit": codebase_commit,
+            },
+        ))
+
+    # --- coverage_gap: an active theme has no project at all ---
+    active_themes = {p.get("project_id") or "" for p in _current_active_projects(state_root)}
+    active_keys = {_theme_key(t) for t in active_themes if t}
+    for rec in (skeleton if skeleton else []):
+        if rec.status != "active":
+            continue
+        if (_theme_key(rec.theme) or rec.theme) in active_keys:
+            continue
+        fingerprint = compute_fingerprint(
+            kind="coverage_gap",
+            proposal=rec.theme,
+            theme=rec.theme,
+            related_adr_ids=[],
+            reason="theme_without_project",
+        )
+        feedback_id = f"pf-{date_prefix}-{counter:03d}"
+        counter += 1
+        new_feedbacks.append(FeedbackEntry(
+            feedback_id=feedback_id,
+            kind="coverage_gap",
+            severity="info",
+            status="open",
+            fingerprint=fingerprint,
+            proposal=rec.theme,
+            theme=rec.theme,
+            related_adr_ids=[],
+            message=f"theme '{rec.theme}' ({rec.phase_id}) has no active project",
+            suggested_action=(
+                "attach a proposal to this theme; if it is not planned, "
+                "annotate it on the roadmap (Status vocabulary TBD)"
+            ),
+            created_at=now_iso,
+            last_seen_at=now_iso,
+            acknowledged_at=None,
+            resolved_at=None,
+            resolved_by=None,
+            dismissed_at=None,
+            dismissed_by=None,
+            computed_from={
+                "state_revision": state_rev,
+                "arch_handoff_revision": arch_handoff_rev,
+                "adr_fingerprint": adr_fp,
+                "codebase_commit": codebase_commit,
+            },
+        ))
+
+    # --- adr_drift: the arch handoff and the ADR directory disagree ---
+    handoff = _read_arch_handoff(state_root)
+    if handoff and handoff.get("completed_adr_ids") is not None:
+        try:
+            from _lib.adr_catalog import (
+                _resolve_adr_pattern_for_caller,
+                scan_adr_catalog,
+            )
+        except ImportError:  # pragma: no cover - import failure is a setup bug
+            scan_adr_catalog = None
+            _resolve_adr_pattern_for_caller = None
+        if scan_adr_catalog is not None and _resolve_adr_pattern_for_caller is not None:
+            recorded = {
+                _normalize_adr_id(i)
+                for i in list(handoff.get("completed_adr_ids") or [])
+                + list(handoff.get("pending_adr_ids") or [])
+            }
+            recorded.discard("ADR-0")  # ADR-0000 is the template
+            pattern = _resolve_adr_pattern_for_caller(Path(project_root))
+            catalog = scan_adr_catalog(
+                Path(project_root),
+                adr_dir=handoff.get("adr_dir") or "docs/adr",
+                adr_pattern=pattern,
+            )
+            on_disk = {_normalize_adr_id(meta.adr_id) for meta in catalog.values()}
+            on_disk.discard("ADR-0")  # ADR-0000 is the template
+            missing = sorted(recorded - on_disk)
+            extra = sorted(on_disk - recorded)
+            common_from = {
+                "state_revision": state_rev,
+                "arch_handoff_revision": arch_handoff_rev,
+                "adr_fingerprint": adr_fp,
+                "codebase_commit": codebase_commit,
+            }
+            if missing:
+                fingerprint = compute_fingerprint(
+                    kind="adr_drift",
+                    proposal="",
+                    theme="",
+                    related_adr_ids=missing[:10],
+                    reason="handoff_references_missing_adr",
+                )
+                feedback_id = f"pf-{date_prefix}-{counter:03d}"
+                counter += 1
+                new_feedbacks.append(FeedbackEntry(
+                    feedback_id=feedback_id,
+                    kind="adr_drift",
+                    severity="critical",
+                    status="open",
+                    fingerprint=fingerprint,
+                    proposal="",
+                    theme="",
+                    related_adr_ids=missing[:10],
+                    message=(
+                        f"handoff references {len(missing)} ADR(s) not on disk: "
+                        f"{', '.join(missing[:10])}"
+                    ),
+                    suggested_action=(
+                        "the handoff references ADRs that do not exist — "
+                        "re-run arch-done or fix the handoff"
+                    ),
+                    created_at=now_iso,
+                    last_seen_at=now_iso,
+                    acknowledged_at=None,
+                    resolved_at=None,
+                    resolved_by=None,
+                    dismissed_at=None,
+                    dismissed_by=None,
+                    computed_from=dict(common_from),
+                ))
+            if extra:
+                # Both directions are reported independently: they need
+                # different fixes (a human vs an arch-done re-run).
+                fingerprint = compute_fingerprint(
+                    kind="adr_drift",
+                    proposal="",
+                    theme="",
+                    related_adr_ids=extra[:10],
+                    reason="adr_disk_ahead_of_handoff",
+                )
+                feedback_id = f"pf-{date_prefix}-{counter:03d}"
+                counter += 1
+                new_feedbacks.append(FeedbackEntry(
+                    feedback_id=feedback_id,
+                    kind="adr_drift",
+                    severity="warning",
+                    status="open",
+                    fingerprint=fingerprint,
+                    proposal="",
+                    theme="",
+                    related_adr_ids=extra[:10],
+                    message=(
+                        "the ADR catalog on disk has entries the handoff does "
+                        f"not record (handoff generated at {handoff.get('arch_complete_at')})"
+                    ),
+                    suggested_action=(
+                        "time to run arch again: re-run arch-done to refresh the handoff"
+                    ),
+                    created_at=now_iso,
+                    last_seen_at=now_iso,
+                    acknowledged_at=None,
+                    resolved_at=None,
+                    resolved_by=None,
+                    dismissed_at=None,
+                    dismissed_by=None,
+                    computed_from=dict(common_from),
+                ))
 
     merged: List[Dict[str, Any]] = []
     new_fps = {f.fingerprint for f in new_feedbacks}
