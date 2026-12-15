@@ -34,7 +34,7 @@
 - Create: `_lib/planner_feedback_summary.sh`
 - Create: `tests/unit/test_planner_feedback_lifecycle_visibility.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 # tests/unit/test_planner_feedback_lifecycle_visibility.py
@@ -101,12 +101,12 @@ def test_helper_is_fail_open_when_cli_missing(tmp_path):
     assert res.stdout.strip() == ""
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_planner_feedback_lifecycle_visibility.py -v`
 Expected: FAIL —— `_lib/planner_feedback_summary.sh` 不存在（subprocess 报 No such file）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 新建 `_lib/planner_feedback_summary.sh`：
 
@@ -137,12 +137,12 @@ $CMD --project-root "$ROOT" 2>/dev/null || true
 
 ⚠ `$CMD` 是**字符串**（默认是 `rddf arch status` 两个词）⇒ 必须**不加引号**展开（`shellcheck disable=SC2086`），也不能写成 `"$@"`（那会执行 helper 自己的参数）。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_planner_feedback_lifecycle_visibility.py -v`
 Expected: 4 passed。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit。
 
@@ -154,7 +154,7 @@ Expected: 4 passed。
 - Modify: `skills/rdd-arch/scripts/arch_env_check.sh`（`run_arch_env_check` 函数末尾）
 - Modify: `tests/unit/test_planner_feedback_lifecycle_visibility.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 def test_arch_env_check_calls_the_summary_helper():
@@ -165,12 +165,12 @@ def test_arch_env_check_calls_the_summary_helper():
     assert "from _lib.rdd_arch_status import" not in src
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_planner_feedback_lifecycle_visibility.py::test_arch_env_check_calls_the_summary_helper -v`
 Expected: FAIL —— `arch_env_check.sh` 里没有 `planner_feedback_summary.sh`。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 在 `skills/rdd-arch/scripts/arch_env_check.sh` 的 `run_arch_env_check()` 末尾追加（`PROJECT_ROOT` 已在 `:39` 算出并 export）：
 
@@ -182,12 +182,12 @@ Expected: FAIL —— `arch_env_check.sh` 里没有 `planner_feedback_summary.sh
   fi
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_planner_feedback_lifecycle_visibility.py -v`
 Expected: passed。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit。
 
@@ -199,7 +199,7 @@ Expected: passed。
 - Modify: `skills/rdd-planner/scripts/planner_stage_exit.sh`（双门控之后、写 handoff 之前）
 - Modify: `tests/unit/test_planner_feedback_lifecycle_visibility.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 def test_stage_exit_prints_summary_before_writing_handoff():
@@ -216,12 +216,12 @@ def test_handoff_schema_keys_are_unchanged():
     assert props, "planner_handoff_schema.json 必须有 properties（AC-2 的基准）"
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_planner_feedback_lifecycle_visibility.py -v`
 Expected: FAIL —— `planner_stage_exit.sh` 里没有 `planner_feedback_summary.sh`。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 在 `skills/rdd-planner/scripts/planner_stage_exit.sh` 的双门控通过之后、`python3 -m _lib.planner_handoff` 之前插入（**只 stderr**）：
 
@@ -233,12 +233,12 @@ if [ -f "$_summary" ]; then
 fi
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_planner_feedback_lifecycle_visibility.py -v`
 Expected: passed。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit。
 
@@ -249,7 +249,7 @@ Expected: passed。
 **Files:**
 - Modify: `tests/unit/test_planner_feedback_lifecycle_visibility.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 def test_removing_the_wiring_breaks_the_assertions():
@@ -262,16 +262,16 @@ def test_removing_the_wiring_breaks_the_assertions():
     assert "planner_feedback_summary.sh" not in stripped_planner
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_planner_feedback_lifecycle_visibility.py -v`
 Expected: passed（本步是**回归确认**：接线存在时断言成立；人工回退接线后同一断言必红）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 无需新代码 —— 本步确认全仓现状与 AC-3 一致；若失败说明实现与断言脱节，修实现（不是改断言）。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/ -q`
 Expected: 全绿（当前基线 4068 passed / 3 skipped）。
@@ -279,6 +279,6 @@ Expected: 全绿（当前基线 4068 passed / 3 skipped）。
 Run: `./test.sh --gates`
 Expected: 全绿（本 change 不新增 doctor category ⇒ 不影响 gate）。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit；所有变更在 archive 阶段统一提交。

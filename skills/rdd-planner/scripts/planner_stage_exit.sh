@@ -99,6 +99,19 @@ if [ "$RECOMMENDED" = "unknown" ]; then
     exit 2
 fi
 
+# planner-feedback 摘要（advisory；只 stderr，不写进 .planner-handoff.json —— 那是跨阶段 schema）
+# 聚合源唯一：`rddf arch status`（不另写一份计数逻辑）；helper 与 rdd-arch 共用。
+_summary="${PROJECT_ROOT}/_lib/planner_feedback_summary.sh"
+if [ ! -f "$_summary" ]; then
+    _pkg="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/../../.." 2>/dev/null && pwd || true)"
+    if [ -n "$_pkg" ]; then
+        _summary="$_pkg/_lib/planner_feedback_summary.sh"
+    fi
+fi
+if [ -f "$_summary" ]; then
+    bash "$_summary" --label "Planner feedback:" "$PROJECT_ROOT" >&2 || true
+fi
+
 python3 -m _lib.planner_handoff
 echo "planner stage exit complete: $AWAITING -> rdd-builder (recommended_route=$RECOMMENDED)"
 

@@ -130,6 +130,20 @@ run_arch_env_check() {
     echo "=== 活跃 Feature Fragments (跨 phase 追踪) ==="
     echo "$FEATURES_OUTPUT"
   fi
+
+  # === planner-feedback 摘要（advisory，只读；失败不阻断）=====================
+  # 聚合源唯一：`rddf arch status`（不另写一份计数逻辑）。helper 放在 _lib/ 下，
+  # 由 arch 与 planner 两个 skill 共用（避免跨 skill 复制）；全局安装场景用
+  # resolve_rdd_lib_dir 回退（项目内 _lib 不可达时不能静默失效）。
+  local _summary=""
+  if [ -f "$PROJECT_ROOT/_lib/planner_feedback_summary.sh" ]; then
+    _summary="$PROJECT_ROOT/_lib/planner_feedback_summary.sh"
+  elif command -v resolve_rdd_lib_dir >/dev/null 2>&1; then
+    _summary="$(resolve_rdd_lib_dir)/planner_feedback_summary.sh"
+  fi
+  if [ -n "$_summary" ] && [ -f "$_summary" ]; then
+    bash "$_summary" "$PROJECT_ROOT" || true
+  fi
 }
 
 # Hard gate: check project setup. Returns 1 if any error-severity issue.
