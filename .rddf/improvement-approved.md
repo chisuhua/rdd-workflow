@@ -268,7 +268,6 @@
 
 
 
-| [fix-layout-class-mismatch-missing-entry](improvements/fix-layout-class-mismatch-missing-entry.md) | P2 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + 修订 · metis 真审查 1 轮）—— 事实核验通过；`state` 的 `required_when="always"` ⇒ 加存在性门是「双报变单报」不是「少报」；修订：门的数据源写死为 `present`，新增「双报变单报」判据，本仓恒真的 AC-3 换成临时仓判别 |
 
 
 | [fix-plan-tdd-archive-name-and-recency](improvements/fix-plan-tdd-archive-name-and-recency.md) | P2 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + 修订 · metis 真审查 1 轮）—— 事实核验通过；修订：recency 判据收敛为 **creation 时间**（取 min，不切 `%at`/`%ct`），「diff 触及非注释行」降为 Rejected（需词法分析、不可测）；边界规则二选一为 `stem + "-"` 边界（移除长度门）；`active` 也参与前缀比较且优先；补 untracked / 非 git 仓的保守方向回归 |
@@ -343,6 +342,7 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [fix-layout-class-mismatch-missing-entry](improvements/fix-layout-class-mismatch-missing-entry.md) | P2 | 2026-12-15 | 已实施 |
 | [fix-verifier-staged-context-anchor](improvements/fix-verifier-staged-context-anchor.md) | P2 | 2026-12-15 | 已实施 |
 | [fix-arch-audit-adr-pattern-hardcoded](improvements/fix-arch-audit-adr-pattern-hardcoded.md) | P1 | 2026-12-15 | 已实施 |
 | [fix-doctor-state-schema-root](improvements/fix-doctor-state-schema-root.md) | P1 | 2026-12-15 | 已实施 |
