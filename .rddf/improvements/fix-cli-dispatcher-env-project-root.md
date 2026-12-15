@@ -1,0 +1,119 @@
+---
+优先级: P0
+来源: >-
+  2026-12-15 HydraForge spoke 只读实测：`RDDF_PROJECT_ROOT=<spoke> rddf guide` 从非
+  rdd 项目 cwd（/tmp/opencode/rddfprobe）执行 ⇒ 打印 `not a rdd-workflow project`
+  并 exit 0；同 cwd / 同 env 下 `rddf doctor --category improvement-status` 正常
+  （doctor 在 `_NO_STATE_CHECK` 白名单内）。
+阶段: phase-4
+分类: core-impl
+类型: fix
+主题: "rdd CLI dispatcher 的 RDDF_PROJECT_ROOT 优先级与单次解析"
+roadmap_ref:
+  project_id: "多方对称 + 回归 (P1-P3, 后续)"
+  phase: phase-4
+状态: 待审查
+---
+
+**优先级**: P0 | **来源**: 2026-12-15 HydraForge spoke 实测 | **阶段**: phase-4 | **分类**: core-impl | **类型**: fix
+
+## 架构依据
+
+- 契约 `_lib/_resolve_project_root_contract.yaml` 的 `invariant_env_override`：非空
+  `RDDF_PROJECT_ROOT` 优先。`bash_helper` / `python_wrapper` 直接支持；`python_cli` 的
+  `resolve_project_root()` 函数保留「不做 env override」的层例外（归档提案
+  `fix-canonical-root-contract-spec` 文档化的例外）。
+- **dispatcher 层没有消费 env**：`_lib/cli/__main__.py:209` 用
+  `project_root = resolve_project_root()`（cwd/git 探测）做 `:228-230` 的 `.rddf/state`
+  存在性检查，直到 `:235` 才 `os.environ.setdefault("RDDF_PROJECT_ROOT", project_root)`。
+- 各 handler 读的是 `os.environ.get("RDDF_PROJECT_ROOT") or resolve_project_root()`
+  （如 `_lib/cli/guide_cmd.py:50`）⇒ **dispatcher 用于 state 判定/注入的根与 handler 实际
+  使用的根可以是两个不同路径**。
+- 既有相关提案（均已归档）：`fix-33-handlers-project-root-anti-pattern`（handler 侧统一
+  读 env）、`fix-rddf-init-broken-layout`（`setdefault` 保护外部 env）、
+  `fix-canonical-root-contract-spec`（CLI 层例外）。本提案只修 **dispatcher 层的 env
+  消费与单次解析**，不改 `resolve_project_root()` 的 git/submodule/worktree 语义。
+
+## Why
+
+**复现**（HydraForge，2026-12-15）：
+
+```bash
+mkdir -p /tmp/opencode/rddfprobe && cd /tmp/opencode/rddfprobe
+RDDF_PROJECT_ROOT=/workspace/main/HydraForge rddf guide
+# → ℹ️  not a rdd-workflow project (no /tmp/opencode/rddfprobe/.rddf/state)   (exit 0)
+
+RDDF_PROJECT_ROOT=/workspace/main/HydraForge rddf doctor --category improvement-status
+# → 正常运行（doctor 在 __main__._NO_STATE_CHECK 中）
+```
+
+- 任何不在 `_NO_STATE_CHECK`（`_lib/cli/__main__.py:226`）内的子命令，从任意 cwd 带
+  `RDDF_PROJECT_ROOT` 调用都会被 state 检查提前截断并 exit 0 —— 公开的 env override
+  入口对这类命令失效，而且 exit 0 是「安静失败」。
+- 同一 env 在不同子命令上语义相反（doctor/status 走 handler 读 env；guide/deps/feature
+  被 dispatcher 按 cwd 截断）⇒ 调用者无法依赖一个确定的项目根契约。
+- 契约文件 `layer_specific.python_cli` 的「`cli_main.main()` 入口注入 env，所以
+  `rddf <sub>` 得到 env override」这一句只对 handler 生效，对 dispatcher 自身的 state
+  检查不成立。
+
+## 范围
+
+**In Scope**:
+- `_lib/cli/__main__.py::main`：单次解析 `project_root`，优先级明确为
+  `RDDF_PROJECT_ROOT`（非空）> `resolve_project_root()`（cwd/git，语义不变）；
+  state 检查、worktree 提示、handler 注入都用同一个值。
+- 解析结果以 `os.environ["RDDF_PROJECT_ROOT"] = project_root` 注入（而不是
+  `setdefault`：后者在外部 env 已设时保留外部值，却仍用 cwd 解析结果做 state 检查，
+  正是本 bug 的分裂点）。
+- 新增回归测试（unit 或 integration），并更新
+  `_lib/_resolve_project_root_contract.yaml` 的 `layer_specific.python_cli` 描述使其与
+  实现一致（`resolve_project_root()` 函数本身仍不读 env，层例外保留）。
+
+**Out of Scope**:
+- 不为所有子命令新增 `--project-root` 参数（属另一提案，本提案只统一 env 与单次解析）。
+- 不改 `resolve_project_root()` 的 git / submodule / worktree 语义（ADR-0033）。
+- 不改 `_NO_STATE_CHECK` 的成员集合与含义。
+- 不改各 handler 内部读 env 的代码（`fix-33-handlers-...` 已收口）。
+
+## What Changes
+
+- `_lib/cli/__main__.py`：在 `main()` 里按上述优先级解析一次 `project_root`；将其用于
+  `state_dir` 检查与 `os.environ["RDDF_PROJECT_ROOT"] = project_root`。
+- 新测试（建议 `tests/unit/test_cli_dispatcher_project_root_env.py`）：
+  1. `RDDF_PROJECT_ROOT=<real> ` + cwd=非 git 临时目录 ⇒ `main(["guide"])` 不被
+     `not a rdd-workflow project` 分支截断（输出/退出码与在项目根内一致）；
+  2. `RDDF_PROJECT_ROOT` 未设 + cwd 在 git repo ⇒ 仍走 `resolve_project_root()`；
+  3. 断言 handler 看到的 `RDDF_PROJECT_ROOT` == dispatcher 解析值。
+- `_lib/_resolve_project_root_contract.yaml`：`layer_specific.python_cli` 增补一句
+  「`cli_main.main()` 在调用 resolver 前先读 `RDDF_PROJECT_ROOT` 作为 dispatcher 根；
+  `resolve_project_root()` 函数自身仍不读 env」。
+- 可选：同步 `docs/` 中解释 `RDDF_PROJECT_ROOT` 优先级的说明（若存在与实际不符处）。
+
+## Acceptance
+
+- [ ] **AC-1（复现转绿）** 在非 git 临时目录执行 `RDDF_PROJECT_ROOT=<真实项目> rddf guide`
+  ⇒ 不打印 `not a rdd-workflow project`，输出反映 `<真实项目>`（`.arch-handoff.json` /
+  roadmap 状态等），退出码与在项目根内执行一致。
+- [ ] **AC-2（单一解析源）** `_lib/cli/__main__.py` 中 `project_root` 只解析一次；
+  `.rddf/state` 检查与写入 `os.environ` 用的是同一个值；不再出现
+  `setdefault` 保留旧 env 而 state 检查用 cwd 根的分裂形态。
+- [ ] **AC-3（优先级与回归）** 新测试覆盖：`RDDF_PROJECT_ROOT=<A>` + cwd=`<B>` 用 `<A>`；
+  env 未设 + git repo 仍用 `resolve_project_root()`；现有
+  `tests/unit/test_resolve_project_root_contract_python.py` 全绿（resolver 语义未动）。
+- [ ] **AC-4（回归门）** `./test.sh --gates` 绿；`tests/unit/test_cli_guide.py` 全绿。
+- [ ] **AC-5（非目标不变）** `_NO_STATE_CHECK` 成员（`doctor` / `status` / `openspec` /
+  `layout` / `setup` / `env-bootstrap` / `commit-gate`）在项目外仍可运行，行为不变。
+
+## Capabilities
+
+- `RDDF_PROJECT_ROOT` 在 dispatcher 与 handler 两层一致生效：从任意 cwd 调用非
+  `_NO_STATE_CHECK` 子命令也按 env 指向的项目求值。
+- 不新增子命令/参数；不改变 `resolve_project_root()` 的 git 语义。
+
+## Impact
+
+- 影响面：`_lib/cli/__main__.py`（约 3–5 行）+ 1 个新单测 + 1 句契约文档说明。
+- 风险：低。若调用方依赖「env 已设但 dispatcher 仍按 cwd 截断」的旧行为（无测试断言）
+  才可能回归；跑 `test_resolve_project_root_contract_python.py` / `test_cli_guide.py`
+  与 `rddf <sub>` smoke 覆盖。
+- 回滚：单文件回退。

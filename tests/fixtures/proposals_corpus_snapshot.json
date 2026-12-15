@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-15T15:59:07.850237+00:00",
-  "corpus_count": 369,
+  "generated_at": "2026-12-15T15:58:34.204509+00:00",
+  "corpus_count": 371,
   "shape_labels": {
-    "table_row": 2656,
-    "bullet": 12788,
-    "numbered": 1288,
-    "other": 17118
+    "table_row": 2665,
+    "bullet": 12850,
+    "numbered": 1291,
+    "other": 17269
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1448,6 +1448,15 @@
       },
       "sha256": "eea1ad82733322e11dcf1f423482a5c362e0342a7236c4f2343422d70c2b4b74"
     },
+    "fix-cli-dispatcher-env-project-root": {
+      "labels": {
+        "table_row": 0,
+        "bullet": 28,
+        "numbered": 3,
+        "other": 69
+      },
+      "sha256": "809a9e724d223ee8d58c4e02538b8fb6c5683e8b38a499eada4394531992213f"
+    },
     "fix-cli-routing-cross-repo-commands": {
       "labels": {
         "table_row": 0,
@@ -1456,6 +1465,15 @@
         "other": 67
       },
       "sha256": "b1840ec4292ad2130a4d354172a4a324ac3e2f9b1f7b82a0c17e7e767e3dbc14"
+    },
+    "fix-cli-skill-script-path-installed-root": {
+      "labels": {
+        "table_row": 9,
+        "bullet": 34,
+        "numbered": 0,
+        "other": 82
+      },
+      "sha256": "89b12b7bcbc8d1432865b02d0fdd8e3a7a53f89748ab9cf08e9e5a999a7f7594"
     },
     "fix-cmd-help-handling": {
       "labels": {
