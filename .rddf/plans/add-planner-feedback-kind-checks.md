@@ -32,7 +32,7 @@
 - Modify: `_lib/planner_feedback.py`（新增私有 helper）
 - Create: `tests/unit/test_planner_feedback_kind_checks.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 # tests/unit/test_planner_feedback_kind_checks.py
@@ -98,12 +98,12 @@ def test_no_roadmap_produces_no_roadmap_kinds(tmp_path):
     assert "coverage_gap" not in _kinds(data)
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_planner_feedback_kind_checks.py -v`
 Expected: 该用例当前**通过**（检测器还不存在 ⇒ 两种 kind 都不产出）—— 本步是**基线确认**；真正的失败点在 Task 2。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 在 `_lib/planner_feedback.py` 新增：
 
@@ -141,12 +141,12 @@ def _theme_equivalence_classes(project_root: str) -> Dict[str, List[str]]:
 
 （`_parse_phase_skeleton` / `_fragment_themes_by_phase` 是对 `populate_lib._parse_main_doc_phase_skeleton` 与 fragment `主题` 的薄封装；**不新写解析逻辑**，只做归组。）
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_planner_feedback_kind_checks.py -v`
 Expected: passed。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit。
 
@@ -158,7 +158,7 @@ Expected: passed。
 - Modify: `_lib/planner_feedback.py`（`compute_planner_feedback`）
 - Modify: `tests/unit/test_planner_feedback_kind_checks.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 def test_dangling_theme_is_reported(tmp_path):
@@ -180,12 +180,12 @@ def test_legal_alias_theme_is_not_reported(tmp_path):
     assert "roadmap_staleness" not in _kinds(data)
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_planner_feedback_kind_checks.py -v`
 Expected: FAIL —— `roadmap_staleness` 尚未产出。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 在 `compute_planner_feedback()` 的 `unmapped_proposal` 分支之后追加：
 
@@ -220,12 +220,12 @@ Expected: FAIL —— `roadmap_staleness` 尚未产出。
         ))
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_planner_feedback_kind_checks.py -v`
 Expected: passed。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit。
 
@@ -237,7 +237,7 @@ Expected: passed。
 - Modify: `_lib/planner_feedback.py`
 - Modify: `tests/unit/test_planner_feedback_kind_checks.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 def test_empty_theme_is_reported_as_info(tmp_path):
@@ -260,12 +260,12 @@ def test_attaching_to_fragment_alias_clears_the_gap(tmp_path):
     assert not any("提案生成阶段" in g["theme"] for g in gaps)
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_planner_feedback_kind_checks.py -v`
 Expected: FAIL —— `coverage_gap` 尚未产出。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 追加（等价类按 `phase_id` 归组，一个 phase 的任一拼写有 active 提案 ⇒ 整组不算空转）：
 
@@ -302,12 +302,12 @@ Expected: FAIL —— `coverage_gap` 尚未产出。
         ))
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_planner_feedback_kind_checks.py -v`
 Expected: passed。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit。
 
@@ -319,7 +319,7 @@ Expected: passed。
 - Modify: `_lib/planner_feedback.py`
 - Modify: `tests/unit/test_planner_feedback_kind_checks.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 def _handoff(tmp_path: Path, *, completed=(), pending=()) -> Path:
@@ -393,12 +393,12 @@ def test_three_digit_adr_ids_do_not_produce_false_positives(tmp_path):
     assert not [e for e in data["feedbacks"] if e["kind"] == "adr_drift"]
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_planner_feedback_kind_checks.py -v`
 Expected: FAIL —— `adr_drift` 尚未产出。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 追加（**不得**用 handoff 的 `adr_pattern`（glob）当 regex 用）：
 
@@ -434,12 +434,12 @@ def _normalize_adr_id(raw: str) -> str:
     return f"ADR-{digits}" if digits else (raw or "")
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_planner_feedback_kind_checks.py -v`
 Expected: passed。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit。
 
@@ -450,7 +450,7 @@ Expected: passed。
 **Files:**
 - Modify: `tests/unit/test_planner_feedback_kind_checks.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 def test_new_entries_carry_computed_from_and_are_not_stale(tmp_path):
@@ -472,21 +472,21 @@ def test_feedback_ids_are_stable_across_computes(tmp_path):
     assert {e["feedback_id"] for e in first["feedbacks"]} == {e["feedback_id"] for e in second["feedbacks"]}
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_planner_feedback_kind_checks.py -v`
 Expected: 本步在实现到位后**通过**（AC-7 / AC-8 是守护型断言；若实现缺 `computed_from` 三元组则红）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 无需新代码 —— 新条目已在 Task 2/3/4 的构造里带齐 `computed_from` 三元组；本步确认。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_planner_feedback_kind_checks.py -v`
 Expected: passed。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit。
 
@@ -497,7 +497,7 @@ Expected: passed。
 **Files:**
 - Modify: `tests/unit/test_planner_feedback_kind_checks.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 def test_unmapped_proposal_detection_is_unchanged(tmp_path):
@@ -513,16 +513,16 @@ def test_unmapped_proposal_detection_is_unchanged(tmp_path):
     assert unmapped[0]["severity"] == "critical"  # P1 ⇒ critical
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_planner_feedback_kind_checks.py -v`
 Expected: passed（既有行为本就不变；本步是**回归确认**）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 无需新代码 —— 确认既有分支未被触碰。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/ -q`
 Expected: 全绿（当前基线 4068 passed / 3 skipped）。
@@ -530,6 +530,6 @@ Expected: 全绿（当前基线 4068 passed / 3 skipped）。
 Run: `./test.sh --gates`
 Expected: 全绿。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit；所有变更在 archive 阶段统一提交。
