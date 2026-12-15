@@ -427,3 +427,25 @@ class TestUpdateIterationFeatureView:
         monkeypatch.setattr(feature_view.it_mod, "save", _raise_timeout)
         with pytest.raises(feature_view.FileLockedError):
             feature_view.update_iteration_feature_view(str(tmp_path))
+
+
+# feat- prefix grouping + two-copy consistency
+# (fix-feature-view-active-fragment-no-change AC-3)
+
+def test_feat_prefix_groups_under_its_own_name():
+    from skills.feature.scripts.feature_view import group_changes_by_feature
+
+    changes = [{"name": "feat-hierarchical-rtl-output"}]
+    result = group_changes_by_feature(changes)
+    assert set(result.keys()) == {"feat-hierarchical-rtl-output"}, result
+    assert result["feat-hierarchical-rtl-output"] == ["feat-hierarchical-rtl-output"]
+
+
+def test_feat_prefix_two_copies_agree():
+    from skills._lib.iteration.store import derive_feature_name
+    from skills.feature.scripts.feature_view import group_changes_by_feature
+
+    for name in ("feat-hierarchical-rtl-output", "feature-stream-core"):
+        derived = derive_feature_name(name)
+        key = next(iter(group_changes_by_feature([{"name": name}]).keys()))
+        assert derived == key, (name, derived, key)

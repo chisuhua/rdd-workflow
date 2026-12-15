@@ -34,7 +34,6 @@ from _lib.roadmap_state import (  # noqa: E402
     load_fragments,
 )
 
-
 _REQUIRED_FIELDS = ("id", "kind", "status", "phase_refs", "主题")
 
 
@@ -179,22 +178,54 @@ def _check_iteration_view(tmp_path: Path) -> List[Finding]:
     findings: List[Finding] = []
 
     # Check 1: active features missing from iteration.json
+    events = data.get("changes") or []
+
+    def _changes_for_feature(feat_id: str) -> list:
+        from skills._lib.iteration import derive_feature_name
+
+        return [
+            c for c in events
+            if isinstance(c, dict)
+            and (
+                c.get("parent_feature") == feat_id
+                or derive_feature_name(str(c.get("name", "")), data) == feat_id
+            )
+        ]
+
     active_features = {f.id for f in features if f.status == "active"}
     missing = active_features - known_ids
     for feat_id in sorted(missing):
-        findings.append(Finding(
-            severity=Severity.CRITICAL,
-            category="roadmap-feature.iteration-drift",
-            file=str(state_path),
-            line=None,
-            snippet=(
-                f"iteration.json feature_view missing active feature '{feat_id}'"
-            ),
-            fix_hint=(
-                "rddf feature (auto-recovery via planner stage exit); "
-                "or run `rddf doctor --category roadmap-feature` after fix"
-            ),
-        ))
+        if not _changes_for_feature(feat_id):
+            # No tracked change at all — an active fragment for future work.
+            # This is not drift, so surface it at INFO with a disposition.
+            findings.append(Finding(
+                severity=Severity.INFO,
+                category="roadmap-feature.iteration-drift",
+                file=str(state_path),
+                line=None,
+                snippet=(
+                    f"active feature '{feat_id}' has no tracked change yet "
+                    f"(absent from iteration.json feature_view)"
+                ),
+                fix_hint=(
+                    f"若仍有工作：立项 change 并挂 parent_feature={feat_id}，"
+                    f"再跑 rddf feature；若已收尾：把 fragment 的 status 改为 done"
+                ),
+            ))
+        else:
+            findings.append(Finding(
+                severity=Severity.CRITICAL,
+                category="roadmap-feature.iteration-drift",
+                file=str(state_path),
+                line=None,
+                snippet=(
+                    f"iteration.json feature_view missing active feature '{feat_id}'"
+                ),
+                fix_hint=(
+                    "rddf feature (auto-recovery via planner stage exit); "
+                    "or run `rddf doctor --category roadmap-feature` after fix"
+                ),
+            ))
 
     # Check 2: status alignment — fragment says 'done' but iteration.json disagrees
     for feat in features:
@@ -218,17 +249,35 @@ def _check_iteration_view(tmp_path: Path) -> List[Finding]:
         elif feat.status == "active" and iter_status not in (
             "active", "ready", "proposed", "in_progress"
         ):
-            findings.append(Finding(
-                severity=Severity.WARNING,
-                category="roadmap-feature.iteration-drift",
-                file=str(state_path),
-                line=None,
-                snippet=(
-                    f"{feat.id}: fragment status=active but "
-                    f"iteration.json shows status={iter_status}"
-                ),
-                fix_hint="sync iteration.json via rddf feature",
-            ))
+            if iter_status == "done":
+                # All changes archived while the fragment is still active —
+                # an honest, convergible state (not a warning).
+                findings.append(Finding(
+                    severity=Severity.INFO,
+                    category="roadmap-feature.iteration-drift",
+                    file=str(state_path),
+                    line=None,
+                    snippet=(
+                        f"{feat.id}: fragment status=active but all tracked "
+                        f"changes are archived (iteration.json status=done)"
+                    ),
+                    fix_hint=(
+                        f"若仍有未完子项：立项新 change 并挂 parent_feature={feat.id}，"
+                        f"再跑 rddf feature；若已收尾：把 fragment 的 status 改为 done"
+                    ),
+                ))
+            else:
+                findings.append(Finding(
+                    severity=Severity.WARNING,
+                    category="roadmap-feature.iteration-drift",
+                    file=str(state_path),
+                    line=None,
+                    snippet=(
+                        f"{feat.id}: fragment status=active but "
+                        f"iteration.json shows status={iter_status}"
+                    ),
+                    fix_hint="sync iteration.json via rddf feature",
+                ))
 
     # Check 3: stale entries in iteration.json (no longer a feature fragment)
     fragment_ids = {f.id for f in features}

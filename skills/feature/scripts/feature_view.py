@@ -21,6 +21,8 @@ UNGROUPED = "__ungrouped__"
 # Mirror iteration._FEATURE_PREFIX_RE so this module is self-contained
 # (avoids a private import; iteration.py exports `derive_feature_name`).
 _FEATURE_PREFIX_RE = re.compile(r"^(feature-[a-z0-9]+)(-[a-z0-9-]+)?$")
+# Mirror iteration._FEAT_PREFIX_RE: fragment ids are `feat-<name>` (kebab).
+_FEAT_PREFIX_RE = re.compile(r"^feat-[a-z0-9-]+$")
 
 
 def _is_ungrouped(change_name: str, derived: str) -> bool:
@@ -31,7 +33,9 @@ def _is_ungrouped(change_name: str, derived: str) -> bool:
     """
     if derived != change_name:
         return False
-    return not _FEATURE_PREFIX_RE.match(change_name)
+    return not (
+        _FEATURE_PREFIX_RE.match(change_name) or _FEAT_PREFIX_RE.match(change_name)
+    )
 
 
 def group_changes_by_feature(changes: list[dict]) -> dict[str, list[str]]:
@@ -51,7 +55,12 @@ def group_changes_by_feature(changes: list[dict]) -> dict[str, list[str]]:
             derived = parent
         else:
             m = _FEATURE_PREFIX_RE.match(name)
-            derived = m.group(1) if m else name
+            if m:
+                derived = m.group(1)
+            elif _FEAT_PREFIX_RE.match(name):
+                derived = name
+            else:
+                derived = name
         if _is_ungrouped(name, derived):
             groups.setdefault(UNGROUPED, []).append(name)
         else:
