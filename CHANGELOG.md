@@ -12,6 +12,15 @@ in 4 SKILL.md (rdd-arch/planner/builder/verifier/quick). Closes 5 P0 findings fr
 
 ## [Unreleased]
 
+### cleanup-rddf-session-residue（2026-12-16）
+
+收敛会话残留（四项）：
+
+- 删 `_lib/cli/orchestrate_cmd.py` 的 `sessions.json.current` 死分支（该键不在 schema ⇒ 恒回落 env/UUID）；
+- 删零生产调用方的 `skills/rddf-session/scripts/rddf_sessions_gc.py`（其 bats 同批删）—— spoke 若以绝对路径调该脚本需改用 `rddf sessions gc`；
+- 删 `sessions_schema.json` 的 `metrics` 属性（全仓无生产者）+ 两处钉住它的测试/守卫同步；
+- 版本谱系按 ADR-0064 增补 B 对齐：顶层 `version.const` 回退 `v1`，能力谱系真源 = `properties.version.description`。
+
 ### 本仓启用 commit-gate 门禁（2026-11-28）
 
 本仓此前**未声明** `.rddf/commit-gate.json` ⇒ 门禁三判据（暂存非空 / 写集内 / 验证命令全绿）

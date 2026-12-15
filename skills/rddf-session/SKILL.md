@@ -303,7 +303,7 @@ esac
 ## Architecture
 
 - **Storage**: `.rddf/state/sessions.json` (gitignored, project-scoped)
-- **Schema**: `_lib/schemas/sessions_schema.json` v1 (ADR-0017)
+- **Schema**: `_lib/schemas/sessions_schema.json` — 顶层 `version.const` 是 schema 元数据基线（恒 `v1`）；能力谱系真源 = `properties.version.description`（ADR-0017 / ADR-0064 增补 B）
 - **Concurrency**: file lock via `fcntl.flock`; atomic write via tmp+rename
 - **Stage-level singleton** (default): at most ONE active session across all
   stage kinds. Cross-stage concurrent runs race on unlocked project

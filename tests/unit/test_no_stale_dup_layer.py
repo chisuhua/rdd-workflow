@@ -129,8 +129,9 @@ def test_canonical_declares_fields_the_runtime_writes():
     - `iteration_schema.json` 缺 `cross_repo_dependencies` → 该 schema 是
       `additionalProperties: false`，而运行时 `_lib/iteration/__init__.py:174`
       （v6→v7 迁移）**每个 change 都写这个字段** → 校验必失败。
-    - `sessions_schema.json` 缺 `$defs.Session.properties.metrics`（v3）→
-      既有测试 `test_session_metrics.py` 钉住该字段。
+    - `sessions_schema.json` 的 `$defs.Session.properties.metrics` 已由
+      `cleanup-rddf-session-residue` AC-3 删除（全仓无生产者）⇒ 本守卫改为
+      要求它不存在。
     """
     iteration = json.loads(
         (REPO_ROOT / "_lib" / "schemas" / "iteration_schema.json").read_text(encoding="utf-8")
@@ -145,7 +146,9 @@ def test_canonical_declares_fields_the_runtime_writes():
         (REPO_ROOT / "_lib" / "schemas" / "sessions_schema.json").read_text(encoding="utf-8")
     )
     session_props = sessions["$defs"]["Session"]["properties"]
-    assert "metrics" in session_props, "sessions_schema.json 缺 $defs.Session.properties.metrics"
+    assert "metrics" not in session_props, (
+        "sessions_schema.json 不应再声明 $defs.Session.properties.metrics（AC-3 默认出口）"
+    )
     assert "last_seen_offset" in session_props["goal"]["properties"], (
         "sessions_schema.json 缺 goal.last_seen_offset（doctor 的 state 检查引用它）"
     )
