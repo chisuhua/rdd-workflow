@@ -11,7 +11,6 @@
 
 | 提案 | 优先级 | 批准时间 | 批准者 |
 |------|--------|----------|--------|
-| [fix-verifier-staged-context-anchor](improvements/fix-verifier-staged-context-anchor.md) | P2 | 2026-12-07 | 已批准（2026-12-07 · planner · metis 真审查 P0×5 闭合）—— 事实链修正：**被卡的是 bash 门**（`_lib/archive.sh:862/889/949/979`，用 cache 的 `codebase_commit` 对比分支 tip），python 门 `archive_gate.py:259-269` 用 `iteration.json` 的 `verdict_sha`，**不受影响**；真实定位 = **调用点丢值**（`rdd_verify_cmd.py:168` 批量与 `:474` `--stage` 都不传已存在的 `codebase_commit` 参数，而 `run_one_change:208` 已算好 `impl_sha`）。决定：**不回落 HEAD**（无分支时两处门必然拒绝 ⇒ HEAD 值永不可通过归档且误导 agent ⇒ 取 null）；修在 `protocol.py` 默认一处覆盖两个入口；**砍掉 `codebase_commit_source`**（三态未定义 + 加字段即引入 schema 语义面）⇒ 来源说明并入 `instruction`；已核实 `_lib/schemas/` **无** context schema、`CONTEXT_SCHEMA_VERSION` 无读端校验 ⇒ **保持 v1 不升版**。补端到端闭环 AC（用 context 的值写 cache ⇒ 走 `Reusing verifier verdict cache` 而非 stale）。实施建议走 rdd-quick。delta 需求 = MODIFIED `inline-ac-verifier-into-rdd-verifier`（其 `:79/:87` 的 HEAD 口径与 `fix-p3-verifier-gate` 的分支 tip 口径并存且矛盾），载体形态待 P0 裁决 |
 
 > **批次说明 (2026-11-16 rdd-planner, 第八批)**: 本批 5 项为 `rddf-layout-manifest`（第七批，同日归档）验收/归档过程暴露的产品侧缺陷（原 9 条 follow-up，合并同类 + 撤回 1 条误报）：
 > 1. **`fix-p3-verifier-gate`** (P1) — `phase3_archive.sh:26-32` 检查不存在的 `verifier_run.sh` ⇒ 预调用恒跳过，`VERIFIER_EXIT` 初值 0 被当作「验收通过」；且 `run_verification.sh` 是 staging 脚本（`Exit 0 = agent 待验证`），改名也修不好。改为调用既有 `_lib/archive.sh:360-556 archive_gate_check`，并修 `openspec_tracked=false` 分支（`:612-620` 提前 `return 0`，早于 `:629` 的 gate ⇒ 本仓归档路径没有 AC 门）
@@ -344,6 +343,7 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [fix-verifier-staged-context-anchor](improvements/fix-verifier-staged-context-anchor.md) | P2 | 2026-12-15 | 已实施 |
 | [fix-arch-audit-adr-pattern-hardcoded](improvements/fix-arch-audit-adr-pattern-hardcoded.md) | P1 | 2026-12-15 | 已实施 |
 | [fix-doctor-state-schema-root](improvements/fix-doctor-state-schema-root.md) | P1 | 2026-12-15 | 已实施 |
 | [wire-builder-acfail-routing-to-planner-feedback](improvements/wire-builder-acfail-routing-to-planner-feedback.md) | P2 | 2026-12-15 | 已实施 |
