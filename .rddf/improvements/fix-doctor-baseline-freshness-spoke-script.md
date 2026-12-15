@@ -7,7 +7,7 @@
 分类: bug-fix
 类型: fix
 主题: rdd-doctor / spoke 可移植性
-状态: 已批准（2026-12-14 · planner 批次审查通过 + 修订（三选一收敛为 opt-in 单一开关）· metis 真审查 1 轮）
+状态: "✅ **已完成并归档**（2026-12-15 归档） · 原记录：已批准（2026-12-14 · planner 批次审查通过 + 修订（三选一收敛为 opt-in 单一开关）· metis 真审查 1 轮）"
 roadmap_ref:
   project_id: 多方对称 + 回归 (P1-P3, 后续)
   phase: phase-4

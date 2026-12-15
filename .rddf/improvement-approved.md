@@ -280,7 +280,6 @@
 
 
 
-| [fix-doctor-baseline-freshness-spoke-script](improvements/fix-doctor-baseline-freshness-spoke-script.md) | P3 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + 修订 · metis 真审查 1 轮）—— 「三选一」收敛为 **opt-in 单一开关**（`project.yaml doctor.baseline_freshness.enabled`，默认关）；「采纳」信号**不用「文件存在」**（spoke 可能建了基线却无消费者 ⇒ 反而开始报 stale）；未采纳时给 INFO（可与「被静默关掉」区分）；②③ 降为 Rejected（「fix_hint 可执行」不可机判） |
 
 
 | [add-layout-user-check-handoff-dirs](improvements/add-layout-user-check-handoff-dirs.md) | P3 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + 修订 · metis 真审查 1 轮）—— 事实核验通过；定案**源码登记**两条（否决 `layout.extra_user_dirs`：与「manifest 是唯一声明点」冲突 + 改 `rddf layout --json` 对外契约）；**三处同步**（manifest + `test_rddf_layout.py` 的精确 expected 表 + `rddf-layout.md` 的表）**外加一条 doc 表 ↔ manifest 全等测试**（顺带修掉已存在的 `commit-gate.json` / `deferral-exemptions.txt` 两条漂移）；严重度是 INFO，收益是消掉不可执行的建议 |
@@ -336,6 +335,7 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [fix-doctor-baseline-freshness-spoke-script](improvements/fix-doctor-baseline-freshness-spoke-script.md) | P3 | 2026-12-15 | 已实施 |
 | [fix-theme-doc-p0-source-contract-drift](improvements/fix-theme-doc-p0-source-contract-drift.md) | P2 | 2026-12-15 | 已实施 |
 | [fix-feature-view-active-fragment-no-change](improvements/fix-feature-view-active-fragment-no-change.md) | P2 | 2026-12-15 | 已实施 |
 | [fix-doctor-review-debt-vendor-skip](improvements/fix-doctor-review-debt-vendor-skip.md) | P2 | 2026-12-15 | 已实施 |
