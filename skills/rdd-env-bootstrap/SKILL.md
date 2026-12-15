@@ -103,7 +103,7 @@ For each `[auto-fixable]` finding:
 
 ## Session Binding
 
-Per ADR-0017, skill entry SHOULD bind to a rddf-session via `owner_opencode_session_id`. Binding failure friendly-degrades (proceeds without binding). See `skills/rddf-session/SKILL.md` for the binding contract.
+Per ADR-0017 + ADR-0064, skill entry SHOULD bind to a rddf-session via the **public parameter** `owner_opencode_session_id` (name retained so existing callers keep working, per `skills/rddf-session/scripts/rddf_session_pkg/_commands.py`); its semantics = the **execution** OpenCode session id, NOT the originator (ADR-0064 Decision 5). Binding failure friendly-degrades (proceeds without binding). See `skills/rddf-session/SKILL.md` for the binding contract.
 
 ## Environment Variables
 
