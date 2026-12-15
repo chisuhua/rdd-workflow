@@ -259,7 +259,7 @@ def _print_help() -> None:
     print("  iteration    Validate iteration.json (lint, allowed-fields)")
     print("  l2-trend     L2 violation count trend for archived changes")
     print("  monitor      Live monitor (--watch=<sec>)")
-    print("  openspec     OpenSpec-side policies. Subcmds: quota [--json] [--limit N]")
+    print("  openspec     OpenSpec-side policies. Subcmds: quota [--json] [--limit N], baseline [--quiet] [--project-root P]")
     print("  orchestrate  Phase subprocess orchestrator (subprocess/finalize)")
     print("  sessions     Session management (read-only). Subcmds: show <id>, current, gc")
     print("  status       Change status overview. Flags: --iteration, --roadmap, <name>")

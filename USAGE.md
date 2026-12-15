@@ -96,6 +96,7 @@ openspec:
 ```
 
 - `rddf openspec quota [--json] [--limit N]` —— 判定入口；exit `0` 未超限 / `1` 超限 / `2` 配置或用法错
+- `rddf openspec baseline [--quiet] [--project-root PATH]` —— 归档 spec delta 必须已提升为生效 spec（`openspec/specs/<capability>/spec.md` 含 `## Purpose` + `## Requirements`，且无 delta 专属节）；豁免清单路径可由 `.rddf/project.yaml` 的 `openspec.spec_baseline.allowlist` 配置（默认 `.rddf/spec-baseline-allowlist.txt`）；exit `0` 通过 / `1` 缺口或结构问题 / `2` 配置或结构错
 - `rddf doctor --category openspec-quota` —— 同一实现的诊断视图（超限 **CRITICAL**，挂在 advisory gate，不阻断第三方仓）
 - 计数 = `openspec/changes/` 非 `archive/` 子目录数（与 `rddf status` 同源）
 
