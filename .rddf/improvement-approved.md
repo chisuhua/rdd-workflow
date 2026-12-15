@@ -265,7 +265,6 @@
 
 
 
-| [fix-doctor-state-schema-root](improvements/fix-doctor-state-schema-root.md) | P1 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 · metis 真审查 1 轮（批量 10 份）· 事实核验回源码）—— 3 条 `schema X not found` 误报属实，且 spoke 仓的 state 文件**从未被 schema 校验过**（比误报更严重）；`:78` 的 version 元数据子检查恒死属**同 category 的伴随缺陷**（另案 backlog，version.const 口径需 architect 裁决） |
 
 
 | [fix-arch-audit-adr-pattern-hardcoded](improvements/fix-arch-audit-adr-pattern-hardcoded.md) | P1 | 2026-12-14 | 已批准（2026-12-14 · planner 批次审查通过 + 修订 · metis 真审查 1 轮）—— **危害收窄**：门控 `arch_done_gate.sh:45-46` 已用 `DISCOVERED_ADR_PATTERN` ⇒ **门控是对的、诊断是错的**（不动 gate）；修订为「单一发现函数 + 两个消费者」，并把 `:118` 的编号正则盲点（`latest: ADR-0000`）纳入；AC-3 的「v1/v2 handoff」是构造不存在的工件（`adr_pattern` 自 v1 即 required）⇒ 改为 handoff 缺失 / 空串 / 非法 glob 三条真实回退 |
@@ -346,6 +345,7 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [fix-doctor-state-schema-root](improvements/fix-doctor-state-schema-root.md) | P1 | 2026-12-15 | 已实施 |
 | [wire-builder-acfail-routing-to-planner-feedback](improvements/wire-builder-acfail-routing-to-planner-feedback.md) | P2 | 2026-12-15 | 已实施 |
 | [add-planner-feedback-kind-checks](improvements/add-planner-feedback-kind-checks.md) | P2 | 2026-12-15 | 已实施 |
 | [add-planner-feedback-lifecycle-drive](improvements/add-planner-feedback-lifecycle-drive.md) | P2 | 2026-12-15 | 已实施 |
