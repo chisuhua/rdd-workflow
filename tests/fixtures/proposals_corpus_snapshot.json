@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-16T03:48:06.806575+00:00",
-  "corpus_count": 371,
+  "generated_at": "2026-12-16T17:08:10.670459+00:00",
+  "corpus_count": 372,
   "shape_labels": {
-    "table_row": 2700,
-    "bullet": 12865,
-    "numbered": 1295,
-    "other": 17311
+    "table_row": 2718,
+    "bullet": 12905,
+    "numbered": 1310,
+    "other": 17366
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -25,6 +25,15 @@
         "other": 30
       },
       "sha256": "f9b68f9366caeaf298b3c64d89c0598e80f62106e25a96f52978df9a3ceba600"
+    },
+    "add-arch-doc-boundary-convention": {
+      "labels": {
+        "table_row": 18,
+        "bullet": 40,
+        "numbered": 15,
+        "other": 55
+      },
+      "sha256": "3073c43f7c6a34b493b8edf34ca85652cf8e8536855c5e943eb05cf91c0fe8ec"
     },
     "add-archive-post-commit-hook-and-force-flag": {
       "labels": {
