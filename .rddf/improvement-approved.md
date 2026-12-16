@@ -11,6 +11,8 @@
 
 | 提案 | 优先级 | 批准时间 | 批准者 |
 |------|--------|----------|--------|
+| [fix-cli-dispatcher-env-project-root](improvements/fix-cli-dispatcher-env-project-root.md) | P0 | 2026-12-16 | 已批准（2026-12-16 · planner 审查通过 + 修订 · metis 1 轮）—— env 归一化定案 / 测试隔离 conftest / 契约与文档面 / 邻项清单 |
+| [fix-cli-skill-script-path-installed-root](improvements/fix-cli-skill-script-path-installed-root.md) | P0 | 2026-12-16 | 已批准（2026-12-16 · planner 审查通过 + 修订 · metis 1 轮）—— 9 路径点 / 包根优先 / AST 守卫 / self-install 守卫 / 失败语义统一 |
 
 > **批次说明 (2026-11-16 rdd-planner, 第八批)**: 本批 5 项为 `rddf-layout-manifest`（第七批，同日归档）验收/归档过程暴露的产品侧缺陷（原 9 条 follow-up，合并同类 + 撤回 1 条误报）：
 > 1. **`fix-p3-verifier-gate`** (P1) — `phase3_archive.sh:26-32` 检查不存在的 `verifier_run.sh` ⇒ 预调用恒跳过，`VERIFIER_EXIT` 初值 0 被当作「验收通过」；且 `run_verification.sh` 是 staging 脚本（`Exit 0 = agent 待验证`），改名也修不好。改为调用既有 `_lib/archive.sh:360-556 archive_gate_check`，并修 `openspec_tracked=false` 分支（`:612-620` 提前 `return 0`，早于 `:629` 的 gate ⇒ 本仓归档路径没有 AC 门）

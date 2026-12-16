@@ -12,10 +12,22 @@
 roadmap_ref:
   project_id: "多方对称 + 回归 (P1-P3, 后续)"
   phase: phase-4
-状态: 待审查
+状态: 已批准（2026-12-16 · planner 审查通过 + 修订（env 归一化 / 测试隔离 / 契约与文档面 / 邻项清单）· metis 1 轮）
 ---
 
 **优先级**: P0 | **来源**: 2026-12-15 HydraForge spoke 实测 | **阶段**: phase-4 | **分类**: core-impl | **类型**: fix
+
+## metis 结论（planner 阶段固定审查者 · 1 轮 · 覆盖本批 2 份草稿）
+
+| # | metis finding | 处置 |
+|---|---|---|
+| D1-1 测试隔离（P0） | `main()` 写真实 `os.environ["RDDF_PROJECT_ROOT"]` 后，`test_cli_all_subcommands.py` 同进程逐 subcommand 调 `main()`：前一个 param 的 tmp repo 会粘给后一个 ⇒ 后续被 state 检查截断（handler 根本没被调） | **采纳**：`tests/conftest.py` 加 autouse fixture 快照/恢复 `RDDF_PROJECT_ROOT`；AC-4 增列 `test_cli_all_subcommands.py` / `test_cli_routing.py` / `test_main_setdefault.py` / `test_cli_project_root_resolution.py` |
+| D1-2 env 归一化未定（P0） | 空串 / 空白 / 相对路径 / `~` / 尾斜杠 / 不存在目录未定规则；`invariant_function_signature` 要求绝对路径 | **采纳（定案）**：`raw = (os.environ.get("RDDF_PROJECT_ROOT") or "").strip()`；空/空白 ⇒ 视同未设；否则 `os.path.abspath(os.path.expanduser(raw))`；**不做 git/worktree 归一化**（显式覆盖原样采用）；测试覆盖 `""` / `"."` / 尾斜杠 / `~` |
+| D1-3 契约/文档面不一致（P0） | YAML `python_cli` 层描述仍写旧语义且引用过时行号 `:203`（现 235）；两个测试 docstring 也引用 `:203`；`openspec/specs/consolidate-resolve-project-root-helpers` 的正式 requirement 说「python_cli 不支持 env override」；`docs/adr/ADR-0066:49` 说 `resolve_project_root` 尊重 env | **采纳**：YAML `schema_version` 1→2 + `last_updated` + 重写 `layer_specific.python_cli`（`main()` 消费 env 后注入；`resolve_project_root()` 不读 env）；清两处测试 docstring 的 `:203`；**spec 不改**（该 requirement 说的是 `resolve_project_root()` 函数，本 change 不动它 ⇒ 语义仍真）；ADR-0066 的措辞误差记入 Out of Scope（architect 域） |
+| D1-4 `_is_in_worktree()` 不带 root（P1） | 它只看 cwd（`__main__.py:133-178`），env 指向别的项目时仍可能打印 worktree 提示 | **采纳**：不动 `_is_in_worktree()`；写入「已知偏差」（提示行仅供参考，root/state 判定不受影响） |
+| D1-5 邻项未列（P1） | `rdd_arch_cmd.py:78` / `planner_cmd.py:94` 走 `--project-root`（默认 `"."`）不读 env；`<sub> --help` 在非项目 cwd 仍被截断（help 短路在 `route()` 内）；`version` 项目外静默 exit 0（被 global-install bats 固定）；`init` 不在 `_NO_STATE_CHECK` | **采纳**：写入 Out of Scope「邻项已知、不动 + 理由」表 |
+| D1-6 隐藏意图：env 指向非项目仍 exit 0（静默失败） | 稿保留 exit 0，未讨论 | **处置**：不改退出码（会动 `tests/integration/test_global_install_external_project.bats` 的既有 [`version` 静默约定]）⇒ Out of Scope，另登记 follow-up 建议 |
+| D1-7 行号勘误（P1） | `:228-230` 的 state 检查实际到 `:231`（`return 0`） | **采纳**：正文坐标改为 `:228-231` |
 
 ## 架构依据
 
@@ -60,20 +72,43 @@ RDDF_PROJECT_ROOT=/workspace/main/HydraForge rddf doctor --category improvement-
 
 **In Scope**:
 - `_lib/cli/__main__.py::main`：单次解析 `project_root`，优先级明确为
-  `RDDF_PROJECT_ROOT`（非空）> `resolve_project_root()`（cwd/git，语义不变）；
-  state 检查、worktree 提示、handler 注入都用同一个值。
+  `RDDF_PROJECT_ROOT`（strip 后非空）> `resolve_project_root()`（cwd/git，语义不变）；
+  state 检查（`:228-231`）与 handler 注入都用同一个值（`_is_in_worktree()` 提示行仍按
+  cwd，见下方「已知偏差」）。
+- **env 归一化（定案）**：`raw = (os.environ.get("RDDF_PROJECT_ROOT") or "").strip()`；
+  空 / 纯空白 ⇒ 视同未设；否则 `os.path.abspath(os.path.expanduser(raw))`；**不做
+  git/worktree 归一化**（显式覆盖原样采用）。
 - 解析结果以 `os.environ["RDDF_PROJECT_ROOT"] = project_root` 注入（而不是
-  `setdefault`：后者在外部 env 已设时保留外部值，却仍用 cwd 解析结果做 state 检查，
-  正是本 bug 的分裂点）。
-- 新增回归测试（unit 或 integration），并更新
-  `_lib/_resolve_project_root_contract.yaml` 的 `layer_specific.python_cli` 描述使其与
-  实现一致（`resolve_project_root()` 函数本身仍不读 env，层例外保留）。
+  `setdefault`：外部 env 非空时新解析值本身就等于外部值 ⇒ 赋值是 no-op，`setdefault`
+  的「保护外部 env」语义仍成立，但其旧语义与 cwd state 检查分裂正是本 bug）。
+- `tests/conftest.py` 加 autouse fixture 快照/恢复 `RDDF_PROJECT_ROOT`（`main()` 现在写
+  真实 env，同进程多 param 的 `test_cli_all_subcommands.py` 会互相污染）。
+- 新增回归测试（`tests/unit/test_cli_dispatcher_project_root_env.py`）。
+- 契约/文档面同批：`_lib/_resolve_project_root_contract.yaml` 的
+  `layer_specific.python_cli` 描述 + `schema_version` 1→2 + `last_updated`；清掉
+  `_lib/_resolve_project_root_contract.yaml:33` 与两处测试 docstring 的过时 `:203` 行号引用
+  （`resolve_project_root()` 函数本身仍不读 env，层例外保留）。
 
 **Out of Scope**:
 - 不为所有子命令新增 `--project-root` 参数（属另一提案，本提案只统一 env 与单次解析）。
 - 不改 `resolve_project_root()` 的 git / submodule / worktree 语义（ADR-0033）。
 - 不改 `_NO_STATE_CHECK` 的成员集合与含义。
 - 不改各 handler 内部读 env 的代码（`fix-33-handlers-...` 已收口）。
+- **邻项已知、不动 + 理由**：
+
+| 邻项 | 现状 | 为什么不动 |
+|---|---|---|
+| `_lib/cli/rdd_arch_cmd.py:78` / `planner_cmd.py:94` | 走 `--project-root`（默认 `"."`），不读 env | 另一提案（`--project-root` 语义），不属于本稿「dispatcher 单次解析」 |
+| `<sub> --help` 在非项目 cwd | 仍被 state 检查截断（help 短路在 `route()` 内，`_lib/cli/__init__.py:303`） | 属 `route()` 内部行为，本稿只改 `main()` 的根解析 |
+| `version` 项目外 | 静默 exit 0 | 被 `tests/integration/test_global_install_external_project.bats:66-79` 固定 ⇒ 顺手改会红 |
+| `init` 不在 `_NO_STATE_CHECK` | 从无 env 任意 cwd 调仍被截断 | 属 `_NO_STATE_CHECK` 成员集合（本稿不改） |
+| `openspec/specs/consolidate-resolve-project-root-helpers` 的 `python-cli-satisfies-contract` | 写「python_cli 不支持 env override」 | 该 requirement 说的是 `resolve_project_root()` 函数，本 change 不动它 ⇒ 语义仍真，无需 delta |
+| `docs/adr/ADR-0066:49` | 说 `resolve_project_root` 尊重 `RDDF_PROJECT_ROOT`（现不实） | ADR 文本属 architect 域；记 follow-up，不在本稿改 ADR |
+| env 指向非项目时仍 exit 0（静默） | 是（`:228-231`） | 改退出码会动既有约定；Out of Scope，已登记 follow-up |
+
+**已知偏差**（不修，但写明）：`_is_in_worktree()`（`__main__.py:133-178`）只看 cwd，
+env 跨项目指向时若 cwd 恰在 worktree，会打印一行「running from worktree, reading state
+from …」——提示行仅供参考，root / state 检查以 `project_root` 为准，不受影响。
 
 ## What Changes
 
@@ -94,15 +129,27 @@ RDDF_PROJECT_ROOT=/workspace/main/HydraForge rddf doctor --category improvement-
 - [ ] **AC-1（复现转绿）** 在非 git 临时目录执行 `RDDF_PROJECT_ROOT=<真实项目> rddf guide`
   ⇒ 不打印 `not a rdd-workflow project`，输出反映 `<真实项目>`（`.arch-handoff.json` /
   roadmap 状态等），退出码与在项目根内执行一致。
-- [ ] **AC-2（单一解析源）** `_lib/cli/__main__.py` 中 `project_root` 只解析一次；
-  `.rddf/state` 检查与写入 `os.environ` 用的是同一个值；不再出现
-  `setdefault` 保留旧 env 而 state 检查用 cwd 根的分裂形态。
+- [ ] **AC-2（单一解析源 + env 归一化）** `_lib/cli/__main__.py` 中 `project_root` 只解析一次；
+  `.rddf/state` 检查（`:228-231`）与写入 `os.environ` 用的是同一个值；不再出现
+  `setdefault` 保留旧 env 而 state 检查用 cwd 根的分裂形态。归一化规则（定案）：
+  `raw = (os.environ.get("RDDF_PROJECT_ROOT") or "").strip()`；空 / 纯空白 ⇒ 视同未设；
+  非空 ⇒ `os.path.abspath(os.path.expanduser(raw))`；不做 git/worktree 归一化。
 - [ ] **AC-3（优先级与回归）** 新测试覆盖：`RDDF_PROJECT_ROOT=<A>` + cwd=`<B>` 用 `<A>`；
-  env 未设 + git repo 仍用 `resolve_project_root()`；现有
-  `tests/unit/test_resolve_project_root_contract_python.py` 全绿（resolver 语义未动）。
-- [ ] **AC-4（回归门）** `./test.sh --gates` 绿；`tests/unit/test_cli_guide.py` 全绿。
+  env 未设 + git repo 仍用 `resolve_project_root()`；env 归一化矩阵（`""` / 纯空白 / `"."` /
+  尾斜杠 / `~`）；现有 `tests/unit/test_resolve_project_root_contract_python.py` 全绿
+  （resolver 语义未动）。
+- [ ] **AC-4（测试隔离 + 回归门）** `tests/conftest.py` 的 autouse fixture 快照/恢复
+  `RDDF_PROJECT_ROOT`；`./test.sh --gates` 绿；`tests/unit/test_cli_guide.py`、
+  `test_cli_all_subcommands.py`、`test_cli_routing.py`、`test_main_setdefault.py`、
+  `test_cli_project_root_resolution.py` 全绿。
 - [ ] **AC-5（非目标不变）** `_NO_STATE_CHECK` 成员（`doctor` / `status` / `openspec` /
   `layout` / `setup` / `env-bootstrap` / `commit-gate`）在项目外仍可运行，行为不变。
+- [ ] **AC-6（契约/文档同步）** `_lib/_resolve_project_root_contract.yaml`：`schema_version`
+  1→2 + `last_updated` + `layer_specific.python_cli` 写明「`main()` 消费 env 后注入、
+  `resolve_project_root()` 不读 env」；两处测试 docstring 的过时 `:203` 行号引用清除
+  （`test_resolve_project_root_contract_python.py` / `test_cli_project_root_resolution.py`）。
+- [ ] **AC-7（已知邻项文档化）** 本文件 Out of Scope「邻项已知、不动 + 理由」表在位（4 邻项 +
+  spec/ADR 处置，可 grep 判）。
 
 ## Capabilities
 
