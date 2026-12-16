@@ -37,6 +37,8 @@ def fake_repo(tmp_path, monkeypatch):
     target = tmp_path / "target"
     target.mkdir()
     monkeypatch.setenv("RDDF_PROJECT_ROOT", str(repo))
+    # The source root is the CLI's own package root, not the target project.
+    monkeypatch.setattr(init_cmd, "_source_root", lambda: repo)
     return repo, target
 
 
@@ -75,10 +77,37 @@ def test_cmd_init_default_target_is_project_root(fake_repo, monkeypatch, capsys)
 def test_cmd_init_missing_source_exits_one(tmp_path, monkeypatch, capsys):
     """When source layout is missing, cmd_init prints a clear error and exits 1."""
     monkeypatch.setenv("RDDF_PROJECT_ROOT", str(tmp_path))
+    monkeypatch.setattr(init_cmd, "_source_root", lambda: tmp_path / "empty-source")
     rc = init_cmd.cmd_init([str(tmp_path / "target")])
     captured = capsys.readouterr()
     assert rc == 1
     assert "找不到" in captured.err or "skills" in captured.err
+
+
+def test_cmd_init_self_install_guard(tmp_path, monkeypatch, capsys):
+    """source_root == target → friendly message, return 1, no exception / half copy."""
+    project = tmp_path / "proj"
+    install_dir = project / ".opencode" / "skills" / "rdd-workflow"
+    (install_dir / "skills").mkdir(parents=True)
+    (install_dir / "_lib").mkdir()
+    (install_dir / "skills" / "INSTALL.md").write_text("# INSTALL\n")
+    (install_dir / "package.json").write_text("{}")
+    monkeypatch.setenv("RDDF_PROJECT_ROOT", str(project))
+    monkeypatch.setattr(init_cmd, "_source_root", lambda: install_dir)
+
+    rc = init_cmd.cmd_init([])
+    captured = capsys.readouterr()
+    assert rc == 1
+    assert "自覆盖" in captured.err
+    # nothing was copied into the install dir from itself
+    assert (install_dir / "skills" / "INSTALL.md").read_text() == "# INSTALL\n"
+
+
+def test_cmd_init_default_source_root_is_package_root():
+    """_source_root() is the CLI's own package root (parents[2] of init_cmd.py)."""
+    assert init_cmd._source_root() == Path(init_cmd.__file__).resolve().parents[2]
+    assert (init_cmd._source_root() / "skills").is_dir()
+    assert (init_cmd._source_root() / "_lib").is_dir()
 
 
 def test_cmd_init_prints_summary(fake_repo, capsys):

@@ -25,6 +25,7 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, Optional
 from skills._lib.cli import resolve_project_root  # noqa: E402  (per fix-33-handlers)
+from _lib.skill_root import missing_script_error, resolve_skill_script  # noqa: E402
 
 
 def _load_data(project_root: str) -> Optional[dict]:
@@ -77,7 +78,13 @@ def cmd_deps_cross_repo(args: list[str]) -> int:
     project_root = Path(
         os.environ.get("RDDF_PROJECT_ROOT") or resolve_project_root()
     )
-    script = project_root / "skills" / "deps" / "scripts" / "cross_repo_cli.py"
+    script = resolve_skill_script("deps", "scripts/cross_repo_cli.py", project_root)
+    if script is None:
+        print(
+            missing_script_error("deps", "skills/deps/scripts/cross_repo_cli.py"),
+            file=sys.stderr,
+        )
+        return 3
 
     result = subprocess.run(
         [sys.executable, str(script), *args],

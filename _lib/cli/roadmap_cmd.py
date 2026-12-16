@@ -20,6 +20,7 @@ import subprocess
 import sys
 from pathlib import Path
 from skills._lib.cli import resolve_project_root  # noqa: E402  (per fix-33-handlers)
+from _lib.skill_root import missing_script_error, resolve_skill_script  # noqa: E402
 
 
 def _help_text() -> str:
@@ -117,38 +118,19 @@ def cmd_roadmap(args: list[str]) -> int:
         sub_args = args[1:]
 
     _SUBCOMMAND_MAP = {
-        "migrate": project_root / "skills" / "roadmap" / "scripts" / "roadmap_migrate.sh",
-        "validate-fragments": project_root
-        / "skills"
-        / "roadmap"
-        / "scripts"
-        / "roadmap_validate_fragments.sh",
-        "add-feature": project_root / "skills" / "roadmap" / "scripts" / "roadmap_add_feature.sh",
-        "list-features": project_root
-        / "skills"
-        / "roadmap"
-        / "scripts"
-        / "roadmap_list_features.sh",
-        "update-agent-md": project_root
-        / "skills"
-        / "roadmap"
-        / "scripts"
-        / "roadmap_update_agent_md.sh",
+        "migrate": "scripts/roadmap_migrate.sh",
+        "validate-fragments": "scripts/roadmap_validate_fragments.sh",
+        "add-feature": "scripts/roadmap_add_feature.sh",
+        "list-features": "scripts/roadmap_list_features.sh",
+        "update-agent-md": "scripts/roadmap_update_agent_md.sh",
         # objective subcommands (per add-objective-tracking, ADR-NNNN)
-        "list-objectives": project_root
-        / "skills" / "roadmap" / "scripts" / "objective_list.sh",
-        "show-objective": project_root
-        / "skills" / "roadmap" / "scripts" / "objective_show.sh",
-        "add-objective": project_root
-        / "skills" / "roadmap" / "scripts" / "objective_add.sh",
-        "revise-objective": project_root
-        / "skills" / "roadmap" / "scripts" / "objective_revise.sh",
-        "archive-objective": project_root
-        / "skills" / "roadmap" / "scripts" / "objective_archive.sh",
-        "deps-objective": project_root
-        / "skills" / "roadmap" / "scripts" / "objective_deps.sh",
-        "snapshot-objective": project_root
-        / "skills" / "roadmap" / "scripts" / "objective_snapshot.sh",
+        "list-objectives": "scripts/objective_list.sh",
+        "show-objective": "scripts/objective_show.sh",
+        "add-objective": "scripts/objective_add.sh",
+        "revise-objective": "scripts/objective_revise.sh",
+        "archive-objective": "scripts/objective_archive.sh",
+        "deps-objective": "scripts/objective_deps.sh",
+        "snapshot-objective": "scripts/objective_snapshot.sh",
     }
 
     if subcommand not in _SUBCOMMAND_MAP:
@@ -159,11 +141,12 @@ def cmd_roadmap(args: list[str]) -> int:
         print(_help_text())
         return 2
 
-    script = _SUBCOMMAND_MAP[subcommand]
+    rel = _SUBCOMMAND_MAP[subcommand]
+    script = resolve_skill_script("roadmap", rel, project_root)
 
-    if not script.is_file():
+    if script is None:
         print(
-            f"❌ roadmap: script not found at {script}",
+            missing_script_error("roadmap", f"skills/roadmap/{rel}"),
             file=sys.stderr,
         )
         return 3

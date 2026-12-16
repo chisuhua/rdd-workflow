@@ -59,11 +59,11 @@ def test_cmd_archive_invokes_archive_sh(tmp_path, monkeypatch, capsys):
 
 
 def test_cmd_archive_missing_archive_sh(tmp_path, monkeypatch, capsys):
-    """When archive.sh is not found, cmd_archive prints a clear error and exits 1."""
+    """When archive.sh is not found, cmd_archive prints a clear error and exits 3."""
     monkeypatch.setenv("RDDF_PROJECT_ROOT", str(tmp_path))
     # Monkeypatch _ARCHIVE_SH to point at a nonexistent file
     monkeypatch.setattr(archive_cmd, "_ARCHIVE_SH", str(tmp_path / "_lib" / "nonexistent.sh"))
     rc = archive_cmd.cmd_archive(["my-change"])
     captured = capsys.readouterr()
-    assert rc == 1
-    assert "archive.sh" in captured.err or "找不到" in captured.err
+    assert rc == 3
+    assert "脚本缺失" in captured.err or "install.sh" in captured.err

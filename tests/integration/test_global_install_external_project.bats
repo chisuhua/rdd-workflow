@@ -357,3 +357,37 @@ TRACEDATA
     fi
   done
 }
+# ── fix-cli-skill-script-path-installed-root (2026-12-16) ───────────
+
+@test "global_install: spoke CLI resolves roadmap skill script from package root" {
+  [ -x "$REPO_ROOT/rddf" ] || skip "repo rddf shim missing"
+  mkdir -p "$EXTERNAL_ROOT/.rddf/state"
+  export RDDF_PROJECT_ROOT="$EXTERNAL_ROOT"
+  run "$REPO_ROOT/rddf" roadmap list-features
+  [[ "$output" != *"script not found"* ]]
+  [[ "$output" != *"No such file"* ]]
+  [[ "$output" != *"can't open file"* ]]
+  [ "$status" -ne 3 ]
+}
+
+@test "global_install: spoke CLI resolves rdd-hub-bootstrap script from package root" {
+  [ -x "$REPO_ROOT/rddf" ] || skip "repo rddf shim missing"
+  mkdir -p "$EXTERNAL_ROOT/.rddf/state"
+  export RDDF_PROJECT_ROOT="$EXTERNAL_ROOT"
+  run "$REPO_ROOT/rddf" rdd-hub-bootstrap init --help
+  [[ "$output" != *"script not found"* ]]
+  [[ "$output" != *"No such file"* ]]
+  [[ "$output" != *"can't open file"* ]]
+  [ "$status" -ne 3 ]
+}
+
+@test "global_install: spoke CLI resolves deps cross-repo script from package root" {
+  [ -x "$REPO_ROOT/rddf" ] || skip "repo rddf shim missing"
+  mkdir -p "$EXTERNAL_ROOT/.rddf/state"
+  export RDDF_PROJECT_ROOT="$EXTERNAL_ROOT"
+  run "$REPO_ROOT/rddf" deps cross-repo --help
+  [[ "$output" != *"script not found"* ]]
+  [[ "$output" != *"No such file"* ]]
+  [[ "$output" != *"can't open file"* ]]
+  [ "$status" -ne 3 ]
+}

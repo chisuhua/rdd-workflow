@@ -101,7 +101,7 @@ def _is_rddwf_source_repo(proj_root: Path) -> bool:
     root because rdd-workflow installs to ``.opencode/skills/`` or
     ``~/.agents/skills/``.
     """
-    install_md = proj_root / "skills" / "INSTALL.md"
+    install_md = proj_root / "skills" / "INSTALL.md"  # guard-allow: target-project detection
     rddf_improvements = proj_root / ".rddf" / "improvements"
     return install_md.is_file() and rddf_improvements.is_dir()
 

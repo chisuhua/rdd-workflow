@@ -62,6 +62,8 @@ author: sisyphus
 | **全局** | `bash install.sh --global` | `~/.agents/skills/` | 多个项目共享，OpenCode 自动发现 |
 | **项目** | `skill_use("INSTALL")` 或 `bash install.sh` | `.opencode/skills/rdd-workflow/` | 单个项目隔离安装 |
 
+> **CLI 的 skill 脚本路径解析（双根）**：`rddf` 子命令（roadmap / builder / contract-check / deps / sync-hub / watch-hub / rdd-hub-bootstrap / archive）的脚本取自 CLI 自身的包根（`skills/<name>/...`），**不要求**目标项目有 `<project>/skills/`；回退顺序：包根 → `<project>/.opencode/skills/rdd-workflow/skills/<name>` → `~/.agents/skills/<name>` → `$RDD_WORKFLOW_SRC/skills/<name>`（`_lib/skill_root.py`）。`rddf init` 的复制源同样是包根（target 仍为参数 / `RDDF_PROJECT_ROOT`）。
+
 ### 全局安装（推荐）
 
 ```bash

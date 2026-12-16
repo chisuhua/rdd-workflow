@@ -25,6 +25,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from skills._lib.cli import resolve_project_root  # noqa: E402  (per fix-33-handlers)
+from _lib.skill_root import missing_script_error, resolve_skill_script  # noqa: E402
 
 
 PHASES_SCRIPT_MAP = {
@@ -134,9 +135,10 @@ def _cmd_run(args, project_root):
         if phase_num < from_phase:
             continue
 
-        script_path = Path(project_root) / f"skills/rdd-builder/scripts/{phase}_{PHASES_SCRIPT_MAP[phase]}.sh"
-        if not script_path.is_file():
-            print(f"{phase}: script not found at {script_path}", file=sys.stderr)
+        script_rel = f"scripts/{phase}_{PHASES_SCRIPT_MAP[phase]}.sh"
+        script_path = resolve_skill_script("rdd-builder", script_rel, project_root)
+        if script_path is None:
+            print(missing_script_error(phase, f"skills/rdd-builder/{script_rel}"), file=sys.stderr)
             return 3
 
         proc = subprocess.run(
@@ -222,9 +224,10 @@ def _cmd_phase(phase, args, project_root):
     if not change_name:
         print(f"{phase} requires <change-name>", file=sys.stderr)
         return 2
-    script_path = Path(project_root) / f"skills/rdd-builder/scripts/{phase}_{PHASES_SCRIPT_MAP[phase]}.sh"
-    if not script_path.is_file():
-        print(f"{phase}: script not found at {script_path}", file=sys.stderr)
+    script_rel = f"scripts/{phase}_{PHASES_SCRIPT_MAP[phase]}.sh"
+    script_path = resolve_skill_script("rdd-builder", script_rel, project_root)
+    if script_path is None:
+        print(missing_script_error(phase, f"skills/rdd-builder/{script_rel}"), file=sys.stderr)
         return 3
     result = subprocess.run(
         ["bash", str(script_path), change_name],

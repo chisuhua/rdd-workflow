@@ -18,17 +18,19 @@ import subprocess
 import sys
 from pathlib import Path
 from skills._lib.cli import resolve_project_root  # noqa: E402  (per fix-33-handlers)
+from _lib.skill_root import missing_script_error, resolve_lib_script  # noqa: E402
 
 # Cached path to archive.sh (resolved lazily, monkeypatchable for tests).
 _ARCHIVE_SH: str | None = None
 
 
 def _resolve_archive_sh() -> str:
-    """Return the absolute path to ``skills/_lib/archive.sh``, cached."""
+    """Return the absolute path to the bundled ``_lib/archive.sh``, cached."""
     global _ARCHIVE_SH
     if _ARCHIVE_SH is None:
         project_root = os.environ.get("RDDF_PROJECT_ROOT") or resolve_project_root()
-        _ARCHIVE_SH = str(Path(project_root) / "skills" / "_lib" / "archive.sh")
+        resolved = resolve_lib_script("archive.sh", project_root)
+        _ARCHIVE_SH = str(resolved) if resolved is not None else ""
     return _ARCHIVE_SH
 
 
@@ -55,13 +57,12 @@ def cmd_archive(args: list[str]) -> int:
 
     name = args[0]
     archive_sh = _resolve_archive_sh()
-    if not os.path.isfile(archive_sh):
+    if not archive_sh or not os.path.isfile(archive_sh):
         print(
-            f"❌ archive: 找不到 {archive_sh}\n"
-            f"   预期位置: <project_root>/skills/_lib/archive.sh",
+            missing_script_error("archive", archive_sh or "_lib/archive.sh"),
             file=sys.stderr,
         )
-        return 1
+        return 3
 
     print(f"📦 归档 change: {name}")
     print("━" * 40)
