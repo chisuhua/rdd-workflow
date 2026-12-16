@@ -3,7 +3,7 @@
 Installs the rdd-workflow distribution to ``<target>/.opencode/skills/rdd-workflow/``.
 Default target is the current project (``RDDF_PROJECT_ROOT``).
 
-Layout copied (relative to source project root):
+Layout copied (relative to the CLI's package root = source root):
   - ``skills/`` (entire directory, including INSTALL.md, all SKILL.md files, scripts/)
   - ``_lib/`` (entire directory)
   - ``package.json``
@@ -25,6 +25,11 @@ from skills._lib.cli import resolve_project_root  # noqa: E402  (per fix-33-hand
 
 # Subset of files checked from the source project root before install.
 _INSTALL_SOURCES = ["skills", "_lib", "package.json", "skills/cli/rddf.sh"]
+
+
+def _source_root() -> Path:
+    """The CLI's own package root — the directory that owns ``_lib/`` and ``skills/``."""
+    return Path(__file__).resolve().parents[2]
 
 
 def cmd_init(args: list[str]) -> int:
@@ -51,13 +56,25 @@ def cmd_init(args: list[str]) -> int:
     project_root = Path(os.environ.get("RDDF_PROJECT_ROOT") or resolve_project_root())
     target_str = args[0] if args else str(project_root)
     target = Path(target_str) / ".opencode" / "skills" / "rdd-workflow"
+    # SOURCE root = the CLI's own package root (the dir that owns `_lib/` and
+    # `skills/`) — NOT the target project. A spoke has no `<project>/skills/`.
+    source_root = _source_root()
+
+    # Self-install guard: source == target would copytree each file onto
+    # itself (SameFileError / half copy).
+    if source_root.resolve() == target.resolve():
+        print(
+            f"⚠️  init: 目标目录即当前 CLI 的安装根（自覆盖，无需复制）：{target}",
+            file=sys.stderr,
+        )
+        return 1
 
     # Verify source layout exists.
-    missing = [s for s in _INSTALL_SOURCES if not (project_root / s).exists()]
+    missing = [s for s in _INSTALL_SOURCES if not (source_root / s).exists()]
     if missing:
         print(
             f"❌ init: 找不到源文件: {', '.join(missing)}\n"
-            f"   当前 RDDF_PROJECT_ROOT={project_root}",
+            f"   当前 source root={source_root}",
             file=sys.stderr,
         )
         return 1
@@ -66,29 +83,29 @@ def cmd_init(args: list[str]) -> int:
     target.mkdir(parents=True, exist_ok=True)
 
     # Copy skills/ as a whole (preserves subdirs like guide/scripts/, rddf-session/).
-    if (project_root / "skills").is_dir():
+    if (source_root / "skills").is_dir():
         shutil.copytree(
-            project_root / "skills",
+            source_root / "skills",
             target / "skills",
             dirs_exist_ok=True,
         )
 
     # Copy _lib/ as a whole.
-    if (project_root / "_lib").is_dir():
+    if (source_root / "_lib").is_dir():
         shutil.copytree(
-            project_root / "_lib",
+            source_root / "_lib",
             target / "_lib",
             dirs_exist_ok=True,
         )
 
     # Copy package.json (single file).
-    if (project_root / "package.json").is_file():
-        shutil.copy2(project_root / "package.json", target / "package.json")
+    if (source_root / "package.json").is_file():
+        shutil.copy2(source_root / "package.json", target / "package.json")
 
     # The shim is already inside skills/ from the copytree above, but we
     # also surface it at the dest root for convenience (matches legacy
     # ``rddf`` behavior in the dest dir).
-    shim_src = project_root / "skills" / "cli" / "rddf.sh"
+    shim_src = source_root / "skills" / "cli" / "rddf.sh"
     if shim_src.is_file():
         shutil.copy2(shim_src, target / "rddf.sh")
         os.chmod(target / "rddf.sh", 0o755)

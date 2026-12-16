@@ -14,6 +14,7 @@ import subprocess
 import sys
 from pathlib import Path
 from skills._lib.cli import resolve_project_root  # noqa: E402  (per fix-33-handlers)
+from _lib.skill_root import missing_script_error, resolve_skill_script  # noqa: E402
 
 
 def _help_text() -> str:
@@ -54,7 +55,7 @@ def cmd_rdd_hub_bootstrap(args: list[str]) -> int:
     sub_args = args[1:]
 
     _SUBCOMMAND_MAP = {
-        "init": project_root / "skills" / "rdd-hub-bootstrap" / "scripts" / "init_hub.sh",
+        "init": "scripts/init_hub.sh",
     }
 
     if subcommand not in _SUBCOMMAND_MAP:
@@ -62,10 +63,14 @@ def cmd_rdd_hub_bootstrap(args: list[str]) -> int:
         print(_help_text())
         return 2
 
-    script = _SUBCOMMAND_MAP[subcommand]
+    rel = _SUBCOMMAND_MAP[subcommand]
+    script = resolve_skill_script("rdd-hub-bootstrap", rel, project_root)
 
-    if not script.is_file():
-        print(f"ERROR: rdd-hub-bootstrap: script not found at {script}", file=sys.stderr)
+    if script is None:
+        print(
+            missing_script_error("rdd-hub-bootstrap", f"skills/rdd-hub-bootstrap/{rel}"),
+            file=sys.stderr,
+        )
         return 3
 
     result = subprocess.run(

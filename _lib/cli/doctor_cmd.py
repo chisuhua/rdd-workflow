@@ -32,7 +32,7 @@ def cmd_doctor(args: list[str]) -> int:
         os.environ.get("RDDF_PROJECT_ROOT") or resolve_project_root()
     )
     repo_root = Path(__file__).resolve().parents[2]
-    script = repo_root / "skills" / "rdd-doctor" / "scripts" / "doctor.sh"
+    script = repo_root / "skills" / "rdd-doctor" / "scripts" / "doctor.sh"  # guard-allow: package root
 
     if not script.is_file():
         print(
