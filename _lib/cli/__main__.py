@@ -206,7 +206,15 @@ def main(argv: list[str] | None = None) -> int:
         print(f"   available: {', '.join(list_commands())}", file=sys.stderr)
         return 2
 
-    project_root = resolve_project_root()
+    # The dispatcher root is resolved ONCE and used for both the state check
+    # and the handler env injection: non-empty RDDF_PROJECT_ROOT wins (strip +
+    # abspath/expanduser; no git/worktree normalization — an explicit override
+    # is taken as-is), otherwise resolve_project_root() (git probe).
+    raw_root = (os.environ.get("RDDF_PROJECT_ROOT") or "").strip()
+    if raw_root:
+        project_root = os.path.abspath(os.path.expanduser(raw_root))
+    else:
+        project_root = resolve_project_root()
 
     # Worktree detection + info line (only when actually in a worktree).
     # Goes to stderr: subcommands that emit machine-readable output on stdout
@@ -230,9 +238,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ℹ️  not a rdd-workflow project (no {state_dir})")
         return 0
 
-    # Inject project_root as an env var so handlers can read it
-    # without re-resolving. Handlers import this via os.environ.
-    os.environ.setdefault("RDDF_PROJECT_ROOT", project_root)
+    # Inject the SAME project_root the state check used, so handlers can read
+    # it via os.environ without re-resolving. (When the caller's env value was
+    # non-empty it survives here because project_root == that value.)
+    os.environ["RDDF_PROJECT_ROOT"] = project_root
 
     try:
         return route(subcommand, rest)

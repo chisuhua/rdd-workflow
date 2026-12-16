@@ -18,6 +18,8 @@ import types
 import os
 from pathlib import Path
 
+import pytest
+
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 _PROJECT_ROOT_STR = str(_PROJECT_ROOT)
 
@@ -63,3 +65,21 @@ if "skills._lib" not in sys.modules:
     ]
     _lib_mod.__file__ = os.path.join(_PROJECT_ROOT_STR, "_lib", "__init__.py")
     sys.modules["skills._lib"] = _lib_mod
+
+
+@pytest.fixture(autouse=True)
+def _restore_rddf_project_root():
+    """Snapshot / restore RDDF_PROJECT_ROOT around every test.
+
+    ``_lib/cli/__main__.py::main()`` writes the resolved root into
+    ``os.environ["RDDF_PROJECT_ROOT"]``; without this guard one test's temp
+    project root would stick around for the next test in the same process
+    (e.g. ``test_cli_all_subcommands.py``'s per-param ``main()`` calls).
+    """
+    had = "RDDF_PROJECT_ROOT" in os.environ
+    previous = os.environ.get("RDDF_PROJECT_ROOT")
+    yield
+    if had:
+        os.environ["RDDF_PROJECT_ROOT"] = previous
+    else:
+        os.environ.pop("RDDF_PROJECT_ROOT", None)

@@ -78,7 +78,7 @@ def test_resolve_project_root_exported_from_cli_package() -> None:
 
 def test_zero_anti_pattern_in_handlers() -> None:
     """AC-PR-1: No `RDDF_PROJECT_ROOT or os.getcwd()` occurrences in handler files
-    (excluding __main__.py:203 which is the legitimate env-injection use site).
+    (excluding __main__.py, the legitimate env-injection use site).
     The total handler file count is ~39; only those with the anti-pattern matter.
     """
     handler_files = [
