@@ -71,8 +71,8 @@ IMPLS = [
 @pytest.fixture(autouse=True)
 def _isolate_rddf_env_and_cwd(monkeypatch):
     """Strip RDDF_PROJECT_ROOT (avoid leakage from earlier tests via
-    cli_main.main()'s os.environ.setdefault at _lib/cli/__main__.py:203)
-    and snapshot cwd (restore after each test).
+    cli_main.main()'s env injection at _lib/cli/__main__.py) and snapshot
+    cwd (restore after each test).
     """
     monkeypatch.delenv("RDDF_PROJECT_ROOT", raising=False)
     monkeypatch.chdir(REPO_DIR)
@@ -96,10 +96,10 @@ def test_invariant_env_override_wins_when_rddf_set(impl_name, resolve_fn):
 
 
 def test_python_cli_does_not_honor_env_override():
-    """Layer-specific exception (per contract): CLI dispatcher does NOT
-    honor RDDF_PROJECT_ROOT env var by default. Callers must set env var
-    before invoking if override is needed (e.g. _lib.cli.__main__.py:203
-    setdefault at cli_main.main() entry does this for the CLI itself).
+    """Layer-specific exception (per contract): resolve_project_root() itself
+    does NOT honor RDDF_PROJECT_ROOT (it never reads env). The CLI entrypoint
+    cli_main.main() consumes RDDF_PROJECT_ROOT as the dispatcher root and
+    injects the resolved value for handlers.
     """
     with mock.patch.dict(os.environ, {"RDDF_PROJECT_ROOT": "/explicit/override"}, clear=False):
         result = _resolve_cli()
