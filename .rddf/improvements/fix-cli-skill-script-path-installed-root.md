@@ -13,7 +13,7 @@
 roadmap_ref:
   project_id: "多方对称 + 回归 (P1-P3, 后续)"
   phase: phase-4
-状态: 已批准（2026-12-16 · planner 审查通过 + 修订（9 路径点 / 包根优先 / 守卫 AST / self-install 守卫 / 失败语义）· metis 1 轮）
+状态: "✅ **已完成并归档**（2026-12-16 归档） · 原记录：已批准（2026-12-16 · planner 审查通过 + 修订（9 路径点 / 包根优先 / 守卫 AST / self-install 守卫 / 失败语义）· metis 1 轮）"
 ---
 
 **优先级**: P0 | **来源**: 2026-12-15 HydraForge spoke 实测 | **阶段**: phase-4 | **分类**: core-impl | **类型**: fix
