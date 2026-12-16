@@ -11,7 +11,6 @@
 
 | 提案 | 优先级 | 批准时间 | 批准者 |
 |------|--------|----------|--------|
-| [fix-cli-dispatcher-env-project-root](improvements/fix-cli-dispatcher-env-project-root.md) | P0 | 2026-12-16 | 已批准（2026-12-16 · planner 审查通过 + 修订 · metis 1 轮）—— env 归一化定案 / 测试隔离 conftest / 契约与文档面 / 邻项清单 |
 | [fix-cli-skill-script-path-installed-root](improvements/fix-cli-skill-script-path-installed-root.md) | P0 | 2026-12-16 | 已批准（2026-12-16 · planner 审查通过 + 修订 · metis 1 轮）—— 9 路径点 / 包根优先 / AST 守卫 / self-install 守卫 / 失败语义统一 |
 
 > **批次说明 (2026-11-16 rdd-planner, 第八批)**: 本批 5 项为 `rddf-layout-manifest`（第七批，同日归档）验收/归档过程暴露的产品侧缺陷（原 9 条 follow-up，合并同类 + 撤回 1 条误报）：
@@ -334,6 +333,7 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [fix-cli-dispatcher-env-project-root](improvements/fix-cli-dispatcher-env-project-root.md) | P0 | 2026-12-16 | 已实施 |
 | [cleanup-rddf-session-residue](improvements/cleanup-rddf-session-residue.md) | P3 | 2026-12-15 | 已实施 |
 | [sync-session-field-rename-propagation](improvements/sync-session-field-rename-propagation.md) | P2 | 2026-12-15 | 已实施 |
 | [add-layout-user-check-handoff-dirs](improvements/add-layout-user-check-handoff-dirs.md) | P3 | 2026-12-15 | 已实施 |
