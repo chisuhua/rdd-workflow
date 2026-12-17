@@ -11,7 +11,6 @@
 
 | 提案 | 优先级 | 批准时间 | 批准者 |
 |------|--------|----------|--------|
-| [fix-proposal-generator-acceptance-criteria-alias](improvements/fix-proposal-generator-acceptance-criteria-alias.md) | P1 | 2026-12-17 | 已批准（2026-12-17 · planner 审查通过 + 修订 · metis 1 轮 11 条全采纳）—— generator 两处 AC 候选表补 `Acceptance Criteria`（候选序定案）+ 四标题逐例回归 + 逐字节一致断言；括号后缀/别名单一真源另案 |
 | [fix-phase2-scripts-pkg-root-global-install](improvements/fix-phase2-scripts-pkg-root-global-install.md) | P1 | 2026-12-17 | 已批准（2026-12-17 · planner 审查通过 + 修订 · metis 1 轮 10 条全采纳）—— 9 个 pkg-root 点位统一 `readlink -f` 物理解析（全局安装 symlink 布局下不再回落 pwd）；失败语义写死（fallback + token）；三要素判别测试 |
 | [fix-openspec-tracked-config-from-package-root](improvements/fix-openspec-tracked-config-from-package-root.md) | P1 | 2026-12-17 | 已批准（2026-12-17 · planner 审查通过 + 修订 · metis 1 轮 11 条全采纳）—— 6 个 project.yaml 读取点从包根定位 `project_config.sh` + 逐点固定 `PROJECT_ROOT`；负前置（目标项目无 `_lib/`）+ 逐点位断言；缓存/PyYAML 失败语义另案 |
 
@@ -335,6 +334,7 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [fix-proposal-generator-acceptance-criteria-alias](improvements/fix-proposal-generator-acceptance-criteria-alias.md) | P1 | 2026-12-17 | 已实施 |
 | [add-arch-doc-boundary-convention](improvements/add-arch-doc-boundary-convention.md) | P2 | 2026-12-17 | 已实施 |
 | [fix-cli-skill-script-path-installed-root](improvements/fix-cli-skill-script-path-installed-root.md) | P0 | 2026-12-16 | 已实施 |
 | [fix-cli-dispatcher-env-project-root](improvements/fix-cli-dispatcher-env-project-root.md) | P0 | 2026-12-16 | 已实施 |
