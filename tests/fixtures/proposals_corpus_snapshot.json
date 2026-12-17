@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-17T10:09:54.730920+00:00",
+  "generated_at": "2026-12-17T23:19:12.920096+00:00",
   "corpus_count": 380,
   "shape_labels": {
-    "table_row": 2769,
-    "bullet": 13060,
-    "numbered": 1310,
-    "other": 17626
+    "table_row": 2804,
+    "bullet": 13093,
+    "numbered": 1312,
+    "other": 17671
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1351,12 +1351,12 @@
     },
     "fix-archive-gate-role-switch-guidance": {
       "labels": {
-        "table_row": 0,
-        "bullet": 16,
-        "numbered": 0,
-        "other": 26
+        "table_row": 11,
+        "bullet": 23,
+        "numbered": 2,
+        "other": 38
       },
-      "sha256": "132b072c646db70427a382a95da85196e7f3a3a8f0281b790f085200db97c933"
+      "sha256": "484cf0dd880698301bf3a993ce0de7f7435e25ff54eb916844e08d20770318ed"
     },
     "fix-archive-iteration-sync": {
       "labels": {
@@ -2179,12 +2179,12 @@
     },
     "fix-roadmap-reindex-fix-hint": {
       "labels": {
-        "table_row": 0,
-        "bullet": 16,
+        "table_row": 12,
+        "bullet": 30,
         "numbered": 0,
-        "other": 26
+        "other": 36
       },
-      "sha256": "2e5f6423a6f882716f18b128811beefdf028d2d19dea2d5a9ec2dc53473deca4"
+      "sha256": "69e4ef9421791115a3604d4ed662698cbc3f34a7529b989131e8a5a62355c95e"
     },
     "fix-role-gate-edit-target-parse-fail-closed": {
       "labels": {
@@ -2566,12 +2566,12 @@
     },
     "fix-worktree-merge-untracked-p0p1-artifacts": {
       "labels": {
-        "table_row": 0,
-        "bullet": 17,
+        "table_row": 12,
+        "bullet": 29,
         "numbered": 0,
-        "other": 26
+        "other": 49
       },
-      "sha256": "5ea6996a5be606eb1e9f936e7971b48255295b223a37e4440e7d5c5ba3f5fcc2"
+      "sha256": "811f50e1d29e72666f44290a1d18cbe3795671cf377dfba059e028eeb263631d"
     },
     "fix-worktree-mode-integrity": {
       "labels": {

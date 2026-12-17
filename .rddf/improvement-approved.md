@@ -11,6 +11,9 @@
 
 | 提案 | 优先级 | 批准时间 | 批准者 |
 |------|--------|----------|--------|
+| [fix-archive-gate-role-switch-guidance](improvements/fix-archive-gate-role-switch-guidance.md) | P2 | 2026-12-18 | 已批准（2026-12-18 · planner 审查通过 + 修订 · metis 1 轮全采纳）—— no-valid-verdict-cache 提示改指本仓真实可执行下一步（`rddf rdd-verify <change-name>` + 真实 SKILL 节名）；不写 opencode role-switch 路径；保留 3 条出路 |
+| [fix-worktree-merge-untracked-p0p1-artifacts](improvements/fix-worktree-merge-untracked-p0p1-artifacts.md) | P2 | 2026-12-18 | 已批准（2026-12-18 · planner 审查通过 + 修订 · metis 1 轮全采纳）—— merge 前只读预检（未跟踪 ∩ 分支 diff），`merge_feature_branch` + `_premerge_refuse` 两处接线，fail-closed 不自动删移；只读/降级/TOCTOU |
+| [fix-roadmap-reindex-fix-hint](improvements/fix-roadmap-reindex-fix-hint.md) | P2 | 2026-12-18 | 已批准（2026-12-18 · planner 审查通过 + 修订 · metis 1 轮全采纳）—— `refresh-fragments` 接 CLI + 4 处 fix_hint 改指 `rddf roadmap refresh-fragments` + 回环 AC；2 条另案登记 |
 
 > **批次说明 (2026-11-16 rdd-planner, 第八批)**: 本批 5 项为 `rddf-layout-manifest`（第七批，同日归档）验收/归档过程暴露的产品侧缺陷（原 9 条 follow-up，合并同类 + 撤回 1 条误报）：
 > 1. **`fix-p3-verifier-gate`** (P1) — `phase3_archive.sh:26-32` 检查不存在的 `verifier_run.sh` ⇒ 预调用恒跳过，`VERIFIER_EXIT` 初值 0 被当作「验收通过」；且 `run_verification.sh` 是 staging 脚本（`Exit 0 = agent 待验证`），改名也修不好。改为调用既有 `_lib/archive.sh:360-556 archive_gate_check`，并修 `openspec_tracked=false` 分支（`:612-620` 提前 `return 0`，早于 `:629` 的 gate ⇒ 本仓归档路径没有 AC 门）
