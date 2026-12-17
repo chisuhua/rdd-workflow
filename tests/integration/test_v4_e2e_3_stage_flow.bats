@@ -304,7 +304,7 @@ result = route_feedback(
         'feedback_id': 'fb-e2e-001',
         'kind': 'ac-fail',
         'ref_change': '$CHANGE',
-        'body': 'AC-3 verification failed: missing edge case',
+        'message': 'AC-3 verification failed: missing edge case',
         'severity': 'warning',
     },
     project_root='$TEST_TMP',
@@ -319,7 +319,9 @@ print(f'routed={result[\"routed_to_planner_feedback\"]}')
     [[ "$output" =~ "routed=True" ]]
     [ -f .rddf/state/.planner-feedback.json ]
     run cat .rddf/state/.planner-feedback.json
-    [[ "$output" =~ '"from_builder": true' ]]
+    # 出处记在 message 前缀（合法 FeedbackEntry，无额外 from_builder 键；见
+    # tests/unit/test_builder_feedback_router.py::test_route_marks_from_builder）
+    [[ "$output" == *'[from_builder:v4-e2e-fixture]'* ]]
     [[ "$output" =~ "fb-e2e-001" ]]
     [[ "$output" =~ "AC-3 verification failed" ]]
 }

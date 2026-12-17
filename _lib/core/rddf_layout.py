@@ -95,6 +95,12 @@ RDFF_LAYOUT: tuple[LayoutEntry, ...] = (
         "roadmap", "dir", ("rdd",), ("agent",), "always", False, "committed", "WARNING",
     ),
     LayoutEntry(
+        # roadmap.md AUTO-SPRINT writer 的 fcntl 锁文件（_lib/roadmap_sprint.py
+        # 用 Path(roadmap.md).with_suffix(".lock") 生成；.gitignore 已排除）。
+        # transient + runtime-only：planner sync 时产生、不要求存在。
+        "roadmap.lock", "file", ("rdd",), ("rdd",), "never", True, "runtime-only", "INFO",
+    ),
+    LayoutEntry(
         "roadmap.md", "file", ("rdd",), ("agent",), "always", False, "committed", "WARNING",
     ),
     LayoutEntry(

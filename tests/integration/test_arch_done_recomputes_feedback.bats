@@ -7,9 +7,13 @@ load test_helper
 
 setup() {
     PROJECT_ROOT="$BATS_TMPDIR/arch_hook_test"
+    rm -rf "$PROJECT_ROOT"
     mkdir -p "$PROJECT_ROOT/.rddf/state"
     mkdir -p "$PROJECT_ROOT/.rddf/improvements"
     mkdir -p "$PROJECT_ROOT/docs/adr"
+    # state-only 入口的形态守卫要求 state_root 是 canonical 根（ADR-0066 D2）
+    # ⇒ fixture 必须是真 git 仓，且调用时 cwd 在项目根内。
+    git init -q "$PROJECT_ROOT"
     cat > "$PROJECT_ROOT/docs/adr/ADR-0001-test.md" <<EOF
 # ADR-0001: test
 
@@ -42,8 +46,12 @@ teardown() {
     rm -rf "$PROJECT_ROOT"
 }
 
+_run_write_arch_handoff() {
+    ( cd "$PROJECT_ROOT" && bash -c "source '$REPO_ROOT/skills/rdd-arch/scripts/write_arch_handoff.sh' && write_arch_handoff" )
+}
+
 @test "rdd-arch arch-done triggers feedback recompute (default ON)" {
-    bash -c "source '$REPO_ROOT/skills/rdd-arch/scripts/write_arch_handoff.sh' && write_arch_handoff"
+    _run_write_arch_handoff
 
     feedback="$PROJECT_ROOT/.rddf/state/.planner-feedback.json"
     [ -f "$feedback" ]
@@ -59,18 +67,18 @@ print('ok')
 
 @test "arch-done SKIP_AUTO_PLANNER_FEEDBACK=yes opt-out suppresses recompute" {
     export SKIP_AUTO_PLANNER_FEEDBACK=yes
-    bash -c "source '$REPO_ROOT/skills/rdd-arch/scripts/write_arch_handoff.sh' && write_arch_handoff"
+    _run_write_arch_handoff
 
     feedback="$PROJECT_ROOT/.rddf/state/.planner-feedback.json"
     [ ! -f "$feedback" ]
 }
 
 @test "arch-done twice → feedback idempotent (R15 true idempotency)" {
-    bash -c "source '$REPO_ROOT/skills/rdd-arch/scripts/write_arch_handoff.sh' && write_arch_handoff"
+    _run_write_arch_handoff
     first_id=$(python3 -c "import json; d=json.load(open('$PROJECT_ROOT/.rddf/state/.planner-feedback.json')); print(d['feedbacks'][0]['feedback_id'])")
     first_lsa=$(python3 -c "import json; d=json.load(open('$PROJECT_ROOT/.rddf/state/.planner-feedback.json')); print(d['feedbacks'][0]['last_seen_at'])")
 
-    bash -c "source '$REPO_ROOT/skills/rdd-arch/scripts/write_arch_handoff.sh' && write_arch_handoff"
+    _run_write_arch_handoff
     second_id=$(python3 -c "import json; d=json.load(open('$PROJECT_ROOT/.rddf/state/.planner-feedback.json')); print(d['feedbacks'][0]['feedback_id'])")
     second_lsa=$(python3 -c "import json; d=json.load(open('$PROJECT_ROOT/.rddf/state/.planner-feedback.json')); print(d['feedbacks'][0]['last_seen_at'])")
 

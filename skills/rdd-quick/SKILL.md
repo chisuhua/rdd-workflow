@@ -109,7 +109,7 @@ The agent MUST (mode a — invoked from builder P0):
   - Mode (a) also records the outcome in the builder handoff — `dispatch_quick_outcome`
     has exactly one writer (ADR-0067 Decision 8), and for escalation it is called
     **outcome-only** (Decision 5: escalation never runs the finalize):
-    `source _lib/quick_closeout.sh && quick_closeout "<change_name>" --outcome escalated`
+    `source "_lib/quick_closeout.sh" && quick_closeout "<change_name>" --outcome escalated`
     It writes the field and nothing else (no archive, no ledger write); a change with no
     builder handoff (mode (b)) is refused rather than having one invented.
   - Mode (b) has no handoff ⇒ nothing to record.
@@ -143,7 +143,7 @@ python3 skills/rdd-quick/scripts/sync_ac_to_proposal.py \
 #      - iteration.json entry (status=archived, plan_path=.rddf/plans/quick-<change>.md)
 #      - .planner-handoff.json prune, collect_l2_count, builder-handoff outcome
 #      - post_archive_cleanup (+ git commit --amend only when git.openspec_tracked=true)
-source _lib/quick_closeout.sh && quick_closeout "<change_name>"
+source "_lib/quick_closeout.sh" && quick_closeout "<change_name>"
 ```
 
 Exit codes: `0` all good; `2` precondition refused (no writes); `3` archive succeeded but

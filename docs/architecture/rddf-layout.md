@@ -32,6 +32,7 @@ ADR-0026 定义了 `.rddf/` 的命名约定与两类存储（`runtime-only` / `c
 | `review-debt-exemptions.txt` | file | rdd | agent | never | committed |
 | `reviews` | dir | agent | agent | never | committed |
 | `roadmap` | dir | rdd | agent | always | committed |
+| `roadmap.lock` | file | rdd | rdd | never | runtime-only |
 | `roadmap.md` | file | rdd | agent | always | committed |
 | `skill-profiles` | dir | rdd | user | never | committed |
 | `state` | dir | rdd | rdd, agent | always | runtime-only |
