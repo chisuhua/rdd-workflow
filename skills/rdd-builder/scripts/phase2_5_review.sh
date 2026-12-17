@@ -11,12 +11,13 @@ CHANGE_NAME="${1:-}"
 # gitignored `.rddf/state/` and silently lost on cleanup.
 _rddf_state_root() {
     local pkg
-    pkg="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/../../.." 2>/dev/null && pwd)"
+    pkg="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]:-$0}")")/../../.." 2>/dev/null && pwd -P)"
     if [ -n "$pkg" ] && [ -f "$pkg/_lib/worktree.sh" ]; then
         # shellcheck source=/dev/null
         . "$pkg/_lib/worktree.sh"
         main_repo_root
     else
+        printf '⚠️  RDD_PKG_ROOT_UNRESOLVED: 无法解析包根（self=%s）⇒ 回落 pwd\n' "${BASH_SOURCE[0]:-$0}" >&2
         pwd
     fi
 }
@@ -43,7 +44,10 @@ echo "=== Phase 2.5: Review for $CHANGE_NAME ==="
 # to show the implementation's REAL state — the task counter on disk — and
 # flag a handoff that claims "completed" while tasks are unchecked (the
 # legacy setup-time value).
-PKG_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/../../.." && pwd)"
+PKG_ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]:-$0}")")/../../.." 2>/dev/null && pwd -P)"
+if [ -z "$PKG_ROOT" ] || [ ! -d "$PKG_ROOT/_lib" ]; then
+    printf '⚠️  RDD_PKG_ROOT_UNRESOLVED: 无法解析包根（self=%s）\n' "${BASH_SOURCE[0]:-$0}" >&2
+fi
 PKG_ROOT="$PKG_ROOT" PROJECT_ROOT="$PROJECT_ROOT" CHANGE_NAME="$CHANGE_NAME" python3 - <<'PYEOF'
 import os
 import sys

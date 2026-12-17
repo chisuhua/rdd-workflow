@@ -26,12 +26,13 @@ CHANGE_NAME="${1:-}"
 # worktree itself, producing doubled `.rddf/wt/<name>/.rddf/wt/<name>` paths.
 _rddf_state_root() {
     local pkg
-    pkg="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/../../.." 2>/dev/null && pwd)"
+    pkg="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]:-$0}")")/../../.." 2>/dev/null && pwd -P)"
     if [ -n "$pkg" ] && [ -f "$pkg/_lib/worktree.sh" ]; then
         # shellcheck source=/dev/null
         . "$pkg/_lib/worktree.sh"
         main_repo_root
     else
+        printf '⚠️  RDD_PKG_ROOT_UNRESOLVED: 无法解析包根（self=%s）⇒ 回落 pwd\n' "${BASH_SOURCE[0]:-$0}" >&2
         pwd
     fi
 }
@@ -60,7 +61,7 @@ echo "=== Phase 3: Archive for $CHANGE_NAME ==="
 # checkout / symlinked global install), then project-local, then global.
 _resolve_pkg_root() {
     local c here
-    here="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+    here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../../.." 2>/dev/null && pwd -P)"
     if [ -d "$here/_lib" ]; then printf '%s' "$here"; return 0; fi
     for c in \
         "$PROJECT_ROOT/.opencode/skills/rdd-workflow" \
@@ -69,7 +70,8 @@ _resolve_pkg_root() {
     do
         if [ -n "$c" ] && [ -d "$c/_lib" ]; then printf '%s' "$c"; return 0; fi
     done
-    return 1
+    printf '⚠️  RDD_PKG_ROOT_UNRESOLVED: 无法解析包根（self=%s）\n' "${BASH_SOURCE[0]}" >&2
+  return 1
 }
 PKG_ROOT="$(_resolve_pkg_root || true)"
 
