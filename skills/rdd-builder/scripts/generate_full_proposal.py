@@ -343,7 +343,7 @@ def generate_full_proposal(change_name: str, improvements_md: str) -> str:
       scope       -> ["范围", "What Changes", "Scope"]
       scenarios   -> ["关键场景", "Scenarios"]
       constraints -> ["技术约束", "Capabilities", "Constraints"]
-      acceptance  -> ["验收", "验收标准", "Acceptance"]
+      acceptance  -> ["验收", "验收标准", "Acceptance", "Acceptance Criteria"]
 
     Per fix-v4-rdd-planner-scope-over-assignment (B1): v4 improvements may
     use either 中文 section names (legacy guide-design era) or English names
@@ -367,12 +367,12 @@ def generate_full_proposal(change_name: str, improvements_md: str) -> str:
     )
     scenarios = _extract_section(improvements_md, ["关键场景", "Scenarios"])
     constraints = _extract_section(improvements_md, ["技术约束", "Capabilities", "Constraints"])
-    acceptance = _extract_section(improvements_md, ["验收", "验收标准", "Acceptance"])
+    acceptance = _extract_section(improvements_md, ["验收", "验收标准", "Acceptance", "Acceptance Criteria"])
     # ADR-0065 AC-2：派生 proposal 的 `## Acceptance` 段与源 improvement **逐字节相同**
     # （条数一致还不够 —— 尾部空行被 strip 掉就会差字节，判据无法机械比对）。
     # 模板在正文前后各补一个换行 ⇒ 这里去掉首尾各一个换行，模板负责补回。
     _acceptance_raw = _extract_section_raw(
-        improvements_md, ["验收", "验收标准", "Acceptance"]
+        improvements_md, ["验收", "验收标准", "Acceptance", "Acceptance Criteria"]
     )
     if (
         _acceptance_raw.strip()
