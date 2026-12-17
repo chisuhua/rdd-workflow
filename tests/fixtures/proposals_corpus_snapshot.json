@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-17T09:25:52.140183+00:00",
+  "generated_at": "2026-12-17T10:09:54.730920+00:00",
   "corpus_count": 380,
   "shape_labels": {
-    "table_row": 2718,
-    "bullet": 13038,
+    "table_row": 2769,
+    "bullet": 13060,
     "numbered": 1310,
-    "other": 17574
+    "other": 17626
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1828,12 +1828,12 @@
     },
     "fix-openspec-tracked-config-from-package-root": {
       "labels": {
-        "table_row": 0,
-        "bullet": 17,
+        "table_row": 19,
+        "bullet": 27,
         "numbered": 0,
-        "other": 26
+        "other": 39
       },
-      "sha256": "4b2d10bdb129ae5e466b48c6a52ae64ebdf85ba86fedc78ba1740558f6aab37c"
+      "sha256": "540906a73c78bb37b381e31dbe46f30c61388437c1841d4f6b107a38363e6612"
     },
     "fix-orphan-hub-gates-wiring": {
       "labels": {
@@ -1891,12 +1891,12 @@
     },
     "fix-phase2-scripts-pkg-root-global-install": {
       "labels": {
-        "table_row": 0,
-        "bullet": 17,
+        "table_row": 20,
+        "bullet": 25,
         "numbered": 0,
-        "other": 26
+        "other": 45
       },
-      "sha256": "0eeb1c365c3563a2bfce068dfdfa7085b1d0eae3e77079f53963d16084c7bb27"
+      "sha256": "74c21f1f1c295535058b298c83f165a7da4e903e76bf921b55ed7422eec01761"
     },
     "fix-phase2-worktree-fallback-runs-in-main-repo": {
       "labels": {
@@ -2008,12 +2008,12 @@
     },
     "fix-proposal-generator-acceptance-criteria-alias": {
       "labels": {
-        "table_row": 0,
-        "bullet": 17,
+        "table_row": 12,
+        "bullet": 21,
         "numbered": 0,
-        "other": 26
+        "other": 46
       },
-      "sha256": "9bd9497e45a9963939fbb8b83b14bf376487b1e590453ba4c447684903023fba"
+      "sha256": "fbc95001a64d5c23d18d064a8855b72e8a909cd1ab4c509417a35bdc2d2aaafc"
     },
     "fix-proposal-generator-output-fidelity": {
       "labels": {

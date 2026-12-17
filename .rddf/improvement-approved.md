@@ -11,6 +11,9 @@
 
 | 提案 | 优先级 | 批准时间 | 批准者 |
 |------|--------|----------|--------|
+| [fix-proposal-generator-acceptance-criteria-alias](improvements/fix-proposal-generator-acceptance-criteria-alias.md) | P1 | 2026-12-17 | 已批准（2026-12-17 · planner 审查通过 + 修订 · metis 1 轮 11 条全采纳）—— generator 两处 AC 候选表补 `Acceptance Criteria`（候选序定案）+ 四标题逐例回归 + 逐字节一致断言；括号后缀/别名单一真源另案 |
+| [fix-phase2-scripts-pkg-root-global-install](improvements/fix-phase2-scripts-pkg-root-global-install.md) | P1 | 2026-12-17 | 已批准（2026-12-17 · planner 审查通过 + 修订 · metis 1 轮 10 条全采纳）—— 9 个 pkg-root 点位统一 `readlink -f` 物理解析（全局安装 symlink 布局下不再回落 pwd）；失败语义写死（fallback + token）；三要素判别测试 |
+| [fix-openspec-tracked-config-from-package-root](improvements/fix-openspec-tracked-config-from-package-root.md) | P1 | 2026-12-17 | 已批准（2026-12-17 · planner 审查通过 + 修订 · metis 1 轮 11 条全采纳）—— 6 个 project.yaml 读取点从包根定位 `project_config.sh` + 逐点固定 `PROJECT_ROOT`；负前置（目标项目无 `_lib/`）+ 逐点位断言；缓存/PyYAML 失败语义另案 |
 
 > **批次说明 (2026-11-16 rdd-planner, 第八批)**: 本批 5 项为 `rddf-layout-manifest`（第七批，同日归档）验收/归档过程暴露的产品侧缺陷（原 9 条 follow-up，合并同类 + 撤回 1 条误报）：
 > 1. **`fix-p3-verifier-gate`** (P1) — `phase3_archive.sh:26-32` 检查不存在的 `verifier_run.sh` ⇒ 预调用恒跳过，`VERIFIER_EXIT` 初值 0 被当作「验收通过」；且 `run_verification.sh` 是 staging 脚本（`Exit 0 = agent 待验证`），改名也修不好。改为调用既有 `_lib/archive.sh:360-556 archive_gate_check`，并修 `openspec_tracked=false` 分支（`:612-620` 提前 `return 0`，早于 `:629` 的 gate ⇒ 本仓归档路径没有 AC 门）
