@@ -201,10 +201,10 @@ else
     fi
 
     OPENSPEC_TRACKED="true"
-    if [ -f "$PROJECT_ROOT/.rddf/project.yaml" ] && [ -f "$PROJECT_ROOT/_lib/project_config.sh" ]; then
+    if [ -f "$PROJECT_ROOT/.rddf/project.yaml" ] && [ -f "$PKG_ROOT/_lib/project_config.sh" ]; then
         # shellcheck source=/dev/null disable=SC1090
-        source "$PROJECT_ROOT/_lib/project_config.sh"
-        OPENSPEC_TRACKED=$(project_yaml_get "git.openspec_tracked" "true")
+        source "$PKG_ROOT/_lib/project_config.sh"
+        OPENSPEC_TRACKED=$(PROJECT_ROOT="$PROJECT_ROOT" project_yaml_get "git.openspec_tracked" "true")
     fi
 
     # (a) AC archive gate — unchanged, and still first (cheap; a refusal must

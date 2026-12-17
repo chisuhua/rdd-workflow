@@ -90,11 +90,13 @@ parse_wave_mode() {
   # which is decided by the change's size/risk inputs.)
   # Per i10 + complete-project-yaml-config-gaps M3
   local _project_root="${PROJECT_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
-  if [ -f "$_project_root/.rddf/project.yaml" ] && [ -f "$_project_root/_lib/project_config.sh" ]; then
+  local _sem_lib_dir
+  _sem_lib_dir="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd)"
+  if [ -f "$_project_root/.rddf/project.yaml" ] && [ -f "$_sem_lib_dir/project_config.sh" ]; then
     # shellcheck disable=SC1090
-    source "$_project_root/_lib/project_config.sh"
+    source "$_sem_lib_dir/project_config.sh"
     local _tracked
-    _tracked=$(project_yaml_get "git.openspec_tracked" "true")
+    _tracked=$(PROJECT_ROOT="$_project_root" project_yaml_get "git.openspec_tracked" "true")
     # YAML bool false → Python prints "False"; lowercase "false" → string "false"
     # Accept both representations
     case "$_tracked" in

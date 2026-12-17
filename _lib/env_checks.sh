@@ -92,10 +92,12 @@ _check_gitignore() {
   project_root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
 
   local tracked="true"
-  if [ -f "$project_root/.rddf/project.yaml" ] && [ -f "$project_root/_lib/project_config.sh" ]; then
+  local _env_lib_dir
+  _env_lib_dir="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd)"
+  if [ -f "$project_root/.rddf/project.yaml" ] && [ -f "$_env_lib_dir/project_config.sh" ]; then
     # shellcheck disable=SC1090
-    source "$project_root/_lib/project_config.sh"
-    tracked=$(project_yaml_get "git.openspec_tracked" "true")
+    source "$_env_lib_dir/project_config.sh"
+    tracked=$(PROJECT_ROOT="$project_root" project_yaml_get "git.openspec_tracked" "true")
   fi
 
   local gitignore_file="$project_root/.gitignore"
