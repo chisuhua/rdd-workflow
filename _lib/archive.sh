@@ -1274,10 +1274,10 @@ archive_change() {
   fi
 
   local openspec_tracked="true"
-  if [ -f "$main_root/.rddf/project.yaml" ] && [ -f "$main_root/_lib/project_config.sh" ]; then
+  if [ -f "$main_root/.rddf/project.yaml" ] && [ -f "$_LIB_DIR/project_config.sh" ]; then
     # shellcheck disable=SC1090
-    source "$main_root/_lib/project_config.sh"
-    openspec_tracked=$(project_yaml_get "git.openspec_tracked" "true")
+    source "$_LIB_DIR/project_config.sh"
+    openspec_tracked=$(PROJECT_ROOT="$main_root" project_yaml_get "git.openspec_tracked" "true")
   fi
 
   if [ "$openspec_tracked" = "false" ] || [ "$openspec_tracked" = "False" ]; then
@@ -1628,11 +1628,11 @@ commit_archive_moves() {
   # project will be safe even if the caller's own logic forgets to skip).
   # Per ADR-0036 M3 + complete-project-yaml-config-gaps spec
   # §archive-openspec-tracked-skip-git L246-262.
-  if [ -f "$main_root/.rddf/project.yaml" ] && [ -f "$main_root/_lib/project_config.sh" ]; then
+  if [ -f "$main_root/.rddf/project.yaml" ] && [ -f "$_LIB_DIR/project_config.sh" ]; then
     # shellcheck disable=SC1090
-    source "$main_root/_lib/project_config.sh"
+    source "$_LIB_DIR/project_config.sh"
     local _openspec_tracked
-    _openspec_tracked=$(project_yaml_get "git.openspec_tracked" "true")
+    _openspec_tracked=$(PROJECT_ROOT="$main_root" project_yaml_get "git.openspec_tracked" "true")
     if [ "$_openspec_tracked" = "false" ] || [ "$_openspec_tracked" = "False" ]; then
       echo "ℹ️  commit_archive_moves: SKIPPED (git.openspec_tracked=false)"
       return 0

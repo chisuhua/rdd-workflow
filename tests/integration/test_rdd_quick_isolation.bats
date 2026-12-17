@@ -134,6 +134,14 @@ setup() {
 # never into `skills/` or `.rddf/improvements/`). It is a no-op for rdd-quick
 # (whose queue is derived from disk, not from the handoff) => the
 # zero-pollution invariant holds.
+# Note (2026-12-18, fix-openspec-tracked-config-from-package-root): LOCKED_ARCHIVE_SH
+# recaptured. The only change to `_lib/archive.sh` is the openspec_tracked config
+# read: `project_config.sh` is now located from the package's own `_lib` dir
+# (`$_LIB_DIR/project_config.sh`) instead of the target project's `_lib/`, and
+# `project_yaml_get` is called with `PROJECT_ROOT="$main_root"` pinned (3 spots).
+# Gate decision logic is untouched; rdd-quick still never calls this library
+# directly (mode (a) delegates to `_lib/quick_closeout.sh`) => the
+# zero-pollution invariant holds.
 # Note (2026-12-04, fix-archive-artifact-sync-false-conflict): LOCKED_ARCHIVE_SH
 # recaptured. The change adds ONE read-only precondition to the artifacts-sync
 # conflict detection in `sync_worktree_artifacts`: when the main-repo copy and the
@@ -146,7 +154,7 @@ setup() {
 # archive-side entry `_lib/quick_closeout.sh` (which DOES call into this library),
 # the invariant is now stated as: the skill layer must not call it directly.
 # => the zero-pollution invariant still holds.
-LOCKED_ARCHIVE_SH="be52504c2241348b8dd431d2dbcba684dd8007f8727646ccb33bfaf822d2471c"
+LOCKED_ARCHIVE_SH="53f6e6bb82830b098597616e7e42886672305c26c7a2d1fb5fe6525951bbacfe"
 # Note (2026-11-18, fix-path-anchoring-residue): recaptured (10th time). The only
 # change to _lib/archive.sh is the SKIP_RDD_VERIFIER bypass audit: it now pins
 # RDDF_PROJECT_ROOT to the canonical project root (${state_root:-$tasks_root})

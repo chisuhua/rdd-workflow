@@ -170,12 +170,14 @@ discover_adr_pattern() {
 
   # Path 1.5: read .rddf/project.yaml (overrides defaults, below env var).
   if [ -f "${PROJECT_ROOT:-.}/.rddf/project.yaml" ]; then
-    local _helper="${PROJECT_ROOT:-.}/_lib/project_config.sh"
+    local _daa_lib_dir _helper
+    _daa_lib_dir="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd)"
+    _helper="${_daa_lib_dir}/project_config.sh"
     if [ -f "$_helper" ]; then
       # shellcheck disable=SC1090
       source "$_helper"
       local _yaml_pattern
-      _yaml_pattern=$(project_yaml_get "adr.pattern" "")
+      _yaml_pattern=$(PROJECT_ROOT="${PROJECT_ROOT:-.}" project_yaml_get "adr.pattern" "")
       if [ -n "$_yaml_pattern" ]; then
         DISCOVERED_ADR_PATTERN="$_yaml_pattern"
         export DISCOVERED_ADR_PATTERN
