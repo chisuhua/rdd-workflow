@@ -11,7 +11,6 @@
 
 | 提案 | 优先级 | 批准时间 | 批准者 |
 |------|--------|----------|--------|
-| [fix-phase2-scripts-pkg-root-global-install](improvements/fix-phase2-scripts-pkg-root-global-install.md) | P1 | 2026-12-17 | 已批准（2026-12-17 · planner 审查通过 + 修订 · metis 1 轮 10 条全采纳）—— 9 个 pkg-root 点位统一 `readlink -f` 物理解析（全局安装 symlink 布局下不再回落 pwd）；失败语义写死（fallback + token）；三要素判别测试 |
 | [fix-openspec-tracked-config-from-package-root](improvements/fix-openspec-tracked-config-from-package-root.md) | P1 | 2026-12-17 | 已批准（2026-12-17 · planner 审查通过 + 修订 · metis 1 轮 11 条全采纳）—— 6 个 project.yaml 读取点从包根定位 `project_config.sh` + 逐点固定 `PROJECT_ROOT`；负前置（目标项目无 `_lib/`）+ 逐点位断言；缓存/PyYAML 失败语义另案 |
 
 > **批次说明 (2026-11-16 rdd-planner, 第八批)**: 本批 5 项为 `rddf-layout-manifest`（第七批，同日归档）验收/归档过程暴露的产品侧缺陷（原 9 条 follow-up，合并同类 + 撤回 1 条误报）：
@@ -334,6 +333,7 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [fix-phase2-scripts-pkg-root-global-install](improvements/fix-phase2-scripts-pkg-root-global-install.md) | P1 | 2026-12-17 | 已实施 |
 | [fix-proposal-generator-acceptance-criteria-alias](improvements/fix-proposal-generator-acceptance-criteria-alias.md) | P1 | 2026-12-17 | 已实施 |
 | [add-arch-doc-boundary-convention](improvements/add-arch-doc-boundary-convention.md) | P2 | 2026-12-17 | 已实施 |
 | [fix-cli-skill-script-path-installed-root](improvements/fix-cli-skill-script-path-installed-root.md) | P0 | 2026-12-16 | 已实施 |
