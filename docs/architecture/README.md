@@ -2,7 +2,7 @@
 
 > **For:** Project maintainers + contributors. If you are a **user** of rdd-workflow in another project, start at `../ONBOARDING.md` instead.
 
-This directory is the **current-architecture snapshot** for rdd-workflow. Every doc here explains **why** a piece of the system exists (intent + trade-offs) and **the key structural seams** (modules, contracts, data flow). Implementation details (function signatures, line-by-line) live in code + docstrings.
+This directory is the **current-architecture snapshot** for rdd-workflow. Every doc here describes the current state of the system and **the key structural seams** (modules, contracts, data flow). Decision rationale and alternatives belong to the ADRs — see [`../adr/README.md`](../adr/README.md). Implementation details (function signatures, line-by-line) live in code + docstrings.
 
 For **decisions** behind the design, see [`../adr/README.md`](../adr/README.md). For **transient design artefacts** (specs, plans), see `../superpowers/specs/` and `../superpowers/plans/`.
 
@@ -28,9 +28,28 @@ For **decisions** behind the design, see [`../adr/README.md`](../adr/README.md).
 | [agent-role-alignment.md](agent-role-alignment.md) | 两层角色体系对齐：opencode 治理角色层 vs rdd-workflow 阶段技能层 —— 命名消歧 / 工件归属判定 / verifier 双落点 / 派发模型浅述 / `.rddf/` 治理位置速查 / 不复述清单 | 0028, 0034, 0037 |
 | [historical-evolution.md](historical-evolution.md) | v1.0 → v4.x timeline + per-refactor motivation | — |
 
+## Document Types and Boundaries
+
+This table is the **single source of truth** for what each kind of architecture document owns.
+It is **at least** these three types (illustrative, not exhaustive) — append a row when a new artifact type appears.
+
+| Type | Location | Write | Do not write |
+|------|----------|-------|--------------|
+| `ADR` | `docs/adr/ADR-*.md` | What is decided; why it was decided this way; alternatives table (≥3 rows, conclusion column); consequences / trade-offs; checkbox-forward `## Verification` criteria; related / deviating ADRs + same-change sync requirement | Implementation steps; derivation / evidence; review / process log; queue / ledger counts |
+| `theme doc` | `docs/architecture/*.md` | Current-state snapshot and mechanism truth: protocol field tables, state machines, invariants and decision rules, interface matrix, directory layout, operational flows | Decision rationale and alternatives argument — cite ADRs instead (`../adr/README.md`) |
+| `implementation / process artifacts` | `openspec/changes/**/design.md`, `tasks.md`, `.rddf/plans/**` | Implementation steps, task breakdown, evidence and acceptance records | The decision record itself — do not invent decisions that live in no ADR; cite the ADR id |
+
+Reconciliation: `design.md` interface lines (`定义|接口|提供：` / `使用|调用|依赖：`) are consumed by
+`skills/deps/SKILL.md`; `design.md` must reference ADRs and anti-pattern keywords need ADR
+justification (ADR-0019, `_lib/change_alignment.py`).
+
 ## Update Convention
 
-When you add a new skill, handoff file, or ADR, the corresponding `architecture/*.md` and `../adr/README.md` must be updated in the **same change**. This prevents documentation drift.
+When you add a new ADR, change an ADR's status (including `supersede`), or add a new skill or
+handoff file, the corresponding `architecture/*.md` and `../adr/README.md` must be updated in the
+**same change**. This prevents documentation drift. Sync is one-way: editing a theme doc does not
+require editing an ADR. `docs/adr/README.md` is maintained by `_lib/adr_index_generator.py`
+(guarded by `tests/unit/test_adr_index_gate.py`); do not hand-edit its index block.
 
 ## When This Doc Set Was Last Refreshed
 

@@ -1,6 +1,6 @@
 # add-arch-doc-boundary-convention Implementation Plan
 
-> **For agentic workers:** Implement this plan task-by-task, following the TDD 5-step structure below. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** Implement this plan task-by-task, following the TDD 5-step structure below. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** 在 `docs/architecture/README.md` 落下三类文档（ADR / theme doc / implementation artifacts）的落点边界表，修正 theme doc 定位表述与 Update Convention 触发集合，并同步 `skills/rdd-arch/SKILL.md` 的 must 强度与悬空引用 / Primary ADRs 模板冲突；用一条结构化测试锁住。
 
@@ -34,7 +34,7 @@
 - Modify: `docs/architecture/README.md:31-33`（Update Convention）
 - Create: `tests/unit/test_arch_doc_boundary_convention.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 新建 `tests/unit/test_arch_doc_boundary_convention.py`，先写 README 侧三组断言（helpers + 3 个测试）：
 
@@ -122,12 +122,12 @@ def test_update_convention_sync_strength_and_triggers():
     assert "adr_index_generator.py" in section
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_arch_doc_boundary_convention.py -q`
 Expected: 3 failed（`missing '## Document Types and Boundaries' section` / `intent + trade-offs` 仍在 intro / Update Convention 缺触发词）。
 
-- [ ] **Step 3: Write minimal implementation — 改 `docs/architecture/README.md`**
+- [x] **Step 3: Write minimal implementation — 改 `docs/architecture/README.md`**
 
 (a) intro 第 5 行改为（去掉 `intent + trade-offs`，加唯一新短语）：
 
@@ -166,12 +166,12 @@ require editing an ADR. `docs/adr/README.md` is maintained by `_lib/adr_index_ge
 (guarded by `tests/unit/test_adr_index_gate.py`); do not hand-edit its index block.
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_arch_doc_boundary_convention.py -q`
 Expected: 3 passed。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit；所有变更将在 archive 阶段统一提交。
 
@@ -185,7 +185,7 @@ Expected: 3 passed。
 - Modify: `skills/rdd-arch/SKILL.md:454-488`
 - Modify: `tests/unit/test_arch_doc_boundary_convention.py`
 
-- [ ] **Step 1: Write the failing tests**（追加到同一测试文件）
+- [x] **Step 1: Write the failing tests**（追加到同一测试文件）
 
 ```python
 def _paragraph(lines, needle: str) -> str:
@@ -246,12 +246,12 @@ def test_primary_adrs_ownership_three_way_consistent():
         "rdd-planner SKILL lost its Primary-ADRs-ownership assertion"
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_arch_doc_boundary_convention.py -q`
 Expected: 新增 3 个测试失败（v2.2 段含「建议」/ region 含「建议」且悬空引用仍在 / rdd-arch SKILL 仍含 `## Primary ADRs`）。
 
-- [ ] **Step 3: Write minimal implementation — 改 `skills/rdd-arch/SKILL.md` 四处**
+- [x] **Step 3: Write minimal implementation — 改 `skills/rdd-arch/SKILL.md` 四处**
 
 (a) `:234`（v2.2 段落）：`建议` → `必须`，并指向 README 边界表：
 
@@ -291,12 +291,12 @@ Expected: 新增 3 个测试失败（v2.2 段含「建议」/ region 含「建�
 ```
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_arch_doc_boundary_convention.py -q`
 Expected: 6 passed。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 ---
 
@@ -305,7 +305,7 @@ Expected: 6 passed。
 **Files:**
 - Test: `tests/unit/test_arch_doc_boundary_convention.py`
 
-- [ ] **Step 1: 链接守卫跑通**
+- [x] **Step 1: 链接守卫跑通**
 
 Run: `python3 tests/scripts/check_md_links.py --all`
 Expected: PASS（新增 README 内链 `../adr/README.md` 等可解析）。
@@ -313,22 +313,22 @@ Expected: PASS（新增 README 内链 `../adr/README.md` 等可解析）。
 Run: `python3 tests/scripts/check_md_links.py --adr-refs docs/architecture && python3 tests/scripts/check_md_links.py --versions docs/architecture`
 Expected: PASS。
 
-- [ ] **Step 2: 相关单测回归**
+- [x] **Step 2: 相关单测回归**
 
 Run: `python3 -m pytest tests/unit/test_arch_doc_boundary_convention.py tests/unit/test_agent_role_alignment_doc.py -q`
 Expected: 全绿（`test_agent_role_alignment_doc.py` 的 Doc Map 一致性断言不被破坏）。
 
-- [ ] **Step 3: 本地门**
+- [x] **Step 3: 本地门**
 
 Run: `./test.sh --gates`
 Expected: ALL PASSED。
 
-- [ ] **Step 4: 单测 / 全量**
+- [x] **Step 4: 单测 / 全量**
 
 Run: `./test.sh --unit`
 Expected: ALL PASSED。
 归档前再跑 `./test.sh --full --regression`，新增失败 0。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit；所有变更将在 archive 阶段统一提交。

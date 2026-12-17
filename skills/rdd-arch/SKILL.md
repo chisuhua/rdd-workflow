@@ -231,7 +231,7 @@ esac
 
 管理 ADR 文档：创建新 ADR、查看列表、编辑已有 ADR。arch 阶段是**高人工介入**阶段，ADR 创建需要架构师深度思考和审查，本阶段不提供自动化生成。
 
-> **v2.2 简化（per ADR-0057）**：ADR 创建后建议同步更新对应主题架构文档（`docs/architecture/<topic>.md` 的 Primary ADRs 列），保持 ADR ↔ theme doc 双向可追溯。详见 Phase 3 后的"主题文档同步"段。
+> **v2.2 简化（per ADR-0057）**：ADR 创建后**必须**同步更新对应主题架构文档（`docs/architecture/<topic>.md` 的 Primary ADRs 列），保持 ADR ↔ theme doc 双向可追溯。详见 Phase 3 后的"主题文档同步"段；文档类型边界见 `docs/architecture/README.md` 的 `## Document Types and Boundaries`。
 
 **展示当前 ADR 状态**：
 
@@ -409,7 +409,7 @@ case "$GATE_CLASS" in
     mv "${NEW_ADR}.tmp" "$NEW_ADR"
     echo "✅ 已创建: $NEW_ADR"
     echo ""
-    echo "📌 下一步: 更新对应主题文档的 Primary ADRs 列表 (per ADR-0057 §Update Convention)"
+    echo "📌 下一步: 更新对应主题文档的 Primary ADRs 列表 (per docs/architecture/README.md#update-convention)"
     ;;
   GOVERNANCE)
     echo "⚠️  该议题偏向治理/流程决策, 更适合: RELEASE.md / ci-cd.md / CONTRIBUTING.md"
@@ -451,9 +451,9 @@ echo "=== $(basename "$SELECTED") ==="
 cat "$SELECTED"
 ```
 
-**主题文档同步（per ADR-0057 §Update Convention）**：
+**主题文档同步（per `docs/architecture/README.md#update-convention`）**：
 
-创建/编辑 ADR 后，**建议**同步更新对应主题架构文档（`docs/architecture/<topic>.md`）的 Primary ADRs 列表。Update Convention：
+创建/编辑 ADR 后，**必须**同步更新对应主题架构文档（`docs/architecture/<topic>.md` 的 Primary ADRs 列表，索引在 README.md Doc Map）。Update Convention：
 
 ```
 new ADR created or superseded
@@ -466,17 +466,10 @@ if no theme doc exists for this topic:
     create new theme doc with this ADR in Primary ADRs
 ```
 
-主题文档模板示例（per `docs/architecture/README.md` Doc Map convention）：
+主题文档模板示例（per `docs/architecture/README.md` Doc Map convention；Primary ADRs 索引集中在 README.md Doc Map 的 `Primary ADRs` 列，theme doc 本身不放 `## Primary ADRs` 段）：
 
 ```markdown
 # <Topic> Architecture
-
-## Primary ADRs
-
-| ADR | Title | Status |
-|-----|-------|--------|
-| ADR-0043 | rdd-workflow v4 stage-merge architecture | 已采纳 |
-| ADR-0048 | v4 stage-merge 修订 | 已采纳 |
 
 ## 当前架构
 
