@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-17T03:22:50.405723+00:00",
-  "corpus_count": 372,
+  "generated_at": "2026-12-17T09:25:52.140183+00:00",
+  "corpus_count": 380,
   "shape_labels": {
     "table_row": 2718,
-    "bullet": 12905,
+    "bullet": 13038,
     "numbered": 1310,
-    "other": 17366
+    "other": 17574
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1349,6 +1349,15 @@
       },
       "sha256": "83c3f7338b1b10cdf639779acc104d8d9b1006073005ba511e0fb6d581d9d270"
     },
+    "fix-archive-gate-role-switch-guidance": {
+      "labels": {
+        "table_row": 0,
+        "bullet": 16,
+        "numbered": 0,
+        "other": 26
+      },
+      "sha256": "132b072c646db70427a382a95da85196e7f3a3a8f0281b790f085200db97c933"
+    },
     "fix-archive-iteration-sync": {
       "labels": {
         "table_row": 0,
@@ -1745,6 +1754,15 @@
       },
       "sha256": "4aa7630115c4199f39409e441f4040dac7ea7c209bb3607a310e0ae8037abc95"
     },
+    "fix-iteration-tasks-snapshot-midflow": {
+      "labels": {
+        "table_row": 0,
+        "bullet": 17,
+        "numbered": 0,
+        "other": 26
+      },
+      "sha256": "809145ac165649172e1e90e4aec8eda1de4d3a843eeabf1261e1e6b603c100f7"
+    },
     "fix-iteration-tasks-total": {
       "labels": {
         "table_row": 34,
@@ -1808,6 +1826,15 @@
       },
       "sha256": "73e56776f15c347db5f7238e3d1e1257eb4b0e4dbf0c7b260e631e78b7c6574b"
     },
+    "fix-openspec-tracked-config-from-package-root": {
+      "labels": {
+        "table_row": 0,
+        "bullet": 17,
+        "numbered": 0,
+        "other": 26
+      },
+      "sha256": "4b2d10bdb129ae5e466b48c6a52ae64ebdf85ba86fedc78ba1740558f6aab37c"
+    },
     "fix-orphan-hub-gates-wiring": {
       "labels": {
         "table_row": 0,
@@ -1852,6 +1879,24 @@
         "other": 22
       },
       "sha256": "5d0e6f451a3324f4812cbda28707efb3eb46aa5211af88f164c784ac08aedb24"
+    },
+    "fix-phase2-5-review-noninteractive": {
+      "labels": {
+        "table_row": 0,
+        "bullet": 16,
+        "numbered": 0,
+        "other": 26
+      },
+      "sha256": "6f24decc2ca3843d43a79fd0f2f714f090d344f80258d72345a382fde3f32a9c"
+    },
+    "fix-phase2-scripts-pkg-root-global-install": {
+      "labels": {
+        "table_row": 0,
+        "bullet": 17,
+        "numbered": 0,
+        "other": 26
+      },
+      "sha256": "0eeb1c365c3563a2bfce068dfdfa7085b1d0eae3e77079f53963d16084c7bb27"
     },
     "fix-phase2-worktree-fallback-runs-in-main-repo": {
       "labels": {
@@ -1960,6 +2005,15 @@
         "other": 32
       },
       "sha256": "d45377644849e0269be055c1fd452424244b329f145d4fe788fa335c735a98e8"
+    },
+    "fix-proposal-generator-acceptance-criteria-alias": {
+      "labels": {
+        "table_row": 0,
+        "bullet": 17,
+        "numbered": 0,
+        "other": 26
+      },
+      "sha256": "9bd9497e45a9963939fbb8b83b14bf376487b1e590453ba4c447684903023fba"
     },
     "fix-proposal-generator-output-fidelity": {
       "labels": {
@@ -2122,6 +2176,15 @@
         "other": 90
       },
       "sha256": "855b9c123c99dc6a94ab471308774b59e4309f784a68af527bba5e031a85073d"
+    },
+    "fix-roadmap-reindex-fix-hint": {
+      "labels": {
+        "table_row": 0,
+        "bullet": 16,
+        "numbered": 0,
+        "other": 26
+      },
+      "sha256": "2e5f6423a6f882716f18b128811beefdf028d2d19dea2d5a9ec2dc53473deca4"
     },
     "fix-role-gate-edit-target-parse-fail-closed": {
       "labels": {
@@ -2500,6 +2563,15 @@
         "other": 38
       },
       "sha256": "87bffce4f210b62c632acdbadbe48c4d1025d7caef51c4469055af9a43bec154"
+    },
+    "fix-worktree-merge-untracked-p0p1-artifacts": {
+      "labels": {
+        "table_row": 0,
+        "bullet": 17,
+        "numbered": 0,
+        "other": 26
+      },
+      "sha256": "5ea6996a5be606eb1e9f936e7971b48255295b223a37e4440e7d5c5ba3f5fcc2"
     },
     "fix-worktree-mode-integrity": {
       "labels": {
