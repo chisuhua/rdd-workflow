@@ -7,11 +7,13 @@ CHANGE_NAME="${1:-}"
 # cwd 在 linked worktree 且未显式设置 PROJECT_ROOT 时，state 会写进 worktree 的
 # gitignored 副本（主仓永远读不到）⇒ rc=3 拒绝，并给出 main 根路径。
 # helper 不可得 ⇒ 放行（诊断型守卫 fail-open，不改既有行为）。
-_rddf_pkg="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/../../.." 2>/dev/null && pwd || true)"
+_rddf_pkg="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]:-$0}")")/../../.." 2>/dev/null && pwd -P || true)"
 if [ -n "$_rddf_pkg" ] && [ -f "$_rddf_pkg/_lib/worktree.sh" ]; then
     # shellcheck source=/dev/null
     . "$_rddf_pkg/_lib/worktree.sh"
     guard_stage_script_cwd || exit $?
+else
+    printf '⚠️  RDD_PKG_ROOT_UNRESOLVED: 无法解析包根（self=%s）\n' "${BASH_SOURCE[0]:-$0}" >&2
 fi
 unset _rddf_pkg
 PROJECT_ROOT="${PROJECT_ROOT:-$(pwd)}"
@@ -103,7 +105,7 @@ fi
 # 聚合源唯一：`rddf arch status`（不另写一份计数逻辑）；helper 与 rdd-arch 共用。
 _summary="${PROJECT_ROOT}/_lib/planner_feedback_summary.sh"
 if [ ! -f "$_summary" ]; then
-    _pkg="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/../../.." 2>/dev/null && pwd || true)"
+    _pkg="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]:-$0}")")/../../.." 2>/dev/null && pwd -P || true)"
     if [ -n "$_pkg" ]; then
         _summary="$_pkg/_lib/planner_feedback_summary.sh"
     fi

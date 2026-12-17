@@ -8,11 +8,13 @@ CHANGE_NAME="${1:-}"
 # cwd 在 linked worktree 且未显式设置 PROJECT_ROOT 时，state 会写进 worktree 的
 # gitignored 副本（主仓永远读不到）⇒ rc=3 拒绝，并给出 main 根路径。
 # helper 不可得 ⇒ 放行（诊断型守卫 fail-open，不改既有行为）。
-_rddf_pkg="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/../../.." 2>/dev/null && pwd || true)"
+_rddf_pkg="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]:-$0}")")/../../.." 2>/dev/null && pwd -P || true)"
 if [ -n "$_rddf_pkg" ] && [ -f "$_rddf_pkg/_lib/worktree.sh" ]; then
     # shellcheck source=/dev/null
     . "$_rddf_pkg/_lib/worktree.sh"
     guard_stage_script_cwd || exit $?
+else
+    printf '⚠️  RDD_PKG_ROOT_UNRESOLVED: 无法解析包根（self=%s）\n' "${BASH_SOURCE[0]:-$0}" >&2
 fi
 unset _rddf_pkg
 PROJECT_ROOT="${PROJECT_ROOT:-$(pwd)}"
@@ -68,7 +70,10 @@ fi
 # P1 writes `tasks_total` ONLY: a plan is not execution, so `proposed` must
 # not become `in_worktree` here (that transition belongs to P2).
 # Bookkeeping failure must not abort the phase.
-PKG_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/../../.." && pwd)"
+PKG_ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]:-$0}")")/../../.." 2>/dev/null && pwd -P)"
+if [ -z "$PKG_ROOT" ] || [ ! -d "$PKG_ROOT/_lib" ]; then
+    printf '⚠️  RDD_PKG_ROOT_UNRESOLVED: 无法解析包根（self=%s）\n' "${BASH_SOURCE[0]:-$0}" >&2
+fi
 PROJECT_ROOT="$PROJECT_ROOT" CHANGE_NAME="$CHANGE_NAME" PKG_ROOT="$PKG_ROOT" python3 - <<'PYEOF' || true
 import os, sys
 for root in (os.environ.get("PKG_ROOT") or "", os.environ.get("PROJECT_ROOT") or ""):
