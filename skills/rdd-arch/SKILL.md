@@ -451,7 +451,7 @@ echo "=== $(basename "$SELECTED") ==="
 cat "$SELECTED"
 ```
 
-**主题文档同步（per [docs/architecture/README.md §Update Convention](../../docs/architecture/README.md#update-convention)）**：
+**主题文档同步（per `docs/architecture/README.md#update-convention`）**：
 
 创建/编辑 ADR 后，**必须**同步更新对应主题架构文档（`docs/architecture/<topic>.md` 的 Primary ADRs 列表，索引在 README.md Doc Map）。Update Convention：
 
