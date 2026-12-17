@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T17:08:10.670459+00:00",
+  "generated_at": "2026-12-17T03:22:50.405723+00:00",
   "corpus_count": 372,
   "shape_labels": {
     "table_row": 2718,
@@ -33,7 +33,7 @@
         "numbered": 15,
         "other": 55
       },
-      "sha256": "3073c43f7c6a34b493b8edf34ca85652cf8e8536855c5e943eb05cf91c0fe8ec"
+      "sha256": "91cb6d6e4be473bbae2807da52077a498d519237687c306dea4a45dd9328e602"
     },
     "add-archive-post-commit-hook-and-force-flag": {
       "labels": {
