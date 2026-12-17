@@ -477,3 +477,61 @@ def test_legacy_comma_scope_is_preserved_verbatim(capsys):
     out = generate_full_proposal("fix-legacy", legacy)
     assert "In Scope: A, B, C." in out
     assert "保留原文" in capsys.readouterr().err
+
+
+# --- AC heading alias: Acceptance Criteria / four-variant regression ---------
+
+
+def _acceptance_body(out: str) -> str:
+    m = re.search(r"^## Acceptance\s*$(.*?)(?=^## |\Z)", out, re.MULTILINE | re.DOTALL)
+    assert m, "proposal missing ## Acceptance section"
+    return m.group(1).strip("\n")
+
+
+def test_acceptance_criteria_alias_extracts_ac_and_is_byte_identical():
+    """AC-2: `## Acceptance Criteria` 必须被抽取，且段与源段逐字节一致。"""
+    md = SAMPLE_IMPROVEMENT.replace(
+        "## Acceptance\n\n- AC-1: foo works\n- AC-2: bar works\n- AC-3: baz works",
+        "## Acceptance Criteria\n\n- AC-1: foo works\n- AC-2: bar works\n- AC-3: baz works",
+    )
+    out = generate_full_proposal("fix-sample", md)
+    assert "TBD" not in out
+    assert _acceptance_body(out) == "- AC-1: foo works\n- AC-2: bar works\n- AC-3: baz works"
+
+
+@pytest.mark.parametrize("heading", ["验收", "验收标准", "Acceptance", "Acceptance Criteria"])
+def test_all_four_acceptance_headings_are_recognized(heading):
+    """AC-3: 四种段头逐例断言（不回归 + 新别名生效）。"""
+    md = SAMPLE_IMPROVEMENT.replace("## Acceptance", f"## {heading}", 1)
+    out = generate_full_proposal("fix-sample", md)
+    assert "TBD" not in out
+    assert "AC-1: foo works" in out
+
+
+def test_acceptance_candidate_priority_first_match_wins():
+    """AC-3: 候选序固定为 验收 > 验收标准 > Acceptance > Acceptance Criteria。"""
+    md = SAMPLE_IMPROVEMENT.replace(
+        "## Acceptance\n\n- AC-1: foo works\n- AC-2: bar works\n- AC-3: baz works",
+        "## Acceptance\n\n- FROM-EN\n\n## 验收标准\n\n- FROM-CN",
+    )
+    out = generate_full_proposal("fix-sample", md)
+    assert "FROM-CN" in out
+    assert "FROM-EN" not in out
+
+
+def test_both_acceptance_candidate_lists_include_alias():
+    """AC-1: acceptance 与 _acceptance_raw 两处候选表都覆盖 `Acceptance Criteria`。"""
+    src = (
+        PROJECT_ROOT
+        / "skills"
+        / "rdd-builder"
+        / "scripts"
+        / "generate_full_proposal.py"
+    ).read_text(encoding="utf-8")
+    calls = re.findall(
+        r"_extract_section(?:_raw)?\(\s*improvements_md,\s*\[([^\]]*)\]", src
+    )
+    acc_calls = [c for c in calls if "Acceptance" in c or "验收" in c]
+    assert len(acc_calls) >= 2, acc_calls
+    for c in acc_calls:
+        assert '"Acceptance Criteria"' in c, c
