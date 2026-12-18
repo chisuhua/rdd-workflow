@@ -977,8 +977,8 @@ except Exception:
           fi
         else
           echo "❌ archive_gate_check: no valid verdict cache for '$change_name' (current commit $current_sha)"
-          echo "   Run 'rddf rdd-verify' first — the AI agent verifies ACs per"
-          echo "   skills/rdd-verifier/SKILL.md § LLM Verification Protocol and"
+          echo "   Run 'rddf rdd-verify $change_name' first — the AI agent verifies ACs per"
+          echo "   skills/rdd-verifier/SKILL.md § LLM Verification Protocol (v2.0 新增 — 核心) and"
           echo "   writes .rddf/state/verifier/.ac-verdict-${change_name}.json."
           echo "   Or set SKIP_RDD_VERIFIER=yes + RDDF_VERIFIER_BYPASS_REASON to bypass."
           return 1
