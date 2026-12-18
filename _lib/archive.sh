@@ -235,6 +235,60 @@ switch_to_default_branch() {
   }
 }
 
+# _merge_untracked_conflict_check <main_root> <branch> <default_branch>
+#   Read-only preflight for the worktree-archive merge: an untracked file in
+#   the main repo that the branch also carries in its diff makes git refuse the
+#   merge ("The following untracked working tree files would be overwritten by
+#   merge"). Surfaces the conflict BEFORE git runs, with an actionable hint.
+#
+#   Conflict set (single formula):
+#     git -C main ls-files --others --exclude-standard
+#       ∩ git -C main diff --name-only <default_branch>..<branch>
+#
+#   Returns:
+#     0 = no conflict — or cannot decide (not a git repo / ref missing /
+#         diff failed) → degrade/allow, never a false refusal
+#     1 = conflict found — prints each path (quoted) + one guidance line
+#
+#   Read-only: deletes / moves / backs up nothing (fail-closed — git refuses a
+#   content-identical untracked file too, so we refuse it here as well).
+_merge_untracked_conflict_check() {
+  local main_root="${1:-}" branch="${2:-}" default_branch="${3:-}"
+  [[ -z "$main_root" || -z "$branch" || -z "$default_branch" ]] && return 0
+
+  git -C "$main_root" rev-parse --git-dir >/dev/null 2>&1 || return 0
+  # Detached / unborn HEAD in the main repo → cannot determine the merge
+  # context → degrade/allow (never a false refusal).
+  git -C "$main_root" symbolic-ref --quiet --short HEAD >/dev/null 2>&1 || return 0
+  git -C "$main_root" rev-parse --verify --quiet "refs/heads/$branch" >/dev/null 2>&1 || return 0
+  git -C "$main_root" rev-parse --verify --quiet "refs/heads/$default_branch" >/dev/null 2>&1 || return 0
+
+  local untracked branch_diff conflicts
+  untracked=$(git -C "$main_root" ls-files --others --exclude-standard 2>/dev/null) || return 0
+  branch_diff=$(git -C "$main_root" diff --name-only "$default_branch..$branch" 2>/dev/null) || return 0
+  [[ -z "$untracked" || -z "$branch_diff" ]] && return 0
+
+  conflicts=$(comm -12 <(printf '%s\n' "$untracked" | sort -u) <(printf '%s\n' "$branch_diff" | sort -u) 2>/dev/null) || return 0
+  [[ -z "$conflicts" ]] && return 0
+
+  local change_name="${branch#openspec/}"
+  echo "❌ merge 预检：主仓存在会被 '$branch' 合并覆盖的未跟踪文件（fail-closed，不自动删除/移动）"
+  local p
+  while IFS= read -r p; do
+    [[ -z "$p" ]] && continue
+    case "$p" in
+      "openspec/changes/${change_name}/"*|".rddf/plans/${change_name}.md")
+        echo "   - \"$p\"（change 产物）"
+        ;;
+      *)
+        echo "   - \"$p\"（其它未跟踪 —— 不要代删）"
+        ;;
+    esac
+  done <<< "$conflicts"
+  echo "   处置：先备份 / 移走 / 删除本地副本后重跑 merge（预检只读，不改动任何文件）"
+  return 1
+}
+
 # merge_feature_branch <main_root> <branch> <default_branch> <name>
 #   Merge <branch> into <default_branch> at <main_root>. Uses
 #   --ff-only when the feature branch has not diverged from default
@@ -249,6 +303,14 @@ merge_feature_branch() {
   local main_root="${1:-}" branch="${2:-}" default_branch="${3:-}" name="${4:-}"
   [[ -z "$main_root" || -z "$branch" || -z "$default_branch" || -z "$name" ]] && return 1
 
+  # Untracked-file preflight BEFORE git merge: refuse with an actionable
+  # diagnosis instead of git's opaque "would be overwritten" error. A refusal
+  # stops here, so no MERGE_HEAD is created.
+  if ! _merge_untracked_conflict_check "$main_root" "$branch" "$default_branch"; then
+    echo "❌ merge 中止：未执行 git merge（先处理上面的未跟踪冲突）"
+    return 1
+  fi
+
   (cd "$main_root" && {
     local merge_base main_tip
     merge_base=$(git merge-base "$branch" "$default_branch" 2>/dev/null)
@@ -256,6 +318,8 @@ merge_feature_branch() {
     if [ "$merge_base" = "$main_tip" ]; then
       git merge --ff-only "$branch" || {
         echo "❌ merge 失败 (--ff-only)"
+        # TOCTOU fallback: a conflict may have appeared after the preflight.
+        _merge_untracked_conflict_check "$main_root" "$branch" "$default_branch" || true
         return 1
       }
       echo "✅ Fast-forward merge 到 $default_branch 完成"
@@ -263,6 +327,8 @@ merge_feature_branch() {
       echo "⚠️ Worktree 分支已落后于 $default_branch，创建 merge commit"
       git merge --no-ff "$branch" -m "merge: $name change" || {
         echo "❌ merge 失败 (--no-ff)"
+        # TOCTOU fallback: re-run the preflight and print the same diagnosis.
+        _merge_untracked_conflict_check "$main_root" "$branch" "$default_branch" || true
         return 1
       }
     fi
@@ -572,6 +638,14 @@ _premerge_refuse() {
   fi
   if [ "$kind" = "unmerged" ]; then
     echo "   合入命令：git -C '$main_root' merge --no-ff '$branch'"
+    # The unmerged branch is NOT merged by the archive — the user runs the
+    # merge by hand. Attach the same untracked-conflict preflight diagnosis
+    # here so the manual merge does not hit git's opaque error either.
+    local default_branch
+    default_branch=$(cd "$main_root" 2>/dev/null && find_default_branch 2>/dev/null || true)
+    if [ -n "$default_branch" ]; then
+      _merge_untracked_conflict_check "$main_root" "$branch" "$default_branch" || true
+    fi
   fi
   echo "   或显式放行：ARCHIVE_ALLOW_UNMERGED=yes + RDDF_ARCHIVE_UNMERGED_REASON='...'"
   return 1
