@@ -136,7 +136,7 @@ def _check_roadmap_md_index(tmp_path: Path) -> List[Finding]:
                     f"{feat.id}: status={feat.status} missing from "
                     f"AUTO-INDEX Features section"
                 ),
-                fix_hint="rddf roadmap add-feature (re-fragment-index)",
+                fix_hint="rddf roadmap refresh-fragments",
             ))
 
     # Also check for stale entries in AUTO-INDEX (indexed but no fragment)
@@ -152,7 +152,7 @@ def _check_roadmap_md_index(tmp_path: Path) -> List[Finding]:
                 f"AUTO-INDEX Features section references '{feat_id}' "
                 f"but no matching fragment file exists"
             ),
-            fix_hint="rddf roadmap --reindex or manually remove stale entry",
+            fix_hint="rddf roadmap refresh-fragments (or manually remove stale entry)",
         ))
 
     return findings

@@ -89,7 +89,7 @@ def _check_auto_index(project_root: Path) -> List[Finding]:
             file=str(roadmap_path),
             line=None,
             snippet=f"{pid}: disk phase exists but missing from .rddf/roadmap.md AUTO-INDEX Phases",
-            fix_hint="rddf roadmap --reindex or manually add to AUTO-INDEX",
+            fix_hint="rddf roadmap refresh-fragments (or manually add to AUTO-INDEX)",
         ))
     for pid in sorted(indexed - disk_ids):
         findings.append(Finding(
