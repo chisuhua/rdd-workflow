@@ -48,6 +48,30 @@ PKG_ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]:-$0}")")/../../.." 2>
 if [ -z "$PKG_ROOT" ] || [ ! -d "$PKG_ROOT/_lib" ]; then
     printf '⚠️  RDD_PKG_ROOT_UNRESOLVED: 无法解析包根（self=%s）\n' "${BASH_SOURCE[0]:-$0}" >&2
 fi
+
+# --- Refresh task snapshot (bookkeeping) before review decision -------------
+# post-P2 / pre-review checkpoint: makes iteration.json reflect the actual
+# tasks.md counts so rddf iteration / ROADMAP AUTO-SPRINT are not stale.
+# Fail-open: bookkeeping must not block the review.
+PKG_ROOT="$PKG_ROOT" PROJECT_ROOT="$PROJECT_ROOT" CHANGE_NAME="$CHANGE_NAME" python3 - <<'PYEOF' || true
+import os, sys
+pkg = os.environ.get("PKG_ROOT", "")
+if not pkg:
+    raise SystemExit(0)
+sys.path.insert(0, pkg)
+try:
+    from _lib.worktree_paths import authoritative_root
+    from skills._lib.iteration.writer import record_tasks_snapshot
+    project_root = os.environ["PROJECT_ROOT"]
+    name = os.environ["CHANGE_NAME"]
+    tasks_root = authoritative_root(project_root, name)
+    msg = record_tasks_snapshot(project_root, name, phase="execute", tasks_root=tasks_root)
+    if msg:
+        print(f"  ⚠️ {msg}", file=sys.stderr)
+except Exception as e:  # noqa: BLE001
+    print(f"  ⚠️ task snapshot refresh failed: {e}", file=sys.stderr)
+PYEOF
+
 PKG_ROOT="$PKG_ROOT" PROJECT_ROOT="$PROJECT_ROOT" CHANGE_NAME="$CHANGE_NAME" python3 - <<'PYEOF'
 import os
 import sys
@@ -69,8 +93,21 @@ PYEOF
 echo "1) merge  2) revise  3) abandon  4) archive"
 if [ "${AUTO_APPROVE:-0}" = "1" ]; then
     choice="1"
+elif [ -t 0 ]; then
+    if ! read -r -p "Choose [1-4]: " choice; then
+        echo "错误：未读取到选择（EOF）。" >&2
+        echo "  用法：bash skills/rdd-builder/scripts/phase2_5_review.sh <change-name> --auto-approve   # 自动选择 merge" >&2
+        echo "  或：  printf '1\\n' | bash skills/rdd-builder/scripts/phase2_5_review.sh <change-name>  # 1=merge 2=revise 3=abandon 4=archive" >&2
+        exit 2
+    fi
 else
-    read -r -p "Choose [1-4]: " choice
+    # non-tty: read one line (supports pipe); fail fast on EOF/no input
+    if ! IFS= read -r choice; then
+        echo "错误：phase2_5_review 需要交互选择，但 stdin 不可用（非交互/EOF）。" >&2
+        echo "  用法：bash skills/rdd-builder/scripts/phase2_5_review.sh <change-name> --auto-approve   # 自动选择 merge" >&2
+        echo "  或：  printf '1\\n' | bash skills/rdd-builder/scripts/phase2_5_review.sh <change-name>  # 1=merge 2=revise 3=abandon 4=archive" >&2
+        exit 2
+    fi
 fi
 
 case "$choice" in

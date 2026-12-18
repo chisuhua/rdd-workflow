@@ -81,10 +81,11 @@ def _live_task_counts(
     **Active** changes: counted from the **authoritative** ``tasks.md``
     (worktree copy first, else the project root — see
     ``_lib/worktree_paths.py``). That is the copy that was actually
-    implemented and checked. ``iteration.json``'s pair is bookkeeping and
-    stays at ``0/N`` for the whole P2→P3 window (nothing writes it between
-    the P2 setup snapshot and the P3 archive sync), so it cannot be what a
-    progress column shows.
+    implemented and checked. ``iteration.json``'s pair is bookkeeping:
+    P1 records total, P2 records 0/N, P2.5 refreshes once before review
+    (post-P2 / pre-review checkpoint), and P3 archive sync writes the
+    final snapshot. It is not a real-time per-task counter, so progress
+    displays must still read the authoritative ``tasks.md``.
 
     **Archived** changes: the recorded pair is kept — the change directory
     has moved under ``openspec/changes/archive/`` and the pair is the

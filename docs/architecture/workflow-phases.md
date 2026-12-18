@@ -370,8 +370,9 @@ P2 task 快照（`_lib/iteration/writer.py` 的 `tasks_root`）、P2.5 实现态
 （`_lib/dashboard/__init__.py::_live_task_counts`）。
 
 > **「进度」类读面必须读真源**：`iteration.json` 的 `tasks_done` / `tasks_total` 是**流程记账**
-> —— P1 记总量、P2 起始记一次（0/N）、此后直到 P3 归档同步才有下一次写入。因此它**不能**
-> 充当进度展示；任何渲染「完成度」的读面都要回到权威 `tasks.md`。
+> —— P1 记总量、P2 起始记一次（0/N）、P2.5 review 前刷新一次（post-P2 / pre-review 检查点），
+> P3 归档同步收尾。因此它仍是记账镜像（非实时逐 task 刷新）；任何渲染「完成度」的读面都要
+> 回到权威 `tasks.md`。
 
 > **枚举是并集，解析是优先级**（两个问题，不能混）：`_lib/worktree_paths.py` 分开回答它们 ——
 > 「读哪一份？」= `authoritative_tasks_path`（worktree 赢，主仓兜底）；

@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-17T23:19:12.920096+00:00",
+  "generated_at": "2026-12-18T22:53:28.090831+00:00",
   "corpus_count": 380,
   "shape_labels": {
-    "table_row": 2804,
-    "bullet": 13093,
+    "table_row": 2822,
+    "bullet": 13122,
     "numbered": 1312,
-    "other": 17671
+    "other": 17682
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1756,12 +1756,12 @@
     },
     "fix-iteration-tasks-snapshot-midflow": {
       "labels": {
-        "table_row": 0,
-        "bullet": 17,
+        "table_row": 9,
+        "bullet": 35,
         "numbered": 0,
-        "other": 26
+        "other": 33
       },
-      "sha256": "809145ac165649172e1e90e4aec8eda1de4d3a843eeabf1261e1e6b603c100f7"
+      "sha256": "b8f9913ef9b0322e4d0609c2ee1b85cd9ccf02faf81cbb354e623c5cd53a74c5"
     },
     "fix-iteration-tasks-total": {
       "labels": {
@@ -1882,12 +1882,12 @@
     },
     "fix-phase2-5-review-noninteractive": {
       "labels": {
-        "table_row": 0,
-        "bullet": 16,
+        "table_row": 9,
+        "bullet": 27,
         "numbered": 0,
-        "other": 26
+        "other": 30
       },
-      "sha256": "6f24decc2ca3843d43a79fd0f2f714f090d344f80258d72345a382fde3f32a9c"
+      "sha256": "5dc63eec4300a1dfddd2a68747b985770c74488952f48ae8d9ed126d5a5f0662"
     },
     "fix-phase2-scripts-pkg-root-global-install": {
       "labels": {
