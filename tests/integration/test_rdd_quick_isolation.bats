@@ -160,7 +160,13 @@ setup() {
 # archive-side entry `_lib/quick_closeout.sh` (which DOES call into this library),
 # the invariant is now stated as: the skill layer must not call it directly.
 # => the zero-pollution invariant still holds.
-LOCKED_ARCHIVE_SH="0394d6f36b1d6aac3258f61f40fc503dc17bcae12492ad9af2aef4efc5861fad"
+# Note (2026-12-18, fix-worktree-merge-untracked-p0p1-artifacts): LOCKED_ARCHIVE_SH
+# recaptured. The change adds ONE read-only preflight helper
+# (`_merge_untracked_conflict_check`) plus two call sites (before `git merge` in
+# `merge_feature_branch` and in `_premerge_refuse`'s unmerged guidance). No gate
+# decision logic / exit codes / bypass semantics change, and rdd-quick never
+# calls this library directly => the zero-pollution invariant still holds.
+LOCKED_ARCHIVE_SH="98ab33e4a96c530bad5151c305041a2de05e5df7d0ce723595b0f4d211570028"
 # Note (2026-11-18, fix-path-anchoring-residue): recaptured (10th time). The only
 # change to _lib/archive.sh is the SKIP_RDD_VERIFIER bypass audit: it now pins
 # RDDF_PROJECT_ROOT to the canonical project root (${state_root:-$tasks_root})
