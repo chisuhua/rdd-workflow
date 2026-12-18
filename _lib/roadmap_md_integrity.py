@@ -115,7 +115,7 @@ def validate_index_segment_sync(
     for pid in sorted(disk_phases - seg_phases):
         findings.append({
             "snippet": f"{pid}: disk phase file exists but missing from AUTO-INDEX Phases segment",
-            "fix_hint": "rddf roadmap --reindex or manually add to AUTO-INDEX",
+            "fix_hint": "rddf roadmap refresh-fragments (or manually add to AUTO-INDEX)",
         })
     for pid in sorted(seg_phases - disk_phases):
         findings.append({

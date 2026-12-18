@@ -55,6 +55,11 @@ def _help_text() -> str:
     --agents-md <path>        Optional. Override default AGENTS.md
     --fragments-dir <path>    Optional. Override default .rddf/roadmap
 
+  refresh-fragments     刷新 .rddf/roadmap.md AUTO-INDEX + AGENTS.md AUTO block (rddf roadmap refresh-fragments)
+    --main-doc <path>         Optional. Override default .rddf/roadmap.md
+    --agents-md <path>        Optional. Override default AGENTS.md
+    --fragments-dir <path>    Optional. Override default .rddf/roadmap
+
   list-objectives       列出所有 objective (rddf roadmap list-objectives)
     --status active|deferred|completed|archived   Optional. Filter by status
     --format table|json                            Optional. Default: table
@@ -82,6 +87,7 @@ def _help_text() -> str:
     <id>                  Required. Objective ID
 
   --update-agent-md    顶层 flag, 等价于 update-agent-md 子命令
+  --refresh-fragments  顶层 flag, 等价于 refresh-fragments 子命令
 
 使用 env var:
   SPEC_WORKFLOW_ROADMAP_FRAGMENTS_DIR 覆盖默认 .rddf/roadmap
@@ -113,6 +119,9 @@ def cmd_roadmap(args: list[str]) -> int:
     if args[0] == "--update-agent-md":
         subcommand = "update-agent-md"
         sub_args = args[1:]
+    elif args[0] == "--refresh-fragments":
+        subcommand = "refresh-fragments"
+        sub_args = args[1:]
     else:
         subcommand = args[0]
         sub_args = args[1:]
@@ -123,6 +132,7 @@ def cmd_roadmap(args: list[str]) -> int:
         "add-feature": "scripts/roadmap_add_feature.sh",
         "list-features": "scripts/roadmap_list_features.sh",
         "update-agent-md": "scripts/roadmap_update_agent_md.sh",
+        "refresh-fragments": "scripts/roadmap_refresh_fragments.sh",
         # objective subcommands (per add-objective-tracking, ADR-NNNN)
         "list-objectives": "scripts/objective_list.sh",
         "show-objective": "scripts/objective_show.sh",
