@@ -11,7 +11,6 @@
 
 | 提案 | 优先级 | 批准时间 | 批准者 |
 |------|--------|----------|--------|
-| [fix-archive-gate-role-switch-guidance](improvements/fix-archive-gate-role-switch-guidance.md) | P2 | 2026-12-18 | 已批准（2026-12-18 · planner 审查通过 + 修订 · metis 1 轮全采纳）—— no-valid-verdict-cache 提示改指本仓真实可执行下一步（`rddf rdd-verify <change-name>` + 真实 SKILL 节名）；不写 opencode role-switch 路径；保留 3 条出路 |
 | [fix-worktree-merge-untracked-p0p1-artifacts](improvements/fix-worktree-merge-untracked-p0p1-artifacts.md) | P2 | 2026-12-18 | 已批准（2026-12-18 · planner 审查通过 + 修订 · metis 1 轮全采纳）—— merge 前只读预检（未跟踪 ∩ 分支 diff），`merge_feature_branch` + `_premerge_refuse` 两处接线，fail-closed 不自动删移；只读/降级/TOCTOU |
 
 > **批次说明 (2026-11-16 rdd-planner, 第八批)**: 本批 5 项为 `rddf-layout-manifest`（第七批，同日归档）验收/归档过程暴露的产品侧缺陷（原 9 条 follow-up，合并同类 + 撤回 1 条误报）：
@@ -334,6 +333,7 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [fix-archive-gate-role-switch-guidance](improvements/fix-archive-gate-role-switch-guidance.md) | P2 | 2026-12-18 | 已实施 |
 | [fix-roadmap-reindex-fix-hint](improvements/fix-roadmap-reindex-fix-hint.md) | P2 | 2026-12-18 | 已实施 |
 | [fix-openspec-tracked-config-from-package-root](improvements/fix-openspec-tracked-config-from-package-root.md) | P1 | 2026-12-17 | 已实施 |
 | [fix-phase2-scripts-pkg-root-global-install](improvements/fix-phase2-scripts-pkg-root-global-install.md) | P1 | 2026-12-17 | 已实施 |
