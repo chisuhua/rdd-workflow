@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-18T22:53:28.090831+00:00",
-  "corpus_count": 380,
+  "generated_at": "2026-12-19T03:06:38.756000+00:00",
+  "corpus_count": 381,
   "shape_labels": {
     "table_row": 2822,
-    "bullet": 13122,
+    "bullet": 13139,
     "numbered": 1312,
-    "other": 17682
+    "other": 17706
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -160,6 +160,15 @@
         "other": 45
       },
       "sha256": "f88eb4ac6f7c74e1937323d15b5c4201cc40ea617db9b9f9d27556bdd61c28a0"
+    },
+    "add-delegate-session-leak-visibility": {
+      "labels": {
+        "table_row": 0,
+        "bullet": 17,
+        "numbered": 0,
+        "other": 24
+      },
+      "sha256": "7fbac45eec4be8624f095ddb0e65cb9a6e85f17afe75cdcdac58b52972435d00"
     },
     "add-e2e-test-plan-phase1": {
       "labels": {

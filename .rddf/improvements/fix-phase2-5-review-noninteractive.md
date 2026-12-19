@@ -4,7 +4,7 @@
 阶段: phase-2
 分类: ux
 类型: fix
-状态: "draft"
+状态: "✅ **已实施**（2026-12-18，commit ca31daaa；未走 openspec 归档流程）"
 主题: 阶段步骤化执行
 roadmap_ref:
   project_id: 阶段步骤化执行
