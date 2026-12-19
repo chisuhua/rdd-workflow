@@ -5,7 +5,7 @@
 分类: bugfix
 类型: fix
 主题: 阶段步骤化执行
-状态: "已批准（2026-12-18 · planner 审查通过 + 修订（metis 1 轮全采纳：fail-closed 不自动删移 / 路径公式定案 / merge_feature_branch + _premerge_refuse 两处接线 / 只读+降级+TOCTOU / 双路径 AC）· metis 真审查 1 轮）"
+状态: "✅ **已完成并归档**（2026-12-18 归档） · 原记录：已批准（2026-12-18 · planner 审查通过 + 修订（metis 1 轮全采纳：fail-closed 不自动删移 / 路径公式定案 / merge_feature_branch + _premerge_refuse 两处接线 / 只读+降级+TOCTOU / 双路径 AC）· metis 真审查 1 轮）"
 roadmap_ref:
   project_id: 阶段步骤化执行
   phase: phase-2

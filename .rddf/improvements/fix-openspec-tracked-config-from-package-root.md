@@ -5,7 +5,7 @@
 分类: bugfix
 类型: fix
 主题: 阶段步骤化执行
-状态: "已批准（2026-12-17 · planner 审查通过 + 修订（metis 1 轮 11 条全采纳：6 点位扩为全部 project.yaml 读取点 / PROJECT_ROOT 逐点固定 / 唯一定位方式 / 负前置判别场景 / bool+字符串 / 缓存与 PyYAML 移出 Out of Scope）· metis 真审查 1 轮）"
+状态: "✅ **已完成并归档**（2026-12-18 归档） · 原记录：已批准（2026-12-17 · planner 审查通过 + 修订（metis 1 轮 11 条全采纳：6 点位扩为全部 project.yaml 读取点 / PROJECT_ROOT 逐点固定 / 唯一定位方式 / 负前置判别场景 / bool+字符串 / 缓存与 PyYAML 移出 Out of Scope）· metis 真审查 1 轮）"
 roadmap_ref:
   project_id: 阶段步骤化执行
   phase: phase-2

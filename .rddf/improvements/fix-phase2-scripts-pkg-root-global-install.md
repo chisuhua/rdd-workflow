@@ -5,7 +5,7 @@
 分类: bugfix
 类型: fix
 主题: 阶段步骤化执行
-状态: "已批准（2026-12-17 · planner 审查通过 + 修订（metis 1 轮 10 条全采纳：9 个点位清单 / readlink -f 定案 / 三要素判别场景 / 失败语义写死 / 只认包根 tier）· metis 真审查 1 轮）"
+状态: "✅ **已完成并归档**（2026-12-17 归档） · 原记录：已批准（2026-12-17 · planner 审查通过 + 修订（metis 1 轮 10 条全采纳：9 个点位清单 / readlink -f 定案 / 三要素判别场景 / 失败语义写死 / 只认包根 tier）· metis 真审查 1 轮）"
 roadmap_ref:
   project_id: 阶段步骤化执行
   phase: phase-2

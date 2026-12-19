@@ -5,7 +5,7 @@
 分类: bugfix
 类型: fix
 主题: 2026-08-26 文档与代码一致性审计后续修复
-状态: "已批准（2026-12-18 · planner 审查通过 + 修订（metis 1 轮全采纳：refresh-fragments 接 CLI 入 scope / 4 处 fix_hint / 回环 AC / grep 白名单 / 2 条移出 Out of Scope 登记 backlog）· metis 真审查 1 轮）"
+状态: "✅ **已完成并归档**（2026-12-18 归档） · 原记录：已批准（2026-12-18 · planner 审查通过 + 修订（metis 1 轮全采纳：refresh-fragments 接 CLI 入 scope / 4 处 fix_hint / 回环 AC / grep 白名单 / 2 条移出 Out of Scope 登记 backlog）· metis 真审查 1 轮）"
 roadmap_ref:
   project_id: 2026-08-26 文档与代码一致性审计后续修复
   phase: phase-1

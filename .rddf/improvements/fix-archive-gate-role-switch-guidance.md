@@ -5,7 +5,7 @@
 分类: ux
 类型: fix
 主题: 阶段步骤化执行
-状态: "已批准（2026-12-18 · planner 审查通过 + 修订（metis 1 轮全采纳：不写 opencode role-switch 路径 / hint 改指 `rddf rdd-verify <name>` + 真实节名 / 保留 3 出路断言 / 双 gate root / rc 映射不变 / 快照刷新）· metis 真审查 1 轮）"
+状态: "✅ **已完成并归档**（2026-12-18 归档） · 原记录：已批准（2026-12-18 · planner 审查通过 + 修订（metis 1 轮全采纳：不写 opencode role-switch 路径 / hint 改指 `rddf rdd-verify <name>` + 真实节名 / 保留 3 出路断言 / 双 gate root / rc 映射不变 / 快照刷新）· metis 真审查 1 轮）"
 roadmap_ref:
   project_id: 阶段步骤化执行
   phase: phase-2
