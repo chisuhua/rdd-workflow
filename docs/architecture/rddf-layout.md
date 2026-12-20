@@ -52,7 +52,10 @@ ADR-0026 定义了 `.rddf/` 的命名约定与两类存储（`runtime-only` / `c
 
 ### 读法上的约定
 
-- **`external-tool` 条目**（如 `config/`）rdd **不读、不写、不校验内容**。它是消费方的私有目录，登记它只是为了声明边界：`reviews/` 同理，只由 agent 写，rdd 零引用。
+- **`external-tool` 条目**（如 `config/`）rdd **不读、不写、不校验内容**。它是消费方的私有目录，登记它只是为了声明边界。
+  ⚠ **`reviews/` 不属此类**（它的 owner 是 `agent`，不是 `external-tool`）：rdd **会读**它 ——
+  `_lib/deferral_registration.py` 的 `SCAN_DIRS` 递归扫描 `.rddf/improvements` 与 `.rddf/reviews`。
+  旧版本此处写的「`reviews/` 同理，只由 agent 写，rdd 零引用」是事实错误（2026-12-21 按 `ADR-0014` 决策 6 修正）。
 - **`state/` 是混写目录**。目录级条目只能声明「rdd 与 agent 都写」；**哪些文件归谁，见下方文件级的「治理状态（opencode 角色层）」表**。
 - **用户自建目录是被允许的**。doctor 对未登记的顶层条目报 **INFO**（不阻断）。第三方项目可以在 `.rddf/` 下放自己的东西 —— 但若希望它被工具识别，就要登记进 `RDFF_LAYOUT`。
 - **`handoffs/` 与 `.builder-handoff.json` 不是同物**：`.rddf/handoffs/` 是**用户**的跨会话交接档（committed）；`.rddf/state/.builder-handoff.json` 是**机器** handoff（runtime-only）。
@@ -91,7 +94,8 @@ ADR-0026 定义了 `.rddf/` 的命名约定与两类存储（`runtime-only` / `c
 |---|---|---|---|
 | `.rddf/state/role.json` | opencode 角色层 | opencode 角色层 | 治理身份状态（schema `role-v2`，含 `sessions` 分区）。**不是** rdd 的工件。 |
 | `.rddf/state/pair.json` | opencode 角色层 | opencode 角色层 | 派发登记（pair-v2）。`required_when=never` —— 未启用派发时不落盘。 |
-| `.rddf/reviews/*.md` | opencode 角色层 | opencode 角色层 | 验收报告（verifier 角色）与审稿报告（architect 角色）。落点判定见 [agent-role-alignment.md 的「verifier 双落点」节](agent-role-alignment.md#verifier-双落点)。 |
+| `.rddf/reviews/*.md` | opencode 角色层 | opencode 角色层 | 验收报告（verifier 角色）、审稿与修订报告（architect 角色）等**执行期证据**。落点判定见 [agent-role-alignment.md 的「verifier 双落点」节](agent-role-alignment.md#verifier-双落点)。 |
+| `.rddf/reviews/debt/<change>.md` | opencode 角色层 | opencode 角色层 | P2.5 债务登记回执（`ADR-0014` 决策 6）。**不属提案命名空间**；判定侧永久双读旧路径 `.rddf/improvements/cleanup-<change>-debt.md` 与 `.rddf/improvements/<change>-debt.md`，故在飞与下游仓的历史回执不会误阻断。仍在 deferral 递归扫描面内。 |
 
 > 为什么单列一栏：`.rddf/state/` 是**目录级**清单条目（清单只管顶层，见 `tests/unit/test_rddf_layout.py`），
 > 而 `state/` 目录里同时住着两类文件 —— rdd 写的运行时状态（state vector / event log / handoff /

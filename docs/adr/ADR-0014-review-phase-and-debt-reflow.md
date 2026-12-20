@@ -119,6 +119,36 @@ Check("review_debt_recorder", _check_review_debt_recorder,
 
 作为 warning（不阻断 archive），因为 debt 可 deferred 到下次 sprint。用户可选择"跳过 review"进入 archive。
 
+### 决策 6：提案命名空间与执行期证据命名空间二分（2026-12-21 增补，per `debt-record-path-corpus-collision`）
+
+本 ADR 的决策 2/4 把**旁效应债务**定义为**提案**（`type=debt`，进 suggestions）；而 P2.5 的
+债务登记（`cleanup-<change>-debt.md` / `<change>-debt.md`）是**执行期回执**——该路径由实现引入，
+本 ADR 全文未规定过它。回执长期落在 `.rddf/improvements/` 下，与提案共用命名空间，
+导致每次登记都会扰动提案语料计数、被提案类检查要求补 frontmatter、并被推荐器当作待审提案。
+
+约定：**提案类工件住 `.rddf/improvements/`；执行期证据住 `.rddf/reviews/`（committed，按子目录分类）；
+凡执行期证据不得进入提案命名空间。** 据此 P2.5 债务回执落 `.rddf/reviews/debt/<change>.md`，
+且判定侧**永久双读**——共 3 个候选路径的存在性检查：新形态 `.rddf/reviews/debt/<change>.md`，
+加旧的两形态 `.rddf/improvements/cleanup-<change>-debt.md` 与 `.rddf/improvements/<change>-debt.md`
+（现状实现只有后两个）——债务记录生命周期短（写入到被
+P2.5 消费在同一 change 周期内），在飞与下游 spoke 的存量天然有界，双读比「过渡窗 + 迁移命令」
+更便宜且不可能误阻断（同 `ADR-0060` 存量不追溯的先例取向）。
+
+边界三条（同时生效）：
+
+1. `.rddf/reviews/` 不是「只由 agent 写、rdd 零引用」——`_lib/deferral_registration.py` 的
+   `SCAN_DIRS` 递归扫描 `.rddf/improvements` 与 `.rddf/reviews`。该检查是**文档卫生惯例**判定，
+   不是提案分类器，故债务记录**必须**留在其扫描面内（实测曾由此抓到一条真实的未登记 deferral 措辞）。
+   排除它等于压制有效信号。若日后某份回执被证明确属噪声，救济阀是既有的
+   `.rddf/deferral-exemptions.txt`（`deferral_registration.py:50` 的 `EXEMPTIONS_FILE`：按路径登记、
+   fail-closed、条目失效时反报「可清理」）——即「登记一次而非静默忽略」，不得为此新增排除分支。
+2. 债务门与 `rdd-doctor --category review-debt` 的**判定谓词**必须单一真源；但两侧的**输入面**
+   （语言集合按 `ADR-0027` 的 18 种 vs doctor 的仓级配置、扫描根 diff 限定 vs 全仓）是设计差异，
+   保留并文档化，不得为「看起来一致」而抹平。
+3. 豁免权限分级：**仓级豁免清单**（`.rddf/review-debt-exemptions.txt`，用户逃生舱）条目不得指向
+   检查机械自身；**代码级词表**（`_VOCABULARY_FILES`）按定义指向生产源码，不设路径禁令，
+   但每条必须携带非空 reason 且纳入 stale 清扫（条目文件内已无词表字样 ⇒ 报「可清理」）。
+
 ### 影响范围
 
 - **In Scope**:
@@ -133,12 +163,16 @@ Check("review_debt_recorder", _check_review_debt_recorder,
 
 ### 备选方案
 
-| 备选 | 理由 |
-|------|------|
-| A: review 放在 deps 之后、execute 之前 | 没有实现可验证——review 等价于重读提案。拒绝。 |
-| B: review 放在 archive 之后 | 回退成本高，需要在 main branch 上做 revert。拒绝。 |
-| C: 不区分债务类型，统一创建新 change | 范围內债务（测试不完整）不应单独成为 change——它和原始 change 同生命周期。拒绝。 |
-| D: 自动创建 change，不经用户确认 | 债务是否需要立即修复是人工判断。自动化会制造噪音。拒绝。 |
+| 备选 | 结论 | 理由 |
+|------|------|------|
+| A: review 放在 deps 之后、execute 之前 | 拒绝 | 没有实现可验证——review 等价于重读提案。 |
+| B: review 放在 archive 之后 | 拒绝 | 回退成本高，需要在 main branch 上做 revert。 |
+| C: 不区分债务类型，统一创建新 change | 拒绝 | 范围內债务（测试不完整）不应单独成为 change——它和原始 change 同生命周期。 |
+| D: 自动创建 change，不经用户确认 | 拒绝 | 债务是否需要立即修复是人工判断。自动化会制造噪音。 |
+| E: 债务回执留在提案目录，用子目录 `.rddf/improvements/debt/` 隔离（决策 6 的 (a)） | 拒绝 | 隔离失效：语料守卫用 `git ls-files -- .rddf/improvements`（递归）、deferral 用 `rglob`（递归）⇒ 两个肇事点都照旧命中；且回执仍住提案命名空间，未来每个提案类新消费点都要重新记得排除（结构性税）。 |
+| F: 债务回执原地保留，给全部消费点加同源排除（决策 6 的 (c)） | 拒绝 | 8+ 消费点 × bash/python 双实现，「同一真源」只能靠每个消费者自觉，漂移面最大——正是 `ADR-0068` 在治的那类「同一判定多份实现」。 |
+| G: 债务回执落运行时目录 `.rddf/state/`（决策 6 的 (b2)） | 拒绝 | 该目录在 layout manifest 是 runtime-only，证据不提交即丢失；回执必须留痕。 |
+| H: 新开顶层 `.rddf/evidence/` 目录统一放执行期证据 | 拒绝 | `reviews/` 已有 160 份文件与数十处跨文档引用，迁目录破坏引用；双证据目录只增概念面，收益与「reviews 下按子目录分类」相同。 |
 
 ## Consequences
 
