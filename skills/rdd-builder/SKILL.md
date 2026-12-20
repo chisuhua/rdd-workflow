@@ -507,7 +507,23 @@ P3 有**两道不同的门**，别混用：
 - HARD pause at P0 / P2.5 (用户必须显式选择,不能跳过)
 - SOFT pause at P1 / P1.5 / verifier back-route (`--no-pause` 可跳过)
 
-**Exit codes**: 0 (success), 1 (P0 reject), 2 (plan quality), 3 (worktree/COMMIT), 4 (verifier halt), 5 (review revise), 6 (deps gate), 7 (archive gate).
+**Exit codes**: 0 (success), 1 (P0 reject), 2 (plan quality), 3 (worktree/COMMIT), 4 (verifier halt), 5 (review revise), 6 (deps gate), 7 (archive gate), **8 (review-debt gate, ADR-0014)**.
+
+### P2.5 review-debt 门（per ADR-0014 · wire-review-debt-gate-phase25）
+
+`scripts/phase2_5_review.sh` 在 **4 选项 HARD pause 之前**调用
+`_lib/review_debt_checker.check_review_debt_recorded`：扫描根取 `authoritative_root()`（代码在 worktree）、
+债务登记根取 state root（`.rddf/improvements/` 不随 worktree 走）；时间源取 builder-handoff 的
+`updated_at`（缺失时回落到“现在”，此时任何预先写好的债务文件都会被判陈旧 —— 保守阻断）。
+带 ticket 引用的标记（`TODO(RDDF-1)`）不计为债务，词表与 doctor 共用同一真源。
+
+- **`8`** = 本 change 引入了未登记的 TODO 标记。出路只有两条：
+  落 `.rddf/improvements/cleanup-<change>-debt.md`（mtime 须晚于 execute 结束），或
+  `SKIP_REVIEW_DEBT=yes` **且** `SKIP_REVIEW_DEBT_REASON='...'`（缺一仍阻断；放行会写
+  `.rddf/state/.bypass-audit.jsonl`）。
+- 已知噪声：触碰检测器自身或其测试夹具的 change 会被自己的词表命中（本 change 实测 38 处，
+  全为夹具/正则字面量）。豁免策略与 doctor 的 `review-debt` 类别尚未共享 ⇒ 已登记待决，
+  不在本 change 顺手改判据。
 
 Cross-stage feedback (per spec §3.5.2 batch 4):
 - Phase 2 ADR-drift detection → `rddf feedback add --kind ac-fail --from rdd-builder`

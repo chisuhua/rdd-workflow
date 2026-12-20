@@ -105,3 +105,159 @@ def test_helper_uses_project_root_not_cwd(tmp_path: Path, monkeypatch) -> None:
         execute_finished_at=datetime.now(timezone.utc),
     )
     assert verdict.found_count >= 1, "must find TODO regardless of cwd"
+
+
+# ---------------------------------------------------------------------------
+# wire-review-debt-gate-phase25
+# ---------------------------------------------------------------------------
+
+
+def _mk_tree(tmp_path: Path) -> Path:
+    (tmp_path / ".rddf" / "improvements").mkdir(parents=True)
+    return tmp_path
+
+
+def test_nested_source_is_scanned_and_undiffed_scan_says_so(tmp_path: Path) -> None:
+    """The old top-level glob made this gate permanently green in a repo whose
+    sources all live under `_lib/` and `skills/` — and it stayed silent."""
+    from skills._lib.review_debt_checker import check_review_debt_recorded
+
+    _mk_tree(tmp_path)
+    (tmp_path / "_lib").mkdir()
+    (tmp_path / "_lib" / "mod.py").write_text("x = 1  # TODO: nested marker\n")
+    verdict = check_review_debt_recorded(
+        str(tmp_path), "t-nested", datetime.now(timezone.utc)
+    )
+    assert verdict.found_count == 1, verdict.reason
+    assert verdict.new_todos[0][0].startswith("_lib"), verdict.new_todos
+    assert "未做 diff" in verdict.reason, "an undiffed scan must not pass silently"
+
+
+def test_ticketed_marker_is_exempt(tmp_path: Path) -> None:
+    """`TODO(RDDF-1)` is registered work, not leftover debt."""
+    from skills._lib.review_debt_checker import check_review_debt_recorded
+
+    _mk_tree(tmp_path)
+    (tmp_path / "_lib").mkdir()
+    (tmp_path / "_lib" / "mod.py").write_text(
+        "a = 1  # TODO(RDDF-1): tracked work\nb = 2  # TODO: bare marker\n"
+    )
+    verdict = check_review_debt_recorded(
+        str(tmp_path), "t-ticket", datetime.now(timezone.utc)
+    )
+    assert verdict.found_count == 1, verdict.new_todos
+    assert verdict.new_todos[0][1] == 2, verdict.new_todos
+
+
+def test_ticket_pattern_is_shared_with_doctor() -> None:
+    """One grammar, two consumers: the P2.5 gate and rdd-doctor must agree."""
+    from skills._lib.review_debt_checker import _TICKETED_PATTERN
+
+    assert _TICKETED_PATTERN.search("TODO(RDDF-1): x")
+    assert _TICKETED_PATTERN.search("FIXME(core-22): y")
+    assert not _TICKETED_PATTERN.search("TODO(RDDF): missing number")
+    assert not _TICKETED_PATTERN.search("TODO: bare")
+
+
+def test_skip_dirs_are_never_scanned(tmp_path: Path) -> None:
+    """Planning prose under .rddf/ is full of the word TODO; it is not debt."""
+    from skills._lib.review_debt_checker import check_review_debt_recorded
+
+    _mk_tree(tmp_path)
+    (tmp_path / ".rddf" / "improvements" / "x.md").write_text("# TODO: not code\n")
+    (tmp_path / "node_modules").mkdir()
+    (tmp_path / "node_modules" / "lib.js").write_text("// TODO: vendored\n")
+    verdict = check_review_debt_recorded(
+        str(tmp_path), "t-skip", datetime.now(timezone.utc)
+    )
+    assert verdict.found_count == 0, verdict.new_todos
+
+
+def test_stale_debt_file_does_not_clear_the_gate(tmp_path: Path) -> None:
+    """ADR-0014 Scenario E: only a debt file newer than execute_finished_at counts."""
+    from skills._lib.review_debt_checker import check_review_debt_recorded
+
+    _mk_tree(tmp_path)
+    (tmp_path / "mod.py").write_text("x = 1  # TODO: still open\n")
+    debt = tmp_path / ".rddf" / "improvements" / "cleanup-t-stale-debt.md"
+    debt.write_text("# debt\n")
+    old = time.time() - 3600
+    os.utime(debt, (old, old))
+    verdict = check_review_debt_recorded(
+        str(tmp_path), "t-stale", datetime.now(timezone.utc)
+    )
+    assert verdict.persisted is False, verdict.reason
+
+
+def test_scan_root_and_debt_root_are_independent(tmp_path: Path) -> None:
+    """Worktree mode: code lives in the worktree, debt files in the state root."""
+    from skills._lib.review_debt_checker import check_review_debt_recorded
+
+    worktree = tmp_path / "wt"
+    state_root = tmp_path / "main"
+    (worktree / "_lib").mkdir(parents=True)
+    (state_root / ".rddf" / "improvements").mkdir(parents=True)
+    (worktree / "_lib" / "mod.py").write_text("x = 1  # TODO: in worktree\n")
+
+    without_debt = check_review_debt_recorded(
+        str(state_root), "t-roots", datetime.now(timezone.utc),
+        scan_root=str(worktree), debt_root=str(state_root),
+    )
+    assert without_debt.found_count == 1, without_debt.new_todos
+    assert without_debt.persisted is False
+
+    debt = state_root / ".rddf" / "improvements" / "cleanup-t-roots-debt.md"
+    debt.write_text("# debt\n")
+    with_debt = check_review_debt_recorded(
+        str(state_root), "t-roots", datetime(2020, 1, 1, tzinfo=timezone.utc),
+        scan_root=str(worktree), debt_root=str(state_root),
+    )
+    assert with_debt.persisted is True, with_debt.reason
+
+
+def test_diff_base_limits_the_scan_to_touched_files(tmp_path: Path) -> None:
+    """With a base ref, only this change's files are charged — and untracked
+    new files are included, which plain `git diff` would miss."""
+    import subprocess
+
+    from skills._lib.review_debt_checker import check_review_debt_recorded
+
+    _mk_tree(tmp_path)
+    # `other.py` is committed and left untouched: it must NOT be charged to this
+    # change. `new_mod.py` is created afterwards and never added — plain
+    # `git diff --name-only` would miss it entirely, which is why the checker
+    # also runs `ls-files --others`.
+    lib = tmp_path / "_lib"
+    lib.mkdir()
+    (lib / "other.py").write_text("y = 1  # TODO: someone else's\n")
+    (tmp_path / ".gitignore").write_text("")
+    subprocess.run(["git", "init", "-q", "."], cwd=tmp_path, check=True)
+    subprocess.run(["git", "add", "-A"], cwd=tmp_path, check=True)
+    subprocess.run(
+        ["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "base"],
+        cwd=tmp_path, check=True,
+    )
+    mine = tmp_path / "skills"
+    mine.mkdir()
+    (mine / "new_mod.py").write_text("z = 1  # TODO: mine, untracked\n")
+
+    verdict = check_review_debt_recorded(
+        str(tmp_path), "t-diff", datetime.now(timezone.utc), diff_base="HEAD"
+    )
+    assert [p for p, _ in verdict.new_todos] == ["skills/new_mod.py"], verdict.new_todos
+    assert "未做 diff" not in verdict.reason
+
+
+def test_unusable_diff_base_falls_back_and_reports(tmp_path: Path) -> None:
+    """A bad ref must not mean 'scan nothing' (that would be a silent pass)."""
+    from skills._lib.review_debt_checker import check_review_debt_recorded
+
+    _mk_tree(tmp_path)
+    (tmp_path / "_lib").mkdir()
+    (tmp_path / "_lib" / "mod.py").write_text("x = 1  # TODO: fallback\n")
+    verdict = check_review_debt_recorded(
+        str(tmp_path), "t-badref", datetime.now(timezone.utc),
+        diff_base="refs/heads/definitely-not-here",
+    )
+    assert verdict.found_count == 1, verdict.reason
+    assert "未做 diff" in verdict.reason
