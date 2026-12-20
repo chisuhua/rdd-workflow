@@ -182,7 +182,7 @@ bash skills/rdd-arch/scripts/adr_shape_check.sh --all --summary
 | `arch-audit` | ADR inventory / superseded / status 漂移 + `.arch-handoff.json` sanity | `SKILL.md:75`「**advisory only，不阻断任何 gate**」 |
 | `v4-residue` | 契约面残留 v3 skill 名（R1–R4） | `:93`「属 advisory gate ⇒ R4 的 WARNING **不会**拖红 CI」，且 `scan_specs` 默认 `false` |
 | `review-debt` | 源码 unticketed TODO/FIXME/HACK | WARNING |
-| `deferral-registration` | `另案/另立/后续另案` 无登记目标 ⇒ WARNING；`:82` 只扫 `.rddf/improvements/**` + `.rddf/reviews/**` | WARNING |
+| `deferral-registration` | defer 类措辞（触发词清单以 `_lib/deferral_registration.py` 为准，本表不复述以免被自己的检查命中）无登记目标 ⇒ WARNING；`SCAN_DIRS`（`:44-47`）只扫 `.rddf/improvements` + `.rddf/reviews`，且两者均为**递归**扫描 | WARNING |
 | `bypass-audit` | `.rddf/state/.bypass-audit.jsonl` 月度统计 | **有阈值**：ARCHIVE_ON_MAIN >3/月 WARNING、>6/月 CRITICAL |
 
 ⚠ `deferral-registration` 的扫描范围说明值得注意：**代码注释里的 deferral 归 `review-debt` 管**，
