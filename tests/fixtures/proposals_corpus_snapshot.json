@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-20T14:10:29.919985+00:00",
-  "corpus_count": 386,
+  "generated_at": "2026-12-20T16:45:52.595623+00:00",
+  "corpus_count": 388,
   "shape_labels": {
-    "table_row": 2846,
-    "bullet": 13268,
-    "numbered": 1340,
-    "other": 18059
+    "table_row": 2862,
+    "bullet": 13328,
+    "numbered": 1349,
+    "other": 18242
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1114,6 +1114,15 @@
         "other": 133
       },
       "sha256": "a36d15bb5a796c371a2b3eac81d9a11e670a4754dfed9491556cd4d53c7b1091"
+    },
+    "debt-record-path-corpus-collision": {
+      "labels": {
+        "table_row": 9,
+        "bullet": 32,
+        "numbered": 3,
+        "other": 95
+      },
+      "sha256": "39d7dc078e9db01bfd46d64695a620ef4e85f41dcb595ed2ac70f9d5ec57c401"
     },
     "deps-driven-execution-mode": {
       "labels": {
@@ -3166,6 +3175,15 @@
         "other": 42
       },
       "sha256": "e93fc9b9b10175317c374dc26ccb136d641673e873ae7263213115ad68a6ff1c"
+    },
+    "share-review-debt-exemption-policy": {
+      "labels": {
+        "table_row": 7,
+        "bullet": 28,
+        "numbered": 6,
+        "other": 88
+      },
+      "sha256": "3f96b1da5afc0d15ccd7a700b9a76555295b7277ae34d254e70ec987dfcea625"
     },
     "ship-delete-branch-safety": {
       "labels": {
