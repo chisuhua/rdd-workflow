@@ -342,6 +342,10 @@ class StepPipeline:
 
 ### 与门控机制的关系（ADR-0007）
 
+> 2026-12-20 关系更新：ADR-0007 已被 ADR-0068 替代（注册层退役，检查实现保留）。本节的「阶段模板执行完后触发门控」
+> 语义仍成立，但门控的**归属层**改为 `ArchQualityReport` / `ChangeAlignmentReport` / `archive_gate_check` 三处活聚合器，
+> 不再是 `GateMechanism.verify_transition`。详见 ADR-0068 D1–D5。
+
 门控检查在**阶段模板执行完后**触发，不受步骤化影响：
 
 ```

@@ -3,7 +3,7 @@
 > **v3.0.0 note**: Originally authored as "spec-workflow". Renamed to "rdd-workflow" in v3.0.0 (2026-07-22). See ADR-0023.
 
 
-> **状态**: 已采纳
+> **状态**: 已替代为 ADR-0068（2026-12-20；`GateMechanism`/`_DEFAULT_CHECKS` 注册层退役，检查实现保留在各自真源）
 > **日期**: 2026-06-22
 > **决策者**: sisyphus
 > **依据**: ADR-0003 (三阶段架构), ADR-0004 (Loop 引擎核心设计)

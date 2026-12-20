@@ -87,7 +87,7 @@ anti_patterns:
 - **In Scope**:
   - `skills/_lib/change_alignment.py` 新增（~180 行）：3 个 check 函数 + 关键词正则 + 任务覆盖率计算
   - `skills/_lib/arch_quality_gate.py` `strict_wrap` 参数化：`strict_wrap(condition, env_var="STRICT_ARCH_GATE")`
-  - `skills/_lib/gate.py` `_DEFAULT_CHECKS["plan_done"]` 新增 3 个 Check
+  - `skills/_lib/gate.py` `_DEFAULT_CHECKS["plan_done"]` 新增 3 个 Check （2026-12-20 修订：载体变更，本 ADR 的 Decision 与三项判据**继续有效**；注册层随 ADR-0068 D1 退役，落点改为归档门 `archive_gate_check` 调 `ChangeAlignmentReport.verify`，见 ADR-0068 D2）
   - `tests/unit/test_change_alignment.py` 新增（≥ 20 个测试）
   - `tests/unit/test_arch_quality_gate.py` 新增 `strict_wrap(env_var=...)` 参数化测试
 - **Out Scope**:

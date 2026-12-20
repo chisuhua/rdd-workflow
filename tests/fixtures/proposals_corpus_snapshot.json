@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-19T03:28:11.908341+00:00",
-  "corpus_count": 381,
+  "generated_at": "2026-12-20T13:29:27.507344+00:00",
+  "corpus_count": 385,
   "shape_labels": {
-    "table_row": 2822,
-    "bullet": 13139,
-    "numbered": 1312,
-    "other": 17706
+    "table_row": 2841,
+    "bullet": 13260,
+    "numbered": 1340,
+    "other": 18039
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -709,6 +709,15 @@
         "other": 64
       },
       "sha256": "eb5c87fc35e7f49e512e4cd7254c3cfdcb359145b3cf55857b6726bf3c1d3ddc"
+    },
+    "add-test-coverage-baseline-gate": {
+      "labels": {
+        "table_row": 0,
+        "bullet": 28,
+        "numbered": 7,
+        "other": 64
+      },
+      "sha256": "3cde5ad1f5637768d3746cef76d9bb576a3b91656035d84ddc36f4e9cc78e2dd"
     },
     "add-workflow-reflect-engine": {
       "labels": {
@@ -2483,6 +2492,15 @@
       },
       "sha256": "3c6266626243c5d04d633a1df4620062378ef08bbf080597aaf712f5ee924ce8"
     },
+    "fix-verifier-ac-source-adr-gap": {
+      "labels": {
+        "table_row": 9,
+        "bullet": 28,
+        "numbered": 8,
+        "other": 104
+      },
+      "sha256": "b67872724a8f2a099110f13d95dc0587c87838aae490ee39dedcfa8c4f6dc441"
+    },
     "fix-verifier-discovery-disk-derive": {
       "labels": {
         "table_row": 6,
@@ -3410,6 +3428,15 @@
       },
       "sha256": "43b021a1c7254c2882ac5abb9e630e5b981163a7fba51d8f46de233081ec9398"
     },
+    "wire-gate-mechanism-transitions": {
+      "labels": {
+        "table_row": 10,
+        "bullet": 32,
+        "numbered": 5,
+        "other": 84
+      },
+      "sha256": "b12856d59753319b903986605b5823910d76619598f42b957eb98e7d735c263f"
+    },
     "wire-plan-done-quality-gates": {
       "labels": {
         "table_row": 0,
@@ -3418,6 +3445,15 @@
         "other": 16
       },
       "sha256": "310b1a81152f47a67c10a47cd74ac036b150c61f96233146ee51c421854b318f"
+    },
+    "wire-review-debt-gate-phase25": {
+      "labels": {
+        "table_row": 0,
+        "bullet": 33,
+        "numbered": 8,
+        "other": 81
+      },
+      "sha256": "5c17644ee37d92ce4fe4051c0a3f89c75539f3a0d5434e6cccf9e418b62890b8"
     },
     "worktree-archive-workflow": {
       "labels": {

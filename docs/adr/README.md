@@ -33,7 +33,7 @@
 | [ADR-0004](ADR-0004-loop-engine-core-design.md) | ADR-0004: Loop 引擎核心设计 | 已采纳 | 2026-06-22 |
 | [ADR-0005](ADR-0005-human-in-loop-nodes.md) | ADR-0005: Human-in-Loop 节点定义与菜单系统 | 已采纳 | 2026-06-22 |
 | [ADR-0006](ADR-0006-state-vector-event-log.md) | ADR-0006: 状态向量与事件流设计 | 已采纳 | 2026-06-22 |
-| [ADR-0007](ADR-0007-gate-mechanism.md) | ADR-0007: 门控机制设计 (Gate Mechanism) | 已采纳 | 2026-06-22 |
+| [ADR-0007](ADR-0007-gate-mechanism.md) | ADR-0007: 门控机制设计 (Gate Mechanism) | 已替代为 ADR-0068（2026-12-20；`GateMechanism`/`_DEFAULT_CHECKS` 注册层退役，检查实现保留在各自真源） | 2026-06-22 |
 | [ADR-0008](ADR-0008-tribunal-committee.md) | ADR-0008: 审判委员会设计 (Tribunal Committee) | 已采纳 | 2026-06-22 |
 | [ADR-0009](ADR-0009-scheduled-triggers.md) | ADR-0009: 定时循环与事件触发（占位） | 模板（v3.0 候选占位） | 2026-06-22 |
 | [ADR-0010](ADR-0010-multi-session-management.md) | ADR-0010: 多会话管理与并行执行 | ✅ 已采纳 + 已实施（v2.0 轻量 + v2.1 完整 + ADR-0017 rddf-session 用户层） | 2026-06-22 |
@@ -94,6 +94,7 @@
 | [ADR-0065](ADR-0065-p0-input-contract.md) | ADR-0065: rdd-builder P0 输入契约 —— 数据源用途分治、来源解析与缺失即失败 | 已采纳，已实施（2026-12-03 决策生效；change `fix-p0-improvement-change-name-coupling` 已归档落地，验收 10/10 pass） | 2026-12-03 |
 | [ADR-0066](ADR-0066-worktree-state-root-disposition.md) | ADR-0066: Worktree 形态下的 state 根处置 —— state-only 入口的三角色拆分与 change worktree 拒执行 | Accepted（2026-12-08）—— oracle 第 1 轮 REJECT 的 10 条全部闭合；critic **连续不可用**（`Model unavailable`），经用户明确批准「oracle 单审 + 内置自检」豁免后转 Accepted（见审稿记录）；2026-12-08 勘误见文末修订段 | 2026-12-08 |
 | [ADR-0067](ADR-0067-quick-mode-a-closeout.md) | ADR-0067: rdd-quick mode (a) 的归档收口语义 —— 归档侧入口、账实一致与半完成态 | Accepted（2026-12-09） | 2026-12-09 |
+| [ADR-0068](ADR-0068-gate-aggregator-single-source.md) | ADR-0068: 门控聚合层单一真源收敛 + 架构判据的验收边界 | 已采纳 | 2026-12-20 |
 <!-- ADR_INDEX_END -->
 
 ## 架构演进

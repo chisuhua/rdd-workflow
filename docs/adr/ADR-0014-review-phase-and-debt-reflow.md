@@ -110,7 +110,7 @@ else:
 
 ### 决策 5：review 门控作为 ship_done 的新 check
 
-通过 `gate.py` 的 `register_gate_check()` 注册 `review_debt_recorder` 检查：
+通过 `gate.py` 的 `register_gate_check()` 注册 `review_debt_recorder` 检查（2026-12-20 修订：注册层随 ADR-0068 D1 退役，本决策 5 的**判据与债务登记要求继续有效**；执行点改为 `phase2_5_review.sh` 直调 checker，见 `.rddf/improvements/wire-review-debt-gate-phase25.md`）：
 
 ```python
 Check("review_debt_recorder", _check_review_debt_recorder,
@@ -125,7 +125,7 @@ Check("review_debt_recorder", _check_review_debt_recorder,
   - `skills/guide-ship.md` Phase 2.5 新增（review phase）
   - `docs/proposal-suggestions-format.md` 加 `type` 字段
   - `skills/propose.md` Phase 2 分类分配逻辑
-  - `skills/_lib/gate.py` ship_done 新增 check
+  - `skills/_lib/gate.py` ship_done 新增 check（2026-12-20：该注册层随 ADR-0068 D1 退役）
   - `skills/_lib/iteration.py` status 新增 "review"
 - **Out Scope**:
   - 架构漂移检测的自动实现（mend-adr 模式属于 arch 阶段，留待后续 ADR）
