@@ -12,8 +12,8 @@ priority: P1
 roadmap_ref:
   project_id: 阶段步骤化执行
   phase: phase-2
-last_feedback_id: feedback-20261220-001
-last_feedback_at: '2026-12-20T13:17:41+00:00'
+last_feedback_id: feedback-20261220-003
+last_feedback_at: '2026-12-20T14:10:08+00:00'
 feedback_status: noted
 ---
 
@@ -147,3 +147,25 @@ ADR-0014 规定：变更引入未记 ticket 的 `TODO/FIXME/HACK/WORKAROUND` 时
 #### Body
 
 生成器段名候选序与 add-improve 的 7 段 HARD-GATE 冲突：generate_full_proposal.py:365 的 scope 候选为 ['范围','What Changes','Scope'] 且取靠前者并丢弃其余，而 pre_create_brainstorm_check.sh:102-104 强制两段同时存在 ⇒ 实测语料 385 份中 93 份同时有两段（动作清单静默丢失），26 份只有 What Changes 可正常映射。本次 wire-review-debt-gate-phase25 的 8 条动作改由 design.md+tasks.md 承载绕过。根治应在生成器侧：并列取两段（范围=边界、What Changes=动作），或候选歧义时 fail-loud 而非取首个。
+
+### feedback-20261220-002
+
+- **source**: rdd-builder
+- **kind**: noted
+- **created_at**: 2026-12-20T13:56:45+00:00
+- **resolution**: open
+
+#### Body
+
+实施期两处发现（不阻断本 change，已按 ADR-0014 登记 debt 文件绕过噪声）：① 退出码冲突——改进项原写 P2.5 债务门用 exit 6，实测 skills/rdd-builder/SKILL.md 的退出码表中 6 已被 deps gate 占用（0/1/2/3/4/5/6/7 均有主）⇒ 本 change 改用 8，脚本+bats+SKILL.md 三处已同步，请回填改进项 What Changes 第 6 条。② 豁免策略未共享——债务门与 doctor 的 review-debt 类别面对同一类噪声（检测器自身正则字面量、夹具里的裸 TODO），doctor 有三项豁免（tests/**、_VOCABULARY_FILES、<TODO> 占位符）而门没有 ⇒ 任何触碰检测器或其测试的 change 会被自己的词表卡住：本 change 实测 found=38，其中夹具 19 + doctor 词表 9 + checker 自身 8 + 文案 2，零真实待办。根治=把豁免策略共享到 _lib 单一真源，属判据变更，需 planner/architect 定。
+
+### feedback-20261220-003
+
+- **source**: rdd-builder
+- **kind**: noted
+- **created_at**: 2026-12-20T14:10:08+00:00
+- **resolution**: open
+
+#### Body
+
+命名约定冲突（本 change 落地时实测）：ADR-0014 规定的债务登记路径 .rddf/improvements/cleanup-<change>-debt.md 与 improvement 语料同目录，而 tests/fixtures/refresh_proposals_corpus_snapshot.py 的 tracked_improvements() 取 .rddf/improvements/*.md 全集 ⇒ debt 记录被当作 improvement 计入（本次语料从 385 变 386），后果是「每登记一次债务就得刷一次 golden 快照」，且 commit-gate 会因快照缺项直接拒提交（实测两次）。planner 侧的扫描（planner_feedback._scan_improvements 等）同样按目录 glob，debt 记录可能被误判为待审提案。根治二选一：把债务登记挪到 .rddf/state/debt/ 或 .rddf/improvements/debt/ 子目录，或给 corpus/planner 扫描加 cleanup-*-debt.md 排除。涉及 checker 路径契约（_lib/review_debt_checker.py:125）与 doctor review-debt 的同类 glob，属判据变更 ⇒ 请 architect 定，不在本 change 顺手改。

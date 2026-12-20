@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-20T13:29:27.507344+00:00",
-  "corpus_count": 385,
+  "generated_at": "2026-12-20T14:10:29.919985+00:00",
+  "corpus_count": 386,
   "shape_labels": {
-    "table_row": 2841,
-    "bullet": 13260,
+    "table_row": 2846,
+    "bullet": 13268,
     "numbered": 1340,
-    "other": 18039
+    "other": 18059
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1033,6 +1033,15 @@
         "other": 31
       },
       "sha256": "27168d02e1936f1a931b61c377905560f4134b60fe0d64f0151ea4fdf21435b2"
+    },
+    "cleanup-wire-review-debt-gate-phase25-debt": {
+      "labels": {
+        "table_row": 5,
+        "bullet": 0,
+        "numbered": 0,
+        "other": 14
+      },
+      "sha256": "d15d1d111c1cca4d31df6a15f08d109a8a69b7353a66e18c7180b3a78029e741"
     },
     "collect-l2-violation-count-on-archive": {
       "labels": {
@@ -3449,9 +3458,9 @@
     "wire-review-debt-gate-phase25": {
       "labels": {
         "table_row": 0,
-        "bullet": 33,
+        "bullet": 41,
         "numbered": 8,
-        "other": 81
+        "other": 87
       },
       "sha256": "5c17644ee37d92ce4fe4051c0a3f89c75539f3a0d5434e6cccf9e418b62890b8"
     },
