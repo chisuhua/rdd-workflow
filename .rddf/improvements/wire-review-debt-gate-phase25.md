@@ -69,7 +69,8 @@ ADR-0014 规定：变更引入未记 ticket 的 `TODO/FIXME/HACK/WORKAROUND` 时
 ## 范围
 
 - In Scope: P2.5 接回 checker（含根选择、时间源、skip 出口、退出码）；ticket 豁免对齐 doctor 真源；
-  扫描对象收窄到「本 change 触及的文件」；bats 改测调用关系；删 `_lib/gate.py::_check_review_debt_recorded`。
+  扫描对象收窄到「本 change 触及的文件」；bats 改测调用关系。**不触碰 `_lib/gate.py`**
+  （其死函数 `_check_review_debt_recorded` 的删除随 `retire-gate-mechanism-registry`，见 Impact 决策回填）。
 - Out Scope: 不改 ADR-0014 的判据语义（debt 文件命名规则、mtime 晚于 `execute_finished_at` 的 Scenario E 判定不动）；
   不动 `rdd-doctor --category review-debt` 的 advisory 定位与豁免清单（`tests/**`、词汇文件）。
 
@@ -95,24 +96,29 @@ ADR-0014 规定：变更引入未记 ticket 的 `TODO/FIXME/HACK/WORKAROUND` 时
    顺带修掉非递归 `glob(f"*{ext}")`（`:104`）。
 5. skip 出口：阻断文案给出 `SKIP_REVIEW_DEBT` 与 `SKIP_REVIEW_DEBT_REASON`（无理由 ⇒ fail closed），
    放行时调 `audit_bypass_log "SKIP_REVIEW_DEBT" "<reason>" "" "phase2.5-review"`（**不新造审计落点**）。
-6. 阻断退出码新增并文档化：P2.5 现有 0/2（`:114-140`），本项用 **6** 表示「遗留债务未登记」，
-   在 `skills/rdd-builder/SKILL.md` 的 P2.5 段落写明（该文件目前 grep `phase2_5` 零命中）。
+6. 阻断退出码新增并文档化：P2.5 现有 0/2（`:114-140`）。原稿取 **6**，实施期实测该位在
+   `skills/rdd-builder/SKILL.md:510` 的既有表里已被 **deps gate** 占用（7 = archive gate），
+   故改用 **8**（唯一未占用位），并在同表追加 `8 (review-debt gate, ADR-0014)`。
+   原稿「该文件目前 grep `phase2_5` 零命中」也已过时——实施时已补 P2.5 小节。
 7. `tests/integration/test_ship_review_phase25_helper.bats` 改为经 P2.5 入口触发
    （用 `AUTO_APPROVE=1` 或 `--auto-approve`（`:26-28,93-95`），并喂 stdin），
    另加一条结构断言：P2.5 脚本必须引用该 checker。
-8. 删除 `_lib/gate.py:340` 的 `_check_review_debt_recorded`，同步清理
-   `_lib/review_debt_checker.py:4` 的旧名提及与 `docs/architecture/improvement-check-mechanisms.md` 引用。
+8. **不删除** `_lib/gate.py:340` 的 `_check_review_debt_recorded`——该删除已由 `ADR-0068` D1
+   移交 `retire-gate-mechanism-registry`（载体 `.rddf/improvements/wire-gate-mechanism-transitions.md`）。
+   本项只负责两件事：`_lib/review_debt_checker.py` 的模块 docstring 不再指名已失效的旧调用方（已做），
+   以及**不得新增对该死函数的引用**（由 bats 的结构断言守）。
+   `docs/architecture/improvement-check-mechanisms.md` 的提及随退役 change 一并清。
 
 ## Acceptance
 
-- [ ] 临时 fixture：worktree 内含裸 `// TODO: x`、主仓无 debt 文件 ⇒ 经 P2.5 入口跑 ⇒ exit 6，stderr 含 `cleanup-<change>-debt.md`
+- [ ] 临时 fixture：worktree 内含裸 `// TODO: x`、主仓无 debt 文件 ⇒ 经 P2.5 入口跑 ⇒ exit 8，stderr 含 `cleanup-<change>-debt.md`
 - [ ] 同一 fixture 标成 `TODO(RDDF-1)` ⇒ P2.5 放行（ticket 语法判定与 doctor 的 `_TICKETED_PATTERN` 同源；单测断言两处结果一致）
 - [ ] debt 文件 mtime 晚于 `execute_finished_at` ⇒ 放行（ADR-0014 Scenario E 不回归）；mtime 早于 ⇒ 仍阻断
 - [ ] `SKIP_REVIEW_DEBT=yes` 无 REASON ⇒ 阻断；带 REASON ⇒ 放行且 `.rddf/state/.bypass-audit.jsonl` 新增一行 `SKIP_REVIEW_DEBT`
 - [ ] 本仓实测：`check_review_debt_recorded(scan_root=<工作根>, ...)` 的 `found_count` 数字写进实施记录；
       若 >0，先统计并列出存量（防「接上即恒红」或「接上即恒绿」两种失效）
 - [ ] 判别力：注释掉 P2.5 里的调用行 ⇒ 新 bats 必红（实测记录留档）
-- [ ] `grep -rn "_check_review_debt_recorded" _lib skills tests docs` → 空
+- [ ] `grep -rn "_check_review_debt_recorded" skills/rdd-builder _lib/review_debt_checker.py` → 空（本 change 不得新增对该函数的引用；函数本体随 `retire-gate-mechanism-registry` 删除）
 - [ ] `bats tests/integration/test_ship_review_phase25_helper.bats` 绿；`./test.sh --gates` 绿（ruff + mypy strict）
 
 ## Capabilities
@@ -126,10 +132,13 @@ ADR-0014 规定：变更引入未记 ticket 的 `TODO/FIXME/HACK/WORKAROUND` 时
 - 触及：`skills/rdd-builder/scripts/phase2_5_review.sh`、`skills/rdd-builder/SKILL.md`（退出码段）、
   `_lib/review_debt_checker.py`、`skills/rdd-doctor/scripts/checks/review_debt_check.py`（改 import）、
   `_lib/gate.py`（删函数）、`docs/architecture/improvement-check-mechanisms.md`、上述 bats。
-- 行为变化：P2.5 从「只出报告」变成「能阻断」⇒ 在飞 change 若带裸 TODO 会停下。缓解：exit 6 + 显式 skip 出口 + 审计。
+- 行为变化：P2.5 从「只出报告」变成「能阻断」⇒ 在飞 change 若带裸 TODO 会停下。缓解：exit 8 + 显式 skip 出口 + 审计。
 - 已知限制（写清防 surprise）：根选择依赖 `authoritative_root`；无 base 记录时回退全树扫描会**可能计入他人债务**，
   回退路径必须在 stderr 标注；无 tty 时不得因阻断退化成 exit 2。
-- 顺序约束：本项与 `wire-gate-mechanism-transitions` 都改 `_lib/gate.py` ⇒ **不得并行分派**（后者若选 (c) 会整块删 `_DEFAULT_CHECKS`）。
+- 顺序约束：本项**不再触碰** `_lib/gate.py`（死函数删除移交 `retire-gate-mechanism-registry`）
+  ⇒ 与该项的并行限制解除；但**仍不得并行**的是 `wire-gate-mechanism-transitions` 与
+  `debt-record-path-corpus-collision`——两者都改 `_lib/gate.py` / `_lib/review_debt_checker.py`。
+  执行次序：本 change 归档 → `retire-gate-mechanism-registry`（删注册层与死函数）→ 其余。
 - **决策回填（2026-12-20）**：`ADR-0068` D1 已定「退役注册层」⇒ 本稿 What Changes 第 8 条（删
   `_check_review_debt_recorded`）与 `retire-gate-mechanism-registry` 的删除面重叠 ⇒ 执行次序为
   **先 retire、后本项**，届时该条动作随 retire change 一并完成、本稿只保留「不得复活该函数」的断言。

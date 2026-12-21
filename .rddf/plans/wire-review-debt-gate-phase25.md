@@ -352,6 +352,21 @@ Expected: PASS（gates 含 ruff + mypy strict 对新 kwargs 的标注检查）
 
 ---
 
+## 实施勘误（2026-12-21，验收后补记）
+
+本 plan 正文里的**退出码 `6`** 共 9 处（含 `:324` 那条 `grep -c "exit 6\|SKIP_REVIEW_DEBT"` 断言），
+**保留原样不改写**——它是执行时的历史意图。实况如下：
+
+- 实现采用 **`exit 8`**。依据 `skills/rdd-builder/SKILL.md:510` 的既有退出码表
+  （`6` = deps gate、`7` = archive gate），取 6 会造成同一张表里 6 双语义。
+- 因此 Step 5 的文档断言实际形态是 `grep -q "8 (review-debt gate"` + `SKIP_REVIEW_DEBT=yes` +
+  `SKIP_REVIEW_DEBT_REASON` + `cleanup-<change>-debt.md` 四条（见
+  `tests/integration/test_ship_review_phase25_helper.bats` 的 `P2.5 exit code 8 …` case，现绿）。
+- 同理 Step 1 里 `AUTO_APPROVE=1` 的写法在实测中无效（脚本 `:25-31` 无条件重置为 0），
+  实际入口用 `--auto-approve`。
+- 若按本 plan 重跑，请以 `openspec/changes/wire-review-debt-gate-phase25/{proposal,design,specs}`
+  的修订后文本为准（verifier loop-2 前已完成）。
+
 ## 实施记录（执行时填写）
 
 - 本仓实测：`check_review_debt_recorded(project_root=主仓, change=本 change, ts=2020-01-01)`
