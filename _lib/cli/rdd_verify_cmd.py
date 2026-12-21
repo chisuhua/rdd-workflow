@@ -27,7 +27,9 @@ if __package__ in (None, ""):
 
 from _lib.verifier.audit import write_event
 from _lib.verifier.branch import resolve_implementation_commit
-from _lib.verifier.cache import verdict_cache, read_verdict_cache, is_cache_fresh
+from _lib.verifier.cache import (
+    current_ac_fingerprint, verdict_cache, read_verdict_cache, is_cache_fresh,
+)
 from _lib.verifier.discovery import discover_eligible_detailed
 from _lib.verifier.hook_runner import run_verification_hook
 from _lib.verifier.loop_state import (
@@ -334,7 +336,11 @@ def run_one_change(project_root: Path, change_name: str,
                       ran_by="rdd-verifier",
                       verification_state=vstate,
                       failed_acs=failed_acs,
-                      implementation_ref=f"openspec/{change_name}")
+                      implementation_ref=f"openspec/{change_name}",
+                      # Optional AC-text fingerprint (verdict-cache-ac-text-
+                      # fingerprint). Same resolver as the judge side ⇒ the
+                      # value can be recomputed from the same proposal copy.
+                      ac_fingerprint=current_ac_fingerprint(project_root, change_name))
     state["verification_state"] = vstate
     state["codebase_commit_at_last_run"] = impl_sha
     state["route"] = route

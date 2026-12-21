@@ -17,6 +17,7 @@ only prepares structured inputs; it never invokes an LLM.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from datetime import datetime, timezone
@@ -151,6 +152,41 @@ def parse_acs(proposal_path: Path) -> list[dict]:
     return acs
 
 
+def ac_text_fingerprint(proposal_path: Path) -> Optional[str]:
+    """sha256 of the proposal's **AC text** — path-independent.
+
+    Per improvement ``verdict-cache-ac-text-fingerprint``: a verdict must be
+    able to prove it judged *that* AC text, not merely *that* code. The
+    fingerprint is derived from :func:`parse_acs` — the single AC parser —
+    over the normalized ``(ac_id, description)`` pairs.
+
+    **Path-independent by construction**: only the AC text enters the hash,
+    so the same AC text under ``openspec/changes/<name>/`` and under
+    ``archive/<date>-<name>/`` yields the same value (otherwise archiving
+    would invalidate every verdict).
+
+    Returns ``None`` when the proposal has no AC section ⇒ "unknown", which
+    the freshness check treats as *not stale* (never a storm).
+    """
+    return fingerprint_from_acs(parse_acs(proposal_path))
+
+
+def fingerprint_from_acs(acs: list[dict]) -> Optional[str]:
+    """sha256 over the normalized ``(ac_id, description)`` pairs of ``acs``.
+
+    The single fingerprint definition point — :func:`ac_text_fingerprint`
+    and the cache writer both go through it, so the value can never drift
+    between the write side and the judge side.
+    """
+    if not acs:
+        return None
+    payload = "\n".join(
+        f"{ac.get('ac_id', '')}\t{' '.join(str(ac.get('description', '')).split())}"
+        for ac in acs
+    )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
 def build_verification_context(
     change_name: str,
     project_root: Path,
@@ -171,6 +207,10 @@ def build_verification_context(
     if not proposal_path.is_file():
         return None
     acs = parse_acs(proposal_path)
+    # The AC-text fingerprint travels WITH the context so the agent copies it
+    # into the verdict cache verbatim (no second derivation, no hand-typed
+    # hash). It is optional: a cache without it is "unknown", never stale.
+    ac_fingerprint = fingerprint_from_acs(acs)
     if codebase_commit is None:
         # The anchor the archive gate compares against is the implementation
         # BRANCH TIP (``openspec/<change>``), not HEAD: on the tracked=false
@@ -187,6 +227,7 @@ def build_verification_context(
         "codebase_commit": codebase_commit,
         "ac_count": len(acs),
         "acs": acs,
+        "ac_fingerprint": ac_fingerprint,
         "cache_path": str(verdict_cache_path(project_root, change_name)),
         "audit_log_path": str(audit_log_path(project_root)),
         "expected_verdict_schema": VERDICT_SCHEMA,
@@ -207,7 +248,10 @@ def build_verification_context(
             "(git rev-parse --verify --quiet openspec/<change>) — copy it "
             "into the verdict cache verbatim; if it is null the branch does "
             "not exist, so do not write a cache (the archive gate rejects "
-            "such a change either way)."
+            "such a change either way). ac_fingerprint is this context's AC "
+            "text fingerprint — copy it into the verdict cache verbatim too "
+            "(it is optional; a cache without it is treated as 'unknown', "
+            "never as stale)."
         ),
         "staged_at": datetime.now(timezone.utc).isoformat(),
         "staged_by": "rdd-verifier-v2",

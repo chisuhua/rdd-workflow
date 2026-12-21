@@ -269,6 +269,7 @@ skill_use("rdd-verifier")
   "version": 2,
   "change": "<change-name>",
   "codebase_commit": "<git rev-parse --verify --quiet openspec/<change-name>>",
+  "ac_fingerprint": "<context 的 ac_fingerprint 字段，逐字照抄>",
   "verdict": [/* 上面的 verdict array */],
   "ran_at": "<ISO 8601 UTC>",
   "ran_by": "rdd-verifier",
@@ -278,6 +279,14 @@ skill_use("rdd-verifier")
   "implementation_ref": "openspec/<change-name>"
 }
 ```
+
+**`ac_fingerprint` 必须从 context 文件的 `ac_fingerprint` 字段逐字照抄**（不要自己算）：
+
+- 它是 AC **文本**的 sha256（由 `parse_acs` 派生），与 proposal 路径无关 ⇒ 归档后仍相同；
+- 它的作用：判定「这份判定评的是这份 AC 文本」。改了 AC 文本却不改代码时，
+  `is_cache_fresh` 会返回 False ⇒ 强制真复验（否则会静默重放旧结论）；
+- **可选字段**：cache 里没有它 = 「未知」⇒ 判定退化为「只看分支 tip」，**不会**判 stale。
+  存量 cache（~100 份）全部没有该字段，这是刻意为之，不得因此把它们判成 stale。
 
 **`codebase_commit` 必须写实现分支的 tip**（`git rev-parse --verify --quiet openspec/<change-name>`），
 **不是 `git rev-parse HEAD`**：

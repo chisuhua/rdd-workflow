@@ -15,10 +15,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
+
+from _lib.worktree_paths import resolve_artifact_path
 
 SCHEMA_VERSION_V1 = 1
 SCHEMA_VERSION_V2 = 2
@@ -114,6 +117,7 @@ def verdict_cache(
     verification_state: Optional[str] = None,
     failed_acs: Optional[list] = None,
     implementation_ref: Optional[str] = None,
+    ac_fingerprint: Optional[str] = None,
 ) -> Path:
     """Write verdict cache v2 for a change.
 
@@ -126,6 +130,10 @@ def verdict_cache(
         verification_state: optional state string.
         failed_acs: optional list of failed AC IDs.
         implementation_ref: optional implementation branch reference.
+        ac_fingerprint: optional AC-text fingerprint (see
+            ``verdict-cache-ac-text-fingerprint``). **Optional on purpose**:
+            a cache without one is "unknown", never "stale" — that is the
+            storm guard for the ~100 existing caches.
 
     Returns:
         Path to the written cache file.
@@ -146,6 +154,10 @@ def verdict_cache(
         "failed_acs": failed_acs or [],
         "implementation_ref": implementation_ref,
     }
+    if ac_fingerprint:
+        # Optional field ⇒ only written when it is known. Its ABSENCE must
+        # never be read as "the AC text changed" (storm guard).
+        doc["ac_fingerprint"] = ac_fingerprint
     path.write_text(json.dumps(doc, indent=2, ensure_ascii=False))
     return path
 
@@ -172,15 +184,69 @@ def read_verdict_cache(project_root: Path, change_name: str) -> Optional[dict]:
     return doc
 
 
+def current_ac_fingerprint(project_root: Path, change_name: str) -> Optional[str]:
+    """The AC-text fingerprint of the change's **current** proposal.
+
+    The proposal is resolved with :func:`resolve_artifact_path` — the SAME
+    resolver the verification path uses (worktree first, main repo as the
+    fallback) ⇒ the fingerprint is computed and judged against the same copy
+    (no second path-building rule).
+
+    ``None`` means "unknown" (no proposal, no AC section) ⇒ the freshness
+    check must NOT read it as "the AC text changed".
+    """
+    # Imported here, not at module level: ``protocol`` imports this module.
+    from _lib.verifier.protocol import ac_text_fingerprint
+
+    proposal = resolve_artifact_path(
+        Path(project_root),
+        change_name,
+        os.path.join("openspec", "changes", change_name, "proposal.md"),
+    )
+    if not proposal.is_file():
+        return None
+    return ac_text_fingerprint(proposal)
+
+
+def _ac_fingerprint_agrees(
+    project_root: Path, change_name: str, cached: dict
+) -> bool:
+    """Do the cached and the current AC fingerprints agree?
+
+    Storm guards (``verdict-cache-ac-text-fingerprint``) — the strictness may
+    ONLY ever apply when BOTH sides are known:
+
+    - a cache without a fingerprint ⇒ unknown ⇒ agree (never stale);
+    - a proposal whose fingerprint cannot be computed ⇒ unknown ⇒ agree;
+    - two known but different fingerprints ⇒ stale.
+    """
+    cached_fp = cached.get("ac_fingerprint")
+    if not isinstance(cached_fp, str) or not cached_fp.strip():
+        return True
+    current_fp = current_ac_fingerprint(project_root, change_name)
+    if not current_fp:
+        return True
+    return cached_fp == current_fp
+
+
 def is_cache_fresh(project_root: Path, change_name: str, current_commit: str) -> bool:
     """Check if cached verdict matches current codebase commit.
+
+    Freshness has TWO independent conditions:
+
+    1. the cached ``codebase_commit`` == the implementation branch tip;
+    2. the AC **text** fingerprint (optional) — compared ONLY when both sides
+       carry one. A missing fingerprint is "unknown", never "stale"
+       (``verdict-cache-ac-text-fingerprint``).
 
     Returns False if cache is missing, corrupt, or stale.
     """
     cached = read_verdict_cache(project_root, change_name)
     if cached is None:
         return False
-    return cached.get("codebase_commit") == current_commit
+    if cached.get("codebase_commit") != current_commit:
+        return False
+    return _ac_fingerprint_agrees(project_root, change_name, cached)
 
 
 def cache_has_failed_ac(project_root: Path, change_name: str) -> bool:
