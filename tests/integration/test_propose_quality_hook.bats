@@ -11,8 +11,9 @@ load ../test_helper
   assert_file_contains "$REPO_ROOT/skills/propose/SKILL.md" "propose_quality_hook.sh"
 }
 
-@test "propose-quality-hook: gate.py registers propose_quality_checks" {
-  assert_file_contains "$REPO_ROOT/_lib/gate.py" "propose_quality_checks"
+@test "propose-quality-hook: live hook wires run_all_checks (gate.py registration retired per ADR-0068 D1)" {
+  assert_file_contains "$REPO_ROOT/skills/propose/scripts/propose_quality_hook.py" "run_all_checks"
+  ! grep -q "propose_quality_checks" "$REPO_ROOT/_lib/gate.py"
 }
 
 @test "propose-quality-hook: hook runs against a valid proposal" {

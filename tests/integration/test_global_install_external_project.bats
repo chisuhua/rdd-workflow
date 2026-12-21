@@ -141,20 +141,19 @@ teardown() {
 
 # ── Python module discovery (proves .pth is wired) ──────────────────
 
-@test "global_install: Python can import _lib.gate classes from external project" {
+@test "global_install: Python can import _lib.gate helpers from external project" {
   # Use a heredoc instead of `python3 -c` to avoid bats trying to interpret
   # `from` as a shell command (cosmetic noise in test output).
   cd "$EXTERNAL_ROOT"
   run python3 <<'PY'
-from _lib.gate import GateMechanism, Severity
-assert GateMechanism.__name__ == "GateMechanism", GateMechanism.__name__
-assert GateMechanism.__module__ == "_lib.gate", GateMechanism.__module__
-assert issubclass(Severity, object)
-print("IMPORT_OK", GateMechanism.__name__, GateMechanism.__module__)
+from _lib.gate import _read_arch_handoff_paths
+assert callable(_read_arch_handoff_paths)
+assert _read_arch_handoff_paths.__module__ == "_lib.gate", _read_arch_handoff_paths.__module__
+print("IMPORT_OK", _read_arch_handoff_paths.__name__, _read_arch_handoff_paths.__module__)
 PY
   [ "$status" -eq 0 ]
   [[ "$output" == *"IMPORT_OK"* ]]
-  [[ "$output" == *"GateMechanism"* ]]
+  [[ "$output" == *"_read_arch_handoff_paths"* ]]
 }
 
 @test "global_install: Python resolves _lib to global symlink target, not source" {

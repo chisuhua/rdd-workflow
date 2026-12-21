@@ -149,7 +149,6 @@
 | `_lib/dashboard/` | 看板 / 状态汇总的读模型 |
 | `_lib/iteration/` | iteration 状态读写、渲染、归档后处理 |
 | `_lib/loop/` | Loop Engine：detector / action / 插件加载 |
-| `_lib/plugins/` | 插件清单与注册 |
 | `_lib/schedulers/` | cron / fs-watch / git-hook / webhook 调度器 |
 | `_lib/schemas/` | JSON Schema 定义（harness / config / iteration 等） |
 | `_lib/templates/` | 模板（layer0 使用说明等） |

@@ -13,7 +13,7 @@ setup() {
     cd "$REPO_ROOT"
 }
 
-@test "review_phase: gate.py has review_debt_recorded check" {
-    [ -f "_lib/gate.py" ]
-    grep -q "review_debt_recorded" "_lib/gate.py"
+@test "review_phase: live debt check is in review_debt_checker (gate.py registration retired)" {
+    grep -q "def check_review_debt_recorded" "_lib/review_debt_checker.py"
+    ! grep -q "review_debt_recorded" "_lib/gate.py"
 }

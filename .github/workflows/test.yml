@@ -96,7 +96,7 @@ jobs:
           bash tests/scripts/check_test_isolation.sh
           echo "✅ No test isolation violations"
 
-      - name: Arch quality gate (strict mode)
+      - name: Arch quality gate (strict mode, unit tests only)
         env:
           STRICT_ARCH_GATE: 'yes'
         run: |
@@ -129,7 +129,7 @@ jobs:
           bash skills/rdd-arch/scripts/adr_shape_check.sh --all --diff-baseline
           echo "✅ No new ADR shape debt (frozen baseline respected)"
 
-      - name: Change alignment gate (strict mode)
+      - name: Change alignment gate (strict mode, unit tests only)
         env:
           STRICT_CHANGE_GATE: 'yes'
         run: |

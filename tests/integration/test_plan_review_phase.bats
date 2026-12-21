@@ -22,20 +22,15 @@ setup() {
     grep -q "openspec validate" "docs/adr/ADR-0015-integrate-openspec-validate-as-plan-critic.md"
 }
 
-@test "plan_review: gate.py has _check_openspec_validate function" {
+@test "plan_review: retired gate.py layer no longer carries openspec_validate (ADR-0068 D1)" {
     [ -f "_lib/gate.py" ]
-    grep -q "_check_openspec_validate" "_lib/gate.py"
+    ! grep -q "_check_openspec_validate" "_lib/gate.py"
+    ! grep -q "openspec_validate" "_lib/gate.py"
 }
 
-@test "plan_review: gate.py registers openspec_validate in plan_done checks" {
+@test "plan_review: retired gate.py layer no longer carries _check_deps_analyzed (ADR-0068 D1)" {
     [ -f "_lib/gate.py" ]
-    grep -qE 'Check\("openspec_validate"' "_lib/gate.py"
-}
-
-@test "plan_review: gate.py _check_deps_analyzed is no longer a no-op (ADR-0015 Decision 3)" {
-    [ -f "_lib/gate.py" ]
-    # Reject the historic placeholder that always returned (True, "warning")
-    ! awk '/def _check_deps_analyzed/,/^$/' "_lib/gate.py" | grep -q 'return (True, "warning")'
+    ! grep -q "_check_deps_analyzed" "_lib/gate.py"
 }
 
 @test "plan_review: human_nodes.py registers plan.review_validation node" {

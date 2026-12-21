@@ -28,7 +28,7 @@
 
 | Helper | 导入 / 调用 | 用途 |
 |---|---|---|
-| `gate.py` | `from _lib.gate import ...` | 阶段门判定（ADR-0007） |
+| `gate.py` | `from _lib.gate import ...` | arch-handoff 路径解析（门控注册层已退役，ADR-0068 D1） |
 | `arch_quality_gate.py` | `from _lib.arch_quality_gate import ...` | ADR 形态检查（ADR-0060） |
 | `change_alignment.py` | `from _lib.change_alignment import ...` | plan_done 对齐门 |
 | `validate_report.py` | `from _lib.validate_report import ...` | 结构化 `openspec validate`（ADR-0015） |

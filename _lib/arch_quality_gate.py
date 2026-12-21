@@ -1,6 +1,6 @@
 """Architecture quality gate — qualitative checks for arch_done transition (ADR-0018).
 
-Existing arch_done gate in `gate.py` only validates structural existence (ADR ≥ 1,
+The former arch_done gate in `gate.py` only validated structural existence (ADR ≥ 1,
 roadmap.md exists). This module adds four **qualitative** warning-level checks
 that surface arch-level debt without blocking the transition:
 
@@ -16,9 +16,9 @@ Severity model:
   - `STRICT_ARCH_GATE=yes` (CI) → warning auto-upgrades to error (hard block)
 
 This module is consumed by:
-  - `skills/_lib/gate.py`    — registers checks in `_DEFAULT_CHECKS["arch_done"]`
   - `skills/rdd-arch/SKILL.md` — arch-done hook invokes `ArchQualityReport.verify()`
   - `tests/unit/test_arch_quality_gate.py` — unit tests
+  (The old `gate.py` check registration was retired per ADR-0068 D1.)
 
 CHANGED 2026-09-30 (per ADR-0057):
   - Removed `arch_debt_recorded` check (gap-analysis artifact type deleted)
@@ -830,6 +830,14 @@ def _collect_cross_tree_notices(artifact_root: str, state_root: str) -> list[str
     return notices
 
 
+_ARCH_CHECK_SPECS: tuple[tuple[str, Callable[[dict], tuple[bool, Optional[str]]]], ...] = (
+    ("arch_alignment", _check_arch_alignment),
+    ("adr_no_placeholders", _check_adr_clarity),
+    ("arch_handoff_actionable", _check_handoff_actionable),
+    ("file_size_limit", _check_file_size),
+)
+
+
 @dataclass
 class ArchQualityReport:
     """Aggregate result of all arch quality checks."""
@@ -846,20 +854,20 @@ class ArchQualityReport:
     notices: list[str] = field(default_factory=list)
 
     @classmethod
+    def check_names(cls) -> list[str]:
+        """Every check name this aggregator can run (single source for the D4 reachability guard)."""
+        return [name for name, _ in _ARCH_CHECK_SPECS] + ["adr_shape"]
+
+    @classmethod
     def verify(cls, project_root: str, *, state_root: str | None = None) -> "ArchQualityReport":
         """Run all 4 checks and aggregate at native severity.
 
         `STRICT_ARCH_GATE` is reported as a flag for observability but does NOT
-        affect the warnings/failed split here — strict mode is the registration
-        layer's responsibility (`strict_wrap()` in `gate.py`). This keeps the
+        affect the warnings/failed split here — strict mode is the caller's
+        responsibility (`strict_wrap()` in `arch_quality_gate.py`). This keeps the
         report deterministic regardless of env vars.
         """
-        checks: list[tuple[str, Callable[[dict], tuple[bool, Optional[str]]]]] = [
-            ("arch_alignment", _check_arch_alignment),
-            ("adr_no_placeholders", _check_adr_clarity),
-            ("arch_handoff_actionable", _check_handoff_actionable),
-            ("file_size_limit", _check_file_size),
-        ]
+        checks: list[tuple[str, Callable[[dict], tuple[bool, Optional[str]]]]] = list(_ARCH_CHECK_SPECS)
         # adr_shape is opt-in: it flags ADRs that outgrew the decision-document
         # shape. Existing ADRs are pre-existing debt — enabling this must not
         # retroactively fail an unrelated project's arch_done gate.

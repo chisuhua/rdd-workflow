@@ -1,0 +1,12 @@
+# gate-check-exemptions — D4 聚合器可达守卫的豁免清单（ADR-0068 D4）
+#
+# 行格式：<check_name> | <非空理由>
+# 适用：活聚合器（ArchQualityReport.verify / ChangeAlignmentReport.verify /
+#       doctor 的 _GATES）暴露的 check，若在生产面找不到该聚合器的入口调用点，
+#       每个 check 名必须在此显式登记一行非空理由。
+# 守卫：tests/unit/test_gate_aggregator_reachability.py
+# 聚合器接通后请删除对应行（过期条目会被守卫报红，不留腐坏账本）。
+
+change_adr_refs_valid | ADR-0068 D2/D6：ChangeAlignmentReport.verify 尚无生产调用点，接线归 align-gate-at-archive（归档门）
+change_no_contradiction | ADR-0068 D2/D6：ChangeAlignmentReport.verify 尚无生产调用点，接线归 align-gate-at-archive（归档门）
+change_task_traceability | ADR-0068 D2/D6：ChangeAlignmentReport.verify 尚无生产调用点，接线归 align-gate-at-archive（归档门）

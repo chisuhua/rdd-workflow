@@ -35,7 +35,7 @@ Detectors and actions are pluggable units in the Loop engine. **Built-ins** live
 
 `.rddf/` 的布局（有哪些条目、谁读谁写、是否入库）见 [rddf-layout.md](rddf-layout.md) —— 真源是 `_lib/core/rddf_layout.py`。
 
-(These paths are defined in `_lib/core/defaults.py` as `DETECTOR_PLUGIN_DIR` and `ACTION_PLUGIN_DIR`. `_lib/plugins/` is a separate gate-plugin directory and is unrelated.)
+(These paths are defined in `_lib/core/defaults.py` as `DETECTOR_PLUGIN_DIR` and `ACTION_PLUGIN_DIR`. The old `_lib/plugins/` gate-plugin directory was removed with the retired gate registration layer per ADR-0068 D1.)
 
 **Detector** — observes state, returns a signal (e.g. "tasks are stale", "config drifted").
 

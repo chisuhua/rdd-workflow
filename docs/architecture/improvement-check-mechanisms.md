@@ -44,7 +44,7 @@
 |------|------|------|------|
 | SKILL.md Phase 2.5 文档 | [`skills/rdd-builder/SKILL.md`](../../skills/rdd-builder/SKILL.md) (Phase 2.5 section) | ~89 行 | ✅ |
 | 已提取 helper(`handle_review_action` 重命名至 `phase2_5_review.sh`) | [`skills/rdd-builder/scripts/phase2_5_review.sh`](../../skills/rdd-builder/scripts/phase2_5_review.sh) | ~175 行 | ✅ |
-| Gate 检查 `review_debt_recorded` (warning 级) | [`_lib/review_debt_checker.py:62`](../../_lib/review_debt_checker.py)（`_lib/gate.py:333` 的同名函数已标 `@deprecated`，不再是活实现） | 158 行 | ✅ |
+| Gate 检查 `review_debt_recorded` (warning 级) | [`_lib/review_debt_checker.py:62`](../../_lib/review_debt_checker.py)（原 `_lib/gate.py` 的同名函数已随 ADR-0068 D1 删除） | 158 行 | ✅ |
 | 实际 issue 记录已存在(7 个 `.rddf/improvements/*.md` 含 `**类型**: debt`) | `.rddf/improvements/` | — | ✅ |
 
 ### Gate 实现细节(`_lib/review_debt_checker.py:62`)
@@ -392,7 +392,7 @@ if not parsed.no_submit:
 | **PR-2** | P1(Short) | `_load_issue_refs` 增加 `openspec/changes/archive/<name>/` 回退路径;`_update_local_issue_files` 改为按 `submitted_url` 尾号匹配 | post-archive 布局下 close 真实执行;重复执行幂等 | 1 unit(模拟 archive 后路径) + 修 `test_archive_close_dual_mode.bats` 行号断言(改为"hook 存在且容错",不再固化顺序) |
 | **PR-3** | P1(Medium) | 初版 P1-A: `_render_issue_body` 补 Reporter 段(python/git/os/project_hash/rddf_session_id/skill_invoked)+ Stack trace + Repro | 新样本含全部 §4 字段;project_hash=sha256(project_root)[:8] 经 sanitize | 2 unit(字段齐全 + 脱敏生效)+ 1 integration(与 PR-6 文档对齐配套) |
 | **PR-4** | P2(Quick) | classifier 顺序修正:F2 提至 F3 前 + 补 F4-gate + 统一 `analyze_phase_trace` 映射 | "invalid state → 一致分类" 回归 | 4 unit |
-| **PR-5** | P2(Short) | `_check_review_debt_recorded` 重做:绝对路径 + 收窄 except + 明确触发时机(由 ship_review.sh 在 Phase 2.5 commit 前调用,而非 ship_done gate)+ 扩展语言 glob + debt mtime 绑定 | gate 真正触发;Go/Rust 项目也覆盖 | 4 unit |
+| **PR-5** | P2(Short) | `_check_review_debt_recorded` 重做:绝对路径 + 收窄 except + 明确触发时机(由 ship_review.sh 在 Phase 2.5 commit 前调用,而非 ship_done gate)+ 扩展语言 glob + debt mtime 绑定（**2026-12-21**：该函数及 `_lib/gate.py` 注册层已随 `retire-gate-mechanism-registry` / ADR-0068 D1 删除；现役实现是 `_lib/review_debt_checker.py`，由 `phase2_5_review.sh` 直调） | gate 真正触发;Go/Rust 项目也覆盖 | 4 unit |
 | **PR-6** | P2(Quick) | ADR-0027 §5 supersession 注 + ADR 文本对齐(normalize_for_hash 位置、test 文件名 + G6 取舍决策:**推荐改 ADR,删除冗余 state-file/banner 承诺**,非补实现) + G8 类别补完 | 文档自洽 | 0 test(纯文档) |
 
 **PR 顺序理由**: PR-1 风险最低最先落地;PR-2/3 可并行;PR-4/5/6 任意序。**无 PR 间硬依赖**,均不触碰 archive 主流程与既有 handoff 契约,无破坏性变更。
@@ -403,7 +403,7 @@ if not parsed.no_submit:
 
 1. **Close 环无重试/无对账** — archive 成功 + `gh issue close` 失败 → refs 随目录移走,永不再试。**缓解**: PR-2 加 archive/ 回退路径 + 失败时把 pending close 追加到本地 issue 文件(复用现有载体,不增 state 文件)。
 2. **同意闸门散落在调用方而非收束点** — 当前 env 检查在 `_should_auto_submit`(自动路径)有、CLI 路径无,未来新增调用方必漏。**缓解**: PR-1 把闸门下沉到 `submit_issue_via_gh`,并加约定注释"任何新上报调用方必须经此函数"。
-3. **warning 级 gate 的静默通过模式**(`_check_review_debt_recorded` 的 cwd 相对路径 + 裸 `except → True`)在整个 `gate.py` 中可能是**系统性模式**——**建议**: PR-5 顺手 grep 同类写法定位范围,**不**在本轮扩大修复(避免 scope creep)。
+3. **warning 级 gate 的静默通过模式**(`_check_review_debt_recorded` 的 cwd 相对路径 + 裸 `except → True`)在整个 `gate.py` 中可能是**系统性模式**——**建议**: PR-5 顺手 grep 同类写法定位范围,**不**在本轮扩大修复(避免 scope creep)。（**2026-12-21**：`gate.py` 注册层与 `_check_review_debt_recorded` 已随 ADR-0068 D1 删除，本风险随之关闭。）
 
 ### 5.8 选择题:采纳哪个版本?
 
@@ -490,7 +490,7 @@ extensions = {'.go', '.rs', '.java', '.rb', '.sh', '.cpp', '.h', '.hpp',
 - [ADR-0014](../adr/ADR-0014-review-phase-and-debt-reflow.md) — review 阶段债务回流(项目级)
 - [ADR-0027](../adr/ADR-0027-continuous-evolution-feedback-loop.md) — 持续演进反馈环(工作流级)
 - [ADR-0029](../adr/ADR-0029-issue-driven-proposal-creation.md) — issue-driven proposal(取代 ADR-0027 §5)
-- [`_lib/gate.py`](../../_lib/gate.py) — 门控机制:`_check_review_debt_recorded` 在第 341 行
+- [`_lib/gate.py`](../../_lib/gate.py) — 门控注册层已随 ADR-0068 D1 退役（`_check_review_debt_recorded` 已删除；现役实现见 `_lib/review_debt_checker.py`）
 - [`_lib/issue_reporter.py`](../../_lib/issue_reporter.py) — Issue reporter 核心(272 行)
 - [`_lib/post_flow_analysis.py`](../../_lib/post_flow_analysis.py) — 三段式 classifier(531 行)
 - [`_lib/close_issues.py`](../../_lib/close_issues.py) — Close hook 业务逻辑(259 行)

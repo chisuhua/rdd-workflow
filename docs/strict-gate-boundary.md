@@ -14,7 +14,7 @@
 
 **实现状态判定口径**：`_lib/` + `skills/` 下的 `.sh` / `.py` 里有**读取点**（`os.environ` /
 `${VAR}`）才算「有代码」；只在 `.md` 里出现 = 「仅文档」。**有代码 ≠ 生效** ——
-还要看该代码是否在**生产路径**上被调用（见下方「`_lib/gate.py` 的机制未接线」）。
+还要看该代码是否在**生产路径**上被调用（见下方「`gate.py` 注册层已退役，`STRICT_CHANGE_GATE` 待接归档门」）。
 
 | Env Var | v4 阶段 | 引用 | 控制检查 | 启用时效果 | 实现状态 |
 |---------|---------|------|---------|-----------|---------|
@@ -24,24 +24,25 @@
 | `STRICT_TASKS_GATE` | ship-done | 归档前 tasks 完成度 | tasks 完成度 | warning → error | ✅ **生效** `_lib/archive.sh` ← `skills/rdd-builder/scripts/phase3_archive.sh` |
 | `STRICT_AC_GATE` | ship-done | 归档前 AC 覆盖 | AC 校验 | warning → error | ✅ **生效** `_lib/archive.sh` · `skills/rdd-builder/scripts/phase3_archive.sh` |
 | `STRICT_FEATURE_VALIDATION` | plan-done | feature fragment 校验 | feature 一致性 | warning → error | ✅ **生效** `skills/propose/scripts/propose_change.py` |
-| `STRICT_CHANGE_GATE` | plan-done | ADR-0019 | change_alignment 3 个检查 | warning → error | ⚠️ **有代码但未接线**（在 `_lib/gate.py:385-387`，见下） |
-| `STRICT_PROPOSE_GATE` | plan-done | 历史 propose-quality-autohook | propose_quality_check | warning → error | ⚠️ **有代码但未接线**（在 `_lib/gate.py:390`） |
+| `STRICT_CHANGE_GATE` | plan-done | ADR-0019 | change_alignment 3 个检查 | warning → error | ⚠️ **有代码但未接线**（`_lib/change_alignment.py`；原 `gate.py` 注册层已退役，接线归 `align-gate-at-archive`） |
+| `STRICT_PROPOSE_GATE` | plan-done | 历史 propose-quality-autohook | propose_quality_check | warning → error | ⚠️ **有代码但未接线**（`skills/propose/scripts/propose_quality_hook.py` 读取；原 `gate.py` 注册层已退役） |
 | `STRICT_DESIGN_GATE` | ~~design-done~~ | ADR-0025 | design_proposal_review 2 层审查 | warning → error | ❌ **无代码**（`design-done` 阶段随 ADR-0043 stage-merge 消失） |
 | `STRICT_PROPOSAL_COVERAGE` | ~~design-done~~ | AGENTS.md §21 | theme coverage | warning → error | ❌ **无代码** |
 | `STRICT_CODE_GATE` | ship-done | 「未来扩展」占位 | — | — | ❌ **从未实现**（v1 文档写作「v2.3+ 可能引入」） |
 | `RDDF_REQUIRE_HUB_APPROVAL` | ~~design-done~~ | ADR-0031 | Hub Issue 未 Approved 阻断 | 阻断 | ❌ **无代码**（见下「已消失的门」） |
 | `STRICT_CONTRACT_GATE` | ship-done | add-contract-lint-ci-gate | Breaking-Change 契约 lint 阻断 | warning → error | ⚠️ **仅文档**：`skills/contract-check/SKILL.md:10` 与 `skills/sync-hub/SKILL.md:55` 提到，**无代码读取**；`contract-check` 的实际分级靠 `SKIP_CONTRACT_GATE` / 默认 exit 码 |
 
-### `_lib/gate.py` 的机制未接线（`STRICT_CHANGE_GATE` / `STRICT_PROPOSE_GATE`）
+### `gate.py` 注册层已退役，`STRICT_CHANGE_GATE` 待接归档门
 
-`_lib/gate.py` 定义了 `_DEFAULT_CHECKS`（按 `arch_done` / `plan_done` / `ship_done` 分组）
-与 `GateMechanism` 类，但 **`GateMechanism` 在生产代码里零命中**（`_lib/gate.py:404` 是唯一定义处）
-—— 没有任何 skill / CLI 在生产路径上实例化它，**只有测试 import**
-（`tests/unit/test_gate.py` · `tests/integration/test_gate_transition.py`）。
+`GateMechanism` / `_DEFAULT_CHECKS` / `register_gate_check` / `_PLUGIN_REGISTRY` 已于 2026-12-21
+随 `retire-gate-mechanism-registry`（ADR-0068 D1）删除 —— 它过去在生产代码里零调用方，
+只有测试 import。`_lib/gate.py` 现在只保留 `_read_arch_handoff_paths`（loop 引擎在用）。
 
-⇒ 后果：`STRICT_CHANGE_GATE` / `STRICT_PROPOSE_GATE` 的**检查代码存在**，
-但**设了环境变量也不会被触发**（`_lib/change_alignment.py` 也只被 `_lib/gate.py` import，
-无其它调用方；doctor 的 category 列表里没有 change-alignment）。
+⇒ 后果：`STRICT_CHANGE_GATE` 的**检查代码仍在 `_lib/change_alignment.py`**，
+`STRICT_PROPOSE_GATE` 的检查代码仍在 `skills/propose/scripts/propose_quality_hook.py`，
+但**设了环境变量仍不会被触发** —— `ChangeAlignmentReport.verify()` 尚无生产调用点
+（接线归 `align-gate-at-archive`，ADR-0068 D2；其 3 项检查当前登记在
+`.rddf/config/gate-check-exemptions.txt`）。
 
 ⚠️ 这与「无代码」是**不同严重度**的问题 —— 前者是代码没写，后者是代码写了但没人调用。
 
@@ -81,11 +82,11 @@
 - 两者独立生效（同时启用时检查并集）
 - `STRICT_DEPS_GATE` 不修改 `STRICT_CHANGE_GATE` 行为
 - 实现位置**不同**：
-  - `STRICT_CHANGE_GATE` → `_lib/gate.py:385-387` 注册 3 个 Check
-    （`change_adr_refs_valid` / `change_no_contradiction` / `change_task_traceability`）
+  - `STRICT_CHANGE_GATE` → `_lib/change_alignment.py` 的 3 个 Check
+    （`change_adr_refs_valid` / `change_no_contradiction` / `change_task_traceability`；
+    原 `gate.py` 注册层已随 ADR-0068 D1 退役）
   - `STRICT_DEPS_GATE` → `_lib/cross_repo_gate.py::check_cross_repo_deps_blocked`
-    （**不在 `_lib/gate.py` 的 Check 注册表里**；v1 文档写的 `cross_repo_deps_unblocked`
-    这个 Check 名在代码中不存在）
+    （v1 文档写的 `cross_repo_deps_unblocked` 这个 Check 名在代码中不存在）
 
 ### 2. `STRICT_CONTRACT_GATE` 与其他 GATE 的关系
 
@@ -132,8 +133,8 @@ jobs:
 > ⚠️ **不要**设 `STRICT_DESIGN_GATE` / `RDDF_REQUIRE_HUB_APPROVAL` / `STRICT_PROPOSAL_COVERAGE`
 > —— 设了也不生效（无读取点），只会造成「以为门开着」的错觉。
 >
-> ⚠️ `STRICT_CHANGE_GATE` / `STRICT_PROPOSE_GATE` 当前**同样不生效**（`_lib/gate.py` 的
-> `GateMechanism` 未在生产路径接线，见上）—— 与「无代码」的三个区别在于：**接线后可生效**。
+> ⚠️ `STRICT_CHANGE_GATE` / `STRICT_PROPOSE_GATE` 当前**同样不生效**（`ChangeAlignmentReport.verify()`
+> 尚无生产调用点，`gate.py` 注册层已退役，见上）—— 与「无代码」的区别在于：**接线后可生效**。
 
 ## 命名规范
 
@@ -155,8 +156,8 @@ jobs:
 3. **新增 STRICT_*_GATE 流程**：
    1. 写入本文档
    2. 注册到**已接线的**门机制（`_lib/arch_quality_gate.py` / `_lib/cross_repo_gate.py` /
-      `_lib/archive.sh` 等）—— ⚠️ 不要只注册进 `_lib/gate.py`：它的 `GateMechanism`
-      当前没有生产调用方，注册进去等于不生效
+      `_lib/archive.sh` 等）—— ⚠️ `_lib/gate.py` 的注册层已退役（ADR-0068 D1），不要再往里注册；
+      新 check 必须落在活聚合器且有生产调用点（或被 `.rddf/config/gate-check-exemptions.txt` 显式豁免）
    3. 加单元测试（参照 STRICT_ARCH_GATE 测试模式）
    4. 更新 CI 配置示例
    5. **验证触发链**：确认该 env var 在**生产路径**上被读取（grep 读取点 + 确认调用方在

@@ -7,13 +7,13 @@ of `deps-analysis.json` and `iteration.json`).
 
 Why a separate JSON file rather than re-invoking the CLI?
 
-- `gate._check_openspec_validate` runs inside transition-time
-  decision logic; re-running `openspec validate` on every gate
+- Transition-time gates (the former `gate._check_openspec_validate`,
+  retired with the gate registration layer per ADR-0068 D1) needed
+  structured decision input; re-running `openspec validate` on every
   invocation adds latency and (for large projects) measurable cost.
-- Downstream consumers (plan-done gate, future archive hooks, the
-  proposed `plan.review_validation` human-in-loop menu) want
-  O(structure), not O(text) — gate.py reads `summary.failed` and
-  `failed_items[].id` directly.
+- Downstream consumers (archive hooks, the proposed
+  `plan.review_validation` human-in-loop menu) want O(structure), not
+  O(text) — they read `summary.failed` and `failed_items[].id` directly.
 - The JSON schema is owned by `@fission-ai/openspec`; we mirror it
   rather than re-modeling. Schema-level changes there require bumping
   the `openspec_cli_version` recorded here.

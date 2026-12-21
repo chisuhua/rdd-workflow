@@ -2,7 +2,7 @@
 # per P1-1a (2026-08-25). `skills._lib.arch_quality_gate is _lib.arch_quality_gate` returns True
 # so isinstance() and module-level state (caches, locks, registries) are shared.
 #
-# Imported by: _lib/change_alignment.py, _lib/dashboard/__init__.py, _lib/gate.py,
+# Imported by: _lib/change_alignment.py, _lib/dashboard/__init__.py,
 # skills/rdd-arch/scripts/arch_quality_report.sh (via add-skill-layer).
 # Without this shim, any caller that does `import skills._lib.arch_quality_gate`
 # after promoting the module to top-level _lib/ will get a partially-initialised

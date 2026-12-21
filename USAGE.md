@@ -829,7 +829,6 @@ tests/
     ├── test_phase_numbering.bats   # 阶段编号一致性
     ├── test_usage_freshness.bats   # USAGE.md 新鲜度
     ├── test_loop_flow.py           # Loop 引擎集成（Python）
-    ├── test_gate_transition.py     # 门控切换集成（Python）
     ├── test_phase_switch.py        # 阶段切换集成（Python）
     └── ...
 ```

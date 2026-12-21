@@ -80,8 +80,8 @@ NOT_MIRRORED=(
   # CI 把 bats 分成两半：integration/ 走 baseline 门（KNOWN_FAILURES 里有已接受的失败），
   # 其余裸跑。本地 --bats 是一次性裸跑全部 ⇒ 两者不是同一条命令。
   "Bats smoke (non-integration scope; integration runs under the baseline gate)"
-  "Arch quality gate (strict mode)"
-  "Change alignment gate (strict mode)"
+  "Arch quality gate (strict mode, unit tests only)"
+  "Change alignment gate (strict mode, unit tests only)"
   "Spec validation gate (baseline + delta targets)"
   "rdd-doctor advisory gate (8 categories, non-blocking)"
   # 逻辑由 tests/integration/test_regression_baseline_shrink_only.bats 镜像；

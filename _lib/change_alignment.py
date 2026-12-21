@@ -12,8 +12,10 @@ All checks default to warning; `STRICT_CHANGE_GATE=yes` upgrades to error
 from `arch_quality_gate.py`.
 
 This module is consumed by:
-  - `skills/_lib/gate.py` — registers checks in `_DEFAULT_CHECKS["plan_done"]`
   - `tests/unit/test_change_alignment.py` — unit tests
+  (The old `gate.py` check registration was retired per ADR-0068 D1;
+   production wiring of `ChangeAlignmentReport.verify()` into the archive gate is
+   the follow-up change `align-gate-at-archive`, ADR-0068 D2.)
 """
 from __future__ import annotations
 
@@ -254,6 +256,12 @@ def _check_change_task_traceability(ctx: dict) -> tuple[bool, Optional[str]]:
 
 # ---------- Aggregator ----------
 
+_CHANGE_CHECK_SPECS: tuple[tuple[str, Callable[[dict], tuple[bool, Optional[str]]]], ...] = (
+    ("change_adr_refs_valid", _check_change_adr_refs_valid),
+    ("change_no_contradiction", _check_change_no_contradiction),
+    ("change_task_traceability", _check_change_task_traceability),
+)
+
 
 @dataclass
 class ChangeAlignmentReport:
@@ -266,15 +274,16 @@ class ChangeAlignmentReport:
     strict_mode: bool = False
 
     @classmethod
+    def check_names(cls) -> list[str]:
+        """Every check name this aggregator runs (single source for the D4 reachability guard)."""
+        return [name for name, _ in _CHANGE_CHECK_SPECS]
+
+    @classmethod
     def verify(cls, project_root: str, change_name: Optional[str] = None) -> "ChangeAlignmentReport":
-        """Run all 3 checks at native severity (registration layer handles strict upgrade)."""
+        """Run all 3 checks at native severity (the caller handles strict upgrade)."""
         from skills._lib.arch_quality_gate import is_strict_mode
 
-        checks: list[tuple[str, Callable[[dict], tuple[bool, Optional[str]]]]] = [
-            ("change_adr_refs_valid", _check_change_adr_refs_valid),
-            ("change_no_contradiction", _check_change_no_contradiction),
-            ("change_task_traceability", _check_change_task_traceability),
-        ]
+        checks: list[tuple[str, Callable[[dict], tuple[bool, Optional[str]]]]] = list(_CHANGE_CHECK_SPECS)
 
         ctx: dict = {"project_root": project_root}
         if change_name:

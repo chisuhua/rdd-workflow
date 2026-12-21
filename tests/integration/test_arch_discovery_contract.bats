@@ -216,27 +216,12 @@ print('OK')
 
 # ---- Deep integration tests (Momus HIGH#4 — exercise public APIs) ----
 
-@test "arch_discovery: GateMechanism.verify_transition arch_done passes with default handoff" {
+@test "arch_discovery: _read_arch_handoff_paths resolves default handoff" {
   REPO_TMP=$(mktemp -d)
   cd "$REPO_TMP"
   git init -q
-  mkdir -p docs/adr
+  mkdir -p docs/adr .rddf/state
   : > docs/adr/ADR-0001-test.md
-  cat > roadmap.md <<EOF
-# Roadmap
-**当前阶段**: phase-1
-
-@test "arch_discovery: GateMechanism.verify_transition arch_done passes with default handoff" {
-  REPO_TMP=$(mktemp -d)
-  cd "$REPO_TMP"
-  git init -q
-  mkdir -p docs/adr
-  : > docs/adr/ADR-0001-test.md
-  cat > roadmap.md <<EOF
-# Roadmap
-**当前阶段**: phase-1
-EOF
-  mkdir -p .rddf/state
   cat > .rddf/state/.arch-handoff.json <<EOF
 {
   "arch_complete_at": "2026-07-08T10:00:00+00:00",
@@ -249,27 +234,19 @@ EOF
   "roadmap_path": "roadmap.md",
   "architecture_dir": "docs/architecture",
   "adr_pattern": "ADR-*.md",
-  "discovered": {
-    "adr_dir": {"found": true, "created": false, "candidates_tried": 1},
-    "roadmap_path": {"found": true, "created": false, "candidates_tried": 1},
-    "architecture_dir": {"found": false, "created": false, "candidates_tried": 1}
-  },
   "version": 1
 }
 EOF
 
-  PROJECT_ROOT="$REPO_TMP"
   export PYTHONPATH="$REPO_ROOT_HERE:$PYTHONPATH"
   python3 -c "
 import sys
 sys.path.insert(0, '$REPO_ROOT_HERE')
-from skills._lib.gate import _check_adr_exists, _check_arch_handoff_exists
-ctx = {'project_root': '$REPO_TMP'}
-a_passed, _ = _check_adr_exists(ctx)
-h_passed, _ = _check_arch_handoff_exists(ctx)
-print(f'adr={a_passed} handoff={h_passed}')
-assert a_passed, 'ADR gate failed'
-assert h_passed, 'Handoff gate failed'
+from skills._lib.gate import _read_arch_handoff_paths
+paths = _read_arch_handoff_paths('$REPO_TMP')
+assert paths['adr_dir'] == 'docs/adr', paths
+assert paths['roadmap_path'] == 'roadmap.md', paths
+print('PATHS_OK', paths)
 "
   unset PYTHONPATH
   rm -rf "$REPO_TMP"

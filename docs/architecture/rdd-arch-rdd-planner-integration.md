@@ -81,7 +81,7 @@ Owner: rdd-arch。Schema: `_lib/schemas/arch_handoff_schema.json` v2（per ADR-0
 - detectors.py / actions.py
 - `_lib/recommender.py`（阶段推荐阶梯的唯一实现，per ADR-0062）
 - propose / roadmap
-- gate.py
+- `_lib/gate.py::_read_arch_handoff_paths`（loop actions / detectors 间接消费）
 
 ### 2.2 `.rddf/state/.planner-feedback.json`（rdd-planner owns）
 
@@ -343,7 +343,7 @@ rddf arch status
 
 `.arch-handoff.json` 顶层 `additionalProperties: true`，所有老 consumer 仍能消费（缺字段走默认值）：
 - `state_reader.read_arch_handoff()`（`_lib/state_reader.py:68`）— 透传所有字段
-- `_lib/arch_quality_gate.py:87-88` / `_lib/gate.py:119-120` — 读 `adr_dir` / `roadmap_path`，
+- `_lib/arch_quality_gate.py:87-88` / `_lib/gate.py::_read_arch_handoff_paths` — 读 `adr_dir` / `roadmap_path`，
   **缺省回落** `_DEFAULT_ADR_DIR` / `_DEFAULT_ROADMAP_PATH`
 - `_lib/adr_catalog.py:133` — 读 `adr_regex`（v2 起可选，缺失即 `None`）
 - `_lib/recommender.py:178,248` — 读 `adr_count`（per ADR-0062）与 `roadmap_path`

@@ -4,7 +4,7 @@ Four quality mechanisms, each with a different scope and severity model.
 
 | Mechanism | Scope | Severity | Where |
 |-----------|-------|----------|-------|
-| `gate.py` | Single phase transition | error / warning | `_lib/gate.py` |
+| `gate.py` | **retired** registration layer (ADR-0068 D1)；仅保留 arch-handoff 路径解析 | — | `_lib/gate.py` |
 | `tribunal.py` | Cross-agent validation of a single artefact | error / warning | `_lib/loop/tribunal.py` (imported as `skills._lib.loop.tribunal`) |
 | `arch_quality_gate.py` | Architecture proposals (ADRs, gap analyses) | warning only | `_lib/arch_quality_gate.py` |
 | `change_alignment.py` | A change vs the architecture | warning only | `_lib/change_alignment.py` |
@@ -16,16 +16,19 @@ Four quality mechanisms, each with a different scope and severity model.
 
 No quality mechanism silently swallows issues. If a check cannot run (e.g. file missing, schema invalid), it fails as an error — never as a silent pass.
 
-## `gate.py` (ADR-0007)
+## `gate.py` (ADR-0007 → retired by ADR-0068 D1)
 
-The general-purpose phase-transition gate. Plugins register checks; each check returns `(level, message)`. Aggregation produces an error/warning report.
+`GateMechanism` / `_DEFAULT_CHECKS` / `register_gate_check` / `_PLUGIN_REGISTRY` were removed:
+they had zero production call sites (the 17 registered checks lived at most in tests).
+The check implementations remain at their live sources — `ArchQualityReport.verify`,
+`ChangeAlignmentReport.verify`, `arch_done_gate.sh`, `archive.sh`, CI — and the
+`_lib/plugins/` gate-plugin extension point is gone. `_lib/gate.py` now only keeps
+`_read_arch_handoff_paths` (called by the loop engine).
 
-Use cases:
-- plan-done gate: are all spec deltas + tasks.md + deps-analysis in place?
-- archive-done gate: did worktree have commits? are tasks.md checkboxes all done?
-- ship-lightweight-mode gate: are there any commits to merge? (blocks archive if 0 commits)
-
-Plugin extension: drop a Python module under `_lib/plugins/` that calls `register_gate_check()` (see `_lib/plugins/README.md` for the contract). Plugins are loaded by explicitly importing them before constructing the `GateMechanism`.
+The retired register-only layer is replaced by the **aggregator reachability guard**
+(ADR-0068 D4, `tests/unit/test_gate_aggregator_reachability.py`): every check exposed by a
+live aggregator must either have a production call point or be listed with a reason in
+`.rddf/config/gate-check-exemptions.txt`.
 
 ### The archive has TWO gates — do not confuse them
 
@@ -123,19 +126,17 @@ Default: warnings. Set `STRICT_CHANGE_GATE=yes` for CI.
 graph LR
     P[Proposal] --> AG[arch_quality_gate]
     AG --> CA[change_alignment]
-    CA --> G[gate.py<br/>plan-done]
-    G --> T{tribunal}
+    CA --> T{tribunal}
     T -->|ok| A[archive]
-    A --> G2[gate.py<br/>archive-done]
 ```
 
-Each phase transition may invoke multiple gates. The phase only advances if all **error-level** checks pass.
+Each live aggregator may invoke multiple checks. A phase only advances if all **error-level** checks pass.
 
 ## Adding a New Gate
 
-1. Decide scope: phase-transition (`gate.py`), artefact validation (`tribunal.py`), or domain-specific (`*_quality_gate.py`).
+1. Decide scope: arch artefact validation (`arch_quality_gate.py`), change alignment (`change_alignment.py`), doctor category (`skills/rdd-doctor/scripts/doctor_main.py::_GATES`), or archive gate (`_lib/archive.sh`).
 2. Implement check as a function returning `(level, message)`.
-3. Register in the corresponding registry (`_lib/gate.py::_PLUGIN_REGISTRY` via `register_gate_check()`, or a plugin file under `_lib/plugins/`).
+3. Wire it into the chosen **live aggregator**'s check list (the old `gate.py` registration layer is retired — ADR-0068 D1). It must have a production call point, or be listed with a reason in `.rddf/config/gate-check-exemptions.txt` (guarded by `tests/unit/test_gate_aggregator_reachability.py`).
 4. Add a test in `tests/unit/` (TDD — write the test first).
 5. Document the check name in this file (so future readers know what `STRICT_*_GATE=yes` actually enables).
 
