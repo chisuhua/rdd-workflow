@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-21T07:00:43.182182+00:00",
-  "corpus_count": 388,
+  "generated_at": "2026-12-21T11:46:01.604592+00:00",
+  "corpus_count": 390,
   "shape_labels": {
-    "table_row": 2869,
-    "bullet": 13333,
-    "numbered": 1349,
-    "other": 18302
+    "table_row": 2875,
+    "bullet": 13385,
+    "numbered": 1360,
+    "other": 18469
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -2843,6 +2843,15 @@
       },
       "sha256": "d216a0fdc01d74058580303156c5c9090cad58dc25b0aef5d7fc6d171f2db8ff"
     },
+    "p3-archive-status-writeback-gap": {
+      "labels": {
+        "table_row": 0,
+        "bullet": 21,
+        "numbered": 6,
+        "other": 74
+      },
+      "sha256": "1611978a6ae5c75dc8c2b988903320a52a58e5fe906a8ab25e8e40f03410f697"
+    },
     "parallel-oracle-review": {
       "labels": {
         "table_row": 0,
@@ -3391,6 +3400,15 @@
         "other": 15
       },
       "sha256": "d8c88ac012b64a5008b64f1db4acf9e20a220ff7648d68ff6ee2f17814d383ed"
+    },
+    "verdict-cache-ac-text-fingerprint": {
+      "labels": {
+        "table_row": 6,
+        "bullet": 31,
+        "numbered": 5,
+        "other": 93
+      },
+      "sha256": "9ab3a140ace4258a6ce5939bf0a9ad540a0757456961a045c54835bf6e8fec2c"
     },
     "verifier-archive-gate-clarification": {
       "labels": {
