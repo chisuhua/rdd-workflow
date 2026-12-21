@@ -334,6 +334,8 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [fix-phase2-5-review-noninteractive](improvements/fix-phase2-5-review-noninteractive.md) | P3 | 2026-12-18 | 已实施 |
+| [fix-iteration-tasks-snapshot-midflow](improvements/fix-iteration-tasks-snapshot-midflow.md) | P3 | 2026-12-18 | 已实施 |
 | [fix-worktree-merge-untracked-p0p1-artifacts](improvements/fix-worktree-merge-untracked-p0p1-artifacts.md) | P2 | 2026-12-18 | 已实施 |
 | [fix-archive-gate-role-switch-guidance](improvements/fix-archive-gate-role-switch-guidance.md) | P2 | 2026-12-18 | 已实施 |
 | [fix-roadmap-reindex-fix-hint](improvements/fix-roadmap-reindex-fix-hint.md) | P2 | 2026-12-18 | 已实施 |
