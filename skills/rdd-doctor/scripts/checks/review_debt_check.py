@@ -38,12 +38,7 @@ if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
 from doctor_render import Finding, Severity
-from _lib.review_debt_checker import _TODO_PATTERN  # noqa: E402
-
-
-_TICKETED_PATTERN = re.compile(
-    r"\b(?:TODO|FIXME|HACK|WORKAROUND)\s*\(\s*[a-zA-Z][\w-]*-\d+\s*\)"
-)
+from _lib.review_debt_checker import _TICKETED_PATTERN, _TODO_PATTERN  # noqa: E402
 _SCAN_EXTENSIONS = (".py", ".sh", ".bats")
 _SKIP_TOP_DIRS = (".rddf", "node_modules", "__pycache__", ".git",
                    "third_party", "vendor", "external")
