@@ -15,7 +15,7 @@
 
 无。本 change 没有引入任何需要后续实现的 `TODO/FIXME/HACK/WORKAROUND`。
 
-## 顺带暴露的设计缺口（另案，不在本 change 修）
+## 顺带暴露的设计缺口（另案（已登记：debt-record-path-corpus-collision / share-review-debt-exemption-policy），不在本 change 修）
 
 债务门与 doctor 的 `review-debt` 类别面对同一类噪声，但只有 doctor 有豁免策略
 （`tests/**`、`_VOCABULARY_FILES`、`<TODO>` 占位符——见该文件 docstring 的自述：

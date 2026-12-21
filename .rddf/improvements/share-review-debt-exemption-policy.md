@@ -20,7 +20,24 @@ roadmap_ref:
 
 ## 审稿记录
 
-metis 1 轮（2026-12-21，两份合并，本份 1 轮在预算内）。承重结论本会话逐条复核后采纳：
+### 决策回填轮（2026-12-21，不占 metis 预算）
+
+architect 经 oracle + critic 双审在 `ADR-0014` 决策 6 里裁了两条，本稿据此改三处：
+
+1. **动作 5 原写法自相矛盾**（oracle 与 critic 都点到，我复核确认）：它把「豁免条目不得指向生产源码」
+   同时施加于 `.rddf/review-debt-exemptions.txt` **与** `_VOCABULARY_FILES`，而后者现存 6 个键
+   **6/6 全是生产路径**（实测 `review_debt_check.py:56-63`）⇒ 该结构测试上线即红。
+   已改为**分级授权**：禁令只落仓级逃生舱；代码级词表改受「非空 reason + stale 清扫 + 变更走评审」约束。
+2. **动作 4 的「需 architect 批准」已失效**：决策 6 边界 2 明确**保留输入面差异并文档化**，
+   理由（统一会把 ADR-0027 语言集拖进 advisory 全仓扫或砍窄门覆盖面）已写进该条。
+3. **补两条 AC**：stale 清扫的可判反证、以及「同一动作写进词表合法、写进豁免清单即红」的分级不串味断言。
+
+`phase2_5_review.sh` 是否该进词表，本会话按 critic 的判据自验过：其 2 处命中确为门自身的阻断文案与
+解释注释，与既有条目 `"…review_debt_check.py": "this check itself"` 同类同因 ⇒ 判为正当归类。
+**未再跑 metis**（该 improvement 预算总计 1 轮已用尽；本轮判据引自已双审的 ADR 文本）。
+⚠ 改动量超原文件 1/3 ⇒ 若要补审需你明确批准。
+
+### metis 第 1 轮（2026-12-21，两份合并，本份 1 轮在预算内）
 
 - **采纳 P0（AC-1 的「0」是愿望不是断言）**：实测 wire diff 重放应为 **2**，不是 0——
   `skills/rdd-doctor/scripts/checks/review_debt_check.py` 的 `_VOCABULARY_FILES` 只有 6 项，
@@ -96,10 +113,20 @@ checker 自身 8 + `phase2_5_review.sh` 文案 2，**真实待办 0**。doctor �
 4. **允许差异表**：把两侧**故意不同**的东西写进 `docs/architecture/improvement-check-mechanisms.md`
    （扫描语言集合、skip 目录集合、`vendor_dirs`、stale-exemption 报告、扫描根），
    并配一条结构测试断言该表存在且列出上述五维。
-   ⚠ 本项**不**统一这些差异——统一属扩大范围，需 architect 批准。
-5. **机制性防线（把 MUST NOT 变可判）**：新增测试断言 `.rddf/review-debt-exemptions.txt` 与
-   `_VOCABULARY_FILES` 的条目**不得**匹配生产源码前缀（`_lib/`、`skills/`、`src/`）——
-   词表是例外（它按定义指向特定文件且必须带 reason），仓级豁免清单只允许指向依赖/生成目录。
+   差异**保留不统一**——已由 `ADR-0014` 决策 6 边界 2 裁决：语言集合（18 种 per `ADR-0027` vs
+   doctor 的 `.py/.sh/.bats`）与扫描根（diff 限定 vs 全仓 + `vendor_dirs`）属**输入面契约差异**，
+   统一只会把 ADR-0027 的语言集拖进 advisory 全仓扫、或砍窄门的覆盖面；真正的漂移是
+   「判定谓词两份实现」，恰由动作 1 上治疗。
+5. **机制性防线（把 MUST NOT 变可判，且不自相矛盾）**：防线按**两类不同权限**分级——原稿把路径禁令
+   同时施加于词表是错的（`_VOCABULARY_FILES` 现存 6 个键 **6/6 全是生产路径**，那样写测试上线即红）：
+   - **仓级豁免清单** `.rddf/review-debt-exemptions.txt`（用户逃生舱）：断言条目**不得**指向检查机械
+     自身（`_lib/`、`skills/rdd-builder/`、`skills/rdd-doctor/`），并沿用 `_is_valid_exemption` 的
+     fail-closed（绝对路径 / `\` / `..` 判无效）；
+   - **代码级词表** `_VOCABULARY_FILES`（按定义指向生产源码）：**不设**路径禁令，改三条不变量——
+     (i) 每条携带非空 reason（既有结构测试保留，断言对象改为 `_lib`）；(ii) **stale 清扫**：
+     条目所指文件若已不含词表字样 ⇒ 报「可清理」，复用 `review_debt_check.py:191-202` 的
+     stale-exemption 同型机制；(iii) 词表变更即代码 diff，走评审可见，不得静默生效。
+   「为让 `found_count` 归零而走捷径」的判据因此落在逃生舱上，而不是落在它要保护的分类词表上。
 6. 本仓创建 `.rddf/review-debt-exemptions.txt`（仅注释头 + 说明），路径已在 layout manifest 注册
    （`_lib/core/rddf_layout.py` 的 `review-debt-exemptions.txt` 条目、`docs/architecture/rddf-layout.md`）
    ⇒ **无需新增布局条目**。豁免文件的**读根钉为 `debt_root`**（与债务记录同根，避免双根不同步）。
@@ -128,6 +155,10 @@ checker 自身 8 + `phase2_5_review.sh` 文案 2，**真实待办 0**。doctor �
       `def _load_exemptions` / `def _is_valid_exemption` / `^_VOCABULARY_FILES =`；
       `_lib/review_debt_checker` 为这些符号的定义处
 - [ ] **reason 约束迁移**：原「每条词表必须带非空 reason」的结构测试断言对象改为 `_lib` 且仍有效（不得删测试）
+- [ ] **stale 清扫生效**：把某词表条目指向一个**已不含**任何 TODO 字样的文件 ⇒ 门/doctor 报「条目可清理」
+      （复用 `review_debt_check.py:191-202` 同型机制）；这正是「条目是否为变绿而塞」的可判反证
+- [ ] **分级不串味**：把生产源码路径写进 `_VOCABULARY_FILES` ⇒ 合法（须带 reason）；写进
+      `.rddf/review-debt-exemptions.txt` ⇒ 结构测试红。两个方向各一条断言，防止把禁令错施加到词表上
 - [ ] `bats tests/integration/test_ship_review_phase25_helper.bats` 8/8 不回归；`./test.sh --gates` 绿；
       `./test.sh --quick` 绿（含 `test_generate_full_proposal_corpus`，防语料再次漂移）
 
