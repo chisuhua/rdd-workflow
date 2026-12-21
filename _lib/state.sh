@@ -504,6 +504,13 @@ PYEOF
 # Path 2 exists because path 1 can never fire for those proposals: without
 # an openspec change there is no archive directory to match.
 #
+# A third, **read-only** path reports what neither of the two can fix:
+# an archived change whose improvement is not terminal and whose ledger has
+# no row at all. The sweep never writes that improvement's `状态` — the
+# write side is the P3 archive write-back (or `rddf migrate-improvement-status
+# --apply`); the sweep only makes the gap visible
+# (`SWEEP_UNREGISTERED_TERMINAL`).
+#
 # Idempotent: safe to run repeatedly.
 sweep_implemented_proposals() {
   local project_root="$1"
@@ -644,6 +651,110 @@ for f in sorted(imp_dir.glob("*.md")):
     dates = DATE_RE.findall(raw)
     date = dates[-1] if dates else ""
     print(f"{name}|{priority}|{date}|{action}")
+PYEOF
+  )
+
+  # --- Path 3: 诊断 —— 已归档但 improvement 非终态、且账本无任何行 ---------
+  # 只读：补账器**不得**改写 improvement 的 `状态`
+  # （objective-proposal-lifecycle-truth §5 反例 + migrate_improvement_status_cmd.py
+  #  的只读安全契约：默认只读、`--apply` 才写）。这里只报一条**可机读**提示，
+  # 指向真正的写侧（P3 归档路径的写回步 / `rddf migrate-improvement-status --apply`）。
+  while IFS='|' read -r _sweep_imp_name _sweep_change; do
+    [ -z "$_sweep_imp_name" ] && continue
+    echo "  ⚠  SWEEP_UNREGISTERED_TERMINAL: $_sweep_imp_name — 已归档（change: $_sweep_change）但 状态 非终态且账本无任何行（未写回状态：补账器只读）"
+  done < <(
+    PROJECT_ROOT="$project_root" APPROVED_FILE="$approved_file" LIB_DIR="$lib_dir" \
+    python3 << 'PYEOF' 2>/dev/null
+import importlib.util
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+root = Path(os.environ["PROJECT_ROOT"])
+approved = Path(os.environ["APPROVED_FILE"])
+lib_dir = Path(os.environ["LIB_DIR"])
+
+status_mod = lib_dir / "dashboard" / "improvement_status.py"
+if not status_mod.is_file():
+    sys.exit(0)
+spec = importlib.util.spec_from_file_location("_improvement_status", status_mod)
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+classify = mod.classify_improvement_status
+
+try:
+    import yaml
+except ImportError:
+    sys.exit(0)
+
+try:
+    text = approved.read_text(encoding="utf-8")
+except Exception:
+    text = ""
+
+ROW_RE = re.compile(r"\|\s*\[([^\]]+)\]\([^)]+\.md\)")
+if "## 已实施" in text:
+    pending_text, implemented_text = text.split("## 已实施", 1)
+else:
+    pending_text, implemented_text = text, ""
+ledger_names = {m.group(1) for m in ROW_RE.finditer(pending_text)}
+ledger_names |= {m.group(1) for m in ROW_RE.finditer(implemented_text)}
+
+archive_dir = root / "openspec" / "changes" / "archive"
+if not archive_dir.is_dir():
+    sys.exit(0)
+
+imp_dir = root / ".rddf" / "improvements"
+
+for entry in sorted(os.listdir(archive_dir)):
+    m = re.match(r"\d{4}-\d{2}-\d{2}-(.+)", entry)
+    if not m:
+        continue
+    change = m.group(1)
+
+    # improvement name: handoff first, change name fallback (same order as
+    # _lib/archive.sh's file-presence guard — ADR-0065 Decision 2).
+    imp_name = change
+    try:
+        handoff = json.loads(
+            (root / ".rddf" / "state" / "builder" / f"{change}.json").read_text(encoding="utf-8"))
+        imp_name = (handoff or {}).get("improvement_name") or change
+    except Exception:
+        pass
+
+    if imp_name in ledger_names:
+        continue
+
+    f = imp_dir / f"{imp_name}.md"
+    if not f.is_file():
+        continue
+    try:
+        content = f.read_text(encoding="utf-8")
+    except Exception:
+        continue
+    if not content.startswith("---\n"):
+        continue
+    end = content.find("\n---", 4)
+    if end == -1:
+        continue
+    try:
+        meta = yaml.safe_load(content[4:end])
+    except Exception:
+        continue
+    if not isinstance(meta, dict):
+        continue
+    raw = meta.get("状态") or meta.get("status") or ""
+    if not isinstance(raw, str) or not raw.strip():
+        continue
+    try:
+        terminal, _label = classify(raw)
+    except Exception:
+        continue
+    if terminal:
+        continue
+    print(f"{imp_name}|{change}")
 PYEOF
   )
 

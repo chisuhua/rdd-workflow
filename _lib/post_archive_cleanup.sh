@@ -21,7 +21,11 @@
 #   DRY_RUN_POST_ARCHIVE_CLEANUP=yes     — echo actions instead of running git
 #
 # Exit codes:
-#   0 — always (idempotent / non-blocking)
+#   0 — always (idempotent / non-blocking), except:
+#   2 — the improvement 状态 write-back failed. The archive itself is NOT
+#       rolled back (it already happened and is irreversible), but the step
+#       is NOT complete: bookkeeping success is a precondition of "done"
+#       (same semantics as quick_closeout.sh's outcome receipt).
 #
 # Root causes this hook fixes (see .rddf/improvements/post-archive-cleanup-hook.md
 # and fix-proposal-approved-sync.md):
@@ -60,6 +64,86 @@ _matches_prefix() {
     esac
   done
   return 1
+}
+
+# ---------------------------------------------------------------- improvement 状态写回
+# P3 归档成功后，源 improvement 的 `状态` 必须是终态 —— 否则「change 已归档、
+# 提案账本仍说待审查」的矛盾会在每一次归档复发（实测 1/456 个归档 change）。
+#
+# 复用 `_lib/cli/migrate_improvement_status_cmd.py::apply_terminal_status`
+# （与 rdd-quick 收尾步同一函数 = 单一实现），**不**新写第二份终态写入逻辑。
+#
+# 名字解析顺序复用 `_lib/archive.sh` 的 file-presence guard（ADR-0065 Decision 2：
+# 一个 improvement 可派生多个 change）：builder handoff 的 improvement_name
+# → change 名回落 → 找不到就显式报出来。
+#
+# 退出码：0 = 已写入 / 已是终态 / 无 improvement 文件（显式提示）；
+#         2 = 写回失败（记账未完成 ⇒ 该步不算完成）。
+_pac_writeback_improvement_status() {
+  local project_root="${1:-}" change_name="${2:-}"
+  [ -n "$project_root" ] && [ -n "$change_name" ] || return 0
+
+  # `_lib/` lives in the PACKAGE root in a user project
+  # (~/.agents/skills/rdd-workflow/_lib), not in the project root ⇒ the
+  # package root has to be on sys.path for the single implementation.
+  local _pac_pkg_root
+  _pac_pkg_root="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." 2>/dev/null && pwd -P)"
+
+  PAC_ROOT="$project_root" PAC_CHANGE="$change_name" PAC_PKG_ROOT="$_pac_pkg_root" \
+  python3 - <<'PYEOF'
+import os
+import sys
+
+root = os.environ["PAC_ROOT"]
+change = os.environ["PAC_CHANGE"]
+pkg_root = os.environ.get("PAC_PKG_ROOT") or ""
+
+for path in (pkg_root, root):
+    if path and path not in sys.path:
+        sys.path.insert(0, path)
+
+try:
+    from _lib.builder_handoff import read_builder_handoff
+    from _lib.cli.migrate_improvement_status_cmd import apply_terminal_status
+except Exception as exc:  # noqa: BLE001 - the step must fail loudly, not silently
+    print(f"❌ post_archive_cleanup: cannot load the improvement-status writer: {exc}",
+          file=sys.stderr)
+    raise SystemExit(2)
+
+# --- name resolution (same order as _lib/archive.sh's file-presence guard) ---
+handoff = read_builder_handoff(root, change) or {}
+name = handoff.get("improvement_name") or change
+
+# --- archive date (archive/<yyyy>-<mm>-<dd>-<change>/) ---------------------
+date = ""
+archive_root = os.path.join(root, "openspec", "changes", "archive")
+if os.path.isdir(archive_root):
+    for entry in sorted(os.listdir(archive_root)):
+        if entry.endswith("-" + change):
+            parts = entry.split("-")[:3]
+            if len(parts) == 3:
+                date = "-".join(parts)
+                break
+
+if not date:
+    print(f"⚠  post_archive_cleanup: no archive directory for {change!r} under "
+          f"{archive_root} ⇒ the improvement 状态 write-back was skipped",
+          file=sys.stderr)
+    raise SystemExit(0)
+
+result = apply_terminal_status(root, name, source="archived", date=date)
+if result == "failed":
+    print(f"❌ post_archive_cleanup: could not write the terminal 状态 of improvement "
+          f"{name!r} (change {change!r})", file=sys.stderr)
+    raise SystemExit(2)
+if result == "absent":
+    print(f"⚠  post_archive_cleanup: no improvement file for {name!r} "
+          f"(change {change!r}) ⇒ nothing to mark", file=sys.stderr)
+elif result == "already":
+    print(f"✅ improvement {name} — 状态已是终态（无需写回）")
+else:
+    print(f"✅ improvement {name} — 状态已写回终态（{date} 归档）")
+PYEOF
 }
 
 post_archive_cleanup() {
@@ -200,6 +284,27 @@ post_archive_cleanup() {
   # 由 archive_change 主体 commit 通过 --amend 合并 cleanup stage,
   # 消除每个 archive 多个 commit 的 git history noise。
   # 阶段已 git rm + git add 完成,留给 caller amend。
+
+  # ---------------------------------------------------------------- improvement 状态写回
+  # P3 归档成功 ⇒ 源 improvement 的 `状态` 必须是终态。两条归档路径
+  # （worktree 模式经 archive.sh、lightweight 模式经 phase3_archive.sh）
+  # 都经过本函数 ⇒ 挂在这里 = 一个调用点覆盖两种模式。
+  #
+  # 写回放在残留清理**之后**：写回失败不得连带跳过残留清理（那会让归档
+  # 留下比现在更多的残渣）。写回失败时**不**回滚归档（openspec archive 已
+  # 发生、不可逆），但该步**不算完成**：stderr 显式报错 + 返回非 0
+  # （记账成功才算该步完成，与 quick_closeout 的 outcome 收据同构）。
+  #
+  # 写回改动的 improvement 文件**不**自动 stage：本 hook 的 modified 白名单
+  # （improvement-approved.md / improvement-suggestions.md / roadmap.md）刻意
+  # 不含 `.rddf/improvements/`（内容文件留给作者提交），此处不越权。
+  _pac_writeback_improvement_status "$project_root" "$change_name"
+  local _pac_rc=$?
+  if [ "$_pac_rc" -ne 0 ]; then
+    echo "❌ post_archive_cleanup: improvement 状态写回失败（记账未完成 ⇒ 该步不算完成）" >&2
+    return "$_pac_rc"
+  fi
+
   return 0
 }
 

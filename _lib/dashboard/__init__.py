@@ -583,6 +583,37 @@ def collect(project_root: str) -> DashboardData:
                 f"(re-run sweep_implemented_proposals to fix)"
             )
 
+    # 4. An archived change whose improvement is NOT terminal and whose ledger
+    #    has no row at all. Without this class the gap is invisible: the
+    #    ledger sweep is read-only by contract (it reports, it never writes
+    #    the 状态 field), so an archived change can leave its improvement
+    #    saying 「待审查」 forever.
+    #    Narrowed on purpose: every archived change without a ledger row
+    #    would otherwise be reported (456 of them in this repo) and turn
+    #    `rddf status` into a noise source.
+    ledger_names = {row.name for row in data.approved_proposals}
+    try:
+        improvement_statuses = {
+            entry.get("name", ""): entry.get("status", "")
+            for entry in read_improvement_entries(project_root)
+        }
+    except Exception:
+        improvement_statuses = {}
+    for name in sorted(archive_names):
+        if name in ledger_names:
+            continue
+        raw_status = improvement_statuses.get(name, "")
+        if not isinstance(raw_status, str) or not raw_status.strip():
+            continue
+        terminal, _label = classify_improvement_status(raw_status)
+        if terminal:
+            continue
+        data.divergence_warnings.append(
+            f"openspec/changes/archive/ shows '{name}' archived but "
+            f"improvement-approved.md has no row for it and its 状态 is not "
+            f"terminal (run: rddf migrate-improvement-status --apply)"
+        )
+
     return data
 
 
