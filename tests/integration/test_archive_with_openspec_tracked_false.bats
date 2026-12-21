@@ -184,6 +184,89 @@ EOF
     [[ "$output" == *"STUB_OPENSPEC_ARCHIVE_CALLED"* ]]
 }
 
+@test "archive: BEHAVIORAL openspec_tracked=false → the source improvement's 状态 becomes terminal (zero manual commands)" {
+    # p3-archive-status-writeback-gap: the P3 archive path must write the
+    # terminal 状态 of the source improvement — the change was archived, but
+    # the proposal ledger still said 「待审查」 (measured: 1 of 456 archived
+    # changes). This is the worktree-mode archive, end to end.
+    local change_name="status-writeback-test"
+
+    # The improvement + the ledger row that knows it.
+    mkdir -p .rddf/improvements .rddf/state/builder
+    cat > .rddf/improvements/$change_name.md <<'EOF'
+---
+优先级: P1
+状态: 待审查
+---
+# status-writeback-test
+EOF
+    printf '%s' "{\"improvement_name\": \"$change_name\"}" \
+        > .rddf/state/builder/$change_name.json
+    cat > .rddf/improvement-approved.md <<EOF
+## 已批准提案
+
+| 提案 | 优先级 | 批准时间 | 批准者 |
+|------|--------|----------|--------|
+| [$change_name](improvements/$change_name.md) | P1 | 2026-09-01 | 已批准 |
+
+## 已实施
+
+| 提案 | 优先级 | 完成时间 | 状态 |
+|------|--------|----------|------|
+EOF
+
+    mkdir -p openspec/changes/$change_name
+    echo "# proposal" > openspec/changes/$change_name/proposal.md
+    cat > openspec/changes/$change_name/tasks.md <<'EOF'
+# Tasks
+- [x] task 1
+EOF
+    git add openspec/
+    git commit -q -m "seed change"
+
+    mkdir -p .rddf
+    cat > .rddf/project.yaml <<'EOF'
+git:
+  openspec_tracked: false
+EOF
+    git add .rddf/project.yaml
+    git commit -q -m "add project.yaml"
+
+    mkdir -p "$TEST_TMP/.rddf/wt"
+    git worktree add -q -b "openspec/$change_name" "$TEST_TMP/.rddf/wt/$change_name" main
+    (
+        cd "$TEST_TMP/.rddf/wt/$change_name"
+        echo "y" > y.txt
+        git add y.txt && git commit -q -m "change work"
+    )
+    git merge -q --no-ff "openspec/$change_name" -m "merge: change work"
+
+    setup_openspec_stub
+
+    source "$REPO_ROOT/_lib/archive.sh"
+    check_worktree_commits() { return 0; }
+    archive_gate_check() { return 0; }
+    export -f check_worktree_commits archive_gate_check
+
+    run archive_change "$change_name"
+    [ "$status" -eq 0 ]
+
+    # zero manual commands: the improvement's own 状态 is terminal now
+    run grep -F "已完成并归档" ".rddf/improvements/$change_name.md"
+    [ "$status" -eq 0 ]
+    # … and the date comes from the archive dir (never invented)
+    run grep -F "2026-09-10" ".rddf/improvements/$change_name.md"
+    [ "$status" -eq 0 ]
+
+    # the ledger row moved to the 已实施 section
+    run python3 -c "
+text = open('.rddf/improvement-approved.md').read()
+impl = text.split('## 已实施', 1)[1]
+print('IN_IMPLEMENTED' if '$change_name' in impl else 'NOT_IN_IMPLEMENTED')
+"
+    [ "$output" = "IN_IMPLEMENTED" ]
+}
+
 @test "archive: BEHAVIORAL openspec_tracked=false + UNMERGED branch → refused (ADR-0061)" {
     local change_name="unmerged-test"
 
