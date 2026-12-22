@@ -4,7 +4,7 @@
 阶段: phase-4
 分类: ux
 类型: feat
-状态: "待审查（2026-12-22 · planner 按 metis 第 1 轮重写：合并 AC 段 / 选定只读派生方案 / 钉死可机判 AC）"
+状态: "已批准（2026-12-22 · planner 审查通过 + 修订（metis 1 轮全采纳：合并 AC 段 / 只读派生方案 / 可机判 AC；批准时修 AC-1/AC-4 冲突：pair.json 缺失不再算 stale 信号，与 fail-open 一致）· metis 真审查 1 轮）"
 主题: delegate 会话生命周期
 依赖: ADR-0064
 roadmap_ref:
@@ -55,7 +55,7 @@ roadmap_ref:
 
 **In Scope**:
 
-- **只读派生** `stale-delegate` 检测（不写 `sessions.json`），判据钉死为两条可观测信号（二选一命中即 stale）：
+- **只读派生** `stale-delegate` 检测（不写 `sessions.json`），判据钉死为两条可观测信号（二选一命中即 stale；对应文件不可读时该信号不成立，见 AC-4）：
   1. `pair.json` 该 `work_root` **无匹配该 `execution_session_id` 的占槽条目**（占槽 = `state ∈ {"dispatching", "active"}`，
      `_commands.py` 的 `_SLOT_OCCUPYING_STATES`，`:31`），**或**
   2. `ledger.jsonl` 存在该 `execution_session_id`（ledger 字段 `backend_session_id`）的**终端 outcome**
@@ -100,10 +100,10 @@ roadmap_ref:
 
 ## Acceptance
 
-- [ ] **AC-1（可机判的可见状态）**：给定 `sessions.json` 含 `execution_scope: "delegate"` 且 `state: "active"` 的记录，且（a）`pair.json` 该 `work_root` 无匹配该 `execution_session_id` 的占槽条目（或无 pair.json），**或**（b）`ledger.jsonl` 有该 `execution_session_id` 的非空 `outcome` ⇒ `rddf sessions show <id>` 输出含 `effective_state: stale-delegate`、`rddf sessions list` 对应行 STATE 显示 `STALE`；对称地，正常 delegate（pair 占槽匹配 或 ledger 无终端 outcome）不得显示 stale 标记
+- [ ] **AC-1（可机判的可见状态）**：给定 `sessions.json` 含 `execution_scope: "delegate"` 且 `state: "active"` 的记录，且（a）`pair.json` **存在**且该 `work_root` 无匹配该 `execution_session_id` 的占槽条目，**或**（b）`ledger.jsonl` 存在该 `execution_session_id` 的非空 `outcome` ⇒ `rddf sessions show <id>` 输出含 `effective_state: stale-delegate`、`rddf sessions list` 对应行 STATE 显示 `STALE`；对称地，正常 delegate（pair 占槽匹配 且 ledger 无终端 outcome）不得显示 stale 标记
 - [ ] **AC-2（gc 行为钉死，不接受「跳过」通配）**：`rddf sessions gc` 对 stale-delegate 记录**只报告不改 state**（输出含计数行 `stale delegate sessions: N`），rc 0；**不得**转 `orphaned`、不得删除、不得改写 `sessions.json`
 - [ ] **AC-3（V-7 / ADR-0064 D4 不回归）**：`execution_scope: "delegate"` 记录即使 `last_heartbeat` 超过 kind 阈值，经 `check_heartbeat_timeouts` / `rddf sessions gc` 后仍为 `state == "active"`（`execution_scope == "local"` 照常转 `orphaned`）；既有 V-7 用例不回归
-- [ ] **AC-4（fail-open）**：`pair.json` / `ledger.jsonl` 缺失或损坏（坏 JSON / 坏行）⇒ 不得把任何 delegate 记录判为 stale-delegate
+- [ ] **AC-4（fail-open）**：`pair.json` 缺失或损坏 ⇒ 信号 (a) 不成立；`ledger.jsonl` 缺失或损坏（坏行按行跳过）⇒ 信号 (b) 不成立；两信号均不成立时不得把任何 delegate 记录判为 stale-delegate（不得仅因文件缺失判 stale）
 - [ ] **AC-5（只读契约）**：`rddf sessions list` / `show` 运行前后 `sessions.json` 字节（sha256）不变
 - [ ] **AC-6（回归测试与夹具）**：新增单测覆盖异常终止模拟（sessions.json delegate active + pair.json 非占槽/缺失 + ledger 终端 outcome）→ list/show 派生状态；边界用例：pair 条目 `idle` 残留、pair active 长任务（不得误判）、缺失 pair、旧记录无 `execution_scope`（归一化默认 `local`）、worktree stateRoot（`RDDF_STATE_ROOT`）、坏 JSONL、多 delegate 记录按 `execution_session_id` 匹配；既有 sessions 清理测试不回归
 - [ ] **AC-7（门）**：`python3 -m pytest tests/unit/test_rddf_session.py -q`（含新增）、既有 sessions bats、`./test.sh --gates` 全绿；改本 improvement 正文须同 commit 刷新语料快照（`python3 tests/fixtures/refresh_proposals_corpus_snapshot.py`，`python3 -m pytest tests/unit/test_generate_full_proposal_corpus.py -q` 绿）
