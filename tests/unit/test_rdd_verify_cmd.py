@@ -500,6 +500,74 @@ def test_hook_runner_table_style_ac_ids_preserved(tmp_path):
     assert [v["ac_id"] for v in result["verdict"]] == ["AC-2", "AC-4"]
 
 
+def test_hook_runner_proposal_missing_yields_empty_verdict(tmp_path):
+    """No proposal ⇒ parse_acs yields []; _hook_runner emits no verdict items."""
+    from _lib.cli.rdd_verify_cmd import _hook_runner
+    _write_hook(tmp_path, 0)
+    result = _hook_runner("ch-missing-proposal", tmp_path)
+    assert result["exit_code"] == 0
+    assert result["verdict"] == []
+
+
+def test_hook_runner_timeout_maps_to_error(tmp_path, monkeypatch):
+    """Timeout (subprocess.TimeoutExpired) → error verdict dict (exit 3)."""
+    import subprocess
+    from _lib.cli.rdd_verify_cmd import _hook_runner
+    import _lib.verifier.hook_runner as hook_runner_mod
+    _write_hook(tmp_path, 0)
+
+    def raise_timeout(*args, **kwargs):
+        raise subprocess.TimeoutExpired(cmd=["verify_change.sh"], timeout=1)
+
+    monkeypatch.setattr(hook_runner_mod.subprocess, "run", raise_timeout)
+    result = _hook_runner("ch-timeout", tmp_path)
+    assert result["exit_code"] == 3
+    assert result["verdict"] == []
+    assert "error" in result
+
+
+def test_run_one_change_hook_zero_ac_exit1_is_pending(tmp_path):
+    """0-AC proposal + hook exit 1 → pending (D7), never failed."""
+    from _lib.cli.rdd_verify_cmd import _hook_runner
+    from _lib.verifier.cache import verdict_cache_path
+    _commit_branch(tmp_path, "ch-zeroac")
+    d = tmp_path / "openspec" / "changes" / "ch-zeroac"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "proposal.md").write_text("# no acceptance section\n", encoding="utf-8")
+    tools = tmp_path / "tools"
+    tools.mkdir()
+    hook = tools / "verify_change.sh"
+    hook.write_text("#!/bin/sh\nexit 1\n")
+    hook.chmod(0o755)
+    _setup_state(tmp_path, [{"name": "ch-zeroac", "status": "completed",
+                              "tasks_done": 1, "tasks_total": 1}])
+    result = run_one_change(tmp_path, "ch-zeroac", _hook_runner)
+    assert result["state"] == "pending"
+    assert not verdict_cache_path(tmp_path, "ch-zeroac").exists()
+
+
+def test_run_one_change_hook_second_call_hits_cache(tmp_path):
+    """Second rdd-verify call reuses the cache and does not re-run the hook."""
+    from _lib.cli.rdd_verify_cmd import _hook_runner
+    _commit_branch(tmp_path, "ch-hcache")
+    d = tmp_path / "openspec" / "changes" / "ch-hcache"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "proposal.md").write_text("## Acceptance\n- [ ] AC one\n", encoding="utf-8")
+    tools = tmp_path / "tools"
+    tools.mkdir()
+    hook = tools / "verify_change.sh"
+    hook.write_text("#!/bin/sh\nexit 0\n")
+    hook.chmod(0o755)
+    _setup_state(tmp_path, [{"name": "ch-hcache", "status": "completed",
+                              "tasks_done": 1, "tasks_total": 1}])
+    first = run_one_change(tmp_path, "ch-hcache", _hook_runner)
+    assert first["state"] == "passed"
+    # Flip the hook to fail: a cache hit must keep the previous passed verdict.
+    hook.write_text("#!/bin/sh\nexit 1\n")
+    second = run_one_change(tmp_path, "ch-hcache", _hook_runner)
+    assert second["state"] == "passed"
+
+
 def test_hook_runner_path_outside_tools_raises(tmp_path):
     """Hook path outside tools/ must raise HookPathError (security whitelist)."""
     import pytest
