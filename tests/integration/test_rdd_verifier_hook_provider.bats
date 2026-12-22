@@ -58,31 +58,49 @@ EOF
     chmod +x tools/verify_change.sh
 }
 
-@test "hook-provider: exit 0 → rdd-verify rc 0" {
+@test "hook-provider: exit 0 → rdd-verify rc 0 (passed, cache covers ACs)" {
     _make_hook 0
+    printf '# test-change\n\n## Acceptance\n\n- [ ] AC one\n- [ ] AC two\n' > openspec/changes/test-change/proposal.md
     cat > .rddf/project.yaml <<'EOF'
 verification:
   provider: hook
 EOF
     run python3 "$REPO_ROOT/_lib/cli/rdd_verify_cmd.py"
     [ "$status" -eq 0 ]
+    cache=".rddf/state/verifier/.ac-verdict-test-change.json"
+    [ -f "$cache" ]
+    python3 -c "
+import json
+d = json.load(open('$cache'))
+assert d['verification_state'] == 'passed', d.get('verification_state')
+assert [v['ac_id'] for v in d['verdict']] == ['AC-1', 'AC-2'], [v['ac_id'] for v in d['verdict']]
+assert all(v['status'] == 'pass' for v in d['verdict'])
+"
 }
 
-@test "hook-provider: exit 1 → rdd-verify rc 1 (failed)" {
+@test "hook-provider: exit 1 → rdd-verify rc 1 (failed, cache covers all ACs)" {
     _make_hook 1
     # D7 (ADR-0068): a 0-AC proposal now resolves to pending before the hook
     # verdict is mapped, so give this fixture an Acceptance section to exercise
     # the exit-code → verdict mapping.
-    printf '# test-change\n\n## Acceptance\n\n- [ ] AC-1: hook exit code surfaces\n' > openspec/changes/test-change/proposal.md
+    printf '# test-change\n\n## Acceptance\n\n- [ ] AC-1: hook exit code surfaces\n- [ ] AC-2: second\n' > openspec/changes/test-change/proposal.md
     cat > .rddf/project.yaml <<'EOF'
 verification:
   provider: hook
 EOF
     run python3 "$REPO_ROOT/_lib/cli/rdd_verify_cmd.py"
     [ "$status" -eq 1 ]
+    cache=".rddf/state/verifier/.ac-verdict-test-change.json"
+    [ -f "$cache" ]
+    python3 -c "
+import json
+d = json.load(open('$cache'))
+assert d['verification_state'] == 'failed', d.get('verification_state')
+assert sorted(d['failed_acs']) == ['AC-1', 'AC-2'], d['failed_acs']
+"
 }
 
-@test "hook-provider: exit 2 → rdd-verify rc 3 (error)" {
+@test "hook-provider: exit 2 → rdd-verify rc 3 (error, no cache)" {
     _make_hook 2
     # D7 (ADR-0068): see the exit-1 case — AC section required to reach mapping.
     printf '# test-change\n\n## Acceptance\n\n- [ ] AC-1: hook exit code surfaces\n' > openspec/changes/test-change/proposal.md
@@ -92,16 +110,30 @@ verification:
 EOF
     run python3 "$REPO_ROOT/_lib/cli/rdd_verify_cmd.py"
     [ "$status" -eq 3 ]
+    [ ! -f ".rddf/state/verifier/.ac-verdict-test-change.json" ]
 }
 
-@test "hook-provider: missing tools/verify_change.sh → rc 0 (skipped = backward compat)" {
+@test "hook-provider: missing tools/verify_change.sh → rc 0 (skipped = pending, no cache)" {
     # No tools/ directory; hook path missing
+    printf '# test-change\n\n## Acceptance\n\n- [ ] AC one\n' > openspec/changes/test-change/proposal.md
     cat > .rddf/project.yaml <<'EOF'
 verification:
   provider: hook
 EOF
     run python3 "$REPO_ROOT/_lib/cli/rdd_verify_cmd.py"
     [ "$status" -eq 0 ]
+    [ ! -f ".rddf/state/verifier/.ac-verdict-test-change.json" ]
+}
+
+@test "hook-provider: 0-AC proposal stays pending (D7 fail-closed, no cache)" {
+    _make_hook 0
+    cat > .rddf/project.yaml <<'EOF'
+verification:
+  provider: hook
+EOF
+    run python3 "$REPO_ROOT/_lib/cli/rdd_verify_cmd.py"
+    [ "$status" -eq 0 ]
+    [ ! -f ".rddf/state/verifier/.ac-verdict-test-change.json" ]
 }
 
 @test "hook-provider: hook script outside tools/ rejected (security whitelist)" {
