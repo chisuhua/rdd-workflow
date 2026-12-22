@@ -90,8 +90,9 @@ _lib/cli/rdd_verify_cmd.py:437-445  无 --force / --fresh
 护栏优先——缺了就会把诊断缺陷换成生产事故：
 
 - [ ] **风暴护栏（三条必须同时成立）**：(i) 无 `ac_fingerprint` 的旧 v2 cache ⇒ fresh 判定退化为
-      「tip 相等」且**零新增告警**；(ii) **不** bump `schema_version`
-      （`read_verdict_cache` 对 `!=2` 是 fail-closed 返回 None，一 bump 就是自造全量 stale）；
+      「tip 相等」且**零新增告警**；(ii) **本 change 不** bump `schema_version`（落地时保持 2；后续
+      `align-gate-at-archive` 按 ADR-0068 D7 为 `ac_source` 将写入 schema 升到 3，v2 仍可读；
+      `read_verdict_cache` 对未知版本 fail-closed 返回 None，一 bump 就是自造全量 stale）；
       (iii) 回归断言：在 `openspec_tracked=false` 仓里放入无指纹旧 cache，
       `check_archive_readiness` 的 ready 结果集合前后**完全不变**
 - [ ] **不被 pending 反噬**：判 stale 会走 staging，而 `rdd_verify_cmd.py:272-283` 会把 registry 写成
