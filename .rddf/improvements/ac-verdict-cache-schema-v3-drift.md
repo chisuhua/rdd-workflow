@@ -5,7 +5,7 @@ priority: P2
 阶段: phase-2
 分类: quality-gate
 类型: bugfix
-状态: "已批准（2026-12-22 · planner 审查通过 + 修订（metis 1 轮全采纳：顶层 version 恒 v1 / properties.version+schema_version→3 / schema 只描述 v3 写格式 / 既有 schema 单测改写入 scope / verification_state 按代码实际值 / 登记行 + 快照刷新）· metis 真审查 1 轮）"
+状态: "✅ **已完成并归档**（2026-12-22 归档） · 原记录：已批准（2026-12-22 · planner 审查通过 + 修订（metis 1 轮全采纳：顶层 version 恒 v1 / properties.version+schema_version→3 / schema 只描述 v3 写格式 / 既有 schema 单测改写入 scope / verification_state 按代码实际值 / 登记行 + 快照刷新）· metis 真审查 1 轮）"
 生成时间: 2026-12-22
 主题: 阶段步骤化执行
 依赖: ADR-0068, ADR-0034
