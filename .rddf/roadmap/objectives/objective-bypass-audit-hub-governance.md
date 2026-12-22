@@ -2,8 +2,8 @@
 id: objective-bypass-audit-hub-governance
 status: deferred
 created: 2026-09-22
-last_revised: 2026-09-22
-review_by: 2026-12-21
+last_revised: 2026-12-22
+review_by: 2027-03-22
 owner: rdd-planner
 priority: P2
 manual_deps: []
@@ -60,3 +60,4 @@ N/A — objective 维持 v3.2 deferred 决策（per `feat-fix-archive-gaps-v2` �
 |--------|------|------|---------------|------|
 | sprint-2026-09 | deferral-rationale | 维持 v3.2 deferred 决策（per feat-fix-archive-gaps-v2 §22） | 推迟至 hub-federation 立项后激活 | 跨 sprint 治理依赖 |
 | sprint-2026-09 | sprint-review | objective 创建 | — | PoC #1 for add-objective-tracking |
+| sprint-2026-12 | sprint-review | review_by 过期复核（2026-12-22）：维持 deferred 决策，hub-federation 立项窗口未到 | 续期 review_by → 2027-03-22（状态保持 deferred） | 用户裁决续期；doctor objective-lifecycle 的 grace exceeded 告警消除 |

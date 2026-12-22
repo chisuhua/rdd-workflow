@@ -1,8 +1,8 @@
 ---
 id: objective-onboard-new-skill
-status: active
+status: completed
 created: 2026-09-22
-last_revised: 2026-12-07
+last_revised: 2026-12-22
 review_by: 2026-12-21
 owner: rdd-planner
 priority: P1
@@ -20,9 +20,9 @@ rdd-workflow 当前有 27+ skills（per AGENTS.md "目录结构" 段），但新
 - 新增 1 个 skill 平均时长 ≤ 30 分钟（含 INSTALL + proposal + 第一次跑通）
 - 新增 skill 自动注册到 `install.sh` 全局安装清单
 - 完成判据（done-when）：
-  - [ ] `skill_use("add-skill-onboarding")` 一句话入口可调用
-  - [ ] 自动生成 `.rddf/improvements/<skill-name>.md` 5 段草稿（template + 当前 best practice）
-  - [ ] 自动跑 `bash skills/<skill>/scripts/install.sh --global` 验证全局可用
+  - [x] `skill_use("add-skill-onboarding")` 一句话入口可调用
+  - [x] 自动生成 `.rddf/improvements/<skill-name>.md` 5 段草稿（template + 当前 best practice）
+  - [x] 自动跑 `bash skills/<skill>/scripts/install.sh --global` 验证全局可用
 
 ## 3. 架构依据
 - **ADR-0028** — role-model（每个 skill 都有 role.boundaries）
@@ -43,9 +43,9 @@ rdd-workflow 当前有 27+ skills（per AGENTS.md "目录结构" 段），但新
 
 ### 9.2 Go / No-Go Decision Gate
 - **Go 判据**（全部 3 条 → 转 completed）：
-  - [ ] 1 个真实新增 skill 走通 onboarding ritual 端到端
-  - [ ] 平均时长 ≤ 30 分钟（用 stopwatch 测）
-  - [ ] 自动注册到全局安装清单
+  - [x] 1 个真实新增 skill 走通 onboarding ritual 端到端
+  - [x] 平均时长 ≤ 30 分钟（用 stopwatch 测）
+  - [x] 自动注册到全局安装清单
 
 ### 9.3 跨 objective 影响
 - 受此 objective 影响的下游：未来所有 v0.x 实验 skill 的 onboarding 都走此流程
@@ -69,3 +69,4 @@ rdd-workflow 当前有 27+ skills（per AGENTS.md "目录结构" 段），但新
 |--------|------|------|---------------|------|
 | sprint-2026-09 | sprint-review | objective 创建 + DAG snapshot 写入 §9.5 | — | PoC #2 for add-objective-tracking（active 小目标，验证台账 append + 候选填充） |
 | sprint-2026-12 | sprint-review | §10 候选第 1 条已推进：improvement add-skill-onboarding 批准落盘（2026-12-07 · 用户裁决 B2 · metis 第 1 轮 10 阻塞项全闭合 · HARD-GATE 通过 · attach 流程定制层/phase-3） | 进入 rdd-builder P0（openspec proposal 由 rdd-builder 创建；implementation 本身即第一次真实新增 skill ⇒ dogfood 验证 objective Go#1/#3） | objective 的 done-when #1 需要一个真实入口 skill；#3（自动注册到全局安装清单）需 ritual 显式重跑 install.sh --global 才可判定 ⇒ 先立项再实施 |
+| sprint-2026-12 | go-decision | Go 判据 3/3 满足（add-skill-onboarding 已实现并归档为 2026-12-07 目录）：dogfood 端到端 + 实测均值 ≈6–10 分钟（≤30）+ install.sh --global 注册（AC-13） | objective → completed（2026-12-22 用户裁决结项） | doctor objective-lifecycle 的 review_by=2026-12-21 已过期告警随之消除 |
