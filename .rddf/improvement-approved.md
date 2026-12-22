@@ -11,7 +11,6 @@
 
 | 提案 | 优先级 | 批准时间 | 批准者 |
 |------|--------|----------|--------|
-| [fix-hook-provider-verdict-completeness](improvements/fix-hook-provider-verdict-completeness.md) | P2 | 2026-12-22 | 已批准（2026-12-22 · planner 审查通过 + 修订 · metis 1 轮全采纳）—— provider=hook 按 `parse_acs` 扇出每 AC 一条 verdict；skipped→pending（`exit_code=2`）/ error 不写 cache；spec delta + docstring 同步；不接线 `validate_verdict_items` 门 |
 | [ac-verdict-cache-schema-v3-drift](improvements/ac-verdict-cache-schema-v3-drift.md) | P2 | 2026-12-22 | 已批准（2026-12-22 · planner 审查通过 + 修订 · metis 1 轮全采纳）—— schema 对齐 v3 写格式（顶层 `version` 恒 v1 / `properties.version`+`schema_version`→3）；改写既有 schema 单测 + 契约矩阵 + 枚举联动；SKILL `errored` 漂移另案 |
 
 > 2026-12-18：`fix-phase2-5-review-noninteractive`、`fix-iteration-tasks-snapshot-midflow` 已审查批准并于 commit `ca31daaa` 落地（未走 openspec change 归档流程）；条目自本表移出。
@@ -336,6 +335,7 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [fix-hook-provider-verdict-completeness](improvements/fix-hook-provider-verdict-completeness.md) | P2 | 2026-12-22 | 已实施 |
 | [fix-verifier-ac-source-adr-gap](improvements/fix-verifier-ac-source-adr-gap.md) | P1 | 2026-12-22 | 已实施 |
 | [add-test-coverage-baseline-gate](improvements/add-test-coverage-baseline-gate.md) | P2 | 2026-12-22 | 已实施 |
 | [share-review-debt-exemption-policy](improvements/share-review-debt-exemption-policy.md) | P1 | 2026-12-22 | 已实施 |

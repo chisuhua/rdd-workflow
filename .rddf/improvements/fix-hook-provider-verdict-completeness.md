@@ -5,7 +5,7 @@ priority: P2
 阶段: phase-2
 分类: quality-gate
 类型: bugfix
-状态: "已批准（2026-12-22 · planner 审查通过 + 修订（metis 1 轮全采纳：3 处事实措辞纠偏 / spec delta 入 scope / skipped→pending 钉死 exit_code=2 / error 不写 cache / verdict_items 门接线裁决=不接线 / 测试矩阵 + 快照刷新）· metis 真审查 1 轮）"
+状态: "✅ **已完成并归档**（2026-12-22 归档） · 原记录：已批准（2026-12-22 · planner 审查通过 + 修订（metis 1 轮全采纳：3 处事实措辞纠偏 / spec delta 入 scope / skipped→pending 钉死 exit_code=2 / error 不写 cache / verdict_items 门接线裁决=不接线 / 测试矩阵 + 快照刷新）· metis 真审查 1 轮）"
 生成时间: 2026-12-22
 主题: 阶段步骤化执行
 依赖: ADR-0034, ADR-0036, ADR-0045, ADR-0068

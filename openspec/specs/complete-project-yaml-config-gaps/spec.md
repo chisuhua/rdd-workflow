@@ -2,7 +2,9 @@
 
 ## Purpose
 TBD - created by archiving change 2026-09-02-complete-project-yaml-config-gaps. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: schema-strict-validation
 
 The `_lib/schemas/config_schema.json` SHALL define `project`, `adr`, `git`, and `verification` sections with strict type validation (additionalProperties: false), and `ConfigParser.parse()` SHALL raise `ConfigError` when project.yaml contains fields violating these schemas.
@@ -139,7 +141,7 @@ The `_lib/ship_execution_mode.sh::parse_wave_mode()` (formerly `parse_execution_
 
 ### Requirement: verifier-hook-provider-routing
 
-The `rddf rdd-verify` subcommand SHALL detect `.rddf/project.yaml` `verification.provider` field and route to `_lib/verifier/hook_runner.py::run_verification_hook()` when set to `hook`, replacing the default LLM-based verifier runner.
+The `rddf rdd-verify` subcommand SHALL detect `.rddf/project.yaml` `verification.provider` field and route to `_lib/verifier/hook_runner.py::run_verification_hook()` when set to `hook`, replacing the default LLM-based verifier runner. When the proposal has acceptance criteria, `_hook_runner` SHALL emit one verdict item per AC (using `parse_acs` as the single AC source) that satisfies `VERDICT_ITEM_SCHEMA` and `validate_verdict_completeness` (ADR-0068 D6).
 
 #### Scenario: provider=hook routes to _hook_runner
 - **WHEN** `.rddf/project.yaml` contains `verification: {provider: hook}`
@@ -150,23 +152,25 @@ The `rddf rdd-verify` subcommand SHALL detect `.rddf/project.yaml` `verification
 
 #### Scenario: hook exit 0 maps to passed
 - **WHEN** the hook script exits with code 0
-- **THEN** `_hook_runner` SHALL return `{"exit_code": 0, "verdict": [{"ac_id": "hook-<change>", "status": "pass"}], "failed_acs": []}`
-- **AND** `rddf rdd-verify` SHALL exit with code 0 (aggregate passed)
+- **AND** the proposal's `## Acceptance` yields AC entries via `parse_acs`
+- **THEN** `_hook_runner` SHALL return `exit_code: 0` and one verdict item per AC (`ac_id` taken verbatim from `parse_acs`), each with `status: "pass"`, non-empty `evidence` (object with `tool` / `query` / `result_summary`), `confidence`, and `reasoning`, and `failed_acs: []`
+- **AND** `rddf rdd-verify` SHALL exit with code 0 (aggregate passed) and persist the verdict cache
 
 #### Scenario: hook exit 1 maps to failed
 - **WHEN** the hook script exits with code 1
-- **THEN** `_hook_runner` SHALL return `{"exit_code": 1, "verdict": [{"ac_id": "hook-<change>", "status": "fail"}], "failed_acs": ["hook-<change>"]}`
-- **AND** `rddf rdd-verify` SHALL exit with code 1 (aggregate failed)
+- **AND** the proposal's `## Acceptance` yields AC entries via `parse_acs`
+- **THEN** `_hook_runner` SHALL return `exit_code: 1` and one verdict item per AC with `status: "fail"`, `evidence` (≥1 object record), `confidence`, and `reasoning` containing a drift/gap keyword (`GAP_KEYWORDS` / `DRIFT_KEYWORDS`), and `failed_acs` SHALL list every AC id
+- **AND** `rddf rdd-verify` SHALL exit with code 1 (aggregate failed) and persist the verdict cache
 
 #### Scenario: hook exit 2+ or timeout maps to error
 - **WHEN** the hook script exits with code 2 or higher, OR exceeds 300-second timeout
-- **THEN** `_hook_runner` SHALL return `{"exit_code": 3, "error": "..."}`
-- **AND** `rddf rdd-verify` SHALL exit with code 3 (aggregate error)
+- **THEN** `_hook_runner` SHALL return `{"exit_code": 3, "error": "...", "verdict": []}`
+- **AND** `rddf rdd-verify` SHALL exit with code 3 (aggregate error) and SHALL NOT persist a verdict cache
 
 #### Scenario: hook missing returns skipped
 - **WHEN** `{project_root}/tools/verify_change.sh` does not exist
-- **THEN** `_hook_runner` SHALL return `{"exit_code": 0, "note": "hook script missing", ...}`
-- **AND** `rddf rdd-verify` SHALL exit with code 0 (skipped = pass for backward compatibility)
+- **THEN** `_hook_runner` SHALL return `{"exit_code": 2, "verdict": [], "failed_acs": [], "note": "hook script missing (skipped)"}`
+- **AND** `rddf rdd-verify` SHALL resolve the change to `pending` (aggregate exit 0) and SHALL NOT persist a verdict cache — skipped MUST NOT be reported as passed or failed
 
 #### Scenario: hook path outside tools/ rejected
 - **WHEN** the hook script resolves to a path outside `{project_root}/tools/`
@@ -360,4 +364,3 @@ The change SHALL include `tests/integration/test_archive_gate_tasks_checklist_ma
 - **THEN** the bats test SHALL run first
 - **AND** SHALL exit 0 before archive proceeds
 - **AND** if exit non-zero, archive SHALL abort
-
