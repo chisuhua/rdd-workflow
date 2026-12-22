@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-22T00:36:40.790846+00:00",
+  "generated_at": "2026-12-22T02:28:04.827054+00:00",
   "corpus_count": 389,
   "shape_labels": {
     "table_row": 2870,
-    "bullet": 13385,
+    "bullet": 13390,
     "numbered": 1360,
-    "other": 18455
+    "other": 18466
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -713,9 +713,9 @@
     "add-test-coverage-baseline-gate": {
       "labels": {
         "table_row": 0,
-        "bullet": 28,
+        "bullet": 33,
         "numbered": 7,
-        "other": 64
+        "other": 75
       },
       "sha256": "3cde5ad1f5637768d3746cef76d9bb576a3b91656035d84ddc36f4e9cc78e2dd"
     },

@@ -170,10 +170,17 @@ jobs:
           echo "✅ openspec validate --all: 0 ERROR"
 
       - name: Python unit tests
-        run: python3 -m pytest tests/unit/ -q --tb=short
+        env:
+          COVERAGE_FILE: .rddf/state/.coverage
+        run: python3 -m pytest tests/unit/ -q --tb=short --cov=_lib --cov=skills --cov-append --cov-report=json:.rddf/state/coverage.json
 
       - name: Python integration tests
-        run: python3 -m pytest tests/integration/ -q --tb=short
+        env:
+          COVERAGE_FILE: .rddf/state/.coverage
+        run: python3 -m pytest tests/integration/ -q --tb=short --cov=_lib --cov=skills --cov-append --cov-report=json:.rddf/state/coverage.json
+
+      - name: Coverage baseline gate (per-file ratchet)
+        run: python3 tests/scripts/check_coverage_baseline.py
 
       # The category list lives in doctor_main.py (_GATES) — the local gate
       # (./test.sh --gates) calls the same command, so the two cannot drift.
@@ -238,6 +245,14 @@ jobs:
             exit 1
           fi
           echo "✅ no regression-gate bypass"
+
+      - name: Coverage-gate bypass must not be set in CI
+        run: |
+          if [ -n "${SKIP_COVERAGE:-}" ]; then
+            echo "::error title=coverage-gate::SKIP_COVERAGE is set in CI — the coverage baseline gate is permanently bypassed"
+            exit 1
+          fi
+          echo "✅ no coverage-gate bypass"
 
       - name: KNOWN_FAILURES.txt shrink-only enforcement
         run: |

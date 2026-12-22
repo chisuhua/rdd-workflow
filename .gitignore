@@ -58,3 +58,7 @@ openspec/schemas/
 # 静态检查工具的本地缓存 (跑 ./test.sh --gates 会生成)
 .ruff_cache/
 .mypy_cache/
+
+# coverage 采集产物（add-test-coverage-baseline-gate；运行时落 .rddf/state/，根下防御性忽略）
+.coverage
+.coverage.*

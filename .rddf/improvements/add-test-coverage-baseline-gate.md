@@ -118,4 +118,20 @@ metis 1 轮（2026-12-20，四份合并，本份 1 轮在预算内）。逐条�
 
 ## 实施记录
 
-- （待实施时填：per-file 基线数字 / 两次运行一致性输出 / CI 时长前后 / 判别力 fixture 的 stdout）
+- **per-file 基线数字**（2026-12-22，当前 `KNOWN_FAILURES.txt` 状态下采集）：`tests/KNOWN_COVERAGE.txt`
+  共 **310 行**（`_lib/**` + `skills/**`，floor 到 0.1 百分点；其中 20 行 floor 0.0）。
+  采集口径 = `./test.sh --python`（unit + integration 合并、`--cov=_lib --cov=skills --cov-append`）。
+- **两次运行一致性**：同 commit 连跑两次 `./test.sh --python` ⇒ `coverage.json` 的 310 个文件
+  `percent_covered` 逐键完全相等（diff = 0）；两次均 `coverage baseline gate: 310 files OK`。
+- **判别力 fixture stdout**（临时副本 `pkg/mod.py` 的 `else` 分支改为不可达，测试只覆盖 `x>0`）：
+  ```
+  ❌ coverage baseline gate failed:
+    - below floor: pkg/mod.py (measured 75.0 < floor 100.0)
+  FIXTURE_RC=1
+  ```
+- **CI 时长**（本地实测）：`pytest unit` 无覆盖率（quick，同机）**299s** → `--python` 含覆盖率
+  **404~409s**（+~105-110s）；`pytest integration` **52s**；`--python` 整体 wall **7m38s / 7m41s**。
+  CI 侧只给既有 unit / integration 两个 step 追加 coverage 参数（不新增 pytest 进程）+
+  1 条比较 step（<1s）；`./test.sh --gates` 路径不接覆盖率（预算不变）。
+- **回归修复**：`test_event_log.py::test_query_10k_events_within_cpu_budget` 在覆盖率插桩下
+  CPU 时间 ~253ms > 250ms 原预算 ⇒ 仅在 `COVERAGE_FILE` 存在时把预算放宽到 1.0s（裸跑仍 0.25s）。

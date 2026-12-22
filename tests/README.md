@@ -13,6 +13,7 @@ tests/
 ├── KNOWN_FAILURES.txt         # bats regression baseline (accepted known failures)
 ├── KNOWN_PYTHON_FAILURES.txt  # pytest regression baseline (accepted known failures)
 ├── KNOWN_UNEVALUATED.txt      # files not yet evaluated by the regression gate
+├── KNOWN_COVERAGE.txt         # per-file Python coverage floor ratchet (add-test-coverage-baseline-gate)
 ├── _lib/              # bash helpers + per-helper unit tests
 │   ├── skill.bash              # shared frontmatter/metadata/commands/section parsers
 │   ├── deps-subagent.bash      # deps subagent step-3 validation

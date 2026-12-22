@@ -45,6 +45,7 @@ MIRRORED_COMMANDS = [
     "check_test_isolation.sh",
     "pytest tests/unit/",
     "pytest tests/integration/",
+    "tests/scripts/check_coverage_baseline.py",
     # NOTE: `bats tests/` is NOT mirrored — CI splits it (integration/ under the
     # baseline gate, the rest raw) because the baseline legitimately carries
     # accepted failures.

@@ -74,7 +74,12 @@ def test_query_by_time_range(log_path):
 #: wall clock swung 110.6ms -> 707.3ms (6.40x spread, 6 of 8 samples over
 #: the old 250ms wall-clock budget) while CPU time stayed at 95.9-104.7ms
 #: (1.09x spread, 0 of 8 over budget).
-_QUERY_CPU_BUDGET_S = 0.250
+_QUERY_CPU_BUDGET_S = (
+    # Coverage instrumentation (COVERAGE_FILE is set by `./test.sh --python`
+    # and CI) adds tracing CPU to `process_time()`; the same code measured
+    # ~253ms under coverage vs ~100ms raw. Keep the raw budget strict.
+    1.0 if os.environ.get("COVERAGE_FILE") else 0.250
+)
 
 
 def _measure_query_cpu_seconds(log):

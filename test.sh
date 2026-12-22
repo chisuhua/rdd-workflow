@@ -90,6 +90,10 @@ NOT_MIRRORED=(
   "KNOWN_UNEVALUATED.txt shrink-only enforcement"
   "KNOWN_FAILURES.txt shrink-only enforcement"
   "Regression-gate bypass must not be set in CI"
+  # CI-only anti-bypass counter-step (same shape as the regression-gate one):
+  # the local runner's own SKIP_COVERAGE path is audited, so it cannot mirror
+  # a fail-if-this-env-is-set-in-CI assertion.
+  "Coverage-gate bypass must not be set in CI"
 )
 
 # ── 工具版本检查（警告，不硬失败）────────────────────────────────────────
@@ -322,12 +326,52 @@ run_bats_recursive() {
   fi
 }
 
+COVERAGE_COLLECT=0
+
+_coverage_args() {
+  if [ "$COVERAGE_COLLECT" = "1" ]; then
+    mkdir -p .rddf/state
+    export COVERAGE_FILE=".rddf/state/.coverage"
+    printf '%s\n' --cov=_lib --cov=skills --cov-append \
+      --cov-report=json:.rddf/state/coverage.json
+  fi
+}
+
+_reset_coverage_state() {
+  mkdir -p .rddf/state
+  rm -f .rddf/state/.coverage .rddf/state/coverage.json
+}
+
 run_pytest_unit() {
-  run_step "pytest unit" python3 -m pytest tests/unit/ -q --tb=line "$@"
+  local cov=()
+  mapfile -t cov < <(_coverage_args)
+  run_step "pytest unit" python3 -m pytest tests/unit/ -q --tb=line \
+    "${cov[@]}" "$@"
 }
 
 run_pytest_integration() {
-  run_step "pytest integration" python3 -m pytest tests/integration/ -q --tb=line "$@"
+  local cov=()
+  mapfile -t cov < <(_coverage_args)
+  run_step "pytest integration" python3 -m pytest tests/integration/ -q --tb=line \
+    "${cov[@]}" "$@"
+}
+
+run_coverage_gate() {
+  if [ "${SKIP_COVERAGE:-0}" = "1" ]; then
+    if [ -z "${SKIP_COVERAGE_REASON:-}" ]; then
+      echo "❌ SKIP_COVERAGE=1 requires SKIP_COVERAGE_REASON (fail closed)" >&2
+      FAILED=$((FAILED + 1))
+      return 1
+    fi
+    if [ -f "_lib/bypass_audit.sh" ]; then
+      # shellcheck source=/dev/null
+      source "_lib/bypass_audit.sh"
+      audit_bypass_log "SKIP_COVERAGE" "$SKIP_COVERAGE_REASON" "" "coverage-gate" || true
+    fi
+    echo "⚠️  coverage baseline gate skipped (SKIP_COVERAGE=1, audited)" >&2
+    return 0
+  fi
+  run_step "coverage baseline gate" python3 tests/scripts/check_coverage_baseline.py
 }
 
 run_bats_dir() {
@@ -509,8 +553,11 @@ main() {
       preflight bats python3
       run_local_gates
       run_bats_recursive   # includes tests/smoke.bats
+      COVERAGE_COLLECT=1
+      _reset_coverage_state
       run_pytest_unit
       run_pytest_integration
+      run_coverage_gate
       ;;
     bats)
       preflight bats
@@ -518,16 +565,23 @@ main() {
       ;;
     python)
       preflight python3
+      COVERAGE_COLLECT=1
+      _reset_coverage_state
       run_pytest_unit
       run_pytest_integration
+      run_coverage_gate
       ;;
     unit)
       preflight python3
+      COVERAGE_COLLECT=1
       run_pytest_unit
+      echo "ℹ️  coverage baseline gate skipped in single-step mode (use --python for merged comparison)" >&2
       ;;
     integration)
       preflight python3
+      COVERAGE_COLLECT=1
       run_pytest_integration
+      echo "ℹ️  coverage baseline gate skipped in single-step mode (use --python for merged comparison)" >&2
       ;;
     e2e-smoke)
       run_e2e_smoke
