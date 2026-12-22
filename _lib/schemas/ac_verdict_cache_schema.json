@@ -11,7 +11,8 @@
     "ran_by"
   ],
   "properties": {
-    "version": {"const": 1},
+    "schema_version": {"const": 3, "description": "Payload schema version (cache.py::_SCHEMA_VERSION); v3 adds ac_source / ac_source_reason + schema_version 3."},
+    "version": {"const": 3, "description": "Payload schema version mirror (written alongside schema_version)."},
     "change": {"type": "string", "minLength": 1},
     "codebase_commit": {"type": "string", "minLength": 7},
     "verdict": {
@@ -20,15 +21,38 @@
         "type": "object",
         "required": ["ac_id", "status", "confidence", "evidence", "reasoning"],
         "properties": {
-          "ac_id": {"type": "string", "pattern": "^AC-[0-9]+$"},
-          "status": {"enum": ["pass", "fail"]},
+          "ac_id": {"type": "string", "pattern": "^AC-\\d+$"},
+          "description": {"type": "string"},
+          "status": {"enum": ["pass", "fail", "partial"]},
           "confidence": {"type": "number", "minimum": 0.0, "maximum": 1.0},
-          "evidence": {"type": "array", "items": {"type": "string"}},
-          "reasoning": {"type": "string"}
+          "evidence": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["tool", "query", "result_summary"],
+              "properties": {
+                "tool": {"type": "string"},
+                "query": {"type": "string"},
+                "result_summary": {"type": "string"}
+              }
+            }
+          },
+          "reasoning": {"type": "string", "minLength": 1}
         }
       }
     },
     "ran_at": {"type": "string", "format": "date-time"},
-    "ran_by": {"enum": ["rdd-verifier", "archive_gate_check"]}
+    "ran_by": {"enum": ["rdd-verifier", "archive_gate_check"]},
+    "source": {"type": "string"},
+    "verification_state": {
+      "type": ["string", "null"],
+      "enum": ["passed", "failed", "error", null]
+    },
+    "failed_acs": {"type": "array", "items": {"type": "string"}},
+    "implementation_ref": {"type": ["string", "null"]},
+    "ac_fingerprint": {"type": "string"},
+    "ac_source": {"type": "string", "enum": ["proposal", "none"]},
+    "ac_source_reason": {"type": "string"}
   }
 }
