@@ -97,7 +97,9 @@ def test_old_cache_without_fingerprint_stays_fresh_even_when_the_text_changed(tm
     assert is_cache_fresh(tmp_path, "ch-x", "sha-1") is True
 
 
-# ── guard (ii): schema_version is not bumped ─────────────────────────────────
+# ── guard (ii): v2 cache stays readable after the intentional v3 bump ──────
+# (ADR-0068 D7 later bumped 2→3 for `ac_source`; the storm guard survives as
+#  "a v2 cache without a fingerprint stays readable and fresh".)
 
 def test_schema_version_is_not_bumped(tmp_path):
     assert SCHEMA_VERSION_V2 == 2
@@ -106,8 +108,8 @@ def test_schema_version_is_not_bumped(tmp_path):
                  fingerprint=ac_text_fingerprint(
                      tmp_path / "openspec" / "changes" / "ch-x" / "proposal.md"))
     cached = read_verdict_cache(tmp_path, "ch-x")
-    assert cached is not None, "a v2 cache must stay readable (no version bump)"
-    assert cached["schema_version"] == 2
+    assert cached is not None, "the written cache stays readable"
+    assert cached["schema_version"] == 3, "ADR-0068 D7 bumped the write schema 2→3"
 
 
 # ── guard (iii): the CLI keeps reusing an old cache (no pending flip) ────────

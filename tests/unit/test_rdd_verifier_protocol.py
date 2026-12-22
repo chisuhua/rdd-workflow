@@ -347,7 +347,7 @@ def test_verdict_cache_roundtrip_v2(tmp_path):
                   ran_by="rdd-verifier",
                   verification_state="passed", failed_acs=[])
     cached = read_verdict_cache(tmp_path, "ch-x")
-    assert cached["schema_version"] == 2
+    assert cached["schema_version"] == 3
     assert cached["codebase_commit"] == "sha123"
     assert cached["ran_by"] == "rdd-verifier"
 

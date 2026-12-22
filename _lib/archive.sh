@@ -770,17 +770,44 @@ verifier_contract_check() {
 # already wrote the verdict cache. Scenario 3 (halted) is blocked upstream
 # by rdd-verifier max_loops guard. See docs/adr/ADR-0035-verifier-archive-
 # gate-boundary.md for full semantics (4 scenarios + STRICT_AC_GATE escalation).
+archive_alignment_gate() {
+  local tasks_root="${1:-}"
+  local change_name="${2:-}"
+  [[ -z "$change_name" ]] && return 0
+  local pkg_root
+  pkg_root="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." 2>/dev/null && pwd)"
+  python3 "$pkg_root/_lib/cli/archive_alignment_cmd.py" "$tasks_root" "$change_name"
+}
+
 archive_gate_check() {
   local change_name="${1:-}"
   local tasks_root="${2:-}"
   [[ -z "$change_name" ]] && return 0
 
-  if [ "${FORCE_ARCHIVE_INCOMPLETE:-no}" = "yes" ]; then
-    return 0
-  fi
-
   if [ -z "$tasks_root" ]; then
     tasks_root="."
+  fi
+
+  # D2 (ADR-0068): change-alignment gate runs BEFORE the
+  # FORCE_ARCHIVE_INCOMPLETE early return so the new judgement cannot be
+  # bypassed silently. Root resolution (worktree-first) happens inside the
+  # Python helper via `authoritative_root(tasks_root, change_name)`.
+  if [ "${SKIP_CHANGE_ALIGNMENT_GATE:-no}" != "yes" ]; then
+    if ! archive_alignment_gate "$tasks_root" "$change_name"; then
+      return 1
+    fi
+  fi
+
+  if [ "${FORCE_ARCHIVE_INCOMPLETE:-no}" = "yes" ]; then
+    # D2 (ADR-0068): the bypass is audited (was a bare `return 0`).
+    local _force_audit_root
+    _force_audit_root=$(cd "$tasks_root" 2>/dev/null && main_repo_root 2>/dev/null || echo "$tasks_root")
+    if [ -f "$_LIB_DIR/bypass_audit.sh" ]; then
+      source "$_LIB_DIR/bypass_audit.sh"
+      RDDF_PROJECT_ROOT="${_force_audit_root:-$tasks_root}" \
+        audit_bypass_log "FORCE_ARCHIVE_INCOMPLETE" "${RDDF_FORCE_ARCHIVE_REASON:-FORCE_ARCHIVE_INCOMPLETE=yes}" "$change_name" "archive-gate" || true
+    fi
+    return 0
   fi
 
   # Verifier contract gate (per fix-rdd-verifier-lifecycle-dashboard)
@@ -979,7 +1006,10 @@ print(sha + "|no" if not has_fail else sha + "|yes")
           integrity_result=$(RDDF_PROJECT_ROOT="$tasks_root" \
             CHANGE_NAME_FOR_INTEGRITY="$change_name" \
             python3 "$pkg_root/_lib/cli/rdd_verify_cmd.py" --validate-cache-for-archive \
-              --proposal-root "$tasks_root" --cache-root "$cache_root" 2>/dev/null || echo '{"complete":false,"problems":["helper invocation failed"]}')
+              --proposal-root "$tasks_root" --cache-root "$cache_root" 2>/dev/null || true)
+          if [ -z "$integrity_result" ]; then
+            integrity_result='{"complete":false,"problems":["helper invocation failed"]}'
+          fi
           local incomplete
           incomplete=$(printf '%s' "$integrity_result" | python3 -c '
 import json, sys
@@ -1001,6 +1031,24 @@ except Exception:
     pass
 ' 2>/dev/null
             return 1
+          fi
+          # D7 (ADR-0068): an explicit 0-AC exemption must leave an audit row.
+          local ac_exemption_reason
+          ac_exemption_reason=$(printf '%s' "$integrity_result" | python3 -c '
+import json, sys
+try:
+    d = json.loads(sys.stdin.read())
+except Exception:
+    print(""); sys.exit(0)
+print(d.get("ac_exemption_reason") or "")
+')
+          if [ -n "$ac_exemption_reason" ]; then
+            echo "⏭️  archive_gate_check: 0-AC explicit exemption accepted (reason: $ac_exemption_reason)"
+            if [ -f "$_LIB_DIR/bypass_audit.sh" ]; then
+              source "$_LIB_DIR/bypass_audit.sh"
+              RDDF_PROJECT_ROOT="${state_root:-$tasks_root}" \
+                audit_bypass_log "AC_SOURCE_NONE" "$ac_exemption_reason" "$change_name" "archive-gate" || true
+            fi
           fi
           if [ "$cache_has_fail" = "yes" ]; then
             if [ "${STRICT_AC_GATE:-no}" = "yes" ]; then

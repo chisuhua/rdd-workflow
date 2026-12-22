@@ -37,7 +37,7 @@ def test_cache_v2_full_fields(tmp_path):
     )
     cached = read_verdict_cache(tmp_path, "ch-x")
     assert cached is not None
-    assert cached["schema_version"] == 2
+    assert cached["schema_version"] == 3
     assert cached["verification_state"] == "failed"
     assert cached["failed_acs"] == ["AC-1"]
     assert cached["implementation_ref"] == "openspec/ch-x"
@@ -110,8 +110,9 @@ def test_cache_failed_acs_serialized_as_list(tmp_path):
     assert cached["failed_acs"] == ["AC-1", "AC-3"]
 
 
-def test_schema_version_constant_is_2():
-    assert _SCHEMA_VERSION == 2
+def test_schema_version_constant_is_3():
+    # ADR-0068 D7 bumped 2→3 for ac_source/ac_source_reason.
+    assert _SCHEMA_VERSION == 3
 
 
 # ============================================================================

@@ -52,7 +52,8 @@ def project_with_accepted_adrs(tmp_path):
     adr_dir = tmp_path / "docs" / "adr"
     adr_dir.mkdir(parents=True)
     (adr_dir / "ADR-0007-gate.md").write_text(
-        "# ADR-0007: 门控机制\n\n> **状态**: ✅ 已采纳\n\n## 背景\n\n...\n",
+        "# ADR-0007: 门控机制\n\n> **状态**: ✅ 已采纳\n\n## 背景\n\n...\n\n"
+        "## Verification\n\n- [ ] V-1 门控检查可判 —— AC 映射 → AC-1\n",
         encoding="utf-8",
     )
     return tmp_path
@@ -167,11 +168,11 @@ def test_adr_refs_valid_emoji_status(make_state_with_change, project_with_accept
 
 
 def test_adr_refs_valid_no_design_md(make_state_with_change, project_with_change_no_design):
-    """design.md missing → pass (Oracle A5 defense; artifacts_complete covers existence)."""
+    """design.md missing → skipped input (ADR-0068 D3), not a silent pass."""
     sv = make_state_with_change("test-change")
     passed, severity = _check_change_adr_refs_valid(_ctx_for(project_with_change_no_design, sv))
     assert passed is True
-    assert severity is None
+    assert severity == "skipped"
 
 
 # --- change_no_contradiction ---

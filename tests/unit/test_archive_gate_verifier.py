@@ -173,7 +173,7 @@ def test_write_structured_cache_fallback_writes_v2(tmp_path):
                                       implementation_ref="openspec/ch-x")
     cache_path = tmp_path / ".rddf" / "state" / "verifier" / ".ac-verdict-ch-x.json"
     cached = json.loads(cache_path.read_text())
-    assert cached["schema_version"] == 2
+    assert cached["schema_version"] == 3
     assert cached["ran_by"] == "archive_gate_check"
     assert cached["verification_state"] == "passed"
     assert cached["failed_acs"] == []

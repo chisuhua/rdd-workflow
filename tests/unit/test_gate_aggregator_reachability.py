@@ -118,25 +118,25 @@ def test_every_aggregator_check_is_reachable_or_exempted():
     assert not problems, "\n".join(problems)
 
 
-def test_guard_is_red_under_empty_exemptions_on_current_repo():
-    """V-3: 空豁免清单下当前仓库必红 —— ADR-0019 三项无生产调用点，已登记豁免。"""
-    problems = _collect_problems({})
-    text = "\n".join(problems)
-    for name in (
-        "change_adr_refs_valid",
-        "change_no_contradiction",
-        "change_task_traceability",
-    ):
-        assert f"{name}:" in text
+def _fake_unreachable_aggregator() -> dict:
+    return {
+        "name": "FakeAggregator.verify",
+        "defining_file": (REPO_ROOT / "_lib" / "no-such-file.py").resolve(),
+        "check_names": ["fake_check"],
+        "call_pattern": re.compile(r"NeverCalled\.verify\s*\("),
+    }
+
+
+def test_guard_is_red_under_empty_exemptions_for_unreachable_aggregator():
+    """V-3: an aggregator with no production call point is red when unexempted."""
+    problems = _collect_problems({}, [_fake_unreachable_aggregator()])
+    assert problems
+    assert "fake_check:" in problems[0]
 
 
 def test_guard_turns_green_when_unreachable_checks_are_exempted():
     problems = _collect_problems(
-        {
-            "change_adr_refs_valid": "reason",
-            "change_no_contradiction": "reason",
-            "change_task_traceability": "reason",
-        }
+        {"fake_check": "reason"}, [_fake_unreachable_aggregator()]
     )
     assert not problems, "\n".join(problems)
 

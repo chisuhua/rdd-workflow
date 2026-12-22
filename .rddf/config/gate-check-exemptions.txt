@@ -6,7 +6,7 @@
 #       每个 check 名必须在此显式登记一行非空理由。
 # 守卫：tests/unit/test_gate_aggregator_reachability.py
 # 聚合器接通后请删除对应行（过期条目会被守卫报红，不留腐坏账本）。
-
-change_adr_refs_valid | ADR-0068 D2/D6：ChangeAlignmentReport.verify 尚无生产调用点，接线归 align-gate-at-archive（归档门）
-change_no_contradiction | ADR-0068 D2/D6：ChangeAlignmentReport.verify 尚无生产调用点，接线归 align-gate-at-archive（归档门）
-change_task_traceability | ADR-0068 D2/D6：ChangeAlignmentReport.verify 尚无生产调用点，接线归 align-gate-at-archive（归档门）
+#
+# 现状（2026-12-22，align-gate-at-archive 落地后）：ChangeAlignmentReport.verify
+# 已在 `_lib/cli/archive_alignment_cmd.py` 有生产调用点 ⇒ 原 3 条豁免（ADR-0019 三项）
+# 已删除，本清单当前为空。

@@ -128,12 +128,19 @@ assert v['route'] == 'rdd-builder', v
 "
 }
 
-@test "self-contained: no AC section → pass-through exit 0" {
-  skip "Pass-through semantic for AC-less proposals is now exercised by \
-`test_ac_verify_removed.bats` (exit 4 friendly-error stub) and by the \
-rdd-verifier v2.0 stage protocol (`stage_verification_context` returns \
-ac_count=0). Per remove-ac-verifier-completely (2026-09-07), the legacy \
-`rddf ac-verify` shim was removed; this test's pass-through assertion \
-no longer has a working code path. Tracked as legacy test, not deleted, \
-to preserve historical context."
+@test "self-contained: no AC section → pending (not archive-ready), rc 0 (D7)" {
+  _make_change "ch-noac"
+  printf '%s\n' "## Why" "no acceptance criteria here" > "openspec/changes/ch-noac/proposal.md"
+  git add . && git commit -q -m "impl"
+  _setup_iteration "ch-noac"
+
+  run rddf rdd-verify
+  [ "$status" -eq 0 ]
+  python3 -c "
+import json
+d = json.load(open('.rddf/state/iteration.json'))
+v = d['changes'][0]['verification']
+assert v['state'] == 'pending', v
+assert v['archive_ready'] is False, v
+"
 }

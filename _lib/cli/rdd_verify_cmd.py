@@ -182,6 +182,19 @@ def _stage_context_runner(change_name: str, project_root: Path) -> dict:
 # Callers MUST use `_stage_context_runner` directly.
 
 
+def _has_explicit_no_ac_exemption(doc: dict) -> bool:
+    """D7 explicit exemption for a proposal with no AC section.
+
+    Needs BOTH `ac_source == "none"` and a non-empty `ac_source_reason`; a
+    missing reason fails closed (no silent pass-through).
+    """
+    return (
+        isinstance(doc, dict)
+        and doc.get("ac_source") == "none"
+        and bool(str(doc.get("ac_source_reason") or "").strip())
+    )
+
+
 def _classify_route(failed_acs: list, verdict: list) -> str:
     """Map AC failure pattern to a route.
 
@@ -239,6 +252,12 @@ def run_one_change(project_root: Path, change_name: str,
             _, integrity_problems = validate_verdict_completeness(
                 cached.get("verdict", []), acs,
             )
+            # D7 (ADR-0068): 0 AC is a fail-closed state, never a pass-through.
+            if not acs and not _has_explicit_no_ac_exemption(cached):
+                integrity_problems = list(integrity_problems) + [
+                    "0 AC: proposal has no acceptance criteria (pending; explicit "
+                    "exemption requires cache ac_source='none' + ac_source_reason)"
+                ]
             if integrity_problems:
                 cached_sha = cached.get("codebase_commit", "")
                 print(f"⚠️  cached verdict incomplete ({len(integrity_problems)} issues); treating as stale: "
@@ -301,10 +320,15 @@ def run_one_change(project_root: Path, change_name: str,
     acs = parse_acs(proposal_path) if proposal_path.is_file() else []
     _, integrity_problems = validate_verdict_completeness(verdict, acs)
 
-    if exit_code == 2:
+    explicit_no_ac = (
+        result.get("ac_source") == "none"
+        and bool(str(result.get("ac_source_reason") or "").strip())
+    )
+    if exit_code == 2 or (not acs and not explicit_no_ac):
         # verifier-v2-hardening (oracle risk #4): align with ac-verify shim
         # semantics — benign skip (proposal missing / no AC section) maps to
         # pending, NOT halted. Aggregator keeps pending at priority 0.
+        # D7 (ADR-0068): 0 AC is `pending` + archive gate fail-closed.
         vstate = "pending"
         archive_ready = False
         route = "pending-agent"
@@ -340,7 +364,9 @@ def run_one_change(project_root: Path, change_name: str,
                       # Optional AC-text fingerprint (verdict-cache-ac-text-
                       # fingerprint). Same resolver as the judge side ⇒ the
                       # value can be recomputed from the same proposal copy.
-                      ac_fingerprint=current_ac_fingerprint(project_root, change_name))
+                      ac_fingerprint=current_ac_fingerprint(project_root, change_name),
+                      ac_source=result.get("ac_source"),
+                      ac_source_reason=result.get("ac_source_reason"))
     state["verification_state"] = vstate
     state["codebase_commit_at_last_run"] = impl_sha
     state["route"] = route
@@ -403,11 +429,31 @@ def validate_cache_for_archive(
     if cached is None:
         return {"complete": False, "problems": ["cache missing or unreadable"],
                 "schema_version": None}
+    schema_version = cached.get("schema_version")
+    if not acs:
+        # D7 (ADR-0068): a proposal with no acceptance criteria fails closed at
+        # archive time. Explicit exemption = cache `ac_source: "none"` + a
+        # non-empty reason (audited by the archive gate).
+        if _has_explicit_no_ac_exemption(cached):
+            return {
+                "complete": True,
+                "problems": [],
+                "schema_version": schema_version,
+                "ac_exemption_reason": cached.get("ac_source_reason"),
+            }
+        return {
+            "complete": False,
+            "problems": [
+                "0 AC: proposal has no acceptance criteria (archive gate fails closed; "
+                "explicit exemption requires cache ac_source='none' + non-empty ac_source_reason)"
+            ],
+            "schema_version": schema_version,
+        }
     _, problems = validate_verdict_completeness(cached.get("verdict", []), acs)
     return {
         "complete": not problems,
         "problems": problems,
-        "schema_version": cached.get("schema_version"),
+        "schema_version": schema_version,
     }
 
 

@@ -25,7 +25,19 @@ from _lib.worktree_paths import resolve_artifact_path
 
 SCHEMA_VERSION_V1 = 1
 SCHEMA_VERSION_V2 = 2
-_SCHEMA_VERSION = SCHEMA_VERSION_V2
+SCHEMA_VERSION_V3 = 3
+_SCHEMA_VERSION = SCHEMA_VERSION_V3
+
+# Migration strategy (ADR-0068 D7, `align-gate-at-archive`):
+#   * v3 is the write format (adds optional `ac_source` / `ac_source_reason`).
+#   * v2 caches stay READABLE — a v2 cache has no `ac_source` field and is
+#     treated as `ac_source="proposal"` (the historical meaning). This keeps
+#     in-flight / archived caches from being silently locked out by the bump;
+#     only the 0-AC fail-closed rule can reject them (which is the intended
+#     new gate behaviour for proposals without acceptance criteria).
+#   * v1 / missing / unknown schema_version still fail closed (returns None),
+#     matching `verifier-v2-hardening` (oracle risk #5).
+_READABLE_SCHEMA_VERSIONS = (SCHEMA_VERSION_V2, SCHEMA_VERSION_V3)
 
 # Verifier state namespace (per consolidate-verifier-state / ADR-0034 amendment).
 VERIFIER_STATE_DIRNAME = "verifier"
@@ -118,6 +130,8 @@ def verdict_cache(
     failed_acs: Optional[list] = None,
     implementation_ref: Optional[str] = None,
     ac_fingerprint: Optional[str] = None,
+    ac_source: Optional[str] = None,
+    ac_source_reason: Optional[str] = None,
 ) -> Path:
     """Write verdict cache v2 for a change.
 
@@ -153,7 +167,12 @@ def verdict_cache(
         "verification_state": verification_state,
         "failed_acs": failed_acs or [],
         "implementation_ref": implementation_ref,
+        # v3: where the AC set came from. `"proposal"` (default) = parse_acs over
+        # proposal.md; `"none"` = explicit 0-AC exemption (requires a reason).
+        "ac_source": ac_source or "proposal",
     }
+    if ac_source_reason:
+        doc["ac_source_reason"] = ac_source_reason
     if ac_fingerprint:
         # Optional field ⇒ only written when it is known. Its ABSENCE must
         # never be read as "the AC text changed" (storm guard).
@@ -178,7 +197,7 @@ def read_verdict_cache(project_root: Path, change_name: str) -> Optional[dict]:
     except (json.JSONDecodeError, OSError, UnicodeDecodeError):
         return None
     sv = doc.get("schema_version")
-    if sv != _SCHEMA_VERSION:
+    if sv not in _READABLE_SCHEMA_VERSIONS:
         # Fail closed: unknown / legacy / missing schema_version.
         return None
     return doc

@@ -265,11 +265,12 @@ skill_use("rdd-verifier")
 
 ```json
 {
-  "schema_version": 2,
-  "version": 2,
+  "schema_version": 3,
+  "version": 3,
   "change": "<change-name>",
   "codebase_commit": "<git rev-parse --verify --quiet openspec/<change-name>>",
   "ac_fingerprint": "<context 的 ac_fingerprint 字段，逐字照抄>",
+  "ac_source": "proposal",
   "verdict": [/* 上面的 verdict array */],
   "ran_at": "<ISO 8601 UTC>",
   "ran_by": "rdd-verifier",
@@ -279,6 +280,12 @@ skill_use("rdd-verifier")
   "implementation_ref": "openspec/<change-name>"
 }
 ```
+
+**`ac_source`（schema v3，ADR-0068 D7）**：默认 `"proposal"`（AC 集合来自 proposal 的 AC 段）。
+proposal **没有 AC 段**（0 AC）时归档门 fail-closed —— 只有显式豁免才放行：
+`ac_source: "none"` + 非空 `ac_source_reason`，并调 `_lib/bypass_audit.sh::audit_bypass_log`
+记一行（归档门在放行时也会补记 `AC_SOURCE_NONE` 审计行）。无理由 ⇒ 拒绝。v2 旧 cache 仍可读
+（按 `ac_source="proposal"` 处理）。
 
 **`ac_fingerprint` 必须从 context 文件的 `ac_fingerprint` 字段逐字照抄**（不要自己算）：
 
@@ -325,7 +332,7 @@ skill_use("rdd-verifier")
 |---|---|---|
 | 全部 AC pass | `0` | 标记 `route="archive-ready"`，继续下一个 change |
 | 任意 AC fail | `1` | 触发 Step 5 失败分类 → user confirm → 路由 plan/ship |
-| 0 个 AC | `0`（pass-through）| 视为无 AC 提案，跳过验证 |
+| 0 个 AC | `pending`（不再 pass-through）| 归档门 fail-closed；显式豁免须 `ac_source="none"` + 非空理由 + bypass 审计行 |
 | LLM 自身错误（context 爆炸、工具失败）| `3` | 写入 errored cache，调用方调查 |
 | 工具调用全部失败（无法收集证据）| `3` | 同上 |
 

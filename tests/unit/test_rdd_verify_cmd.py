@@ -114,9 +114,12 @@ def test_run_one_change_passed_writes_cache_and_state(tmp_path):
     sha = _commit_branch(tmp_path, "ch-x")
     _setup_state(tmp_path, [{"name": "ch-x", "status": "in_worktree",
                               "tasks_done": 1, "tasks_total": 1}])
+    (tmp_path / "openspec" / "changes" / "ch-x").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "openspec" / "changes" / "ch-x" / "proposal.md").write_text(
+        "## Acceptance\n- AC-1: works\n", encoding="utf-8")
     def fake_runner(change_name, project_root):
-        return {"exit_code": 0, "verdict": [], "verdict_json": None,
-                "failed_acs": []}
+        return {"exit_code": 0, "verdict": [{"ac_id": "AC-1", "status": "pass"}],
+                "verdict_json": None, "failed_acs": []}
     result = run_one_change(tmp_path, "ch-x", fake_runner)
     assert result["state"] == "passed"
     assert result["verdict_sha"] == sha
@@ -133,6 +136,9 @@ def test_run_one_change_failed_writes_failed_state(tmp_path):
     sha = _commit_branch(tmp_path, "ch-y")
     _setup_state(tmp_path, [{"name": "ch-y", "status": "completed",
                               "tasks_done": 3, "tasks_total": 3}])
+    (tmp_path / "openspec" / "changes" / "ch-y").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "openspec" / "changes" / "ch-y" / "proposal.md").write_text(
+        "## Acceptance\n- AC-1: works\n", encoding="utf-8")
     def fake_runner(change_name, project_root):
         return {"exit_code": 1, "verdict": [{"ac_id": "AC-1", "status": "fail"}],
                 "verdict_json": None, "failed_acs": ["AC-1"]}
@@ -147,6 +153,9 @@ def test_run_one_change_error_returns_error_state(tmp_path):
     _commit_branch(tmp_path, "ch-z")
     _setup_state(tmp_path, [{"name": "ch-z", "status": "in_worktree",
                               "tasks_done": 1, "tasks_total": 1}])
+    (tmp_path / "openspec" / "changes" / "ch-z").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "openspec" / "changes" / "ch-z" / "proposal.md").write_text(
+        "## Acceptance\n- AC-1: works\n", encoding="utf-8")
     def fake_runner(change_name, project_root):
         return {"exit_code": 3, "verdict": [], "verdict_json": None,
                 "failed_acs": []}
