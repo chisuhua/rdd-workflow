@@ -334,6 +334,14 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [fix-verifier-ac-source-adr-gap](improvements/fix-verifier-ac-source-adr-gap.md) | P1 | 2026-12-22 | 已实施 |
+| [add-test-coverage-baseline-gate](improvements/add-test-coverage-baseline-gate.md) | P2 | 2026-12-22 | 已实施 |
+| [share-review-debt-exemption-policy](improvements/share-review-debt-exemption-policy.md) | P1 | 2026-12-22 | 已实施 |
+| [debt-record-path-corpus-collision](improvements/debt-record-path-corpus-collision.md) | P2 | 2026-12-22 | 已实施 |
+| [wire-gate-mechanism-transitions](improvements/wire-gate-mechanism-transitions.md) | P1 | 2026-12-22 | 已实施 |
+| [verdict-cache-ac-text-fingerprint](improvements/verdict-cache-ac-text-fingerprint.md) | P1 | 2026-12-22 | 已实施 |
+| [p3-archive-status-writeback-gap](improvements/p3-archive-status-writeback-gap.md) | P2 | 2026-12-22 | 已实施 |
+| [wire-review-debt-gate-phase25](improvements/wire-review-debt-gate-phase25.md) | P1 | 2026-12-21 | 已实施 |
 | [fix-phase2-5-review-noninteractive](improvements/fix-phase2-5-review-noninteractive.md) | P3 | 2026-12-18 | 已实施 |
 | [fix-iteration-tasks-snapshot-midflow](improvements/fix-iteration-tasks-snapshot-midflow.md) | P3 | 2026-12-18 | 已实施 |
 | [fix-worktree-merge-untracked-p0p1-artifacts](improvements/fix-worktree-merge-untracked-p0p1-artifacts.md) | P2 | 2026-12-18 | 已实施 |

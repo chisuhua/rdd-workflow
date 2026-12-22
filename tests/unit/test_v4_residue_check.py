@@ -610,7 +610,12 @@ def test_r4_repo_residue_constant():
     # `arch-state-root-in-worktree` ⇒ 172 → 173（hits/blocks **不变**，新 spec 不含 stage token）。
     # 同日 `align-arch-state-root-diagnostics` 归档新建 capability
     # `arch-handoff-cross-tree-diagnostics` ⇒ 173 → 174（hits/blocks **不变**）。
-    assert result.files_scanned == 174, result.files_scanned
+    # 2026-12-22：7 个 change 归档各新建 1 份 capability spec（align-gate-at-archive /
+    # archive-status-writeback / coverage-baseline-gate / debt-record-path-separation /
+    # gate-mechanism-registry-retirement / shared-review-debt-exemption /
+    # verdict-cache-ac-fingerprint）⇒ 174 → 181（hits/blocks/hitfiles **不变**：
+    # 新 spec 不含任何 stage token —— 实测 297 / 157 / 40）。
+    assert result.files_scanned == 181, result.files_scanned
 
     unexempted = [h for h in result.hits if not h.category]
     assert len(unexempted) == 0, len(unexempted)

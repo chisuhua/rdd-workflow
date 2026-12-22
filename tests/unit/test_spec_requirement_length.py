@@ -96,6 +96,7 @@ FROZEN_VERY_LONG: dict[str, list[str]] = {
     'archive-gate-verification': ['requirements[3]'],
     'archive-iteration-sync': ['requirements[0]', 'requirements[3]'],
     'c-layer-4-skills': ['requirements[0]'],
+    'coverage-baseline-gate': ['requirements[0]'],
     'design-content-review': ['requirements[2]'],
     'design-proposal-creation': ['requirements[0]'],
     'diagnose-changes': ['requirements[1]'],
@@ -163,7 +164,12 @@ FROZEN_INJECTED_VL: dict[str, list[str]] = {
 #: 类别枚举从 22 条更正到 28 条（真值）⇒ 该 requirement 涨到 531 字符，60 → **61**。
 #: **可接受**：增长来自「类别清单本身变长」（单一真源就是那份枚举），不是新的注记形态
 #: ⇒ `_strip_injected` 无需扩展。
-FROZEN_TOTAL = 61
+#: 2026-12-22：`add-test-coverage-baseline-gate` 归档新建 `coverage-baseline-gate`
+#: spec，其 Requirement `python-coverage-baseline-ratchet` 正文 >500 字符 ⇒ 61 → **62**
+#: （spec id `coverage-baseline-gate` / requirements[0]）。**可接受**：新增来源是
+#: 该 change 的规范 delta 正文，不是新的注记形态（无注入成分，断言 B 的增量仍 25）
+#: ⇒ `_strip_injected` 无需扩展。
+FROZEN_TOTAL = 62
 FROZEN_INJECTED_TOTAL = 25
 
 _ANNOT_RE = re.compile(r"^<!-- v4-residue:allow=[a-z-]+ -->\s*$")
