@@ -261,3 +261,84 @@ def test_unusable_diff_base_falls_back_and_reports(tmp_path: Path) -> None:
     )
     assert verdict.found_count == 1, verdict.reason
     assert "未做 diff" in verdict.reason
+
+# ---------------------------------------------------------------------------
+# debt-record-path-corpus-collision (ADR-0014 decision 6 / chosen b1)
+# ---------------------------------------------------------------------------
+
+
+def test_debt_candidates_is_single_source_with_three_paths(tmp_path: Path) -> None:
+    """3 candidates (1 new + 2 legacy) come from debt_candidates only."""
+    import inspect
+
+    from skills._lib.review_debt_checker import (
+        check_review_debt_recorded,
+        debt_candidates,
+    )
+
+    cands = debt_candidates(tmp_path, "chg-x")
+    assert [str(p.relative_to(tmp_path)) for p in cands] == [
+        ".rddf/reviews/debt/chg-x.md",
+        ".rddf/improvements/cleanup-chg-x-debt.md",
+        ".rddf/improvements/chg-x-debt.md",
+    ]
+    src = inspect.getsource(check_review_debt_recorded)
+    assert "debt_candidates(" in src
+    assert "cleanup-" not in src, "paths must not be re-hardcoded outside debt_candidates"
+
+
+def test_new_debt_path_counts_when_fresh(tmp_path: Path) -> None:
+    """A receipt at .rddf/reviews/debt/<change>.md with fresh mtime clears the gate."""
+    from skills._lib.review_debt_checker import check_review_debt_recorded
+
+    _mk_tree(tmp_path)
+    (tmp_path / "mod.py").write_text("x = 1  # TODO: open\n")
+    receipt = tmp_path / ".rddf" / "reviews" / "debt" / "t-new.md"
+    receipt.parent.mkdir(parents=True)
+    receipt.write_text("# debt\n")
+
+    verdict = check_review_debt_recorded(
+        str(tmp_path), "t-new", datetime(2020, 1, 1, tzinfo=timezone.utc)
+    )
+    assert verdict.found_count == 1
+    assert verdict.persisted is True, verdict.reason
+
+
+def test_new_debt_path_must_be_newer_than_execute(tmp_path: Path) -> None:
+    """Scenario E still applies to the new path."""
+    from skills._lib.review_debt_checker import check_review_debt_recorded
+
+    _mk_tree(tmp_path)
+    (tmp_path / "mod.py").write_text("x = 1  # TODO: open\n")
+    receipt = tmp_path / ".rddf" / "reviews" / "debt" / "t-stale.md"
+    receipt.parent.mkdir(parents=True)
+    receipt.write_text("# debt\n")
+    old = time.time() - 3600
+    os.utime(receipt, (old, old))
+
+    verdict = check_review_debt_recorded(
+        str(tmp_path), "t-stale", datetime.now(timezone.utc)
+    )
+    assert verdict.persisted is False, verdict.reason
+
+
+@pytest.mark.parametrize(
+    "relpath",
+    [
+        ".rddf/improvements/cleanup-t-legacy-debt.md",
+        ".rddf/improvements/t-legacy-debt.md",
+    ],
+)
+def test_legacy_debt_paths_are_dual_read(tmp_path: Path, relpath: str) -> None:
+    """Both legacy forms stay valid forever (permanent dual-read)."""
+    from skills._lib.review_debt_checker import check_review_debt_recorded
+
+    _mk_tree(tmp_path)
+    (tmp_path / "mod.py").write_text("x = 1  # TODO: open\n")
+    debt = tmp_path / relpath
+    debt.write_text("# debt\n")
+
+    verdict = check_review_debt_recorded(
+        str(tmp_path), "t-legacy", datetime(2020, 1, 1, tzinfo=timezone.utc)
+    )
+    assert verdict.persisted is True, verdict.reason

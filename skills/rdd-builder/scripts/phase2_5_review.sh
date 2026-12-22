@@ -107,7 +107,7 @@ from _lib.worktree_paths import authoritative_root  # noqa: E402
 
 root = os.environ["PROJECT_ROOT"]
 name = os.environ["CHANGE_NAME"]
-# Code lives in the worktree, `.rddf/improvements/` in the state root.
+# Code lives in the worktree, `.rddf/` (reviews/debt + legacy improvements) in the state root.
 scan = authoritative_root(root, name)
 
 # execute_finished_at: the handoff's last write is the end of execute. Naive
@@ -149,7 +149,7 @@ then
         fi
         echo "⚠️  review-debt gate bypassed (audited)" >&2
     else
-        echo "❌ 本 change 引入了未登记的 TODO ⇒ 落 .rddf/improvements/cleanup-${CHANGE_NAME}-debt.md，" >&2
+        echo "❌ 本 change 引入了未登记的 TODO ⇒ 落 .rddf/reviews/debt/${CHANGE_NAME}.md（旧 .rddf/improvements/cleanup-${CHANGE_NAME}-debt.md 仍兼容），" >&2
         echo "   或设 SKIP_REVIEW_DEBT=yes 加 SKIP_REVIEW_DEBT_REASON=...（会写 bypass 审计）" >&2
         exit 8
     fi

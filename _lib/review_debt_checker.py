@@ -8,8 +8,10 @@ months precisely because nothing called it (wire-review-debt-gate-phase25).
 It does NOT run after the worktree commit: at that point ``git diff`` is empty
 and the scan would find nothing.
 
-Per ADR-0014, users must either record a debt file in
-``.rddf/improvements/cleanup-<change>-debt.md`` or explicitly skip.
+Per ADR-0014 (decision 6), users must either record a debt receipt at
+``.rddf/reviews/debt/<change>.md`` or explicitly skip. The two legacy forms
+under ``.rddf/improvements/`` are still dual-read via ``debt_candidates``
+(the single source of the three candidate paths).
 The check classifies a debt file as "valid for current change" only
 if its mtime > execute_finished_at (Scenario E).
 
@@ -94,6 +96,22 @@ def _git_touched_files(scan_root: Path, diff_base: str) -> "list[Path] | None":
         if path.is_file() and path.suffix in SUPPORTED_LANG_EXTENSIONS:
             files.append(path)
     return files
+
+
+def debt_candidates(debt_root: "str | Path", change_name: str) -> List[Path]:
+    """The three debt-receipt candidate paths — single source of truth.
+
+    ADR-0014 decision 6: the receipt lives in the execution-evidence
+    namespace (``.rddf/reviews/debt/<change>.md``); the two legacy forms under
+    ``.rddf/improvements/`` stay dual-read forever. Every consumer MUST call
+    this function instead of re-hardcoding a path.
+    """
+    root = Path(debt_root)
+    return [
+        root / ".rddf" / "reviews" / "debt" / f"{change_name}.md",
+        root / ".rddf" / "improvements" / f"cleanup-{change_name}-debt.md",
+        root / ".rddf" / "improvements" / f"{change_name}-debt.md",
+    ]
 
 
 @dataclass
@@ -210,14 +228,9 @@ def check_review_debt_recorded(
 
     scope_note = "" if diff_scoped else "未做 diff，可能计入他人债务；"
 
-    # Check for debt file with naming convention
-    debt_candidates = [
-        improvements_dir / f"cleanup-{change_name}-debt.md",
-        improvements_dir / f"{change_name}-debt.md",
-    ]
-
+    # Check for debt receipt (new path + legacy dual-read, single source).
     persisted = False
-    for debt in debt_candidates:
+    for debt in debt_candidates(debt_path, change_name):
         try:
             if not debt.is_file():
                 continue

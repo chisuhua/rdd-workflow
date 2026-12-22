@@ -32,7 +32,29 @@ teardown() {
 @test "phase2_5: blocks with exit 8 on an unregistered TODO" {
     run bash -c "PROJECT_ROOT='$TMP' CHANGE_NAME=chg bash '$P25' chg --auto-approve"
     [ "$status" -eq 8 ]
+    [[ "$output" == *"reviews/debt/chg.md"* ]]
     [[ "$output" == *"cleanup-chg-debt.md"* ]]
+}
+
+@test "phase2_5: new-path debt receipt (.rddf/reviews/debt/<change>.md) clears the gate" {
+    mkdir -p .rddf/state/builder
+    printf '{"change_name":"chg","updated_at":"2020-01-01T00:00:00+00:00"}\n' \
+        > .rddf/state/builder/chg.json
+    mkdir -p .rddf/reviews/debt
+    : > .rddf/reviews/debt/chg.md
+    run bash -c "PROJECT_ROOT='$TMP' CHANGE_NAME=chg bash '$P25' chg --auto-approve"
+    [ "$status" -ne 8 ]
+}
+
+@test "phase2_5: stale new-path debt receipt still blocks (exit 8)" {
+    mkdir -p .rddf/reviews/debt
+    : > .rddf/reviews/debt/chg.md
+    touch -d "2000-01-01" .rddf/reviews/debt/chg.md
+    mkdir -p .rddf/state/builder
+    printf '{"change_name":"chg","updated_at":"2020-01-01T00:00:00+00:00"}\n' \
+        > .rddf/state/builder/chg.json
+    run bash -c "PROJECT_ROOT='$TMP' CHANGE_NAME=chg bash '$P25' chg --auto-approve"
+    [ "$status" -eq 8 ]
 }
 
 @test "phase2_5: ticket-referenced TODO does not block" {
@@ -80,6 +102,7 @@ teardown() {
     grep -q "8 (review-debt gate" "$doc"
     grep -q "SKIP_REVIEW_DEBT=yes" "$doc"
     grep -q "SKIP_REVIEW_DEBT_REASON" "$doc"
+    grep -q "reviews/debt/<change>.md" "$doc"
     grep -q "cleanup-<change>-debt.md" "$doc"
 }
 
