@@ -4,7 +4,7 @@
 阶段: phase-4
 分类: ux
 类型: feat
-状态: "draft"
+状态: 待审查
 主题: delegate 会话生命周期
 roadmap_ref:
   project_id: delegate 会话生命周期
