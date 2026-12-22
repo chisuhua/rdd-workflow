@@ -70,6 +70,10 @@ EOF
 
 @test "hook-provider: exit 1 → rdd-verify rc 1 (failed)" {
     _make_hook 1
+    # D7 (ADR-0068): a 0-AC proposal now resolves to pending before the hook
+    # verdict is mapped, so give this fixture an Acceptance section to exercise
+    # the exit-code → verdict mapping.
+    printf '# test-change\n\n## Acceptance\n\n- [ ] AC-1: hook exit code surfaces\n' > openspec/changes/test-change/proposal.md
     cat > .rddf/project.yaml <<'EOF'
 verification:
   provider: hook
@@ -80,6 +84,8 @@ EOF
 
 @test "hook-provider: exit 2 → rdd-verify rc 3 (error)" {
     _make_hook 2
+    # D7 (ADR-0068): see the exit-1 case — AC section required to reach mapping.
+    printf '# test-change\n\n## Acceptance\n\n- [ ] AC-1: hook exit code surfaces\n' > openspec/changes/test-change/proposal.md
     cat > .rddf/project.yaml <<'EOF'
 verification:
   provider: hook

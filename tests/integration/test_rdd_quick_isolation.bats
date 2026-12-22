@@ -166,7 +166,11 @@ setup() {
 # `merge_feature_branch` and in `_premerge_refuse`'s unmerged guidance). No gate
 # decision logic / exit codes / bypass semantics change, and rdd-quick never
 # calls this library directly => the zero-pollution invariant still holds.
-LOCKED_ARCHIVE_SH="98ab33e4a96c530bad5151c305041a2de05e5df7d0ce723595b0f4d211570028"
+# Note (2026-12-22, align-gate-at-archive): LOCKED_ARCHIVE_SH recaptured. The
+# change wires archive_alignment_gate + D7 0-AC exemption audit into
+# archive_gate_check (call site before FORCE early-return). Gate decision
+# logic for rdd-quick is untouched; rdd-quick never calls this library directly.
+LOCKED_ARCHIVE_SH="35f8090e4f9fc0334a5518c2aeeb3e42021c3d6cc044a26ccf1a7de94c76debd"
 # Note (2026-11-18, fix-path-anchoring-residue): recaptured (10th time). The only
 # change to _lib/archive.sh is the SKIP_RDD_VERIFIER bypass audit: it now pins
 # RDDF_PROJECT_ROOT to the canonical project root (${state_root:-$tasks_root})

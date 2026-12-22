@@ -64,6 +64,9 @@ setup() {
     # Copy PoC objective files into fixture
     cp "$PROJECT_ROOT/.rddf/roadmap/objectives/objective-onboard-new-skill.md" "$TMP_DIR/.rddf/roadmap/objectives/"
     cp "$PROJECT_ROOT/.rddf/roadmap/objectives/objective-bypass-audit-hub-governance.md" "$TMP_DIR/.rddf/roadmap/objectives/"
+    # The onboard objective is completed in the repo since 2026-12-22; pin the
+    # fixture entry back to active so this test keeps exercising the active path.
+    sed -i 's/^status: .*/status: active/' "$TMP_DIR/.rddf/roadmap/objectives/objective-onboard-new-skill.md"
     # Provide a fake planner-state.json so planner-handoff.py can find state
     printf '{"recommended_route":"unknown","active_projects":[]}\n' > "$TMP_DIR/.rddf/state/.planner-state.json"
 
@@ -82,6 +85,9 @@ setup() {
     local TMP_DIR; TMP_DIR="$(mktemp -d)"
     mkdir -p "$TMP_DIR/openspec/changes/test-active" "$TMP_DIR/.rddf/state" "$TMP_DIR/.rddf/roadmap/objectives"
     cp "$PROJECT_ROOT/.rddf/roadmap/objectives/objective-onboard-new-skill.md" "$TMP_DIR/.rddf/roadmap/objectives/"
+    # The onboard objective is completed in the repo since 2026-12-22; pin the
+    # fixture entry back to active so the §10 candidates path is exercised.
+    sed -i 's/^status: .*/status: active/' "$TMP_DIR/.rddf/roadmap/objectives/objective-onboard-new-skill.md"
     printf '{"recommended_route":"complex","active_projects":[]}\n' > "$TMP_DIR/.rddf/state/.planner-state.json"
 
     run bash -c "cd '$TMP_DIR' && PROJECT_ROOT='$TMP_DIR' bash '$PROJECT_ROOT/skills/rdd-planner/scripts/planner_stage_entry.sh' test-active"

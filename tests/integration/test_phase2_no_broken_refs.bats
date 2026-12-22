@@ -79,7 +79,7 @@ resolve_source_line() {
         echo "❌ BROKEN: $f → $line → $path"
         errors=$((errors + 1))
       fi
-    done < <(grep -E 'source.*_lib|source.*scripts' "$f")
+    done < <(grep -E '(^|[[:space:]`])source[[:space:]]+"' "$f")
   done
   [ "$errors" -eq 0 ] || {
     echo "FAIL: $errors broken source refs"
