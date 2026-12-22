@@ -65,11 +65,9 @@ def check_review_debt_recorded(
             if _TODO_PATTERN.search(line):
                 new_todos.append((str(rel_path), line_no))
 
-    # 债务文件：命名约定 + mtime 必须晚于 execute 结束时刻
-    debt_candidates = [
-        improvements_dir / f"cleanup-{change_name}-debt.md",
-        improvements_dir / f"{change_name}-debt.md",
-    ]
+    # 债务回执：debt_candidates（新路径 .rddf/reviews/debt/<change>.md + 旧两形态，永久双读）
+    # mtime 必须晚于 execute 结束时刻
+    debt_candidates = debt_candidates(debt_root, change_name)
     persisted = any(
         debt.is_file()
         and datetime.fromtimestamp(debt.stat().st_mtime, tz=timezone.utc) > execute_finished_at
@@ -80,6 +78,29 @@ def check_review_debt_recorded(
 > ⚠️ 与旧 `_lib/gate.py` 版的**行为差异**：活实现扫描**整棵树**（`glob` 而非 `git diff`）——
 > 「新增 TODO」变成「树内任意 TODO」，命中面更大；债务记录的收敛靠命名约定 + mtime。
 
+### 共享判定与允许差异表（ADR-0014 决策 6 边界 2/3）
+
+判定谓词单一真源 = `_lib/review_debt_checker.py`（`classify_marker` + `_VOCABULARY_FILES` +
+`_SKIP_PATH_PREFIXES` + `_PLACEHOLDER_PATTERN` + `_TICKETED_PATTERN` + `_load_exemptions` /
+`_is_valid_exemption` / `is_allowed_repo_exemption` / `stale_vocabulary_entries`）；
+doctor 的 `skills/rdd-doctor/scripts/checks/review_debt_check.py` 只 import，不另写一份谓词。
+门把豁免归因写进 `ReviewDebtVerdict`（`exempted_count` / `exemption_sources` / `stale_vocabulary`）
+并在 stderr 打印分布；仓级逃生舱 `.rddf/review-debt-exemptions.txt` 不得指向检查机械自身
+（`_lib/`、`skills/rdd-builder/`、`skills/rdd-doctor/`），代码级词表 `_VOCABULARY_FILES` 每条须带
+非空 reason 并有 stale 清扫（条目所指文件已不含标记字样 ⇒ 报「可清理」）。
+
+两侧**故意保留**的输入面差异（不得为「看起来一致」而抹平）：
+
+| 维度 | P2.5 门（`_lib/review_debt_checker.py`） | rdd-doctor review-debt | 为何保留 |
+|---|---|---|---|
+| 扫描语言集合 | 18 种（ADR-0027 `SUPPORTED_LANG_EXTENSIONS`） | `.py` / `.sh` / `.bats` | 统一会把 ADR-0027 语言集拖进 advisory 全仓扫，或砍窄阻断门覆盖面 |
+| skip 目录集合 | `_SKIP_TOP_DIRS`（含 `dist` / `build` / `.venv` 等） | `_SKIP_TOP_DIRS` + `vendor_dirs` | 同上 |
+| `vendor_dirs` 配置 | 不读 | 读 `.rddf/project.yaml::doctor.review_debt.vendor_dirs` | 仓级配置属 doctor |
+| stale-exemption 报告 | verdict 携带 `exempted_count` / `exemption_sources` / `stale_vocabulary` | Finding 形式报「可清理」 | 消费面不同 |
+| 扫描根 | `scan_root`（worktree）/ `debt_root`（state root），可 diff 限定 | 单一 `project_root` 全仓 | worktree 双根 vs 本地诊断 |
+
+**不统一的只有输入面；判定谓词两侧同一实现。**
+
 ### 已知局限(ADR-0014 未补完的事项 —— 截至 2026-11-23 的状态)
 
 1. ~~**语言范围有限**~~ —— **已修复**（活实现 `_lib/review_debt_checker.py:29-33`）
@@ -87,7 +108,7 @@ def check_review_debt_recorded(
    - 旧版限制 `git diff HEAD` 只看**改动文件**；现用 `glob` 扫**整棵树**（`.rddf/` 除外）
 2. ~~**Gate 逻辑过于宽松**~~ —— **已修复**（活实现 `_lib/review_debt_checker.py:123-142`）
    - 旧版只要 `.rddf/improvements/*.md` 中存在 `**类型**: debt` 就通过，历史债务可掩盖当前债务
-   - 现要求债务文件名匹配 `cleanup-<change>-debt.md` / `<change>-debt.md` **且** mtime 晚于 execute 结束时刻
+   - 现要求债务回执匹配 `debt_candidates` 的 3 条（`.rddf/reviews/debt/<change>.md` + 旧两形态）**且** mtime 晚于 execute 结束时刻
 3. **架构漂移(选项 3)未真正实现**（`skills/rdd-builder/SKILL.md` 的 Phase 2 ADR-drift 段落只描述了**反馈路由通道**，
    未见真正的 drift detector）
    - `rdd-arch/scripts/arch_env_check.sh` 未调用 drift detector

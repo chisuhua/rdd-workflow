@@ -131,7 +131,9 @@ verdict = check_review_debt_recorded(
     root, name, ts, scan_root=str(scan), debt_root=root, diff_base="HEAD"
 )
 print(
-    f"review-debt: found={verdict.found_count} recorded={verdict.persisted} — {verdict.reason}",
+    f"review-debt: found={verdict.found_count} recorded={verdict.persisted} "
+    f"exempted={verdict.exempted_count} sources={','.join(verdict.exemption_sources) or '-'} "
+    f"stale_vocab={len(verdict.stale_vocabulary)} — {verdict.reason}",
     file=sys.stderr,
 )
 sys.exit(0 if (verdict.persisted or verdict.found_count == 0) else 1)

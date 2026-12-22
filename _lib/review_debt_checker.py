@@ -48,6 +48,39 @@ _TICKETED_PATTERN = re.compile(
     r"\b(?:TODO|FIXME|HACK|WORKAROUND)\s*\(\s*[a-zA-Z][\w-]*-\d+\s*\)"
 )
 
+# `<TODO>` / `<FIXME>` are placeholder syntax in document templates, not a
+# marker left in code.
+_PLACEHOLDER_PATTERN = re.compile(r"<(?:TODO|FIXME|HACK|WORKAROUND)>")
+
+# Path prefixes whose markers are fixtures, not leftover debt (single source;
+# the doctor review-debt check imports this).
+_SKIP_PATH_PREFIXES: tuple[str, ...] = ("tests/",)
+
+# Files that contain the marker vocabulary BY DESIGN. Each entry needs a
+# non-empty reason: this list is an accountability ledger, not a dumping ground.
+# Entries pointing at production source paths are legal (the vocabulary check
+# itself lives in production code).
+_VOCABULARY_FILES: dict[str, str] = {
+    "_lib/review_debt_checker.py": "defines _TODO_PATTERN",
+    "_lib/hook_whitelist.py": "parses ticket references (TODO(<ticket>))",
+    "skills/rdd-doctor/scripts/checks/review_debt_check.py": "this check itself",
+    "skills/roadmap/scripts/objective_add.sh": "objective template emits TODO placeholders",
+    "skills/add-improve/scripts/detect_cross_repo_impact.py": "template emits <!-- TODO: 由人类填写 -->",
+    "skills/rdd-builder/scripts/phase2_5_review.sh": "P2.5 gate blocking message mentions TODO",
+}
+
+# Per-repo exemption list (committed, top-level `.rddf/`).
+REVIEW_DEBT_EXEMPTIONS_REL = ".rddf/review-debt-exemptions.txt"
+
+# The repo-level escape hatch must never point at the checking machinery
+# itself (ADR-0014 decision 6 boundary 3). The code-level vocabulary is
+# different: it points at production source by definition (no path ban).
+_FORBIDDEN_REPO_EXEMPTION_PREFIXES: tuple[str, ...] = (
+    "_lib/",
+    "skills/rdd-builder/",
+    "skills/rdd-doctor/",
+)
+
 # Directories that never carry this change's TODOs. The P2.5 scan walks the
 # worktree, and `.rddf/` holds planning prose full of the word TODO.
 _SKIP_TOP_DIRS = (
@@ -63,6 +96,101 @@ def _is_skipped(scan_root: Path, path: Path) -> bool:
     except ValueError:
         return True
     return bool(parts) and parts[0] in _SKIP_TOP_DIRS
+
+
+def _load_exemptions(project_root: "str | Path") -> List[str]:
+    """Read the per-repo review-debt exemption list (one relative path/line).
+
+    A missing or unreadable file ⇒ no exemptions (fail-closed to "scan all",
+    never fail-open to "exempt all").
+    """
+    path = Path(project_root) / REVIEW_DEBT_EXEMPTIONS_REL
+    if not path.is_file():
+        return []
+    try:
+        content = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return []
+    out: List[str] = []
+    for raw in content.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        out.append(line)
+    return out
+
+
+def _is_valid_exemption(entry: str) -> bool:
+    """Reject absolute paths, traversal and Windows separators (fail-closed)."""
+    if not entry or entry.startswith(("/", "\\")):
+        return False
+    if "\\" in entry:
+        return False
+    return ".." not in entry.split("/")
+
+
+def is_forbidden_repo_exemption(entry: str) -> bool:
+    """True when a repo-level exemption entry points at the checking machinery."""
+    return entry.strip().startswith(_FORBIDDEN_REPO_EXEMPTION_PREFIXES)
+
+
+def is_allowed_repo_exemption(entry: str) -> bool:
+    """Syntactically valid AND not pointing at the checking machinery."""
+    return _is_valid_exemption(entry) and not is_forbidden_repo_exemption(entry)
+
+
+def effective_exemptions(project_root: "str | Path") -> set[str]:
+    """The exemption entries that may actually suppress findings (fail-closed)."""
+    return {
+        entry
+        for entry in _load_exemptions(project_root)
+        if is_allowed_repo_exemption(entry)
+    }
+
+
+def classify_marker(
+    line: str,
+    rel_path: str,
+    exemptions: set[str] | None = None,
+) -> str:
+    """Classify a marker-bearing line as ``"debt"`` or ``"exempt:<source>"``.
+
+    Single source of the judgement shared by the P2.5 gate and rdd-doctor.
+    Sources: ``ticket``, ``placeholder``, ``path-prefix``, ``vocabulary``,
+    ``repo-exemptions-file``.
+    """
+    if _TICKETED_PATTERN.search(line):
+        return "exempt:ticket"
+    if _PLACEHOLDER_PATTERN.search(line):
+        return "exempt:placeholder"
+    if rel_path.startswith(_SKIP_PATH_PREFIXES):
+        return "exempt:path-prefix"
+    if rel_path in _VOCABULARY_FILES:
+        return "exempt:vocabulary"
+    if exemptions and rel_path in exemptions:
+        return "exempt:repo-exemptions-file"
+    return "debt"
+
+
+def stale_vocabulary_entries(project_root: "str | Path") -> List[str]:
+    """Vocabulary entries whose file exists but no longer contains any marker.
+
+    An entry that no longer suppresses anything is rotting debt in the other
+    direction — report it as cleanable rather than silently keeping it.
+    """
+    root = Path(project_root)
+    stale: List[str] = []
+    for rel in _VOCABULARY_FILES:
+        path = root / rel
+        if not path.is_file():
+            continue  # missing file in a minimal fixture: nothing to clean up
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        if not _TODO_PATTERN.search(text):
+            stale.append(rel)
+    return sorted(stale)
 
 
 def _git_touched_files(scan_root: Path, diff_base: str) -> "list[Path] | None":
@@ -122,14 +250,20 @@ class ReviewDebtVerdict:
       persisted: True if a valid debt file exists for this change
                  (mtime > execute_finished_at AND naming convention matches).
       reason: Human-readable explanation.
-      found_count: Number of TODO markers found in supported langs.
-      new_todos: List of (relative_path, line_no) tuples for new TODOs.
+      found_count: Number of un-exempted TODO markers (real debt) in supported langs.
+      new_todos: List of (relative_path, line_no) tuples for real debt markers.
+      exempted_count: Number of markers exempted by the shared policy.
+      exemption_sources: Sorted distinct sources that exempted markers.
+      stale_vocabulary: Vocabulary entries whose file no longer holds markers.
     """
 
     persisted: bool
     reason: str
     found_count: int = 0
     new_todos: List[tuple] = None  # type: ignore[assignment]
+    exempted_count: int = 0
+    exemption_sources: tuple[str, ...] = ()
+    stale_vocabulary: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if self.new_todos is None:
@@ -197,6 +331,9 @@ def check_review_debt_recorded(
     # finds nothing in a repo whose code lives under `_lib/` and `skills/`,
     # which makes the gate permanently green without ever saying so.
     new_todos: list[tuple[str, int]] = []
+    exempted_count = 0
+    exemption_sources: set[str] = set()
+    exemptions = effective_exemptions(debt_path)
     candidates: list[Path] = []
     diff_scoped = False
     if diff_base:
@@ -223,8 +360,14 @@ def check_review_debt_recorded(
                 reason=f"cannot read {source_file}: {e!r}",
             )
         for line_no, line in enumerate(text.splitlines(), start=1):
-            if _TODO_PATTERN.search(line) and not _TICKETED_PATTERN.search(line):
+            if not _TODO_PATTERN.search(line):
+                continue
+            verdict = classify_marker(line, str(rel), exemptions)
+            if verdict == "debt":
                 new_todos.append((str(rel), line_no))
+            else:
+                exempted_count += 1
+                exemption_sources.add(verdict.split(":", 1)[1])
 
     scope_note = "" if diff_scoped else "未做 diff，可能计入他人债务；"
 
@@ -259,4 +402,7 @@ def check_review_debt_recorded(
         reason=reason,
         found_count=len(new_todos),
         new_todos=new_todos,
+        exempted_count=exempted_count,
+        exemption_sources=tuple(sorted(exemption_sources)),
+        stale_vocabulary=tuple(stale_vocabulary_entries(debt_path)),
     )

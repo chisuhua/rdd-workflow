@@ -76,7 +76,9 @@ def test_runtime_state_dirs_are_skipped(tmp_path):
 
 def test_every_vocabulary_entry_carries_a_reason():
     """The allowlist is an accountability ledger — no bare paths."""
-    for rel, reason in review_debt_check._VOCABULARY_FILES.items():
+    from skills._lib.review_debt_checker import _VOCABULARY_FILES
+
+    for rel, reason in _VOCABULARY_FILES.items():
         assert rel.strip() == rel and rel, f"bad path: {rel!r}"
         assert reason.strip(), f"missing reason for {rel}"
 

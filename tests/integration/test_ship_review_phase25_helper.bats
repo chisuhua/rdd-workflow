@@ -57,6 +57,16 @@ teardown() {
     [ "$status" -eq 8 ]
 }
 
+@test "phase2_5: stderr reports exempted count and source distribution" {
+    printf 'x = 1\n' > _lib/mod.py
+    mkdir -p tests
+    printf '# TODO: fixture marker\n' > tests/x.py
+    run bash -c "PROJECT_ROOT='$TMP' CHANGE_NAME=chg bash '$P25' chg --auto-approve"
+    [ "$status" -ne 8 ]
+    [[ "$output" == *"exempted=1"* ]]
+    [[ "$output" == *"path-prefix"* ]]
+}
+
 @test "phase2_5: ticket-referenced TODO does not block" {
     echo 'x = 1  # TODO(RDDF-1): tracked' > _lib/mod.py
     run bash -c "PROJECT_ROOT='$TMP' CHANGE_NAME=chg bash '$P25' chg --auto-approve"

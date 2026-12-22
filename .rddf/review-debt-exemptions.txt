@@ -1,0 +1,8 @@
+# review-debt 豁免清单（仓级逃生舱，per ADR-0014 决策 6）
+#
+# 每行一个相对路径（相对仓库根）。清单里的文件不产生 review-debt 标记 finding。
+# 条目失效 / 文件已干净 ⇒ doctor 报「可清理」。空行与 `#` 注释忽略，行内注释不剥离。
+#
+# ⚠️ 仓级豁免条目**不得**指向检查机械自身（`_lib/`、`skills/rdd-builder/`、`skills/rdd-doctor/`）
+#    —— 那是代码级词表 `_VOCABULARY_FILES` 的职责（带 reason + stale 清扫）。
+#    把生产源码写进本清单会被结构测试判红；噪声请走代码级词表（需评审）。

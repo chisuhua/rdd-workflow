@@ -38,75 +38,29 @@ if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
 from doctor_render import Finding, Severity
-from _lib.review_debt_checker import _TICKETED_PATTERN, _TODO_PATTERN  # noqa: E402
+from _lib.review_debt_checker import (  # noqa: E402
+    REVIEW_DEBT_EXEMPTIONS_REL as _EXEMPTIONS_REL,
+    _TODO_PATTERN,
+    _VOCABULARY_FILES,
+    _is_valid_exemption,
+    _load_exemptions,
+    classify_marker,
+    is_allowed_repo_exemption,
+    is_forbidden_repo_exemption,
+    stale_vocabulary_entries,
+)
+
 _SCAN_EXTENSIONS = (".py", ".sh", ".bats")
 _SKIP_TOP_DIRS = (".rddf", "node_modules", "__pycache__", ".git",
                    "third_party", "vendor", "external")
 
-# Markers in tests/ are fixtures or assertions, never product debt.
-_SKIP_PATH_PREFIXES = ("tests/",)
-
-# Files that contain the marker vocabulary BY DESIGN. Each entry needs a
-# reason: this list is an accountability ledger, not a dumping ground.
-_VOCABULARY_FILES = {
-    "_lib/review_debt_checker.py": "defines _TODO_PATTERN",
-    "_lib/hook_whitelist.py": "parses ticket references (TODO(<ticket>))",
-    "_lib/gate.py": "commit gate that scans diffs for markers",
-    "skills/rdd-doctor/scripts/checks/review_debt_check.py": "this check itself",
-    "skills/roadmap/scripts/objective_add.sh": "objective template emits TODO placeholders",
-    "skills/add-improve/scripts/detect_cross_repo_impact.py": "template emits <!-- TODO: 由人类填写 -->",
-}
-
-# `<TODO>` / `<FIXME>` are placeholder syntax in document templates, not a
-# marker left in code.
-_PLACEHOLDER_PATTERN = re.compile(r"<(?:TODO|FIXME|HACK|WORKAROUND)>")
-
-# Per-repo exemption list (top-level .rddf/, same shape as
-# deferral-exemptions.txt). Format copied verbatim from the existing
-# `load_exemptions`: one relative path per line, whole-line `#` comments,
-# inline comments are NOT stripped.
-_EXEMPTIONS_REL = ".rddf/review-debt-exemptions.txt"
 _CATEGORY = "review-debt"
 
 
-def _load_exemptions(project_root: Path) -> List[str]:
-    path = project_root / _EXEMPTIONS_REL
-    if not path.is_file():
-        return []
-    try:
-        content = path.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError):
-        return []
-    out: List[str] = []
-    for raw in content.splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        out.append(line)
-    return out
-
-
-def _is_valid_exemption(entry: str) -> bool:
-    """Reject absolute paths, traversal and Windows separators (fail-closed)."""
-    if not entry or entry.startswith(("/", "\\")):
-        return False
-    if "\\" in entry:
-        return False
-    return ".." not in entry.split("/")
-
-
-def _is_ticketed(line: str) -> bool:
-    return bool(_TICKETED_PATTERN.search(line))
-
-
-def _is_excluded(rel_path: str, exemptions: set[str] | None = None) -> bool:
-    return (
-        rel_path.startswith(_SKIP_PATH_PREFIXES)
-        or rel_path in _VOCABULARY_FILES
-        or (exemptions is not None and rel_path in exemptions)
-    )
-
-
+# Input-surface differences from the P2.5 gate are deliberate (ADR-0014
+# decision 6 boundary 2): the judgement predicate lives in `_lib`, the scan
+# surface stays doctor-specific and is documented in
+# `docs/architecture/improvement-check-mechanisms.md`.
 _VENDOR_DIRS_SWITCH = ("doctor", "review_debt", "vendor_dirs")
 
 
@@ -144,8 +98,6 @@ def _scan_repo(project_root: Path,
             ):
                 continue
             rel_path = str(rel)
-            if _is_excluded(rel_path, exemptions):
-                continue
             try:
                 text = source_file.read_text(encoding="utf-8", errors="replace")
             except OSError:
@@ -153,9 +105,7 @@ def _scan_repo(project_root: Path,
             for line_no, line in enumerate(text.splitlines(), start=1):
                 if not _TODO_PATTERN.search(line):
                     continue
-                if _is_ticketed(line):
-                    continue
-                if _PLACEHOLDER_PATTERN.search(line):
+                if classify_marker(line, rel_path, exemptions) != "debt":
                     continue
                 m = _TODO_PATTERN.search(line)
                 marker = m.group(0) if m else "TODO"
@@ -169,7 +119,7 @@ def run(project_root: Path | None = None) -> List[Finding]:
         project_root = Path(os.environ.get("RDDF_PROJECT_ROOT", "."))
 
     exemptions = _load_exemptions(project_root)
-    valid_exemptions = {e for e in exemptions if _is_valid_exemption(e)}
+    valid_exemptions = {e for e in exemptions if is_allowed_repo_exemption(e)}
     vendor_skip = _read_vendor_dirs(project_root)
     results = _scan_repo(project_root, exemptions=valid_exemptions, skip_top=vendor_skip)
     all_results = _scan_repo(project_root, skip_top=vendor_skip)
@@ -185,14 +135,40 @@ def run(project_root: Path | None = None) -> List[Finding]:
         ))
     flagged_paths = {rel for rel, _, _ in all_results}
     for entry in exemptions:
-        if entry in valid_exemptions and entry in flagged_paths:
-            continue
+        if not _is_valid_exemption(entry):
+            findings.append(Finding(
+                severity=Severity.WARNING,
+                category=_CATEGORY,
+                file=_EXEMPTIONS_REL,
+                line=None,
+                snippet=entry,
+                fix_hint=f"豁免条目已不再命中 —— 可清理：从清单删除 {entry}",
+            ))
+        elif is_forbidden_repo_exemption(entry):
+            findings.append(Finding(
+                severity=Severity.WARNING,
+                category=_CATEGORY,
+                file=_EXEMPTIONS_REL,
+                line=None,
+                snippet=entry,
+                fix_hint=f"豁免条目不得指向检查机械自身（_lib/、skills/rdd-builder/、skills/rdd-doctor/）—— 从清单删除 {entry}",
+            ))
+        elif entry not in flagged_paths:
+            findings.append(Finding(
+                severity=Severity.WARNING,
+                category=_CATEGORY,
+                file=_EXEMPTIONS_REL,
+                line=None,
+                snippet=entry,
+                fix_hint=f"豁免条目已不再命中 —— 可清理：从清单删除 {entry}",
+            ))
+    for rel in stale_vocabulary_entries(project_root):
         findings.append(Finding(
             severity=Severity.WARNING,
             category=_CATEGORY,
-            file=_EXEMPTIONS_REL,
+            file=rel,
             line=None,
-            snippet=entry,
-            fix_hint=f"豁免条目已不再命中 —— 可清理：从清单删除 {entry}",
+            snippet=rel,
+            fix_hint=f"词表条目已不含 TODO 字样 —— 可清理：从 _VOCABULARY_FILES 删除 {rel}",
         ))
     return findings
