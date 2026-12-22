@@ -59,36 +59,39 @@ def _detect_verification_provider(project_root: Path) -> str:
         return "llm"
 
 
+_HOOK_CONFIDENCE = 1.0
+_HOOK_PASS_REASONING = "hook exit 0: all acceptance criteria share the hook verdict"
+_HOOK_FAIL_REASONING = (
+    "hook exit 1: acceptance criteria missing implementation "
+    "(hook has a single exit code; all ACs share this verdict)"
+)
+
+
 def _hook_runner(change_name: str, project_root: Path, *, hook_path: Optional[Path] = None) -> dict:
     """External verification hook runner (provider=hook).
 
     Per design.md Decision 2: invokes _lib/verifier/hook_runner.run_verification_hook
     and maps exit codes to verdict dict in the same shape as _stage_context_runner.
 
+    When the proposal has acceptance criteria, the verdict is fanned out to one
+    item per AC (``ac_id`` taken verbatim from ``parse_acs`` — the single AC
+    source) so it satisfies ``VERDICT_ITEM_SCHEMA`` and
+    ``validate_verdict_completeness`` (ADR-0068 D6).
+
     Exit code mapping:
-        0 → passed (exit_code=0, verdict=[{status: pass}], failed_acs=[])
-        1 → failed (exit_code=1, verdict=[{status: fail}], failed_acs=[hook-<change>])
+        0 → passed (exit_code=0, one pass item per AC, failed_acs=[])
+        1 → failed (exit_code=1, one fail item per AC, failed_acs=[all ac_ids])
         2+ or timeout → error (exit_code=3, error=str)
-        missing hook script → skipped (exit_code=0, note="hook script missing")
+        missing hook script → skipped (exit_code=2 → pending branch, no cache)
+
+    A 0-AC proposal yields an empty verdict ⇒ the caller's pending path (D7)
+    applies, never pass-through.
 
     HookPathError (security whitelist violation) is propagated, not caught —
     a misconfigured hook path is a setup error and must surface to the caller.
     """
     verdict = run_verification_hook(change_name, Path(project_root), hook_path=hook_path)
 
-    ac_id = f"hook-{change_name}"
-    if verdict == "passed":
-        return {"exit_code": 0,
-                "verdict": [{"ac_id": ac_id, "status": "pass"}],
-                "verdict_json": {"verdict": []},
-                "failed_acs": [],
-                "provider": "hook"}
-    if verdict == "failed":
-        return {"exit_code": 1,
-                "verdict": [{"ac_id": ac_id, "status": "fail"}],
-                "verdict_json": {"verdict": []},
-                "failed_acs": [ac_id],
-                "provider": "hook"}
     if verdict == "error":
         return {"exit_code": 3,
                 "verdict": [],
@@ -96,12 +99,49 @@ def _hook_runner(change_name: str, project_root: Path, *, hook_path: Optional[Pa
                 "failed_acs": [],
                 "error": "hook execution error/timeout",
                 "provider": "hook"}
-    # verdict == "skipped" — hook script missing, treat as pass for backward compat
-    return {"exit_code": 0,
-            "verdict": [],
-            "verdict_json": None,
-            "failed_acs": [],
-            "note": "hook script missing (skipped)",
+    if verdict == "skipped":
+        # exit_code=2 lands on run_one_change's pending branch (archive_ready=False,
+        # no cache) — skipped is neither passed nor failed.
+        return {"exit_code": 2,
+                "verdict": [],
+                "verdict_json": None,
+                "failed_acs": [],
+                "note": "hook script missing (skipped)",
+                "provider": "hook"}
+
+    from _lib.verifier.protocol import parse_acs
+
+    proposal_path = resolve_artifact_path(
+        Path(project_root),
+        change_name,
+        os.path.join("openspec", "changes", change_name, "proposal.md"),
+    )
+    acs = parse_acs(proposal_path) if proposal_path.is_file() else []
+
+    status = "pass" if verdict == "passed" else "fail"
+    rc = 0 if status == "pass" else 1
+    reasoning = _HOOK_PASS_REASONING if status == "pass" else _HOOK_FAIL_REASONING
+    items = [
+        {
+            "ac_id": ac["ac_id"],
+            "description": ac.get("description", ""),
+            "status": status,
+            "confidence": _HOOK_CONFIDENCE,
+            "evidence": [{
+                "tool": "Bash",
+                "query": f"tools/verify_change.sh {change_name}",
+                "result_summary": f"exit {rc}",
+            }],
+            "reasoning": reasoning,
+        }
+        for ac in acs
+        if isinstance(ac, dict) and ac.get("ac_id")
+    ]
+    failed_acs = [it["ac_id"] for it in items] if status == "fail" else []
+    return {"exit_code": rc,
+            "verdict": items,
+            "verdict_json": {"verdict": []},
+            "failed_acs": failed_acs,
             "provider": "hook"}
 
 

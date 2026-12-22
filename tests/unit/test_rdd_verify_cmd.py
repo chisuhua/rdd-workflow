@@ -215,6 +215,44 @@ def test_run_one_change_staged_to_pending_mapping(tmp_path):
     assert not cache_file.exists()
 
 
+def test_run_one_change_hook_skipped_with_ac_is_pending(tmp_path):
+    """Hook skipped (no script) + AC proposal → pending branch, no cache."""
+    from _lib.cli.rdd_verify_cmd import _hook_runner
+    from _lib.verifier.cache import verdict_cache_path
+    _commit_branch(tmp_path, "ch-hskip")
+    (tmp_path / "openspec" / "changes" / "ch-hskip").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "openspec" / "changes" / "ch-hskip" / "proposal.md").write_text(
+        "## Acceptance\n- [ ] AC one\n", encoding="utf-8")
+    _setup_state(tmp_path, [{"name": "ch-hskip", "status": "completed",
+                              "tasks_done": 1, "tasks_total": 1}])
+    result = run_one_change(tmp_path, "ch-hskip", _hook_runner)
+    assert result["state"] == "pending"
+    assert result["archive_ready"] is False
+    assert not verdict_cache_path(tmp_path, "ch-hskip").exists()
+
+
+def test_run_one_change_hook_with_ac_passes_and_caches(tmp_path):
+    """Hook exit 0 + AC proposal → passed + verdict cache covers the AC set."""
+    from _lib.cli.rdd_verify_cmd import _hook_runner
+    from _lib.verifier.cache import read_verdict_cache
+    _commit_branch(tmp_path, "ch-hpass")
+    d = tmp_path / "openspec" / "changes" / "ch-hpass"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "proposal.md").write_text("## Acceptance\n- [ ] AC one\n", encoding="utf-8")
+    tools = tmp_path / "tools"
+    tools.mkdir()
+    hook = tools / "verify_change.sh"
+    hook.write_text("#!/bin/sh\nexit 0\n")
+    hook.chmod(0o755)
+    _setup_state(tmp_path, [{"name": "ch-hpass", "status": "completed",
+                              "tasks_done": 1, "tasks_total": 1}])
+    result = run_one_change(tmp_path, "ch-hpass", _hook_runner)
+    assert result["state"] == "passed"
+    cached = read_verdict_cache(tmp_path, "ch-hpass")
+    assert cached is not None
+    assert [v["ac_id"] for v in cached["verdict"]] == ["AC-1"]
+
+
 def test_run_one_change_exit2_maps_to_pending(tmp_path):
     """verifier-v2-hardening Phase 4 (oracle risk #4): exit 2 = pending, not halted."""
     _commit_branch(tmp_path, "ch-noac")
@@ -375,59 +413,91 @@ def test_detect_verification_provider_falls_back_on_corrupt_yaml(tmp_path):
 # ============================================================================
 
 
-def test_hook_runner_exit_0_maps_to_passed(tmp_path, monkeypatch):
-    """Hook script exit 0 → _hook_runner returns passed verdict dict."""
-    from _lib.cli.rdd_verify_cmd import _hook_runner
-    # Create mock tools/verify_change.sh that exits 0
+def _write_hook(tmp_path, rc):
     tools_dir = tmp_path / "tools"
-    tools_dir.mkdir()
+    tools_dir.mkdir(exist_ok=True)
     hook = tools_dir / "verify_change.sh"
-    hook.write_text("#!/bin/sh\nexit 0\n")
+    hook.write_text(f"#!/bin/sh\nexit {rc}\n")
     hook.chmod(0o755)
+
+
+def _write_proposal(tmp_path, name, body):
+    d = tmp_path / "openspec" / "changes" / name
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "proposal.md").write_text(body, encoding="utf-8")
+
+
+def test_hook_runner_exit_0_maps_to_passed(tmp_path):
+    """Hook exit 0 + AC section → one pass verdict item per parse_acs AC."""
+    from _lib.cli.rdd_verify_cmd import _hook_runner
+    from _lib.verifier.protocol import (
+        parse_acs, validate_verdict_completeness, validate_verdict_items,
+    )
+    _write_hook(tmp_path, 0)
+    _write_proposal(tmp_path, "ch-test", "## Acceptance\n- [ ] AC one\n- [ ] AC two\n")
     result = _hook_runner("ch-test", tmp_path)
     assert result["exit_code"] == 0
-    assert result["verdict"][0]["status"] == "pass"
+    assert [v["ac_id"] for v in result["verdict"]] == ["AC-1", "AC-2"]
+    assert all(v["status"] == "pass" for v in result["verdict"])
+    assert all(v["confidence"] == 1.0 for v in result["verdict"])
+    assert all(len(v["evidence"]) >= 1 and isinstance(v["evidence"][0], dict)
+               for v in result["verdict"])
+    assert all(v["reasoning"] for v in result["verdict"])
     assert result["failed_acs"] == []
     assert result["provider"] == "hook"
+    proposal = tmp_path / "openspec" / "changes" / "ch-test" / "proposal.md"
+    assert validate_verdict_items(result["verdict"])[1] == []
+    assert validate_verdict_completeness(result["verdict"], parse_acs(proposal))[1] == []
 
 
 def test_hook_runner_exit_1_maps_to_failed(tmp_path):
-    """Hook script exit 1 → _hook_runner returns failed verdict dict."""
+    """Hook exit 1 + AC section → per-AC fail items with routable keywords."""
     from _lib.cli.rdd_verify_cmd import _hook_runner
-    tools_dir = tmp_path / "tools"
-    tools_dir.mkdir()
-    hook = tools_dir / "verify_change.sh"
-    hook.write_text("#!/bin/sh\nexit 1\n")
-    hook.chmod(0o755)
+    from _lib.verifier.protocol import validate_verdict_items
+    _write_hook(tmp_path, 1)
+    _write_proposal(tmp_path, "ch-test", "## Acceptance\n- [ ] AC one\n- [ ] AC two\n")
     result = _hook_runner("ch-test", tmp_path)
     assert result["exit_code"] == 1
-    assert result["verdict"][0]["status"] == "fail"
-    assert "hook-ch-test" in result["failed_acs"]
+    assert [v["ac_id"] for v in result["verdict"]] == ["AC-1", "AC-2"]
+    assert all(v["status"] == "fail" for v in result["verdict"])
+    assert result["failed_acs"] == ["AC-1", "AC-2"]
     assert result["provider"] == "hook"
+    assert validate_verdict_items(result["verdict"])[1] == []
 
 
 def test_hook_runner_exit_2_maps_to_error(tmp_path):
     """Hook script exit 2+ → _hook_runner returns error verdict dict."""
     from _lib.cli.rdd_verify_cmd import _hook_runner
-    tools_dir = tmp_path / "tools"
-    tools_dir.mkdir()
-    hook = tools_dir / "verify_change.sh"
-    hook.write_text("#!/bin/sh\nexit 2\n")
-    hook.chmod(0o755)
+    _write_hook(tmp_path, 2)
     result = _hook_runner("ch-test", tmp_path)
     assert result["exit_code"] == 3
+    assert result["verdict"] == []
     assert "error" in result
     assert result["provider"] == "hook"
 
 
 def test_hook_runner_missing_script_returns_skipped(tmp_path):
-    """tools/verify_change.sh missing → _hook_runner returns skipped (passed exit 0)."""
+    """tools/verify_change.sh missing → skipped with exit_code=2 (pending branch)."""
     from _lib.cli.rdd_verify_cmd import _hook_runner
     # tmp_path has no tools/ subdirectory
     result = _hook_runner("ch-test", tmp_path)
-    assert result["exit_code"] == 0
+    assert result["exit_code"] == 2
+    assert result["verdict"] == []
     assert "skipped" in result.get("note", "")
     assert result["provider"] == "hook"
+
+
+def test_hook_runner_table_style_ac_ids_preserved(tmp_path):
+    """Table-style AC ids (may skip numbers) are taken verbatim from parse_acs."""
+    from _lib.cli.rdd_verify_cmd import _hook_runner
+    _write_hook(tmp_path, 0)
+    _write_proposal(
+        tmp_path, "ch-test",
+        "## Acceptance\n\n| AC | Description |\n|---|---|\n"
+        "| AC-2 | second |\n| AC-4 | fourth |\n",
+    )
+    result = _hook_runner("ch-test", tmp_path)
+    assert [v["ac_id"] for v in result["verdict"]] == ["AC-2", "AC-4"]
 
 
 def test_hook_runner_path_outside_tools_raises(tmp_path):
