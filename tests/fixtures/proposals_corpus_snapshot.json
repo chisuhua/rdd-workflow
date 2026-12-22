@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-22T10:08:24.922640+00:00",
+  "generated_at": "2026-12-22T11:31:05.432832+00:00",
   "corpus_count": 391,
   "shape_labels": {
-    "table_row": 2892,
-    "bullet": 13434,
-    "numbered": 1367,
-    "other": 18564
+    "table_row": 2935,
+    "bullet": 13465,
+    "numbered": 1376,
+    "other": 18617
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -19,12 +19,12 @@
     },
     "ac-verdict-cache-schema-v3-drift": {
       "labels": {
-        "table_row": 11,
-        "bullet": 15,
-        "numbered": 3,
-        "other": 42
+        "table_row": 23,
+        "bullet": 27,
+        "numbered": 4,
+        "other": 57
       },
-      "sha256": "87f67a64326022d41acd14068804dec4585d0ecced0a459c7f03aae1f1d7e99e"
+      "sha256": "8683c9f51e5cc4f57513bb8b34d87cb1cb6f8328835dd8c5ce2fa0a40ba06001"
     },
     "add-ai-context-bootstrap-exclusion": {
       "labels": {
@@ -172,12 +172,12 @@
     },
     "add-delegate-session-leak-visibility": {
       "labels": {
-        "table_row": 0,
-        "bullet": 17,
-        "numbered": 0,
-        "other": 24
+        "table_row": 18,
+        "bullet": 26,
+        "numbered": 7,
+        "other": 47
       },
-      "sha256": "7fbac45eec4be8624f095ddb0e65cb9a6e85f17afe75cdcdac58b52972435d00"
+      "sha256": "314012787542248951ad099193987106a7553cacfaf637a4c84fea72eb0442df"
     },
     "add-e2e-test-plan-phase1": {
       "labels": {
@@ -1765,12 +1765,12 @@
     },
     "fix-hook-provider-verdict-completeness": {
       "labels": {
-        "table_row": 11,
-        "bullet": 29,
-        "numbered": 4,
-        "other": 55
+        "table_row": 24,
+        "bullet": 39,
+        "numbered": 5,
+        "other": 70
       },
-      "sha256": "34eba4c1e89666afbbe3df29f0bb34f3c794c81d4f8a64b34a0819ed4d487a90"
+      "sha256": "c21d2dc3c6414d6aa4f49cda02cd6476e8f3bd19bd5700f5698282ae10bef2b9"
     },
     "fix-improvement-frontmatter-field-pollution": {
       "labels": {
