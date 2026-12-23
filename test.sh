@@ -328,10 +328,17 @@ run_bats_recursive() {
 
 COVERAGE_COLLECT=0
 
+_coverage_begin() {
+  # Main-shell export: `_coverage_args` runs inside a process-substitution
+  # subshell, so an export there never reaches the pytest process (coverage.py
+  # then writes `.coverage` at the repo root and `test_event_log`'s CPU budget
+  # stays at the raw 0.25s). Keep this in the main shell.
+  mkdir -p .rddf/state
+  export COVERAGE_FILE="${COVERAGE_FILE:-.rddf/state/.coverage}"
+}
+
 _coverage_args() {
   if [ "$COVERAGE_COLLECT" = "1" ]; then
-    mkdir -p .rddf/state
-    export COVERAGE_FILE=".rddf/state/.coverage"
     printf '%s\n' --cov=_lib --cov=skills --cov-append \
       --cov-report=json:.rddf/state/coverage.json
   fi
@@ -339,7 +346,7 @@ _coverage_args() {
 
 _reset_coverage_state() {
   mkdir -p .rddf/state
-  rm -f .rddf/state/.coverage .rddf/state/coverage.json
+  rm -f .rddf/state/.coverage .rddf/state/coverage.json .coverage
 }
 
 run_pytest_unit() {
@@ -554,6 +561,7 @@ main() {
       run_local_gates
       run_bats_recursive   # includes tests/smoke.bats
       COVERAGE_COLLECT=1
+      _coverage_begin
       _reset_coverage_state
       run_pytest_unit
       run_pytest_integration
@@ -566,6 +574,7 @@ main() {
     python)
       preflight python3
       COVERAGE_COLLECT=1
+      _coverage_begin
       _reset_coverage_state
       run_pytest_unit
       run_pytest_integration
@@ -574,12 +583,14 @@ main() {
     unit)
       preflight python3
       COVERAGE_COLLECT=1
+      _coverage_begin
       run_pytest_unit
       echo "ℹ️  coverage baseline gate skipped in single-step mode (use --python for merged comparison)" >&2
       ;;
     integration)
       preflight python3
       COVERAGE_COLLECT=1
+      _coverage_begin
       run_pytest_integration
       echo "ℹ️  coverage baseline gate skipped in single-step mode (use --python for merged comparison)" >&2
       ;;
