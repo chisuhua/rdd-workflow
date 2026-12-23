@@ -634,3 +634,337 @@ def test_latest_ledger_outcome_fail_open(tmp_path):
     other.write_text(json.dumps({"backend_session_id": "ses_x", "outcome": "succeeded"}) + "\n")
     assert latest_delegate_outcome(str(other), "ses_b") == (None, None)
     assert latest_delegate_outcome(str(other), "") == (None, None)
+
+# ── add-delegate-session-leak-visibility ─────────────────────────────────
+
+import hashlib
+import os
+import subprocess as _sp
+import sys
+
+
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _seed_delegate_active(sessions_file: Path, *, session_id="rds_deadbeef0001",
+                          execution_session_id="ses_backend_1",
+                          execution_scope="delegate", state="active",
+                          work_root=None, kind="stage_builder", started_at="2026-12-23T00:00:00Z"):
+    data = {"version": 1, "sessions": [{
+        "session_id": session_id,
+        "kind": kind,
+        "execution_session_id": execution_session_id,
+        "parent_session_id": None,
+        "goal": {"intent": "rdd-builder", "subject": "x"},
+        "state": state,
+        "attached_changes": [],
+        "context_pointer": None,
+        "started_at": started_at,
+        "last_heartbeat": started_at,
+        "ended_at": None,
+        "end_reason": None,
+        "front_session_id": "ses_front_1",
+        "owner_source": "pair_lookup",
+        "execution_scope": execution_scope,
+    }]}
+    sessions_file.write_text(json.dumps(data))
+    return session_id
+
+
+def _write_pair(tmp_path: Path, state: str, *, work_root: str, backend_sid="ses_backend_1",
+                front_sid="ses_front_1"):
+    pair = tmp_path / "pair.json"
+    pair.write_text(json.dumps({
+        "version": "pair-v2",
+        "pairs": {backend_sid: {
+            "front_session_id": front_sid,
+            "work_root": work_root,
+            "state": state,
+        }}
+    }))
+    return pair
+
+
+def _write_ledger(tmp_path: Path, rows) -> Path:
+    ledger = tmp_path / "ledger.jsonl"
+    ledger.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    return ledger
+
+
+def _delegate_env(tmp_path: Path, *, work_root: str, pair: Path = None, state_root: Path = None):
+    env = os.environ.copy()
+    env["RDDF_WORK_ROOT"] = work_root
+    env["RDDF_STATE_ROOT"] = str(state_root or tmp_path)
+    if pair is not None:
+        env["RDDF_PAIR_FILE"] = str(pair)
+    else:
+        env.pop("RDDF_PAIR_FILE", None)
+    return env
+
+
+def test_delegate_staleness_signal_a_pair_readable_no_slot(tmp_path, monkeypatch):
+    """pair.json 可读且本 work_root 无匹配该 backend 的占槽条目 ⇒ stale。"""
+    from skills.rddf_session.scripts.rddf_session_pkg._commands import delegate_staleness
+    from skills.rddf_session.scripts.rddf_session_pkg._types import RddfSession
+
+    work_root = str(tmp_path / "work")
+    os.makedirs(work_root, exist_ok=True)
+    monkeypatch.setenv("RDDF_WORK_ROOT", work_root)
+    monkeypatch.setenv("RDDF_STATE_ROOT", str(tmp_path))
+    monkeypatch.setenv("RDDF_PAIR_FILE", str(_write_pair(tmp_path, "idle", work_root=work_root)))
+    s = RddfSession(session_id="rds_deadbeef0001", kind="stage_builder",
+                    execution_session_id="ses_backend_1", state="active", execution_scope="delegate")
+    assert delegate_staleness(s) is True
+
+
+def test_delegate_staleness_signal_a_pair_has_other_workroot(tmp_path, monkeypatch):
+    """pair 条目属于别的 work_root ⇒ 本 work_root 无占槽条目 ⇒ stale。"""
+    from skills.rddf_session.scripts.rddf_session_pkg._commands import delegate_staleness
+    from skills.rddf_session.scripts.rddf_session_pkg._types import RddfSession
+
+    work_root = str(tmp_path / "work")
+    os.makedirs(work_root, exist_ok=True)
+    monkeypatch.setenv("RDDF_WORK_ROOT", work_root)
+    monkeypatch.setenv("RDDF_STATE_ROOT", str(tmp_path))
+    monkeypatch.setenv("RDDF_PAIR_FILE", str(_write_pair(tmp_path, "active", work_root="/somewhere/else")))
+    s = RddfSession(session_id="rds_deadbeef0001", kind="stage_builder",
+                    execution_session_id="ses_backend_1", state="active", execution_scope="delegate")
+    assert delegate_staleness(s) is True
+
+
+def test_delegate_staleness_signal_b_ledger_terminal_outcome(tmp_path, monkeypatch):
+    """pair 缺失（fail-open）+ ledger 有该 backend 的非空 outcome ⇒ stale。"""
+    from skills.rddf_session.scripts.rddf_session_pkg._commands import delegate_staleness
+    from skills.rddf_session.scripts.rddf_session_pkg._types import RddfSession
+
+    work_root = str(tmp_path / "work")
+    os.makedirs(work_root, exist_ok=True)
+    state_root = tmp_path / "state_root"
+    (state_root / ".rddf" / "state").mkdir(parents=True)
+    _write_ledger(state_root / ".rddf" / "state", [
+        {"backend_session_id": "ses_backend_1", "outcome": "succeeded", "blocked_reason": None},
+    ])
+    monkeypatch.setenv("RDDF_WORK_ROOT", work_root)
+    monkeypatch.setenv("RDDF_STATE_ROOT", str(state_root))
+    monkeypatch.setenv("RDDF_PAIR_FILE", str(state_root / ".rddf" / "state" / "pair.json"))  # missing
+    s = RddfSession(session_id="rds_deadbeef0001", kind="stage_builder",
+                    execution_session_id="ses_backend_1", state="active", execution_scope="delegate")
+    assert delegate_staleness(s) is True
+
+
+def test_delegate_staleness_normal_delegate_not_stale(tmp_path, monkeypatch):
+    """pair 占槽条目匹配 + ledger 无终端 outcome ⇒ 正常（不 stale）。"""
+    from skills.rddf_session.scripts.rddf_session_pkg._commands import delegate_staleness
+    from skills.rddf_session.scripts.rddf_session_pkg._types import RddfSession
+
+    work_root = str(tmp_path / "work")
+    os.makedirs(work_root, exist_ok=True)
+    monkeypatch.setenv("RDDF_WORK_ROOT", work_root)
+    monkeypatch.setenv("RDDF_STATE_ROOT", str(tmp_path))
+    monkeypatch.setenv("RDDF_PAIR_FILE", str(_write_pair(tmp_path, "active", work_root=work_root)))
+    # ledger 存在但无该 backend 的 outcome
+    (tmp_path / "ledger.jsonl").write_text(json.dumps({"backend_session_id": "ses_other", "outcome": "succeeded"}) + "\n")
+    s = RddfSession(session_id="rds_deadbeef0001", kind="stage_builder",
+                    execution_session_id="ses_backend_1", state="active", execution_scope="delegate")
+    assert delegate_staleness(s) is False
+
+
+def test_delegate_staleness_pair_active_long_task_not_misjudged(tmp_path, monkeypatch):
+    """pair active 且匹配同一 backend ⇒ 不误判（长任务）。"""
+    from skills.rddf_session.scripts.rddf_session_pkg._commands import delegate_staleness
+    from skills.rddf_session.scripts.rddf_session_pkg._types import RddfSession
+
+    work_root = str(tmp_path / "work")
+    os.makedirs(work_root, exist_ok=True)
+    monkeypatch.setenv("RDDF_WORK_ROOT", work_root)
+    monkeypatch.setenv("RDDF_STATE_ROOT", str(tmp_path))
+    monkeypatch.setenv("RDDF_PAIR_FILE", str(_write_pair(tmp_path, "dispatching", work_root=work_root)))
+    s = RddfSession(session_id="rds_deadbeef0001", kind="stage_builder",
+                    execution_session_id="ses_backend_1", state="active", execution_scope="delegate")
+    assert delegate_staleness(s) is False
+
+
+def test_delegate_staleness_fail_open_missing_pair_and_ledger(tmp_path, monkeypatch):
+    """pair 缺失 + ledger 缺失 ⇒ 两信号均不成立 ⇒ 不判 stale。"""
+    from skills.rddf_session.scripts.rddf_session_pkg._commands import delegate_staleness
+    from skills.rddf_session.scripts.rddf_session_pkg._types import RddfSession
+
+    work_root = str(tmp_path / "work")
+    os.makedirs(work_root, exist_ok=True)
+    monkeypatch.setenv("RDDF_WORK_ROOT", work_root)
+    monkeypatch.setenv("RDDF_STATE_ROOT", str(tmp_path))
+    monkeypatch.setenv("RDDF_PAIR_FILE", str(tmp_path / "no-pair.json"))
+    s = RddfSession(session_id="rds_deadbeef0001", kind="stage_builder",
+                    execution_session_id="ses_backend_1", state="active", execution_scope="delegate")
+    assert delegate_staleness(s) is False
+
+
+def test_delegate_staleness_fail_open_corrupt_pair(tmp_path, monkeypatch):
+    """pair.json 损坏 ⇒ 信号 (a) 不成立；无 ledger ⇒ 不判 stale。"""
+    from skills.rddf_session.scripts.rddf_session_pkg._commands import delegate_staleness
+    from skills.rddf_session.scripts.rddf_session_pkg._types import RddfSession
+
+    work_root = str(tmp_path / "work")
+    os.makedirs(work_root, exist_ok=True)
+    pair = tmp_path / "pair.json"
+    pair.write_text("{not json")
+    monkeypatch.setenv("RDDF_WORK_ROOT", work_root)
+    monkeypatch.setenv("RDDF_STATE_ROOT", str(tmp_path))
+    monkeypatch.setenv("RDDF_PAIR_FILE", str(pair))
+    s = RddfSession(session_id="rds_deadbeef0001", kind="stage_builder",
+                    execution_session_id="ses_backend_1", state="active", execution_scope="delegate")
+    assert delegate_staleness(s) is False
+
+
+def test_delegate_staleness_bad_jsonl_line_skipped(tmp_path, monkeypatch):
+    """ledger 坏行跳过；后面的有效终端 outcome 仍可命中。"""
+    from skills.rddf_session.scripts.rddf_session_pkg._commands import delegate_staleness
+    from skills.rddf_session.scripts.rddf_session_pkg._types import RddfSession
+
+    work_root = str(tmp_path / "work")
+    os.makedirs(work_root, exist_ok=True)
+    state_root = tmp_path / "state_root"
+    (state_root / ".rddf" / "state").mkdir(parents=True)
+    (state_root / ".rddf" / "state" / "ledger.jsonl").write_text(
+        "not-json{\n" + json.dumps({"backend_session_id": "ses_backend_1", "outcome": "blocked", "blocked_reason": "x"}) + "\n"
+    )
+    monkeypatch.setenv("RDDF_WORK_ROOT", work_root)
+    monkeypatch.setenv("RDDF_STATE_ROOT", str(state_root))
+    monkeypatch.setenv("RDDF_PAIR_FILE", str(state_root / ".rddf" / "state" / "pair.json"))
+    s = RddfSession(session_id="rds_deadbeef0001", kind="stage_builder",
+                    execution_session_id="ses_backend_1", state="active", execution_scope="delegate")
+    assert delegate_staleness(s) is True
+
+
+def test_delegate_staleness_local_scope_never_stale(tmp_path, monkeypatch):
+    """execution_scope=local（含旧记录归一化后形态）永不判 stale。"""
+    from skills.rddf_session.scripts.rddf_session_pkg._commands import delegate_staleness
+    from skills.rddf_session.scripts.rddf_session_pkg._types import RddfSession
+
+    work_root = str(tmp_path / "work")
+    os.makedirs(work_root, exist_ok=True)
+    monkeypatch.setenv("RDDF_WORK_ROOT", work_root)
+    monkeypatch.setenv("RDDF_STATE_ROOT", str(tmp_path))
+    monkeypatch.setenv("RDDF_PAIR_FILE", str(tmp_path / "no-pair.json"))
+    s = RddfSession(session_id="rds_deadbeef0001", kind="stage_builder",
+                    execution_session_id="ses_backend_1", state="active", execution_scope="local")
+    assert delegate_staleness(s) is False
+
+
+def test_delegate_staleness_multi_delegate_match_by_execution_session_id(tmp_path, monkeypatch):
+    """多 delegate 记录按 execution_session_id 各自匹配。"""
+    from skills.rddf_session.scripts.rddf_session_pkg._commands import delegate_staleness
+    from skills.rddf_session.scripts.rddf_session_pkg._types import RddfSession
+
+    work_root = str(tmp_path / "work")
+    os.makedirs(work_root, exist_ok=True)
+    pair = tmp_path / "pair.json"
+    pair.write_text(json.dumps({"version": "pair-v2", "pairs": {
+        "ses_alive": {"front_session_id": "ses_f", "work_root": work_root, "state": "active"},
+    }}))
+    monkeypatch.setenv("RDDF_WORK_ROOT", work_root)
+    monkeypatch.setenv("RDDF_STATE_ROOT", str(tmp_path))
+    monkeypatch.setenv("RDDF_PAIR_FILE", str(pair))
+    alive = RddfSession(session_id="rds_deadbeef0001", kind="stage_builder",
+                        execution_session_id="ses_alive", state="active", execution_scope="delegate")
+    dead = RddfSession(session_id="rds_deadbeef0002", kind="stage_builder",
+                       execution_session_id="ses_dead", state="active", execution_scope="delegate")
+    assert delegate_staleness(alive) is False
+    assert delegate_staleness(dead) is True
+
+
+def _run_sessions_cli(tmp_path, args, *, env_extra=None):
+    cmd = [sys.executable, "-m", "_lib.cli", "sessions"] + args
+    env = os.environ.copy()
+    env["RDDF_PROJECT_ROOT"] = str(tmp_path)
+    env.pop("OPENCODE_SESSION_ID", None)
+    if env_extra:
+        env.update(env_extra)
+    return _sp.run(cmd, cwd=str(Path(__file__).resolve().parents[2]),
+                   capture_output=True, text=True, env=env)
+
+
+def test_sessions_show_and_list_stale_delegate(tmp_path, monkeypatch):
+    """AC-1：show 含 effective_state: stale-delegate；list STATE=STALE；正常 delegate 不标记。"""
+    work_root = tmp_path
+    (work_root / ".rddf" / "state").mkdir(parents=True)
+    sid_stale = "rds_deadbeef0001"
+    sid_ok = "rds_deadbeef0002"
+    data = {"version": 1, "sessions": [
+        {"session_id": sid_stale, "kind": "stage_builder", "execution_session_id": "ses_dead",
+         "parent_session_id": None, "goal": {"intent": "rdd-builder"},
+         "state": "active", "attached_changes": [], "context_pointer": None,
+         "started_at": "2026-12-23T00:00:00Z", "last_heartbeat": "2026-12-23T00:00:00Z",
+         "ended_at": None, "end_reason": None, "front_session_id": "ses_f",
+         "owner_source": "pair_lookup", "execution_scope": "delegate"},
+        {"session_id": sid_ok, "kind": "stage_builder", "execution_session_id": "ses_alive",
+         "parent_session_id": None, "goal": {"intent": "rdd-builder"},
+         "state": "active", "attached_changes": [], "context_pointer": None,
+         "started_at": "2026-12-23T00:00:01Z", "last_heartbeat": "2026-12-23T00:00:01Z",
+         "ended_at": None, "end_reason": None, "front_session_id": "ses_f",
+         "owner_source": "pair_lookup", "execution_scope": "delegate"},
+    ]}
+    (work_root / ".rddf" / "state" / "sessions.json").write_text(json.dumps(data))
+    pair = _write_pair(tmp_path, "active", work_root=str(work_root), backend_sid="ses_alive")
+    env = _delegate_env(tmp_path, work_root=str(work_root), pair=pair, state_root=tmp_path)
+
+    r_show = _run_sessions_cli(work_root, ["show", sid_stale], env_extra=env)
+    assert r_show.returncode == 0
+    assert "effective_state:           stale-delegate" in r_show.stdout
+
+    r_show_ok = _run_sessions_cli(work_root, ["show", sid_ok], env_extra=env)
+    assert "effective_state:           stale-delegate" not in r_show_ok.stdout
+    assert "effective_state:           active" in r_show_ok.stdout
+
+    r_list = _run_sessions_cli(work_root, ["list"], env_extra=env)
+    assert r_list.returncode == 0
+    # stale row shows STALE, alive shows active
+    lines = [ln for ln in r_list.stdout.splitlines() if sid_stale in ln or sid_ok in ln]
+    stale_line = [ln for ln in lines if sid_stale in ln][0]
+    ok_line = [ln for ln in lines if sid_ok in ln][0]
+    assert "STALE" in stale_line
+    assert "STALE" not in ok_line
+    assert "active" in ok_line.lower()
+
+
+def test_sessions_gc_reports_stale_delegate_but_does_not_mutate(tmp_path):
+    """AC-2 + AC-5：gc 只报告计数，不转 orphaned、不删、不改写 sessions.json。"""
+    work_root = tmp_path
+    sessions_path = work_root / ".rddf" / "state" / "sessions.json"
+    sessions_path.parent.mkdir(parents=True)
+    sid = "rds_deadbeef0001"
+    _seed_delegate_active(sessions_path, session_id=sid, execution_session_id="ses_dead")
+    # pair 存在但无占槽条目（idle）⇒ stale
+    pair = _write_pair(tmp_path, "idle", work_root=str(work_root), backend_sid="ses_dead")
+    env = _delegate_env(tmp_path, work_root=str(work_root), pair=pair, state_root=tmp_path)
+    before = _sha256(sessions_path)
+
+    r = _run_sessions_cli(work_root, ["gc"], env_extra=env)
+    assert r.returncode == 0
+    assert "stale delegate sessions: 1" in r.stdout
+    assert sid in r.stdout
+
+    after = json.loads(sessions_path.read_text())
+    rec = after["sessions"][0]
+    assert rec["state"] == "active"
+    assert rec["session_id"] == sid
+    assert _sha256(sessions_path) == before
+
+
+def test_sessions_list_show_readonly_sha256(tmp_path):
+    """AC-5：list/show 运行前后 sessions.json sha256 不变。"""
+    work_root = tmp_path
+    sessions_path = work_root / ".rddf" / "state" / "sessions.json"
+    sessions_path.parent.mkdir(parents=True)
+    sid = "rds_deadbeef0001"
+    _seed_delegate_active(sessions_path, session_id=sid, execution_session_id="ses_dead")
+    pair = _write_pair(tmp_path, "idle", work_root=str(work_root), backend_sid="ses_dead")
+    env = _delegate_env(tmp_path, work_root=str(work_root), pair=pair, state_root=tmp_path)
+    before = _sha256(sessions_path)
+
+    r1 = _run_sessions_cli(work_root, ["list"], env_extra=env)
+    r2 = _run_sessions_cli(work_root, ["show", sid], env_extra=env)
+    assert r1.returncode == 0
+    assert r2.returncode == 0
+    assert _sha256(sessions_path) == before

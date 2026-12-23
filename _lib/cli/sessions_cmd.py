@@ -152,6 +152,8 @@ def _list_sessions() -> int:
         return 0
 
     owner_id = _resolve_owner_id()
+    from skills.rddf_session.scripts.rddf_session_pkg._commands import delegate_staleness
+
     print("📊 All rddf-sessions")
     print(f"   current owner lookup: {owner_id}")
     print()
@@ -161,7 +163,7 @@ def _list_sessions() -> int:
     for s in sessions:
         sid = (s.session_id or "?")[:32]
         kind = (s.kind or "?")[:14]
-        state = (s.state or "?")[:10]
+        state = ("STALE" if delegate_staleness(s) else (s.state or "?"))[:10]
         owner = (s.execution_session_id or "-")[:24]
         n_changes = len(s.attached_changes or [])
         print(f"{sid:<32} {kind:<14} {state:<10} {owner:<24} {n_changes:<8}")
@@ -287,6 +289,9 @@ def _show_session(session_id: str) -> int:
     print(f"session_id:                {s.session_id}")
     print(f"kind:                      {s.kind}")
     print(f"state:                     {s.state}")
+    from skills.rddf_session.scripts.rddf_session_pkg._commands import delegate_staleness
+    effective_state = "stale-delegate" if delegate_staleness(s) else s.state
+    print(f"effective_state:           {effective_state}")
     print(f"{'execution_session_id:':<27}{s.execution_session_id or '-'}")
     print(f"parent_session_id:         {s.parent_session_id or '-'}")
     goal = s.goal
@@ -591,6 +596,14 @@ def _gc_sessions(rest: list[str]) -> int:
             print(f"   - {sid}")
     else:
         print("✅ no timed-out sessions")
+    try:
+        from skills.rddf_session.scripts.rddf_session_pkg._commands import delegate_staleness
+        stale = [s.session_id for s in coord.list_sessions() if delegate_staleness(s)]
+    except Exception:  # noqa: BLE001 — 只读报告不得阻塞 gc
+        stale = []
+    print(f"stale delegate sessions: {len(stale)}")
+    for sid in stale:
+        print(f"   - {sid}")
     return 0
 
 

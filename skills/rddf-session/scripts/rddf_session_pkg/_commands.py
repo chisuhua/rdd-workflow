@@ -77,8 +77,13 @@ def _git_state_root() -> Optional[str]:
     return os.path.dirname(common)
 
 
-def _slot_occupant_session_id() -> Optional[str]:
-    """本工作树的占槽执行体 session id；任何失败一律 None（护栏 G-6）。"""
+def _pair_slot_occupant() -> Optional[str]:
+    """本工作树占槽条目的 session id。
+
+    返回：None = pair.json 不可用（缺失/损坏/不可解析）；"" = pair 可读但本
+    work_root 无占槽条目；否则 = 匹配的占用者 session id。判据与
+    `_slot_occupant_session_id()` 相同（`_SLOT_OCCUPYING_STATES`）。
+    """
     path = _slot_pair_file()
     if path is None or not path.is_file():
         return None
@@ -98,8 +103,21 @@ def _slot_occupant_session_id() -> Optional[str]:
             continue
         if entry.get("state") not in _SLOT_OCCUPYING_STATES:
             continue
-        return sid if isinstance(sid, str) else None
-    return None
+        return sid if isinstance(sid, str) else ""
+    return ""
+
+
+def _slot_occupant_session_id() -> Optional[str]:
+    """本工作树的占槽执行体 session id；任何失败一律 None（护栏 G-6）。"""
+    return _pair_slot_occupant() or None
+
+
+def _ledger_file() -> Optional["pathlib.Path"]:
+    """ledger.jsonl 落点 = 与 pair.json 同目录（stateRoot/.rddf/state）。"""
+    path = _slot_pair_file()
+    if path is None:
+        return None
+    return path.parent / "ledger.jsonl"
 
 
 # ── ADR-0064 Decision 4 —— 治理面 outcome 的单向投影（只读 ledger.jsonl）────
@@ -175,6 +193,31 @@ def _work_root() -> str:
     except (OSError, subprocess.SubprocessError):
         top = ""
     return os.path.abspath(top or os.getcwd())
+
+
+def delegate_staleness(session: RddfSession) -> bool:
+    """只读派生：该记录是否 `stale-delegate`（不写任何状态）。
+
+    仅对 `state == "active"` 且 `execution_scope == "delegate"` 生效。
+    信号（二选一命中即 stale；不可读/缺失则该信号不成立 ⇒ fail-open）：
+      (a) pair.json 可读且本 work_root 无匹配该 execution_session_id 的占槽条目；
+      (b) ledger.jsonl 可读且该 execution_session_id 有非空 outcome（终端结果）。
+    显式排除 `last_heartbeat`（ADR-0064 D4 / V-7：delegate 不受心跳约束）。
+    """
+    if session.state != "active" or session.execution_scope != "delegate":
+        return False
+    sid = session.execution_session_id or ""
+    if not sid:
+        return False
+    occupant = _pair_slot_occupant()
+    if occupant is not None and occupant != sid:
+        return True
+    ledger = _ledger_file()
+    if ledger is not None and ledger.is_file():
+        outcome, _reason = latest_delegate_outcome(str(ledger), sid)
+        if outcome:
+            return True
+    return False
 
 
 class RddfSessionCommands:
