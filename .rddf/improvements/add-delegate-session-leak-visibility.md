@@ -4,7 +4,7 @@
 阶段: phase-4
 分类: ux
 类型: feat
-状态: "已批准（2026-12-22 · planner 审查通过 + 修订（metis 1 轮全采纳：合并 AC 段 / 只读派生方案 / 可机判 AC；批准时修 AC-1/AC-4 冲突：pair.json 缺失不再算 stale 信号，与 fail-open 一致）· metis 真审查 1 轮）"
+状态: "✅ **已完成并归档**（2026-12-23 归档） · 原记录：已批准（2026-12-22 · planner 审查通过 + 修订（metis 1 轮全采纳：合并 AC 段 / 只读派生方案 / 可机判 AC；批准时修 AC-1/AC-4 冲突：pair.json 缺失不再算 stale 信号，与 fail-open 一致）· metis 真审查 1 轮）"
 主题: delegate 会话生命周期
 依赖: ADR-0064
 roadmap_ref:

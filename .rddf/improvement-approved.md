@@ -11,7 +11,6 @@
 
 | 提案 | 优先级 | 批准时间 | 批准者 |
 |------|--------|----------|--------|
-| [add-delegate-session-leak-visibility](improvements/add-delegate-session-leak-visibility.md) | P3 | 2026-12-22 | 已批准（2026-12-22 · planner 审查通过 + 修订 · metis 1 轮全采纳）—— list/show 只读派生 `stale-delegate`（pair 占槽 / ledger 终端 outcome，排除心跳）；gc 只报告不改 state；fail-open；残留阻塞另案 backlog |
 
 > 2026-12-18：`fix-phase2-5-review-noninteractive`、`fix-iteration-tasks-snapshot-midflow` 已审查批准并于 commit `ca31daaa` 落地（未走 openspec change 归档流程）；条目自本表移出。
 
@@ -335,6 +334,7 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [add-delegate-session-leak-visibility](improvements/add-delegate-session-leak-visibility.md) | P3 | 2026-12-23 | 已实施 |
 | [fix-worktree-coverage-baseline-false-red](improvements/fix-worktree-coverage-baseline-false-red.md) | P2 | 2026-12-23 | 已实施 |
 | [fix-coverage-file-env-export-lost](improvements/fix-coverage-file-env-export-lost.md) | P1 | 2026-12-23 | 已实施 |
 | [ac-verdict-cache-schema-v3-drift](improvements/ac-verdict-cache-schema-v3-drift.md) | P2 | 2026-12-22 | 已实施 |
