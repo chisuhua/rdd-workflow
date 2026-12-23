@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-22T15:55:38.163498+00:00",
-  "corpus_count": 391,
+  "generated_at": "2026-12-22T16:37:13.005783+00:00",
+  "corpus_count": 393,
   "shape_labels": {
-    "table_row": 2935,
-    "bullet": 13465,
-    "numbered": 1376,
-    "other": 18617
+    "table_row": 2966,
+    "bullet": 13526,
+    "numbered": 1384,
+    "other": 18733
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -177,7 +177,7 @@
         "numbered": 7,
         "other": 47
       },
-      "sha256": "314012787542248951ad099193987106a7553cacfaf637a4c84fea72eb0442df"
+      "sha256": "dd8cc78ffdd9c6d55b14917ab10eba656f4a1544fe581dce46af576548b426d2"
     },
     "add-e2e-test-plan-phase1": {
       "labels": {
@@ -1556,6 +1556,15 @@
       },
       "sha256": "a00091a634d5f362bd3099cc7929c3703ca336f04e3e29e7ce12a3fdd4dea684"
     },
+    "fix-coverage-file-env-export-lost": {
+      "labels": {
+        "table_row": 13,
+        "bullet": 26,
+        "numbered": 5,
+        "other": 63
+      },
+      "sha256": "f2167f61433a4c281af5a91cd67de7e565bc50a73f3ab04bab4866c6a4ae9bc9"
+    },
     "fix-deps-render-empty-candidates": {
       "labels": {
         "table_row": 5,
@@ -2617,6 +2626,15 @@
         "other": 38
       },
       "sha256": "87bffce4f210b62c632acdbadbe48c4d1025d7caef51c4469055af9a43bec154"
+    },
+    "fix-worktree-coverage-baseline-false-red": {
+      "labels": {
+        "table_row": 18,
+        "bullet": 35,
+        "numbered": 3,
+        "other": 53
+      },
+      "sha256": "b927c5e41a16f4b5c71507478a51f07a4e4be5f636f4dcc7b133e4c49877c163"
     },
     "fix-worktree-merge-untracked-p0p1-artifacts": {
       "labels": {
