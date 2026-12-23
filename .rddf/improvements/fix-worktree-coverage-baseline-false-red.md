@@ -5,7 +5,7 @@ priority: P2
 阶段: phase-2
 分类: quality-gate
 类型: bugfix
-状态: 已批准（2026-12-22 · planner 审查通过 + 修订（metis 1 轮全采纳：判据复用 _is_in_worktree / 删 .rddf/state 缺失判据 / fail-closed + CI 不跳过 / 夹具规格 / 候选表补 E·F / 文档 AC / 不写 bypass-audit 改 stderr 提示）· metis 真审查 1 轮）
+状态: "✅ **已完成并归档**（2026-12-23 归档） · 原记录：已批准（2026-12-22 · planner 审查通过 + 修订（metis 1 轮全采纳：判据复用 _is_in_worktree / 删 .rddf/state 缺失判据 / fail-closed + CI 不跳过 / 夹具规格 / 候选表补 E·F / 文档 AC / 不写 bypass-audit 改 stderr 提示）· metis 真审查 1 轮）"
 生成时间: 2026-12-23
 主题: 阶段步骤化执行
 依赖: ADR-0024（执行模式判定）, ADR-0033（子模块短路）；先落 fix-coverage-file-env-export-lost
