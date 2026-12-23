@@ -137,3 +137,32 @@ def test_not_mirrored_entries_are_unique():
     entries = _not_mirrored()
     dupes = {n for n in entries if entries.count(n) > 1}
     assert not dupes, f"NOT_MIRRORED 有重复项: {sorted(dupes)}"
+
+
+# ── Layer 4: env mirror (COVERAGE_FILE) ──────────────────────────────────
+
+def test_coverage_env_mirrors_ci_steps():
+    """Local `./test.sh` must export the same COVERAGE_FILE as the CI coverage steps."""
+    steps = {s.get("name", ""): s for s in _workflow_steps()}
+    for name in ("Python unit tests", "Python integration tests"):
+        env_val = (steps[name].get("env") or {}).get("COVERAGE_FILE")
+        assert env_val == ".rddf/state/.coverage", (
+            f"CI step {name!r} 的 env.COVERAGE_FILE 变了: {env_val!r}"
+        )
+        assert f'export COVERAGE_FILE="${{COVERAGE_FILE:-{env_val}}}"' in _test_sh_text(), (
+            "test.sh 必须在主 shell 里导出 COVERAGE_FILE（默认值与 CI 一致）；"
+            "放在 _coverage_args（进程替换子壳）里导出不会回流到 pytest 进程"
+        )
+
+
+def test_coverage_args_has_no_export():
+    """An export inside _coverage_args runs in a subshell and is lost."""
+    m = re.search(
+        r"^_coverage_args\(\) \{\n(.*?)^\}",
+        _test_sh_text(),
+        re.MULTILINE | re.DOTALL,
+    )
+    assert m, "_coverage_args 函数未找到"
+    assert "export " not in m.group(1), (
+        "_coverage_args 里不得 export（进程替换子壳里导出不会回流到 pytest 进程）"
+    )
