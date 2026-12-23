@@ -327,6 +327,12 @@ esac
     `trap-shell-pid` | `shell_pid`.
 - **Heartbeat**: refreshed on every `rdd-arch`/`rdd-planner`/`rdd-builder` phase call;
   30-minute timeout → orphaned
+- **stale-delegate**（只读派生，不落 `sessions.json`）：`execution_scope == "delegate"` 且
+  `state == "active"` 的记录，在 `sessions list`（STATE 列 `STALE`）/ `sessions show`
+  （`effective_state: stale-delegate`）中按「`pair.json` 可读且本 work_root 无匹配该
+  `execution_session_id` 的占槽条目」或「`ledger.jsonl` 有该执行体的非空 `outcome`」派生；
+  `sessions gc` 只报计数（`stale delegate sessions: N`）不改 state。心跳超时判定不适用
+  （ADR-0064 D4 / V-7）；pair/ledger 缺失或损坏时 fail-open
 
 ## Auto-Archive on Hook Trigger (P1 hygiene)
 
