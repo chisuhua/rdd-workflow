@@ -5,7 +5,7 @@ priority: P1
 阶段: phase-2
 分类: quality-gate
 类型: bugfix
-状态: 已批准（2026-12-22 · planner 审查通过 + 修订（metis 1 轮全采纳：主 shell 落点清单 / 去掉探针选项改 env 镜像守卫 / 补 --python 仍 310 files OK 与 --quick 不产工件 AC / 修正行号与 token 数 / 升 P1）· metis 真审查 1 轮）
+状态: "✅ **已完成并归档**（2026-12-23 归档） · 原记录：已批准（2026-12-22 · planner 审查通过 + 修订（metis 1 轮全采纳：主 shell 落点清单 / 去掉探针选项改 env 镜像守卫 / 补 --python 仍 310 files OK 与 --quick 不产工件 AC / 修正行号与 token 数 / 升 P1）· metis 真审查 1 轮）"
 生成时间: 2026-12-23
 主题: 阶段步骤化执行
 依赖: 无 ADR（口径依据 = 已归档 change `add-test-coverage-baseline-gate` + improvement `fix-flaky-perf-assertion-blocks-commit-gate`）
