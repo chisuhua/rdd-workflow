@@ -23,12 +23,18 @@ import argparse
 import json
 import math
 import os
+import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_COVERAGE = ROOT / ".rddf" / "state" / "coverage.json"
 DEFAULT_LEDGER = ROOT / "tests" / "KNOWN_COVERAGE.txt"
+
+WORKTREE_NOTICE = (
+    "⚠️ coverage baseline gate: linked worktree — ratchet not verified here "
+    "(run ./test.sh --python in the main repo)"
+)
 
 
 def _floor_01(pct: float) -> float:
@@ -129,6 +135,52 @@ def check(coverage_path: Path, ledger_path: Path, root: Path) -> tuple[bool, lis
     return (not messages), messages
 
 
+def _abs_git_path(root: Path, out: str) -> str:
+    p = Path(out.strip())
+    if not p.is_absolute():
+        p = root / p
+    return os.path.abspath(str(p))
+
+
+def _is_linked_worktree(root: Path) -> bool:
+    """Same predicate as `_lib/cli/__main__.py::_is_in_worktree`.
+
+    `--git-common-dir` != `--git-dir` in a linked worktree (equal in the main
+    repo). Submodule short-circuit (ADR-0033): `--show-superproject-working-tree`
+    non-empty ⇒ False (strict). git unavailable / non-zero exit / any error ⇒
+    False (strict, fail-closed).
+    """
+    try:
+        r_super = subprocess.run(
+            ["git", "rev-parse", "--show-superproject-working-tree"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        if r_super.returncode == 0 and r_super.stdout.strip():
+            return False
+        common = subprocess.run(
+            ["git", "rev-parse", "--git-common-dir"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        git_dir = subprocess.run(
+            ["git", "rev-parse", "--git-dir"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+    except (FileNotFoundError, subprocess.TimeoutExpired, OSError):
+        return False
+    if common.returncode != 0 or git_dir.returncode != 0:
+        return False
+    return _abs_git_path(root, common.stdout) != _abs_git_path(root, git_dir.stdout)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--coverage", default=str(DEFAULT_COVERAGE))
@@ -147,6 +199,10 @@ def main(argv: list[str] | None = None) -> int:
             "(run ./test.sh --python for the merged comparison)",
             file=sys.stderr,
         )
+        return 0
+
+    if _is_linked_worktree(Path(args.root)) and not os.environ.get("CI"):
+        print(WORKTREE_NOTICE, file=sys.stderr)
         return 0
 
     ok, messages = check(Path(args.coverage), Path(args.ledger), Path(args.root))

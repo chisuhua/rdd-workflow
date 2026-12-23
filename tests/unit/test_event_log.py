@@ -142,8 +142,13 @@ def test_perf_budget_still_catches_a_slow_query(monkeypatch, log_path):
 
     real_loads = json.loads
 
+    # Scale the injected slowdown with the budget: under coverage the budget is
+    # 1.0s (see _QUERY_CPU_BUDGET_S), so a fixed 10x injection (~0.4s) sits
+    # below it and the guard would pass silently.
+    extra_loads = 10 if _QUERY_CPU_BUDGET_S < 0.5 else 40
+
     def slow_loads(*args, **kwargs):
-        for _ in range(10):
+        for _ in range(extra_loads):
             real_loads(*args, **kwargs)
         return real_loads(*args, **kwargs)
 
