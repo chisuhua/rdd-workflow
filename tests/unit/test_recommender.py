@@ -480,3 +480,228 @@ class TestCountActiveChanges:
 
         # 主仓里没有任何 change 目录 ⇒ 只看主仓会报 0（并推荐「新建 change」）
         assert _count_active_changes(str(main)) == 1
+
+
+# ---------------------------------------------------------------------------
+# v4 ladder signals (fix-v4-recommender-ladder-routing)
+# ---------------------------------------------------------------------------
+
+
+def _write_improvement(project_root: str, name: str, status: str) -> None:
+    imp = Path(project_root) / ".rddf" / "improvements"
+    imp.mkdir(parents=True, exist_ok=True)
+    (imp / f"{name}.md").write_text(
+        "---\n"
+        "优先级: P1\n"
+        f"状态: {status}\n"
+        "主题: x\n"
+        "---\n\n"
+        f"# {name}\n",
+        encoding="utf-8",
+    )
+
+
+def _write_approved_ledger(project_root: str, names) -> None:
+    lines = [
+        "# 已批准提案",
+        "",
+        "| 提案 | 优先级 | 批准时间 | 批准者 |",
+        "|------|--------|----------|--------|",
+    ]
+    for n in names:
+        lines.append(f"| [{n}](improvements/{n}.md) | P1 | 2026-12-24 | x |")
+    (Path(project_root) / ".rddf" / "improvement-approved.md").write_text(
+        "\n".join(lines) + "\n", encoding="utf-8"
+    )
+
+
+def _write_v4_handoff(project_root: str, awaiting_builder=()) -> None:
+    _write_handoff(project_root, ".planner-handoff.json", {
+        "schema": "planner-handoff-v1",
+        "version": 1,
+        "owner": "rdd-planner",
+        "awaiting_builder": list(awaiting_builder),
+    })
+
+
+def _write_roadmap_v4(project_root: str) -> None:
+    (Path(project_root) / ".rddf" / "roadmap.md").write_text("# R\n", encoding="utf-8")
+
+
+class TestV4LadderSignals:
+    """v4 ladder order: verifier -> builder -> planner -> arch -> fallback."""
+
+    def test_implemented_change_recommends_rdd_verifier(self, project_root):
+        _write_arch_handoff(project_root)
+        _write_v4_handoff(project_root)
+        ch = Path(project_root) / "openspec" / "changes" / "c1"
+        ch.mkdir(parents=True)
+        (ch / "proposal.md").write_text("# p\n", encoding="utf-8")
+        (ch / "tasks.md").write_text("- [x] done\n", encoding="utf-8")
+        action, reason, confidence = scan_state(project_root)
+        assert action == "rdd-verifier"
+        assert "c1" in reason
+        assert confidence == "high"
+
+    def test_verifier_beats_builder_when_both_signal(self, project_root):
+        _write_arch_handoff(project_root)
+        _write_v4_handoff(project_root, awaiting_builder=["c1"])
+        ch = Path(project_root) / "openspec" / "changes" / "c1"
+        ch.mkdir(parents=True)
+        (ch / "proposal.md").write_text("# p\n", encoding="utf-8")
+        (ch / "tasks.md").write_text("- [x] done\n", encoding="utf-8")
+        action, _, _ = scan_state(project_root)
+        assert action == "rdd-verifier"
+
+    def test_awaiting_builder_change_on_disk_executes(self, project_root):
+        _write_arch_handoff(project_root)
+        _write_v4_handoff(project_root, awaiting_builder=["c1"])
+        (Path(project_root) / "openspec" / "changes" / "c1").mkdir(parents=True)
+        action, reason, _ = scan_state(project_root)
+        assert action == "rdd-builder"
+        assert "变更执行" in reason
+        assert "c1" in reason
+
+    def test_awaiting_builder_change_not_on_disk_generates(self, project_root):
+        _write_arch_handoff(project_root)
+        _write_v4_handoff(project_root, awaiting_builder=["c1"])
+        action, reason, _ = scan_state(project_root)
+        assert action == "rdd-builder"
+        assert "变更生成" in reason
+
+    def test_approved_without_change_recommends_rdd_builder(self, project_root):
+        _write_arch_handoff(project_root)
+        _write_v4_handoff(project_root)
+        _write_improvement(project_root, "fix-x", "已批准（2026-12-24 · planner 审查通过）")
+        _write_approved_ledger(project_root, ["fix-x"])
+        action, reason, _ = scan_state(project_root)
+        assert action == "rdd-builder"
+        assert "已批准待建 change" in reason
+        assert "fix-x" in reason
+
+    def test_pending_proposal_recommends_rdd_planner(self, project_root):
+        _write_arch_handoff(project_root)
+        _write_v4_handoff(project_root)
+        _write_improvement(project_root, "fix-y", "待审查")
+        _write_approved_ledger(project_root, [])
+        action, reason, _ = scan_state(project_root)
+        assert action == "rdd-planner"
+        assert "未审查提案" in reason
+        assert "fix-y" in reason
+
+    def test_deferred_proposal_is_not_pending(self, project_root):
+        _write_arch_handoff(project_root)
+        _write_v4_handoff(project_root)
+        _write_roadmap_v4(project_root)
+        _write_improvement(project_root, "fix-z", "已推迟（2026-12-01 复核）")
+        _write_approved_ledger(project_root, [])
+        action, reason, _ = scan_state(project_root)
+        assert "未审查提案" not in reason
+        assert "无待审提案" in reason
+
+    @pytest.mark.parametrize(
+        "status",
+        [
+            "已完成并归档（2026-12-17 归档） · 原记录：待审查",
+            "已实施**（2026-12-01 完成）",
+            "已落地（2026-12-01）",
+            "已拆分并全部交付（2026-11-29）",
+            "已取代（superseded）",
+            "已合并（planner 2026-11-29）",
+            "已拒绝（2026-12-01）",
+            "已作废（2026-11-24）",
+        ],
+    )
+    def test_terminal_statuses_are_not_pending(self, project_root, status):
+        _write_arch_handoff(project_root)
+        _write_v4_handoff(project_root)
+        _write_roadmap_v4(project_root)
+        _write_improvement(project_root, "old", status)
+        _write_approved_ledger(project_root, [])
+        action, reason, _ = scan_state(project_root)
+        assert "未审查提案" not in reason
+        assert action == "rdd-planner"
+
+    def test_fallback_when_nothing_pending(self, project_root):
+        _write_arch_handoff(project_root)
+        _write_v4_handoff(project_root)
+        _write_roadmap_v4(project_root)
+        _write_approved_ledger(project_root, [])
+        action, reason, confidence = scan_state(project_root)
+        assert action == "rdd-planner"
+        assert "无待验收" in reason
+        assert "无待执行" in reason
+        assert "无待审提案" in reason
+        assert confidence == "high"
+
+    def test_no_roadmap_recommends_rdd_arch_when_nothing_else(self, project_root):
+        _write_arch_handoff(project_root)
+        _write_v4_handoff(project_root)
+        _write_approved_ledger(project_root, [])
+        action, _, _ = scan_state(project_root)
+        assert action == "rdd-arch"
+
+    def test_roadmap_in_rddf_is_honoured(self, project_root):
+        _write_arch_handoff(project_root)
+        _write_v4_handoff(project_root)
+        _write_roadmap_v4(project_root)
+        action, _, _ = scan_state(project_root)
+        assert action != "rdd-arch"
+
+    def test_arch_handoff_roadmap_path_still_honoured(self, project_root):
+        _write_arch_handoff(project_root, roadmap_path="docs/my-roadmap.md")
+        (Path(project_root) / "docs").mkdir()
+        (Path(project_root) / "docs" / "my-roadmap.md").write_text("# R\n", encoding="utf-8")
+        _write_v4_handoff(project_root)
+        action, _, _ = scan_state(project_root)
+        assert action != "rdd-arch"
+
+    def test_legacy_root_roadmap_still_honoured(self, project_root):
+        (Path(project_root) / "roadmap.md").write_text("# R\n", encoding="utf-8")
+        _write_v4_handoff(project_root)
+        action, _, _ = scan_state(project_root)
+        assert action != "rdd-arch"
+
+
+class TestV4LadderBoundaries:
+    """fail-open + no second terminal vocabulary."""
+
+    def test_no_improvements_dir_does_not_raise(self, project_root):
+        _write_arch_handoff(project_root)
+        _write_v4_handoff(project_root)
+        _write_roadmap_v4(project_root)
+        action, _, _ = scan_state(project_root)
+        assert action == "rdd-planner"
+
+    def test_approved_ledger_missing_does_not_flip_terminal_to_pending(self, project_root):
+        _write_arch_handoff(project_root)
+        _write_v4_handoff(project_root)
+        _write_roadmap_v4(project_root)
+        _write_improvement(project_root, "old", "已完成并归档（2026-12-01 归档）")
+        action, reason, _ = scan_state(project_root)
+        assert "未审查提案" not in reason
+        assert action == "rdd-planner"
+
+    def test_git_unavailable_does_not_raise(self, project_root, monkeypatch):
+        from skills._lib import recommender
+
+        _write_arch_handoff(project_root)
+        _write_v4_handoff(project_root)
+        _write_roadmap_v4(project_root)
+
+        def _boom(*a, **k):
+            raise FileNotFoundError("git missing")
+
+        monkeypatch.setattr(recommender.subprocess, "run", _boom)
+        action, reason, _ = scan_state(project_root)
+        assert action in ("rdd-planner", "rdd-builder", "rdd-arch", "rdd-verifier")
+        assert reason
+
+    def test_no_duplicate_terminal_vocabulary(self):
+        assert not (REPO_ROOT / "_lib" / "improvement_status.py").exists()
+        hits = [
+            p for p in (REPO_ROOT / "_lib").rglob("*.py")
+            if "TERMINAL_MARKERS: tuple" in p.read_text(encoding="utf-8")
+        ]
+        assert len(hits) == 1, hits
+        assert hits[0].name == "improvement_status.py"
