@@ -4,7 +4,7 @@ Runs 4 quality gate checks (informational only, never blocks):
 
   1. openspec CLI availability + version
   2. git repository check
-  3. state file existence (iteration.json, deps-analysis.json, .arch-handoff.json, .plan-handoff.json)
+  3. state file existence (iteration.json, deps-analysis.json, .arch-handoff.json, .plan-handoff.json, .planner-handoff.json)
   4. ``openspec validate --all --json`` (only if openspec CLI is available)
 
 Inspired by the old bash implementation at ``rddf`` lines 914-974.
@@ -89,6 +89,7 @@ def cmd_validate(args: list[str]) -> int:
         "deps-analysis.json": os.path.join(state_dir, "deps-analysis.json"),
         ".arch-handoff.json": os.path.join(state_dir, ".arch-handoff.json"),
         ".plan-handoff.json": os.path.join(state_dir, ".plan-handoff.json"),
+        ".planner-handoff.json": os.path.join(state_dir, ".planner-handoff.json"),
     }
     for label, path in state_files.items():
         exists = os.path.isfile(path)

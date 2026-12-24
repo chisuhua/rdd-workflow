@@ -50,12 +50,14 @@ from skills._lib.state_reader import (
     list_change_dirs,
     list_worktrees,
     read_arch_handoff,
+    read_effective_stage_handoff,
     read_iteration,
-    read_plan_handoff,
     read_improvement_entries,
     read_roadmap_state,
     read_sessions,
 )
+
+from _lib.adr_catalog import discover_adr_files
 
 from _lib.dashboard.improvement_status import (
     classify_improvement_status,
@@ -134,12 +136,19 @@ class ArchInfo:
 
 @dataclass
 class PlanInfo:
-    """Summary of the plan handoff (``.rddf/state/.plan-handoff.json``)."""
+    """Summary of the effective stage handoff (v4 ``.planner-handoff.json``
+    first, v3 ``.plan-handoff.json`` fallback; see
+    ``state_reader.read_effective_stage_handoff``).
+
+    ``plan_corrupt`` is set when the effective handoff file exists but is
+    unreadable — the renderer shows "状态未知" instead of "not started".
+    """
 
     plan_complete_at: Optional[str] = None
     committed_changes: list[str] = field(default_factory=list)
     active_changes: Optional[int] = None
     ship_started_at: Optional[str] = None
+    plan_corrupt: bool = False
 
 
 @dataclass
@@ -350,9 +359,10 @@ def collect(project_root: str) -> DashboardData:
     except Exception:
         arch = None
     if arch:
+        adr_count = len(discover_adr_files(project_root)[1])
         data.arch = ArchInfo(
             arch_complete_at=arch.get("arch_complete_at"),
-            adr_count=arch.get("adr_count"),
+            adr_count=adr_count,
             roadmap_exists=arch.get("roadmap_exists"),
             current_phase=arch.get("current_phase"),
             plan_started_at=arch.get("plan_started_at"),
@@ -362,18 +372,29 @@ def collect(project_root: str) -> DashboardData:
             adr_pattern=arch.get("adr_pattern"),
         )
 
-    # ---- Section 1 (cont.): Plan handoff ----
+    # ---- Section 1 (cont.): Stage handoff (v4 first, v3 fallback) ----
     try:
-        plan = read_plan_handoff(project_root)
+        plan_data, plan_kind = read_effective_stage_handoff(project_root)
     except Exception:
-        plan = None
-    if plan:
+        plan_data, plan_kind = None, "none"
+    if plan_kind == "v4":
+        awaiting = plan_data.get("awaiting_builder")
+        awaiting_list = awaiting if isinstance(awaiting, list) else []
         data.plan = PlanInfo(
-            plan_complete_at=plan.get("plan_complete_at"),
-            committed_changes=list(plan.get("committed_changes") or []),
-            active_changes=plan.get("active_changes"),
-            ship_started_at=plan.get("ship_started_at"),
+            plan_complete_at=plan_data.get("planner_complete_at"),
+            committed_changes=[str(x) for x in awaiting_list],
+            active_changes=len(awaiting_list),
+            ship_started_at=plan_data.get("ship_started_at"),
         )
+    elif plan_kind == "v3":
+        data.plan = PlanInfo(
+            plan_complete_at=plan_data.get("plan_complete_at"),
+            committed_changes=list(plan_data.get("committed_changes") or []),
+            active_changes=plan_data.get("active_changes"),
+            ship_started_at=plan_data.get("ship_started_at"),
+        )
+    elif plan_kind == "corrupt":
+        data.plan = PlanInfo(plan_corrupt=True)
 
     # ---- Section 3: Changes (from iteration.json) ----
     try:

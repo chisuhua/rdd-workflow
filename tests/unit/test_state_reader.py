@@ -526,3 +526,70 @@ class TestListChangeDirs:
         os.makedirs(os.path.join(wt, "openspec", "changes", "wt-only"))
 
         assert state_reader.list_change_dirs(project_root) == ["wt-only"]
+
+
+# ---------------------------------------------------------------------------
+# read_effective_stage_handoff (v4 first / v3 fallback / corrupt explicit)
+# ---------------------------------------------------------------------------
+
+class TestReadEffectiveStageHandoff:
+    """Kind ∈ {v4, v3, corrupt, none}; a corrupt v4 handoff must NOT fall
+    back to v3 (explicit unknown, never silently switch sources)."""
+
+    @staticmethod
+    def _write_json(path, payload):
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(payload, f)
+
+    def test_v4_wins_over_v3(self, project_root, state_dir):
+        self._write_json(
+            os.path.join(state_dir, ".planner-handoff.json"),
+            {"schema": "planner-handoff-v1", "planner_complete_at": "2026-12-22T16:55:34Z"},
+        )
+        self._write_json(
+            os.path.join(state_dir, ".plan-handoff.json"),
+            {"plan_complete_at": "2020-01-01T00:00:00Z", "active_changes": 1},
+        )
+        data, kind = state_reader.read_effective_stage_handoff(project_root)
+        assert kind == "v4"
+        assert data["planner_complete_at"] == "2026-12-22T16:55:34Z"
+
+    def test_v3_fallback(self, project_root, state_dir):
+        self._write_json(
+            os.path.join(state_dir, ".plan-handoff.json"),
+            {"plan_complete_at": "2020-01-01T00:00:00Z", "active_changes": 1},
+        )
+        data, kind = state_reader.read_effective_stage_handoff(project_root)
+        assert kind == "v3"
+        assert data["active_changes"] == 1
+
+    def test_v4_corrupt_does_not_fall_back_to_v3(self, project_root, state_dir):
+        with open(os.path.join(state_dir, ".planner-handoff.json"), "w", encoding="utf-8") as f:
+            f.write("{not json")
+        self._write_json(
+            os.path.join(state_dir, ".plan-handoff.json"),
+            {"active_changes": 1},
+        )
+        assert state_reader.read_effective_stage_handoff(project_root) == (None, "corrupt")
+
+    def test_v3_corrupt(self, project_root, state_dir):
+        with open(os.path.join(state_dir, ".plan-handoff.json"), "w", encoding="utf-8") as f:
+            f.write("{not json")
+        assert state_reader.read_effective_stage_handoff(project_root) == (None, "corrupt")
+
+    def test_none(self, project_root):
+        assert state_reader.read_effective_stage_handoff(project_root) == (None, "none")
+
+    def test_non_dict_is_corrupt(self, project_root, state_dir):
+        with open(os.path.join(state_dir, ".planner-handoff.json"), "w", encoding="utf-8") as f:
+            f.write("[1, 2, 3]")
+        assert state_reader.read_effective_stage_handoff(project_root) == (None, "corrupt")
+
+    def test_is_read_only(self, project_root, state_dir):
+        self._write_json(
+            os.path.join(state_dir, ".planner-handoff.json"),
+            {"planner_complete_at": "t"},
+        )
+        before = sorted(os.listdir(state_dir))
+        state_reader.read_effective_stage_handoff(project_root)
+        assert sorted(os.listdir(state_dir)) == before

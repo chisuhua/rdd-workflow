@@ -870,7 +870,7 @@ class TestEdgeCases:
 class TestCollectCurrentSession:
     def _patch_readers(self, monkeypatch, sessions):
         monkeypatch.setattr(dashboard, "read_arch_handoff", lambda _p: None)
-        monkeypatch.setattr(dashboard, "read_plan_handoff", lambda _p: None)
+        monkeypatch.setattr(dashboard, "read_effective_stage_handoff", lambda _p: (None, "none"))
         monkeypatch.setattr(dashboard, "read_iteration", lambda _p: None)
         monkeypatch.setattr(dashboard, "read_roadmap_state", lambda _p: None)
         monkeypatch.setattr(dashboard, "read_improvement_entries", lambda _p: [])

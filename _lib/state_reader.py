@@ -37,6 +37,7 @@ Consumed by
 Return contract per function::
     read_arch_handoff         -> dict | None
     read_plan_handoff         -> dict | None
+    read_effective_stage_handoff -> (dict | None, "v4" | "v3" | "corrupt" | "none")
     read_iteration            -> dict | None
     read_sessions             -> list[dict] | None
     read_roadmap_state        -> dict | None
@@ -140,6 +141,50 @@ def read_planner_handoff(project_root: str) -> Optional[dict]:
     if not isinstance(data, dict):
         return None
     return data
+
+
+def _read_state_json_kind(path: str) -> tuple[Optional[dict], str]:
+    """Read a state JSON file and classify it as ``ok`` / ``missing`` / ``corrupt``.
+
+    Unlike the ``read_*`` helpers (which collapse missing and corrupt into
+    ``None``), callers that must show "unknown" instead of "not started"
+    need the distinction.
+    """
+    if not os.path.exists(path):
+        return None, "missing"
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except (json.JSONDecodeError, OSError, UnicodeDecodeError):
+        return None, "corrupt"
+    if not isinstance(data, dict):
+        return None, "corrupt"
+    return data, "ok"
+
+
+def read_effective_stage_handoff(project_root: str) -> tuple[Optional[dict], str]:
+    """Effective stage handoff: v4 ``.planner-handoff.json`` first, v3 fallback.
+
+    Returns ``(data, kind)`` with ``kind`` in ``{"v4", "v3", "corrupt", "none"}``.
+    A corrupt v4 handoff does NOT fall back to v3 — the stage state is
+    explicitly unknown (mirrors the recommender treating it as "planner not
+    complete"; never silently switch sources).
+    """
+    v4_data, v4_kind = _read_state_json_kind(
+        _state_path(project_root, ".planner-handoff.json")
+    )
+    if v4_kind == "ok":
+        return v4_data, "v4"
+    if v4_kind == "corrupt":
+        return None, "corrupt"
+    v3_data, v3_kind = _read_state_json_kind(
+        _state_path(project_root, ".plan-handoff.json")
+    )
+    if v3_kind == "ok":
+        return v3_data, "v3"
+    if v3_kind == "corrupt":
+        return None, "corrupt"
+    return None, "none"
 
 
 def read_iteration(project_root: str) -> Optional[dict]:

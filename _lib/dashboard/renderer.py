@@ -363,7 +363,9 @@ def _section_workflow_terminal(data: DashboardData, width: int) -> list[str]:
         lines.append(_content_line(f"         Phase: {arch.current_phase}", width))
 
     # Plan status
-    if plan.plan_complete_at:
+    if plan.plan_corrupt:
+        lines.append(_content_line("  ⚠️ Plan  状态未知（handoff 损坏）", width))
+    elif plan.plan_complete_at:
         lines.append(
             _content_line(f"  💼 Plan  done  ({plan.plan_complete_at})", width)
         )
@@ -384,7 +386,9 @@ def _section_workflow_terminal(data: DashboardData, width: int) -> list[str]:
         lines.append(_content_line("  ⏳ Plan  not started", width))
 
     # Ship status
-    if plan.ship_started_at:
+    if plan.plan_corrupt:
+        lines.append(_content_line("  ⚠️ Ship  状态未知（plan handoff 损坏）", width))
+    elif plan.ship_started_at:
         lines.append(
             _content_line(f"  🔧 Ship in progress  (started {plan.ship_started_at})", width)
         )
@@ -734,7 +738,9 @@ def _p_section_workflow(data: DashboardData, width: int) -> str:
     if arch.current_phase:
         out.append(_p_line(f"         Phase: {arch.current_phase}", width))
 
-    if plan.plan_complete_at:
+    if plan.plan_corrupt:
+        out.append(_p_line("  [!] Plan  状态未知（handoff 损坏）", width))
+    elif plan.plan_complete_at:
         out.append(_p_line(f"  [$] Plan  done  ({plan.plan_complete_at})", width))
         if plan.active_changes is not None:
             out.append(_p_line(f"         Active changes: {plan.active_changes}", width))
@@ -750,7 +756,9 @@ def _p_section_workflow(data: DashboardData, width: int) -> str:
     else:
         out.append(_p_line("  [ ] Plan  not started", width))
 
-    if plan.ship_started_at:
+    if plan.plan_corrupt:
+        out.append(_p_line("  [!] Ship  状态未知（plan handoff 损坏）", width))
+    elif plan.ship_started_at:
         out.append(
             _p_line(f"  [*] Ship in progress  (started {plan.ship_started_at})", width)
         )
