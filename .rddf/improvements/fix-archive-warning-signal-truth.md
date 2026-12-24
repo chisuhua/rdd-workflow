@@ -18,6 +18,9 @@ roadmap_ref:
 
 **主题**: 编排能力完善
 
+**delta**: modified align-gate-at-archive
+**语义要求**: archive-gate-change-alignment | The archive gate SHALL run `ChangeAlignmentReport.verify` on the authoritative artifact root (worktree first, main repo fallback) before the `FORCE_ARCHIVE_INCOMPLETE` early return; that bypass SHALL be audited. Missing `design.md` / `tasks.md` SHALL be reported as `skipped` (visible in `warnings` + `detail.severity="skipped"`, escalated to a block under `STRICT_CHANGE_GATE=yes`); the stderr notice SHALL name the skipped checks and the missing input file(s) truthfully (e.g. `design.md` when only design.md is missing) and SHALL NOT emit the merged 「引用为空（missing design.md / tasks.md）」 wording. | missing input is visible, not a silent pass | a change has no `design.md` (or no `tasks.md`) and the archive alignment gate runs | the check reports `severity="skipped"`, stderr lists the skipped checks together with the missing input file name with no merged 「missing design.md / tasks.md」 wording, and under `STRICT_CHANGE_GATE=yes` the archive gate returns 1
+
 ## metis 结论（planner 阶段固定审查者 · 批外 1 轮 · 覆盖本批 2 份草稿）
 
 | # | metis finding | 处置 |
@@ -120,7 +123,7 @@ roadmap_ref:
 - [ ] **AC-2（contract 回退 · 正向）**：registry `verification: null` + fresh 且完整 verdict cache（`codebase_commit` == 分支 tip）⇒ `archive_gate check` 返回 `READY`、exit 0、输出不含 `rdd-verifier not run`；失败路径仍保留稳定机器 token `verification missing:`
 - [ ] **AC-2b（完整性/failed AC）**：fresh（commit 匹配）但 verdict 长度 ≠ AC 数 或含 failed AC ⇒ 判**非** READY（走未验证路径）
 - [ ] **AC-3（exit code 矩阵）**：① 默认模式 + 无 registry 无 cache ⇒ exit 0 + warning；② 严格模式（`RDDF_REQUIRE_VERIFIER_CONTRACT=yes`）+ 无 fresh cache ⇒ exit != 0；③ 严格模式 + fresh 完整 cache ⇒ exit 0 且无 warning；④ 默认模式 + fresh 完整 cache ⇒ exit 0 且无 warning
-- [ ] **AC-4（契约同步 + 回归）**：`align-gate-at-archive` spec delta 落地；`test_align_gate_at_archive.py` / `test_archive_alignment_gate.bats` 同步更新；点名既有测试全绿；`STRICT_CHANGE_GATE=yes` + skipped 仍失败（gate exit != 0）；`rdd-quick` closeout 回归绿
+- [ ] **AC-4（契约同步 + 回归）**：`align-gate-at-archive` spec delta 落地 + `archive-gate-verification` 的 ADDED requirement（verifier contract 回退判据）落地；`test_align_gate_at_archive.py` / `test_archive_alignment_gate.bats` 同步更新；点名既有测试全绿；`STRICT_CHANGE_GATE=yes` + skipped 仍失败（gate exit != 0）；`rdd-quick` closeout 回归绿
 - [ ] **AC-5（worktree 双路径）**：cache 只在 canonical state root、`tasks_root` 为 worktree 时，contract 回退仍命中（与 AC 门查找顺序一致）
 - [ ] **AC-6（门）**：`python3 -m pytest tests/unit/ -q` 绿 + `./test.sh --gates` 绿
 
