@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-23T07:38:37.854556+00:00",
-  "corpus_count": 393,
+  "generated_at": "2026-12-24T04:46:52.218323+00:00",
+  "corpus_count": 397,
   "shape_labels": {
-    "table_row": 2966,
-    "bullet": 13526,
-    "numbered": 1384,
-    "other": 18733
+    "table_row": 3048,
+    "bullet": 13734,
+    "numbered": 1406,
+    "other": 19042
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1565,6 +1565,15 @@
       },
       "sha256": "f2167f61433a4c281af5a91cd67de7e565bc50a73f3ab04bab4866c6a4ae9bc9"
     },
+    "fix-deferral-registration-noise": {
+      "labels": {
+        "table_row": 22,
+        "bullet": 56,
+        "numbered": 5,
+        "other": 80
+      },
+      "sha256": "65653ebeb3614d8820266813f8170edd3516dd05804590eccf0c49be3a4d2889"
+    },
     "fix-deps-render-empty-candidates": {
       "labels": {
         "table_row": 5,
@@ -2032,6 +2041,15 @@
         "other": 47
       },
       "sha256": "262fa2c07b814ad7e82d8a65d135c11a82761cabbfa92feb7ac58668ad6101b4"
+    },
+    "fix-planner-handoff-objective-drift": {
+      "labels": {
+        "table_row": 24,
+        "bullet": 46,
+        "numbered": 7,
+        "other": 70
+      },
+      "sha256": "c1583a876c2fc3a21878acc88de6eda69b38e38f62e208a98867b1b110e20bef"
     },
     "fix-post-flow-classifier-ordering": {
       "labels": {
@@ -2519,6 +2537,15 @@
       },
       "sha256": "a65e0d7252e9b8ada7c1ffc26a678736476eaef7492b19a66bf287c7ab24392c"
     },
+    "fix-v4-phase-status-handoff-read": {
+      "labels": {
+        "table_row": 16,
+        "bullet": 52,
+        "numbered": 6,
+        "other": 86
+      },
+      "sha256": "f79a08eaaef9ec97a1e00e54a8c09d5caa70cb171fa6fef85957d2ef7937cea9"
+    },
     "fix-v4-rdd-planner-scope-over-assignment": {
       "labels": {
         "table_row": 0,
@@ -2527,6 +2554,15 @@
         "other": 101
       },
       "sha256": "3c6266626243c5d04d633a1df4620062378ef08bbf080597aaf712f5ee924ce8"
+    },
+    "fix-v4-recommender-ladder-routing": {
+      "labels": {
+        "table_row": 20,
+        "bullet": 54,
+        "numbered": 4,
+        "other": 73
+      },
+      "sha256": "b6bd4d89f7b931351a8cc28297ac85793399005fbc3ea62aaa04defc392eb240"
     },
     "fix-verifier-ac-source-adr-gap": {
       "labels": {

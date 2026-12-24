@@ -38,3 +38,6 @@
 .rddf/reviews/openspec-tracked-specs-2026-11-23.md
 .rddf/reviews/spec-residue-annotate-batch5-2026-11-21.md
 .rddf/reviews/test-sh-local-gate-review.md
+# 2026-12-24 规划批：`fix-deferral-registration-noise` 本身在**讨论/引用**该约定措辞（零真实 deferral，实测 9 条假阳）⇒ 登记豁免。
+#   清理条件：change `fix-deferral-registration-noise` 的 AC-7（引用不算 deferral）落地后本行可删。
+.rddf/improvements/fix-deferral-registration-noise.md

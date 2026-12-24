@@ -254,5 +254,6 @@ fix(guide-design): correct inverted git add logic in approve_proposal.sh
 | `objective-bypass-audit-hub-governance` | P2 | deferred | 统一 bypass audit + hub federation governance | 2027-03-22 |
 | `objective-onboard-new-skill` | P1 | completed | 新增 skill 的标准化 onboarding 流程 | 2026-12-21 |
 | `objective-proposal-lifecycle-truth` | P0 | completed | 提案产物与状态面的可信性 —— 立项产物一次成型 + 状态/队列不再静默失效 | 2026-12-27 |
+| `objective-v4-state-surface-consistency` | P0 | active | 状态面可信性续期 —— v4 迁移后的读取面、陈旧数据与巡检信噪比 | 2027-03-24 |
 
 <!-- AUTO: objectives end -->
