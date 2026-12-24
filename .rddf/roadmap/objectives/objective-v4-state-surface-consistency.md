@@ -105,33 +105,31 @@ theme: 状态面可信性续期 —— v4 迁移后的读取面、陈旧数据�
 
 | 单元 | 主题 | 归属仓 | 优先级 | 批次 | 阻塞于 |
 |---|---|---|---|---|---|
-| U0 | 公共终态词表模块 `_lib/improvement_status.py`（improvement `状态:` 的终态判定） | rdd-workflow | P0 | W1 | — |
-| U1 | recommender 阶梯在 v4 恢复可达性 + 补 `rdd-verifier` 档 | rdd-workflow | P0 | W1 | U0 |
+| U1 | recommender 阶梯在 v4 恢复可达性 + 补 `rdd-verifier` 档（终态判定**复用**既有 `_lib/dashboard/improvement_status.py`，不新建词表） | rdd-workflow | P0 | W1 | — |
 | U2 | roadmap 路径口径改 v4（复用 `_lib/core/rddf_paths.py::resolve`） | rdd-workflow | P1 | W1 | U1 |
 | U3 | dashboard / monitor 阶段面板改读 v4 handoff + ADR 计数由 `adr_catalog.discover_adr_files` 派生 | rdd-workflow | P0 | W1 | — |
-| U4 | doctor `deferral-registration` 对终态文档降噪（终态判定 / 登记形态 / 引用不算 deferral） | rdd-workflow | P1 | W1 | U0 |
+| U4 | doctor `deferral-registration` 对终态文档降噪（终态判定**复用**既有分类器 / 登记形态 / 引用不算 deferral） | rdd-workflow | P1 | W1 | — |
 | U5 | planner-handoff 的 objective 状态漂移收口（只读出口 + 显式刷新 + doctor 检出） | rdd-workflow | P1 | W2 | U1 |
 
 ### 9.4b 单元 → change 映射（按**代码面不相交**拆）
 
 | change | 单元 | 主改文件 | 优先级 |
 |---|---|---|---|
-| `fix-v4-recommender-ladder-routing` | U0 + U1 + U2 | **新建** `_lib/improvement_status.py` / `_lib/recommender.py` / `_lib/cli/guide_cmd.py` | P0 |
+| `fix-v4-recommender-ladder-routing` | U1 + U2 | `_lib/recommender.py` / `_lib/cli/guide_cmd.py`（终态判定复用 `_lib/dashboard/improvement_status.py`） | P0 |
 | `fix-v4-phase-status-handoff-read` | U3 | `_lib/state_reader.py` / `_lib/dashboard/__init__.py` / `_lib/dashboard/renderer.py` / `_lib/cli/monitor_cmd.py` / `_lib/cli/validate_cmd.py` | P0 |
-| `fix-deferral-registration-noise` | U4 | `_lib/deferral_registration.py` / `skills/rdd-doctor/scripts/checks/deferral_registration_check.py` / **新建** `docs/audit/deferral-registration-census-2026-12-24.md` | P1 |
+| `fix-deferral-registration-noise` | U4 | `_lib/deferral_registration.py` / `skills/rdd-doctor/scripts/checks/deferral_registration_check.py` / **新建** `docs/audit/deferral-registration-census-2026-12-24.md`（终态判定复用既有分类器） | P1 |
 | `fix-planner-handoff-objective-drift` | U5 | `_lib/objective_parser.py` / `_lib/cli/planner_cmd.py` / `skills/rdd-planner/SKILL.md` / doctor `objective-lifecycle` | P1 |
 
-⇒ U0（终态词表）**由 C1 建立、C3 复用** ⇒ C1 与 C3 之间有依赖，其余代码面互不相交。
+⇒ **无跨 change 依赖**：终态判定两侧都**复用**既有 `_lib/dashboard/improvement_status.py`（不新建词表）⇒ 4 个 change 的代码面互不相交，可全并行。
 
 ### 9.5 批次与执行顺序
 
 ```
-W1
-  ├─ C1 fix-v4-recommender-ladder-routing   (P0, U0+U1+U2)  ← 建立 _lib/improvement_status.py
-  │     └─▶ C3 fix-deferral-registration-noise (P1, U4)        ← 复用同一终态词表（不可并行写两份）
+W1（4 个 change，代码面互不相交 ⇒ 可并行）
+  ├─ C1 fix-v4-recommender-ladder-routing   (P0, U1+U2)
   ├─ C2 fix-v4-phase-status-handoff-read     (P0, U3)
-  └─ (C4 fix-planner-handoff-objective-drift P1, U5 —— 排 W2，见下)
-W2  C4 fix-planner-handoff-objective-drift   (P1, U5) —— 依赖 C1 定下的推荐面契约
+  ├─ C3 fix-deferral-registration-noise      (P1, U4)
+  └─ C4 fix-planner-handoff-objective-drift  (P1, U5) —— 与 C1 的依赖已消除（终态判定复用既有模块）⇒ 同批可并行
 ```
 
 **批级约定（metis 2026-12-24）**：
@@ -155,4 +153,5 @@ W2  C4 fix-planner-handoff-objective-drift   (P1, U5) —— 依赖 C1 定下的
 |--------|------|------|---------------|------|
 | sprint-2026-12-24 | go-decision | objective 创建（5 单元 · 拆 4 个 change · 4 档推荐面 + 面板读真源 + 巡检降噪 + 状态派生） | 用户裁决：新建 objective（续期「状态面可信性」主题）· change 数由 objective 内容决定 · doctor 降噪并进同一批 | 上一 objective 结项后本仓无在飞工作、门禁全绿、语料池全终态；实测 7 处状态面失真全部是「静默失效」，与该 objective 主题同源 |
 | sprint-2026-12-24 | sprint-review | 立项 4 份 improvement 草稿（metis 批量 1 轮） | 4 份合批 metis 1 轮（每份 1 轮在预算内），metis 结论逐条落盘 | 4 份代码面不相交，可并行实施；合批审查省 3 轮预算 |
+| sprint-2026-12-24 | scope-change | **实施期核实推翻「新建终态词表模块」方案**（C1 P0 起草时发现）：`_lib/dashboard/improvement_status.py` 已有 `TERMINAL_MARKERS` + `classify_improvement_status`（docstring 明写 "Single definition point for the terminal vocabulary"），`_lib/state_reader.py::read_improvement_entries` 已提供 front-matter 读取 ⇒ 新建模块 = **第二份词表**（违反单一真源）；且既有语义把 `已推迟` 归为**非终态**（label 单独可辨） | C1 / C3 改为**复用**既有分类器；单元表 6 → **5 单元**（删 U0）；C1 ⇄ C3 依赖**取消** ⇒ 4 个 change 可全并行；C1 的待审判据显式排除 `label == "已推迟"`（deferred 不是下一步，但条数可见） | 该模块的 docstring 自己就声明了单一真源位置；metis 提出的「D1/D3 词表重复」风险由此从根上消除（不是靠约定，而是靠指向同一处实现） |
 | sprint-2026-12-24 | scope-change | **metis 1 轮结论处置完成**（C1 13 条 / C2 11 条 / C3 13 条 / C4 13 条，**全部采纳**）⇒ 单元表从 5 单元扩为 **6 单元**（新增 U0 公共终态词表模块），change 数仍为 **4**（U0 并入 C1） | 依赖方向改为 **C1 → C3**（终态词表单一真源）；C4 改排 W2 | metis 核实出 4 处**事实性错误**：① C1 的 AC-6 现状断言与语料实测不符（差集 14 项含 10 项终态）；② C2 的期望 token `[v] Plan done` 不存在（实为 `[$]`/`💼`）；③ C3 的普查文档自指会使 AC-1 与 AC-7 死锁；④ C4 的 AC-2 漏了 deferred objective |

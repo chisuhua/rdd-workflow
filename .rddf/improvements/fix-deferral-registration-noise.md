@@ -8,7 +8,7 @@ priority: P1
 状态: "已批准（2026-12-24 · planner 审查通过 + 修订（metis 1 轮全采纳 13 条：普查文档移出 SCAN_DIRS 解死锁 / reviews 面按历史留痕处理 / 终态词表复用公共模块且含多段式 / 签名兼容 scan_text·is_registered / stale_exemptions 用有效扫描 / INFO 字段契约 / 豁免不增长改为 git diff 可机判）· metis 真审查 1 轮）"
 生成时间: 2026-12-24
 主题: 流程定制层
-依赖: ADR-0037（欠账须有载体）、已归档 change `add-deferral-registration-guard`（约定本身不变，本稿只修扫描面与终态判据）、`_lib/improvement_status.py`（终态词表 —— 由 `fix-v4-recommender-ladder-routing` 建立，本稿复用）
+依赖: ADR-0037（欠账须有载体）、已归档 change `add-deferral-registration-guard`（约定本身不变，本稿只修扫描面与终态判据）、`_lib/dashboard/improvement_status.py`（既有终态分类器 —— 直接复用，不新建词表）
 roadmap_ref:
   project_id: 流程定制层
   phase: phase-3
@@ -24,14 +24,14 @@ roadmap_ref:
 |---|---|---|
 | M-1 **普查文档自指 ⇒ AC-1 与 AC-7 死锁**：普查放 `.rddf/reviews/` 会被 `iter_scan_targets`（`rglob("*.md")`）扫到，其「短语」列必含该措辞，且它无 frontmatter / 非 `-verify` / 非 `adr-*` ⇒ 按 fail-closed 判活跃 ⇒ 产生新 WARNING ⇒ 与 AC-1（0 条）和 AC-7（豁免不增长）同时冲突 | **采纳**：普查文档改落 **`docs/audit/deferral-registration-census-2026-12-24.md`**（`SCAN_DIRS` 之外 ⇒ 不被扫描）；AC-6 增加「普查文档自身计入 0 条 finding」的断言 |
 | M-2 **reviews 终态规则不完整 ⇒ AC-1 的 0 不可达**：`.rddf/reviews/` 169 个文件里大量既非 `-verify` 也非 `adr-*`（`test-sh-local-gate-review.md` / `spec-residue-annotate-batch5-2026-11-21.md` / `openspec-tracked-specs-2026-11-23.md` 等 7 个含裸 deferral），「文件名可映射到 change 名」没给算法 | **采纳**：规则改为 **`.rddf/reviews/**` 一律按「历史审查留痕」处理**（终态，不报 WARNING）；**活跃性只由 `.rddf/improvements/**` 决定**（reviews 是验收/评审产物，其 deferral 天然是历史记录）。映射算法取消 |
-| M-3 **终态词表缺项且判定方式错**：`已拆分并全部交付` / `已回填` / 多段式 `已实施**` 等值未覆盖；全等匹配会漏 | **采纳**：终态判定改为**包含任一终态标记**（复用 C1 建立的 `_lib/improvement_status.py`，词表含 `已拆分` / `已回填`）；`已推迟` 明确归入终态（已显式推迟 = **已被登记**，不是未登记欠账） |
+| M-3 **终态词表缺项且判定方式错**：`已拆分并全部交付` / `已回填` / 多段式 `已实施**` 等值未覆盖；全等匹配会漏 | **采纳**：**改用既有分类器** `_lib/dashboard/improvement_status.py::classify_improvement_status`（其 `TERMINAL_MARKERS` 已覆盖 `已拆分` / `已取代` / `已合并` / `已拒绝` / `已落地` / `已作废` 等），**不新建词表**；`已推迟` 在既有语义里是**非终态**（label 单独可辨）⇒ 本稿把「静默集合」定义为 `is_terminal=True` **或** `label == "已推迟"`（已显式推迟 = 已被登记，不是未登记欠账） |
 | M-4 **`另案 backlog`（无冒号）在新规则下仍会被报**，与「60 → 0」叙述冲突 | **采纳**：形态判定**保持严格**（`backlog:` 必须带冒号）；该行所在文档在 `.rddf/reviews/` ⇒ 按 M-2 规则不计 WARNING ⇒ 数值自洽；并在普查清单中列出 |
 | M-5 **签名兼容风险**：`tests/unit/test_deferral_registration.py` 调 `scan_text(text, path)` 两参、`is_registered(line)`；把终态判定塞进 `scan_text` 会破坏既有测试 | **采纳**：**终态判定只在 `scan_project` 层**（它拿得到 project_root）；`scan_text(text, path="")` 与 `is_registered(line)` 签名与行为保持不变；`has_registration_target(line, project_root=None)` 的 project_root 可选（缺省时只认标记形式，不做 slug 存在性检查） |
 | M-6 **`stale_exemptions` 用 raw `scan_text`（`:175`）** ⇒ 终态文件被豁免后永远「可清理」 | **采纳**：`stale_exemptions` 改用**同一套有效扫描**（含终态判定与登记形态判定）；AC 增加对应断言 |
 | M-7 **「登记形态统计」无 schema / 无断言 / 无消费方**（AI slop 风险） | **采纳**：删掉该自由文本输出；只保留**一条 INFO 汇总**（字段契约：`count` + `census_path`），并给断言 |
 | M-8 **普查文档的定位**：应作为**用户交付物**（「这批历史条目拿去立项」的输入），不是合规产物 | **采纳**：普查文档字段定为 `来源文档` / `行号` / `短语` / `文档终态判定` / `建议动作`；AC-6 断言字段齐全 + 条数与清单一致 |
 | M-9 **AC-7「新增条目数 = 0」不可机判** | **采纳**：改为 `git diff -- .rddf/deferral-exemptions.txt` 的**新增行数 == 0**（可机判） |
-| M-10 **终态词表与 D1 重复实现**（跨草稿 finding） | **采纳**：终态词表只存在于 C1 的 `_lib/improvement_status.py`，本稿**复用**（依赖方向 C1 → C3，已写入 objective §9.5） |
+| M-10 **终态词表与 D1 重复实现**（跨草稿 finding） | **采纳**：**实施期核实发现词表已有单一真源** —— `_lib/dashboard/improvement_status.py`（`TERMINAL_MARKERS` + `classify_improvement_status`，docstring 明写 "Single definition point"）；⇒ 本稿**复用**它，**不新建模块**，与 C1 **无依赖**（两者都指向同一处） |
 | M-11 **「量级一致」式填充表述属 slop** | **采纳**：改为精确说明（存量 60 条；扫描面 566 个 markdown；豁免清单 33 条历史文件贡献 90 条） |
 | M-12 **缺「哪些非 verify/非 ADR 的 review 文档按什么规则终态」的判据** | **采纳**：同 M-2 —— 取消映射算法，改为**面级规则**（reviews 全部按历史留痕） |
 | M-13 **缺「终态词表多段式 / 已拆分 / 已回填 / 已推迟」的判定断言** | **采纳**：并入 AC-5（列出本仓样本清单） |
@@ -46,15 +46,17 @@ roadmap_ref:
 - **`objective-proposal-lifecycle-truth`**（已 completed）的 done-when 第 6 条：
   「deferral 扫描对全仓零噪音（存量豁免清单已登记）—— W4 实测零噪音」⇒ 现状 60 条 = **回归**，
   恢复零噪音是既有判据，不是新标准。
-- **`_lib/improvement_status.py`**（由 `fix-v4-recommender-ladder-routing` 建立）：improvement `状态:` 的终态词表与判定函数
-  ⇒ 本稿**复用**，不另写一份（依赖方向 C1 → C3）。
+- **`_lib/dashboard/improvement_status.py`（既有单一真源）**：`TERMINAL_MARKERS` + `classify_improvement_status(raw) -> (is_terminal, label)`
+  （docstring 明写「Single definition point for the terminal vocabulary」）+ `_lib/state_reader.py::read_improvement_entries`（front-matter 读取）
+  ⇒ 本稿**复用**，**不新建**词表；既有语义把 `已推迟` 归为非终态 ⇒ 本稿的「静默集合」= `is_terminal=True` **或** `label == "已推迟"`。
 
 ## 范围
 
 **In Scope**:
 
 - `_lib/deferral_registration.py`：
-  - **文档终态判定**：`.rddf/improvements/*.md` 按 `_lib/improvement_status.is_terminal(状态值)`；
+  - **文档终态判定**：`.rddf/improvements/*.md` 按**既有** `_lib.dashboard.improvement_status.classify_improvement_status(状态值)`
+    ⇒ 静默集合 = `is_terminal=True` **或** `label == "已推迟"`（deferred = 已被显式登记）；
     `.rddf/reviews/**` 一律按**历史审查留痕**（终态）—— 活跃性只由 improvements 面决定；
   - **登记目标识别**（任一形态即算已登记）：`已登记：<slug>` / `backlog：<topic>` /
     行内反引号包裹的 kebab-case slug **且该 slug 在 `.rddf/improvements/` 真实存在**（`has_registration_target(line, project_root=None)`）；
@@ -138,7 +140,8 @@ roadmap_ref:
 
 1. `_lib/deferral_registration.py`：
    - `is_terminal_document(path, project_root)`：
-     - `.rddf/improvements/*.md` ⇒ `_lib.improvement_status.is_terminal(状态值)`（**包含**判定，支持多段式值）；
+     - `.rddf/improvements/*.md` ⇒ `_lib.dashboard.improvement_status.classify_improvement_status(状态值)`
+       ⇒ `is_terminal=True` **或** `label == "已推迟"`（**复用既有分类器**，不复制词表）；
      - `.rddf/reviews/**` ⇒ **恒终态**（历史审查留痕面）；
    - `has_registration_target(line, project_root=None)`：
      `已登记：` / `backlog：` 标记 **或**（`project_root` 给出时）行内反引号 slug 且 `.rddf/improvements/<slug>.md` **真实存在**；
@@ -155,7 +158,8 @@ roadmap_ref:
 5. 守卫测试（`tests/unit/`）：
    - 三种登记形态均不报；**假 slug**（improvements 目录不存在）**仍报**；
    - 活跃 improvement 里的裸 deferral **必报**；reviews 面的同类内容**不报 WARNING**（进普查）；
-   - 终态词表：本仓样本 `已拆分并全部交付` / `已回填` / `已实施**` / `已完成并归档… · 原记录：待审查` / `已推迟` / `已合并` / `已取代` / `作废` 全命中；`待审查` / `已批准` 不命中；
+   - 终态判定（复用既有分类器）：本仓样本 `已拆分并全部交付` / `已实施**` / `已完成并归档… · 原记录：待审查` / `已合并` / `已取代` / `已拒绝` / `已作废` ⇒ `is_terminal=True`；
+     `已推迟` ⇒ `is_terminal=False` 且 `label == "已推迟"` ⇒ **进静默集合**（已显式登记）；`待审查` / `已批准` ⇒ 不命中静默集合；
    - **引用不算 deferral**：引号 / 反引号 / 术语列举三种形态不报；同文档内未加引号的裸措辞**仍报**（判别力靠形态不靠位置）；
    - 签名兼容：`scan_text(text, path)` / `is_registered(line)` 的既有断言仍绿；
    - `stale_exemptions` 与终态过滤的交互（终态文件被豁免后不再恒「可清理」）。
@@ -166,7 +170,10 @@ roadmap_ref:
 - [ ] **AC-2（守卫力保留）**：在一个**活跃** improvement 草稿里加一行裸 deferral ⇒ `rddf doctor` **必红**（WARNING ≥ 1）；移除后恢复 0
 - [ ] **AC-3（登记形态三则）**：行内 `已登记：<slug>` / `backlog：<topic>` / 行内反引号 slug（该 slug 在 `.rddf/improvements/` 存在）⇒ 均**不报**
 - [ ] **AC-4（假载体不算登记）**：行内反引号 slug 但 `.rddf/improvements/<slug>.md` **不存在** ⇒ **仍报**（防止「随便写个字就算登记」）
-- [ ] **AC-5（终态判定 + reviews 面规则）**：① improvements 面：`已拆分并全部交付` / `已回填` / `已实施**` / `已完成并归档… · 原记录：待审查` / `已推迟` / `已合并` / `已取代` / `作废` 全部命中终态；`待审查` / `已批准` 不命中；② `.rddf/reviews/**` 的裸 deferral **不计 WARNING**（进普查）；③ `状态:` 缺失或无法解析的 improvements 文档 ⇒ **保守报出**（fail-closed）
+- [ ] **AC-5（终态判定 + reviews 面规则）**：① improvements 面（复用既有分类器 `_lib/dashboard/improvement_status.classify_improvement_status`）：
+     `已拆分并全部交付` / `已实施**` / `已完成并归档… · 原记录：待审查` / `已合并` / `已取代` / `已拒绝` / `已作废` ⇒ 静默；
+     `已推迟` ⇒ `is_terminal=False` 且 `label == "已推迟"` ⇒ **也进静默集合**（已显式登记）；
+     `待审查` / `已批准` ⇒ 不静默（活跃）；② `.rddf/reviews/**` 的裸 deferral **不计 WARNING**（进普查）；③ `状态:` 缺失或无法解析的 improvements 文档 ⇒ **保守报出**（fail-closed）
 - [ ] **AC-6（普查不丢 + 文档自身不被扫）**：`docs/audit/deferral-registration-census-2026-12-24.md` 落盘，字段齐全（`来源文档` / `行号` / `短语` / `文档终态判定` / `建议动作`），条数 == 清单条数；该文档**自身计入 0 条 finding**（不在 `SCAN_DIRS`）；doctor 的 INFO 汇总含 `count` 与该文档路径
 - [ ] **AC-7（引用不算 deferral）**：措辞出现在引号 / 反引号代码形态 / 术语列举行的**活跃**文档 ⇒ **不报**；**未加引号的裸措辞**在同一文档内 ⇒ 仍报（判别力不靠位置靠形态）
 - [ ] **AC-8（豁免清单不再增长 · 可机判）**：`git diff -- .rddf/deferral-exemptions.txt` 的**新增行数 == 0**（规划批已登记的 1 条除外）；已失效条目清理后 AC-1 仍成立
@@ -181,16 +188,16 @@ roadmap_ref:
 - **MUST**：终态文档的历史 deferral 进入普查清单，**不被静默丢弃**；普查文档是用户交付物（供立项输入）。
 - **MUST NOT**：不得放宽到「行内出现任意反引号即算登记」（载体必须真实存在）。
 - **MUST NOT**：不得改 deferral 约定本身（措辞清单 / 两种登记形式 / 必须带目标）。
-- **MUST NOT**：不得在本 change 内另写一份终态词表（必须复用 `_lib/improvement_status.py`）。
+- **MUST NOT**：不得新建或复制终态词表（必须复用 `_lib/dashboard/improvement_status.py::classify_improvement_status`）。
 
 ## Impact
 
 - 触及：`_lib/deferral_registration.py`、`skills/rdd-doctor/scripts/checks/deferral_registration_check.py`、
-  **新建** `docs/audit/deferral-registration-census-2026-12-24.md`、
+  **新建** `docs/audit/deferral-registration-census-2026-12-24.md`（产品模块零新增：终态判定复用既有分类器）、
   `.rddf/deferral-exemptions.txt`（可能清理）、`tests/unit/`。
 - 不受影响：其它 doctor category、约定文案、CI 工作流、openspec 产物、治理面。
 - 风险：中 —— 降噪会掩盖「终态文档里的欠账确实没载体」这一真实风险 ⇒ 用普查清单（AC-6）+ 保守判定（AC-5 ③ fail-closed）兜住；
   普查清单的补载体决策属 planner，不在本 change 内。
 - 关联：`objective-proposal-lifecycle-truth` 的 U6（deferral 载体）同源 —— 本稿是它的**回归修复**，不重开 U6 的设计；
-  **依赖 `fix-v4-recommender-ladder-routing` 建立的 `_lib/improvement_status.py`** ⇒ 批次顺序 **C1 → C3**。
+  与 `fix-v4-recommender-ladder-routing` **无依赖**（两者都复用 `_lib/dashboard/improvement_status.py`）⇒ 4 个 change 可全并行。
 - 回滚：`_lib/deferral_registration.py` + doctor check revert（普查文档可保留，不影响行为）。

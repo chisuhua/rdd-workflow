@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-24T04:46:52.218323+00:00",
+  "generated_at": "2026-12-24T06:18:02.402183+00:00",
   "corpus_count": 397,
   "shape_labels": {
-    "table_row": 3048,
-    "bullet": 13734,
+    "table_row": 3049,
+    "bullet": 13735,
     "numbered": 1406,
-    "other": 19042
+    "other": 19053
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1570,9 +1570,9 @@
         "table_row": 22,
         "bullet": 56,
         "numbered": 5,
-        "other": 80
+        "other": 87
       },
-      "sha256": "65653ebeb3614d8820266813f8170edd3516dd05804590eccf0c49be3a4d2889"
+      "sha256": "f4b16380d2d17b7292b124a3a9100124c46c164e7e1d36d7221e70b6958caf81"
     },
     "fix-deps-render-empty-candidates": {
       "labels": {
@@ -2557,12 +2557,12 @@
     },
     "fix-v4-recommender-ladder-routing": {
       "labels": {
-        "table_row": 20,
-        "bullet": 54,
+        "table_row": 21,
+        "bullet": 55,
         "numbered": 4,
-        "other": 73
+        "other": 77
       },
-      "sha256": "b6bd4d89f7b931351a8cc28297ac85793399005fbc3ea62aaa04defc392eb240"
+      "sha256": "ed7eb50e182298ee5fae0adbbb78c65d229904ad8f64a9adb3f3360069b7da30"
     },
     "fix-verifier-ac-source-adr-gap": {
       "labels": {
