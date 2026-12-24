@@ -25,6 +25,29 @@ from _lib.change_alignment import (  # noqa: E402
 from _lib.worktree_paths import authoritative_root  # noqa: E402
 
 
+#: Which input file makes each change-alignment check skip. Single mapping
+#: point in the CLI — the check return signatures stay untouched (they return
+#: ``(passed, severity)``, not a reason).
+_MISSING_INPUT_BY_CHECK: dict[str, str] = {
+    "change_adr_refs_valid": "design.md",
+    "change_no_contradiction": "design.md",
+    "change_task_traceability": "tasks.md",
+    "adr_verification_mapping": "design.md",
+}
+
+
+def _skipped_notice(skipped: list[str]) -> str:
+    """Truthful skipped notice: which input is missing ⇒ which checks skipped."""
+    by_input: dict[str, list[str]] = {}
+    for name in skipped:
+        by_input.setdefault(_MISSING_INPUT_BY_CHECK.get(name, "?"), []).append(name)
+    parts = [
+        f"missing {missing} ⇒ skipped: {', '.join(names)}"
+        for missing, names in by_input.items()
+    ]
+    return "⚠️  change_alignment: 引用为空（" + "；".join(parts) + "）"
+
+
 def run_alignment_gate(project_root: str, change_name: str) -> int:
     root = authoritative_root(project_root, change_name)
     report = ChangeAlignmentReport.verify(root, change_name)
@@ -34,11 +57,7 @@ def run_alignment_gate(project_root: str, change_name: str) -> int:
         if isinstance(info, dict) and info.get("severity") == "skipped"
     ]
     if skipped:
-        print(
-            "⚠️  change_alignment: 引用为空（missing design.md / tasks.md）— "
-            + ", ".join(skipped),
-            file=sys.stderr,
-        )
+        print(_skipped_notice(skipped), file=sys.stderr)
     for name in report.warnings:
         if name in skipped:
             continue

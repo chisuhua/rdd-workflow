@@ -176,6 +176,60 @@ def _cache_roots(gate_root: Path, state_root: Path) -> list[Path]:
     return roots
 
 
+def _cache_fallback_readiness(gate_root: Path, state_root: Path,
+                              change_name: str) -> dict:
+    """Registry has no verification record ⇒ fall back to the verdict cache.
+
+    Criterion is the SAME as the AC archive gate (no 4th implementation):
+      1. the implementation branch tip resolves and equals the cache's
+         ``codebase_commit``;
+      2. ``validate_cache_for_archive`` reports complete (verdict matches the
+         proposal's AC list);
+      3. the cache has no failed AC.
+    ``ac_fingerprint`` is NOT compared (the AC gate does not compare it).
+    Failure keeps the stable ``verification missing:`` prefix
+    (``archive.sh:751`` branches on that substring).
+    """
+    from _lib.cli.rdd_verify_cmd import validate_cache_for_archive
+
+    def _missing(reason: str, *, cache_present: bool = False,
+                 cache_root: Optional[Path] = None) -> dict:
+        return {"ready": False,
+                "reason": f"verification missing: {reason}",
+                "verification_state": None, "verdict_sha": None,
+                "archive_ready": False, "cache_present": cache_present,
+                "cache_failed": False,
+                "cache_root": str(cache_root) if cache_root else None}
+
+    branch_tip = _resolve_anchor(gate_root, state_root, change_name)
+    if branch_tip is None:
+        return _missing(
+            "openspec/<change> branch missing (no registry verification record)")
+    cache, cache_root = find_verdict_cache(gate_root, state_root, change_name)
+    if cache is None:
+        return _missing("no verdict cache and no registry verification record")
+    sha = cache.get("codebase_commit")
+    if sha != branch_tip:
+        return _missing(
+            f"verdict cache stale (cache={sha!r}, branch tip={branch_tip!r})",
+            cache_present=True, cache_root=cache_root)
+    integrity = validate_cache_for_archive(
+        gate_root, change_name, proposal_root=gate_root, cache_root=cache_root)
+    if not integrity.get("complete"):
+        problems = "; ".join(integrity.get("problems") or [])
+        return _missing(f"verdict cache incomplete: {problems}",
+                        cache_present=True, cache_root=cache_root)
+    if cache_has_failed_ac(cache_root, change_name):
+        return {"ready": False, "reason": "cache has failed AC",
+                "verification_state": None, "verdict_sha": sha,
+                "archive_ready": False, "cache_present": True,
+                "cache_failed": True, "cache_root": str(cache_root)}
+    return {"ready": True, "reason": "", "verification_state": "passed",
+            "verdict_sha": sha, "archive_ready": True,
+            "cache_present": True, "cache_failed": False,
+            "cache_root": str(cache_root)}
+
+
 def check_archive_readiness(
     project_root: Optional[Path] = None,
     change_name: str = "",
@@ -218,10 +272,7 @@ def check_archive_readiness(
 
     verification = find_change_verification(registry_root, change_name)
     if verification is None:
-        return {"ready": False, "reason": "verification missing: rdd-verifier not run",
-                "verification_state": None, "verdict_sha": None,
-                "archive_ready": False, "cache_present": False, "cache_failed": False,
-                "cache_root": None}
+        return _cache_fallback_readiness(gate_root, resolved_state_root, change_name)
 
     state = verification.get("state")
     archive_ready = bool(verification.get("archive_ready"))

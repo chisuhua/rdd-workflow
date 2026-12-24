@@ -189,3 +189,124 @@ def test_write_structured_cache_fallback_writes_failed(tmp_path):
     cached = json.loads(cache_path.read_text())
     assert cached["verification_state"] == "failed"
     assert cached["failed_acs"] == ["AC-1"]
+
+
+# ── fix-archive-warning-signal-truth AC-2 / AC-2b: cache fallback ─────────
+
+
+def _write_proposal(tmp_path: Path, name: str, n_acs: int = 1) -> None:
+    d = tmp_path / "openspec" / "changes" / name
+    d.mkdir(parents=True, exist_ok=True)
+    lines = ["## Acceptance", ""] + [f"- [ ] AC-{i}: works" for i in range(1, n_acs + 1)]
+    (d / "proposal.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def _write_cache(tmp_path: Path, name: str, sha: str, verdicts: list) -> None:
+    from _lib.verifier.cache import verdict_cache
+
+    failed = [v["ac_id"] for v in verdicts if v["status"] == "fail"]
+    verdict_cache(
+        tmp_path, name, sha, verdicts, ran_by="rdd-verifier",
+        verification_state="passed" if not failed else "failed",
+        failed_acs=failed,
+    )
+
+
+def test_contract_falls_back_to_fresh_complete_cache(tmp_path):
+    sha = _commit_branch(tmp_path, "ch-x")
+    _setup_state_with_verification(tmp_path, {
+        "name": "ch-x", "status": "in_worktree",
+        "tasks_done": 1, "tasks_total": 1})
+    _write_proposal(tmp_path, "ch-x", 2)
+    _write_cache(tmp_path, "ch-x", sha, [
+        {"ac_id": "AC-1", "status": "pass"}, {"ac_id": "AC-2", "status": "pass"}])
+    result = check_archive_readiness(tmp_path, "ch-x")
+    assert result["ready"] is True, result
+    assert result["verdict_sha"] == sha
+    assert "rdd-verifier not run" not in result["reason"]
+
+
+def test_contract_fallback_rejects_stale_cache(tmp_path):
+    _commit_branch(tmp_path, "ch-x")
+    _setup_state_with_verification(tmp_path, {"name": "ch-x", "status": "in_worktree"})
+    _write_proposal(tmp_path, "ch-x", 1)
+    _write_cache(tmp_path, "ch-x", "0" * 40, [{"ac_id": "AC-1", "status": "pass"}])
+    result = check_archive_readiness(tmp_path, "ch-x")
+    assert result["ready"] is False
+    assert "missing" in result["reason"].lower()
+
+
+def test_contract_fallback_rejects_incomplete_cache(tmp_path):
+    sha = _commit_branch(tmp_path, "ch-x")
+    _setup_state_with_verification(tmp_path, {"name": "ch-x", "status": "in_worktree"})
+    _write_proposal(tmp_path, "ch-x", 2)
+    _write_cache(tmp_path, "ch-x", sha, [{"ac_id": "AC-1", "status": "pass"}])
+    result = check_archive_readiness(tmp_path, "ch-x")
+    assert result["ready"] is False
+    assert "missing" in result["reason"].lower()
+
+
+def test_contract_fallback_rejects_failed_cache(tmp_path):
+    sha = _commit_branch(tmp_path, "ch-x")
+    _setup_state_with_verification(tmp_path, {"name": "ch-x", "status": "in_worktree"})
+    _write_proposal(tmp_path, "ch-x", 1)
+    _write_cache(tmp_path, "ch-x", sha, [{"ac_id": "AC-1", "status": "fail"}])
+    result = check_archive_readiness(tmp_path, "ch-x")
+    assert result["ready"] is False
+    assert result["cache_failed"] is True or "failed" in result["reason"].lower()
+
+
+def test_contract_fallback_worktree_dual_root(tmp_path):
+    state = tmp_path / "main"
+    gate = tmp_path / "wt"
+    state.mkdir()
+    gate.mkdir()
+    sha = _commit_branch(state, "ch-x")
+    _setup_state_with_verification(state, {"name": "ch-x", "status": "in_worktree"})
+    _write_proposal(gate, "ch-x", 1)
+    _write_cache(state, "ch-x", sha, [{"ac_id": "AC-1", "status": "pass"}])
+    result = check_archive_readiness(gate, "ch-x", state_root=state)
+    assert result["ready"] is True, result
+    assert result["cache_root"] == str(state)
+
+
+# ── edge cases (AC-4/AC-5) ────────────────────────────────────────────────
+
+
+def test_fallback_handles_corrupt_iteration_json(tmp_path):
+    sha = _commit_branch(tmp_path, "ch-x")
+    (tmp_path / ".rddf" / "state").mkdir(parents=True, exist_ok=True)
+    (tmp_path / ".rddf" / "state" / "iteration.json").write_text("{not json")
+    _write_proposal(tmp_path, "ch-x", 1)
+    _write_cache(tmp_path, "ch-x", sha, [{"ac_id": "AC-1", "status": "pass"}])
+    assert check_archive_readiness(tmp_path, "ch-x")["ready"] is True
+
+
+def test_fallback_change_absent_from_iteration(tmp_path):
+    sha = _commit_branch(tmp_path, "ch-x")
+    _setup_state_with_verification(tmp_path, {"name": "other", "status": "in_worktree"})
+    _write_proposal(tmp_path, "ch-x", 1)
+    _write_cache(tmp_path, "ch-x", sha, [{"ac_id": "AC-1", "status": "pass"}])
+    assert check_archive_readiness(tmp_path, "ch-x")["ready"] is True
+
+
+def test_fallback_missing_branch_is_not_ready(tmp_path):
+    _init_repo(tmp_path)
+    _setup_state_with_verification(tmp_path, {"name": "ch-x", "status": "in_worktree"})
+    _write_proposal(tmp_path, "ch-x", 1)
+    _write_cache(tmp_path, "ch-x", "abc", [{"ac_id": "AC-1", "status": "pass"}])
+    result = check_archive_readiness(tmp_path, "ch-x")
+    assert result["ready"] is False
+    assert "missing" in result["reason"].lower()
+
+
+def test_registry_verification_present_still_wins_over_cache(tmp_path):
+    sha = _commit_branch(tmp_path, "ch-x")
+    _setup_state_with_verification(tmp_path, {
+        "name": "ch-x", "status": "in_worktree",
+        "verification": {"state": "failed", "verdict_sha": sha,
+                         "archive_ready": False}})
+    _write_proposal(tmp_path, "ch-x", 1)
+    _write_cache(tmp_path, "ch-x", sha, [{"ac_id": "AC-1", "status": "pass"}])
+    result = check_archive_readiness(tmp_path, "ch-x")
+    assert result["ready"] is False
