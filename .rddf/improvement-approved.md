@@ -11,7 +11,6 @@
 
 | 提案 | 优先级 | 批准时间 | 批准者 |
 |------|--------|----------|--------|
-| [fix-v4-phase-status-handoff-read](improvements/fix-v4-phase-status-handoff-read.md) | P0 | 2026-12-24 | 已批准（2026-12-24 · planner 审查通过 + 修订（metis 1 轮全采纳 11 条）· metis 真审查 1 轮）—— 有效阶段 handoff 访问器（`v4`/`v3`/`corrupt`/`none`，单一实现）+ dashboard & monitor 阶段面板读 v4（含 `planner_complete_at` 事件时间）+ ADR 计数改 `adr_catalog.discover_adr_files` 派生 |
 | [fix-deferral-registration-noise](improvements/fix-deferral-registration-noise.md) | P1 | 2026-12-24 | 已批准（2026-12-24 · planner 审查通过 + 修订（metis 1 轮全采纳 13 条）· metis 真审查 1 轮）—— doctor `deferral-registration` 降噪（终态判定 + 登记形态精确化 + 引用不算 deferral），存量 **60 → 0**；历史条目落 `docs/audit/` 普查清单（用户交付物）|
 | [fix-planner-handoff-objective-drift](improvements/fix-planner-handoff-objective-drift.md) | P1 | 2026-12-24 | 已批准（2026-12-24 · planner 审查通过 + 修订（metis 1 轮全采纳 13 条）· metis 真审查 1 轮）—— objective 状态新鲜出口 `rddf planner active-objectives` + 显式刷新 `refresh-handoff`（保事件时间 / 锁+原子写 / worktree guard）+ doctor `objective-lifecycle` 检出快照漂移 |
 
@@ -337,6 +336,7 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [fix-v4-phase-status-handoff-read](improvements/fix-v4-phase-status-handoff-read.md) | P0 | 2026-12-24 | 已实施 |
 | [fix-v4-recommender-ladder-routing](improvements/fix-v4-recommender-ladder-routing.md) | P0 | 2026-12-24 | 已实施 |
 | [add-delegate-session-leak-visibility](improvements/add-delegate-session-leak-visibility.md) | P3 | 2026-12-23 | 已实施 |
 | [fix-worktree-coverage-baseline-false-red](improvements/fix-worktree-coverage-baseline-false-red.md) | P2 | 2026-12-23 | 已实施 |

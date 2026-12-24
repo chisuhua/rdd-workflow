@@ -5,7 +5,7 @@ priority: P0
 阶段: phase-2
 分类: 架构治理
 类型: bugfix
-状态: "已批准（2026-12-24 · planner 审查通过 + 修订（metis 1 轮全采纳 11 条：期望 token 改双渲染模式 / v4 损坏不回退 v3（kind=corrupt）/ ADR 计数统一走 adr_catalog.discover_adr_files 且 monitor 一并修 / validate 不造「可选」语义 / 结构断言按文件限定 / 保住 planner_complete_at 事件时间）· metis 真审查 1 轮）"
+状态: "✅ **已完成并归档**（2026-12-24 归档） · 原记录：已批准（2026-12-24 · planner 审查通过 + 修订（metis 1 轮全采纳 11 条：期望 token 改双渲染模式 / v4 损坏不回退 v3（kind=corrupt）/ ADR 计数统一走 adr_catalog.discover_adr_files 且 monitor 一并修 / validate 不造「可选」语义 / 结构断言按文件限定 / 保住 planner_complete_at 事件时间）· metis 真审查 1 轮）"
 生成时间: 2026-12-24
 主题: 阶段步骤化执行
 依赖: ADR-0025（v4 阶段划分 —— `.planner-handoff.json` 是 v4 阶段真源）、ADR-0057（ADR 计数口径由 `adr_catalog.discover_adr_files` 承担）
