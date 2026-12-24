@@ -1,6 +1,6 @@
 # 验收材料 — fix-v4-recommender-ladder-routing
 
-> **状态**: 待 verifier 独立复核（本文件是 build 侧的证据材料，不是 verdict）
+> **状态**: 验收通过 — 12/12 AC pass（verdict cache: `.rddf/state/verifier/.ac-verdict-fix-v4-recommender-ladder-routing.json`）
 > change: `fix-v4-recommender-ladder-routing` · 实施分支 `openspec/fix-v4-recommender-ladder-routing`
 
 ## 实施摘要
@@ -104,3 +104,23 @@ $ ./test.sh --gates        # worktree 内
 
 - 语料快照：本批 4 个 change 并行时由**最后归档**的那个统一刷新（本 change 未改 improvement 正文，快照未刷新）。
 - AC-6 的 ②/③（4 份 change 建好后 / 归档后）属**后续时点**的实测，本 change 归档时由 verifier 复看。
+
+
+## 验收结论（rdd-verifier · 12/12 AC pass）
+
+| AC（context 编号） | 原始 AC | 状态 | 关键证据 |
+|---|---|---|---|
+| AC-1 | AC-1（rdd-verifier 档） | pass | `test_implemented_change_recommends_rdd_verifier` + `_lib/cli/__init__.py:148` + 主仓 `rddf guide` 实测 |
+| AC-2 | AC-2（rdd-planner 档 + 变异） | pass | `test_pending_proposal_recommends_rdd_planner`；变异 A ⇒ 5 failed |
+| AC-3 | AC-3（rdd-builder 四路信号） | pass | `test_awaiting_builder_*` ×2 + `test_approved_without_change_recommends_rdd_builder` + 既有 worktree 三级 |
+| AC-4 | AC-4（rdd-arch 不误触 + 回退链） | pass | 4 组 roadmap fixture（含 `arch-handoff.roadmap_path` 保留） |
+| AC-5 | AC-4b（空流水线兜底） | pass | `test_fallback_when_nothing_pending` |
+| AC-6 | AC-5（guide 面板路径） | pass | `test_panel_shows_resolved_roadmap_path_v4` + 主仓实测 `.rddf/roadmap.md ✅ 存在`；变异 B ⇒ 3 failed |
+| AC-7 | AC-6（本仓实测三态） | pass | ① 实测 rdd-builder + 已批准待建 change；实现完成后实测 rdd-verifier（冲突裁决）；②③ fixture 覆盖。**注**：② 的措辞按「建好即 rdd-builder」，实际实现完成后按阶梯顺序走 rdd-verifier —— 已在 improvement 触发条件表写明「verifier 优先于 builder」 |
+| AC-8 | AC-7（终态复用既有真源） | pass | `_lib/improvement_status.py` 不存在；`TERMINAL_MARKERS: tuple` 仅 1 处；8 终态样本 + `已推迟` 单列 |
+| AC-9 | AC-8（fail-open 边界） | pass | `TestV4LadderBoundaries` 4 例（无 improvements 目录 / approved 缺失 / git 不可用） |
+| AC-10 | AC-9（worktree cwd） | pass | `test_worktree_cwd_resolves_state_to_main_repo` + worktree cwd 实测读主仓 state |
+| AC-11 | AC-10（变异留证） | pass | 本文件 § 变异验证（A：5 failed；B：3 failed） |
+| AC-12 | AC-11（门） | pass | `./test.sh --gates` ALL PASSED（主仓 merge 后）；语料快照测试 2 passed |
+
+**失败项**：无。**路由**：无需打回。

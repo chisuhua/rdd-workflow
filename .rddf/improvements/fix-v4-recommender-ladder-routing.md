@@ -5,7 +5,7 @@ priority: P0
 阶段: phase-2
 分类: 架构治理
 类型: bugfix
-状态: "已批准（2026-12-24 · planner 审查通过 + 修订（metis 1 轮全采纳 13 条：待审判定改可机判两条件合取 / 已批准未实施改用 awaiting_builder / verifier 档口径显式接受 / roadmap 路径复用 rddf_paths.resolve 并保留 arch-handoff 信号 / 终态词表抽公共模块 / reason 含信号标识 / 补 fail-open 与 worktree 边界）· metis 真审查 1 轮）"
+状态: "✅ **已完成并归档**（2026-12-24 归档） · 原记录：已批准（2026-12-24 · planner 审查通过 + 修订（metis 1 轮全采纳 13 条：待审判定改可机判两条件合取 / 已批准未实施改用 awaiting_builder / verifier 档口径显式接受 / roadmap 路径复用 rddf_paths.resolve 并保留 arch-handoff 信号 / 终态词表抽公共模块 / reason 含信号标识 / 补 fail-open 与 worktree 边界）· metis 真审查 1 轮）"
 生成时间: 2026-12-24
 主题: 编排能力完善
 依赖: ADR-0062（单一决策阶梯 —— 本稿只补档位与触发条件，不改该 ADR 的决策内容）、ADR-0034、ADR-0045
