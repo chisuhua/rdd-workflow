@@ -8,18 +8,16 @@ TBD - created by archiving change align-gate-at-archive. Update Purpose after ar
 ### Requirement: archive-gate-change-alignment
 
 The archive gate SHALL run `ChangeAlignmentReport.verify` on the authoritative
-artifact root (worktree first, main repo fallback) and SHALL do so before the
-`FORCE_ARCHIVE_INCOMPLETE` early return; that bypass SHALL be audited.
-Missing `design.md` / `tasks.md` SHALL be reported as `skipped` (visible in
-`warnings` + `detail.severity="skipped"`, escalated to a block under
-`STRICT_CHANGE_GATE=yes`) with an stderr notice containing 「引用为空」.
+artifact root before the `FORCE_ARCHIVE_INCOMPLETE` early return (that bypass
+SHALL be audited). Missing `design.md` / `tasks.md` SHALL be `skipped` (in
+`warnings` + `detail`, blocking under `STRICT_CHANGE_GATE=yes`); stderr SHALL
+name each skipped check and its missing input file, not the merged
+`missing design.md / tasks.md` wording.
 
 #### Scenario: missing input is visible, not a silent pass
 
-- **GIVEN** a change with no `design.md`
-- **WHEN** the archive alignment gate runs
-- **THEN** the check reports `severity="skipped"` and stderr says 「引用为空」
-- **AND** under `STRICT_CHANGE_GATE=yes` the archive gate returns 1
+- **WHEN** a change has no `design.md` (or no `tasks.md`) and the archive alignment gate runs
+- **THEN** the check reports `severity="skipped"`, stderr lists the skipped checks together with the missing input file name with no merged 「missing design.md / tasks.md」 wording, and under `STRICT_CHANGE_GATE=yes` the archive gate returns 1
 
 ### Requirement: adr-verification-mapping-closure
 

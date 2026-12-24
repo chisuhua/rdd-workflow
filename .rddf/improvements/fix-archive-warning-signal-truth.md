@@ -5,7 +5,7 @@ priority: P1
 阶段: phase-2
 分类: 架构治理
 类型: bugfix
-状态: "已批准（2026-12-24 · planner 审查通过 + 修订（metis 1 轮全采纳 22 条：根因纠偏为「design.md 缺失」而非无 ADR 引用 / 选方案 α 如实按缺失输入分列（β 降级需 ADR-0068 D3 修订，另案）/ 契约同步（spec delta + 点名既有测试）/ 保留机器 token `verification missing:` / 单一 cache 判据（commit tip + 完整性 + 无 failed AC，不用 ac_fingerprint）/ exit code 矩阵 AC / worktree 双路径 + rdd-quick 回归）· metis 真审查 1 轮）"
+状态: "✅ **已完成并归档**（2026-12-25 归档） · 原记录：已批准（2026-12-24 · planner 审查通过 + 修订（metis 1 轮全采纳 22 条：根因纠偏为「design.md 缺失」而非无 ADR 引用 / 选方案 α 如实按缺失输入分列（β 降级需 ADR-0068 D3 修订，另案）/ 契约同步（spec delta + 点名既有测试）/ 保留机器 token `verification missing:` / 单一 cache 判据（commit tip + 完整性 + 无 failed AC，不用 ac_fingerprint）/ exit code 矩阵 AC / worktree 双路径 + rdd-quick 回归）· metis 真审查 1 轮）"
 生成时间: 2026-12-24
 主题: 编排能力完善
 依赖: ADR-0068（D2/D3 archive alignment 门 + skipped 显式态）、ADR-0035（verifier archive gate / verdict cache）、ADR-0034（rdd-verifier 自包含验证回环）、ADR-0065（P0 生成器 / design.md 归属）

@@ -186,3 +186,27 @@ Skipping or bypassing verification SHALL not be indistinguishable from a normal 
 - **WHEN** post-archive cleanup runs
 - **THEN** verifier namespace and audit records remain intact
 - **AND** only archive residue (deleted-tracked paths, modified critical paths) is processed
+
+### Requirement: Verifier contract check SHALL accept a fresh complete verdict cache
+
+When `iteration.json` has no `verification` record, the verifier contract
+check SHALL fall back to the verdict cache with the AC gate's criterion:
+`codebase_commit` == `openspec/<change>` branch tip,
+`validate_cache_for_archive` complete, no failed AC (`ac_fingerprint` not
+compared). A fresh complete cache SHALL satisfy the contract; otherwise keep
+the `verification missing:` token and strict-mode blocking.
+
+#### Scenario: fresh complete cache satisfies the contract without a registry record
+
+- **GIVEN** `iteration.json` has no `verification` record for the change
+- **AND** a verdict cache exists whose `codebase_commit` matches the `openspec/<change>` branch tip with complete verdicts and no failed AC
+- **WHEN** `verifier_contract_check` runs
+- **THEN** it reports READY with exit 0 and emits no warning
+- **AND** the same holds under `RDDF_REQUIRE_VERIFIER_CONTRACT=yes`
+
+#### Scenario: stale or missing cache keeps the machine token and strict blocking
+
+- **GIVEN** `iteration.json` has no `verification` record and no fresh complete verdict cache exists
+- **WHEN** `verifier_contract_check` runs
+- **THEN** its output keeps the `verification missing:` prefix
+- **AND** under `RDDF_REQUIRE_VERIFIER_CONTRACT=yes` it returns non-zero
