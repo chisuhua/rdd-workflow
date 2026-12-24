@@ -5,23 +5,31 @@ names where the deferred debt lives. Without a registration target the defect
 has no debt entry and can be deferred forever (measured: two defects recurred
 twice after being closed with「另案」and never got an improvement file).
 
-This category reports every deferral wording in the project's documents that
-carries no target:
+This category reports every deferral wording in the project's **active**
+documents that carries no target:
 
     另案                      ← reported (no debt entry)
     另案（已登记：fix-foo）    ← OK (the debt is an improvement)
     另案（backlog：主题）      ← OK (the debt is a backlog placeholder)
+    另案 `fix-foo`            ← OK (inline slug resolving to a real improvement)
 
 Scope: **documents only** (``.rddf/improvements/**`` / ``.rddf/reviews/**``).
 Source comments are the ``review-debt`` category's business — the two surfaces
 must not report the same thing.
+
+Terminal / historical documents (an improvement whose ``状态`` classifies
+terminal via ``classify_improvement_status``, an explicit ``已推迟``, or
+anything under ``.rddf/reviews/**``) are NOT warnings: their historical
+deferrals are surfaced as ONE INFO summary pointing at the census document
+(``docs/audit/deferral-registration-census-2026-12-24.md``) so the debt is
+never silently dropped.
 
 Existing noise is registered once in ``.rddf/deferral-exemptions.txt`` (an
 auditable ledger, not a silent ignore). An exemption that no longer matches is
 reported as「可清理」so the list cannot rot unnoticed.
 
 Severity: WARNING (action: add the registration target, or remove the
-exemption entry).
+exemption entry); INFO for the terminal-document census summary.
 """
 from __future__ import annotations
 
@@ -37,10 +45,13 @@ from _lib.deferral_registration import (  # noqa: E402
     EXEMPTIONS_FILE,
     load_exemptions,
     scan_project,
+    scan_terminal_findings,
     stale_exemptions,
 )
 
 _CATEGORY = "deferral-registration"
+#: User deliverable listing every terminal-document deferral (planner input).
+CENSUS_DOC = "docs/audit/deferral-registration-census-2026-12-24.md"
 
 
 def run(project_root: str) -> list[Finding]:
@@ -71,6 +82,23 @@ def run(project_root: str) -> list[Finding]:
                     line=None,
                     snippet=rel,
                     fix_hint=f"豁免条目已不再命中 —— 可清理：从清单删除 {rel}",
+                )
+            )
+        terminal_items = scan_terminal_findings(project_root, exemptions)
+        if terminal_items:
+            findings.append(
+                Finding(
+                    severity=Severity.INFO,
+                    category=_CATEGORY,
+                    file=CENSUS_DOC,
+                    line=None,
+                    snippet=(
+                        f"count={len(terminal_items)} terminal/historical "
+                        "deferrals (census)"
+                    ),
+                    fix_hint=(
+                        f"历史欠账清单见 {CENSUS_DOC}（供 planner 决定是否补载体）"
+                    ),
                 )
             )
         return findings
