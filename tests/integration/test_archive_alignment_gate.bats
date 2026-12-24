@@ -21,11 +21,13 @@ teardown() {
   rm -rf "$TEST_TMP"
 }
 
-@test "alignment-gate: missing design.md is a skipped warning (default) + 引用为空" {
+@test "alignment-gate: missing design.md is a skipped warning (default) + 引用为空（分列）" {
   SKIP_AC_VERIFICATION=yes run bash -c \
     "source '$REPO_ROOT/_lib/archive.sh' && archive_gate_check ch-x '$TEST_TMP'"
   [ "$status" -eq 0 ]
   [[ "$output" == *"引用为空"* ]]
+  [[ "$output" == *"design.md"* ]]
+  [[ "$output" != *"missing design.md / tasks.md"* ]]
 }
 
 @test "alignment-gate: missing design.md blocks under STRICT_CHANGE_GATE=yes" {

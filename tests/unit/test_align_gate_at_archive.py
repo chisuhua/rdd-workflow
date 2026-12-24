@@ -225,3 +225,49 @@ def test_alignment_call_precedes_force_early_return_in_archive_sh() -> None:
         if 'FORCE_ARCHIVE_INCOMPLETE:-no' in l
     )
     assert call_line < force_line
+
+
+# ── fix-archive-warning-signal-truth AC-1: skipped notice names the missing input ──
+
+_MISSING_LABELED = {"change_adr_refs_valid", "change_no_contradiction",
+                    "adr_verification_mapping"}
+
+
+def test_alignment_helper_names_missing_design_md_only(tmp_path, capsys, monkeypatch):
+    from _lib.cli.archive_alignment_cmd import run_alignment_gate
+
+    monkeypatch.delenv("STRICT_CHANGE_GATE", raising=False)
+    _change_root(tmp_path, tasks="- [ ] t\n")  # design.md 缺、tasks.md 在
+    rc = run_alignment_gate(str(tmp_path), "ch-x")
+    err = capsys.readouterr().err
+    assert rc == 0
+    assert "引用为空" in err
+    assert "design.md" in err
+    assert "tasks.md" not in err            # 只缺 design.md ⇒ 不得提 tasks.md
+    assert "missing design.md / tasks.md" not in err  # 合并文案已废止
+    for name in _MISSING_LABELED:
+        assert name in err
+
+
+def test_alignment_helper_names_missing_tasks_md(tmp_path, capsys, monkeypatch):
+    from _lib.cli.archive_alignment_cmd import run_alignment_gate
+
+    monkeypatch.delenv("STRICT_CHANGE_GATE", raising=False)
+    _change_root(tmp_path, design="# 设计\n")  # tasks.md 缺
+    rc = run_alignment_gate(str(tmp_path), "ch-x")
+    err = capsys.readouterr().err
+    assert rc == 0
+    assert "tasks.md" in err
+    assert "change_task_traceability" in err
+    assert "missing design.md / tasks.md" not in err
+
+
+def test_alignment_helper_no_skipped_line_when_inputs_present(tmp_path, capsys, monkeypatch):
+    from _lib.cli.archive_alignment_cmd import run_alignment_gate
+
+    monkeypatch.delenv("STRICT_CHANGE_GATE", raising=False)
+    _change_root(tmp_path, design="# 设计（无 ADR 引用）\n", tasks="- [ ] t\n")
+    rc = run_alignment_gate(str(tmp_path), "ch-x")
+    err = capsys.readouterr().err
+    assert rc == 0
+    assert "skipped" not in err
