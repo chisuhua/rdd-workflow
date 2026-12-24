@@ -5,7 +5,7 @@ priority: P1
 阶段: phase-4
 分类: 架构治理
 类型: bugfix
-状态: "已批准（2026-12-24 · planner 审查通过 + 修订（metis 1 轮全采纳 13 条：AC-2 改 active/deferred 双集合 / Why 更正为「stage 之间与直接读快照者」/ SKILL 改道降级为文档注明 / refresh-handoff 三约束（保事件时间·锁+原子写·worktree guard）/ sprint 用公式断言 / doctor 扩展既有 objective-lifecycle / 补消费方清单与 tmp 隔离）· metis 真审查 1 轮）"
+状态: "✅ **已完成并归档**（2026-12-24 归档） · 原记录：已批准（2026-12-24 · planner 审查通过 + 修订（metis 1 轮全采纳 13 条：AC-2 改 active/deferred 双集合 / Why 更正为「stage 之间与直接读快照者」/ SKILL 改道降级为文档注明 / refresh-handoff 三约束（保事件时间·锁+原子写·worktree guard）/ sprint 用公式断言 / doctor 扩展既有 objective-lifecycle / 补消费方清单与 tmp 隔离）· metis 真审查 1 轮）"
 生成时间: 2026-12-24
 主题: 多方对称 + 回归 (P1-P3, 后续)
 依赖: ADR-0028（角色模型 —— planner 拥有 objective / handoff 面）、已归档 change `add-objective-aware-planner`（`active_objectives` 字段的来源与消费约定）
