@@ -18,6 +18,7 @@ output format has never carried one.
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -123,6 +124,129 @@ def _count_active_changes(project_root: str) -> int:
     return len(list_change_names(project_root))
 
 
+# ---------------------------------------------------------------------------
+# v4 ladder signals (fix-v4-recommender-ladder-routing)
+#
+# Every helper below reuses an EXISTING single source — the terminal
+# vocabulary lives in ``_lib.dashboard.improvement_status`` (its own docstring
+# calls itself the single definition point), the improvement reader lives in
+# ``_lib.state_reader``, the open-change list in ``_lib.worktree_paths``, the
+# roadmap locations in ``_lib.core.rddf_paths``. No second copy here.
+# ---------------------------------------------------------------------------
+
+_APPROVED_ROW_RE = re.compile(r"\|\s*\[([^\]]+)\]\((?:\.rddf/)?improvements/")
+
+
+def _approved_slugs(project_root: str) -> set:
+    """Slugs listed in the approved-proposal ledger (empty when missing)."""
+    path = Path(rddf_paths.approved_file(str(project_root)))
+    if not path.is_file():
+        return set()
+    try:
+        return set(_APPROVED_ROW_RE.findall(path.read_text(encoding="utf-8")))
+    except OSError:
+        return set()
+
+
+def _improvement_statuses(project_root: str) -> list:
+    """``[(name, 状态)]`` for every improvement file (``[]`` when unreadable)."""
+    try:
+        from _lib.state_reader import read_improvement_entries
+        entries = read_improvement_entries(str(project_root))
+    except Exception:
+        return []
+    return [
+        (e.get("name", ""), e.get("status", ""))
+        for e in entries
+        if isinstance(e, dict) and e.get("name")
+    ]
+
+
+def _classify_status(status: str) -> Tuple[bool, str]:
+    """Delegate to the EXISTING terminal classifier (single vocabulary)."""
+    try:
+        from _lib.dashboard.improvement_status import classify_improvement_status
+    except Exception:
+        return False, ""
+    return classify_improvement_status(status or "")
+
+
+def _pending_proposals(project_root: str) -> list:
+    """Unreviewed proposals: non-terminal, not deferred, not yet approved.
+
+    ``已推迟`` is NOT pending work for the ladder — the classifier labels it
+    separately (``已推迟``) and a deferred item has a re-evaluation condition,
+    not a next action. It stays visible in ``rddf status``.
+    """
+    approved = _approved_slugs(project_root)
+    out = []
+    for name, status in _improvement_statuses(project_root):
+        if name in approved:
+            continue
+        terminal, label = _classify_status(status)
+        if terminal or label == "已推迟":
+            continue
+        out.append(name)
+    return sorted(out)
+
+
+def _approved_without_change(project_root: str) -> list:
+    """Approved proposals whose openspec change has not been created yet."""
+    approved = _approved_slugs(project_root)
+    try:
+        from _lib.worktree_paths import list_change_names
+        existing = set(list_change_names(project_root))
+    except Exception:
+        existing = set()
+    out = []
+    for name, status in _improvement_statuses(project_root):
+        if name not in approved or name in existing:
+            continue
+        terminal, label = _classify_status(status)
+        if terminal or label != "已批准":
+            continue
+        out.append(name)
+    return sorted(out)
+
+
+def _roadmap_file(project_root: str) -> Optional[str]:
+    """Resolve the roadmap file: .rddf/ → arch-handoff custom → legacy root.
+
+    Uses ``rddf_paths.candidates`` (the single source for the two locations)
+    and keeps the ``arch-handoff.roadmap_path`` signal for older projects
+    that configured a custom path.
+    """
+    cands = rddf_paths.candidates(str(project_root), "roadmap.md")
+    if os.path.isfile(cands[0]):
+        return cands[0]
+    arch = _read_json(Path(project_root) / ".rddf" / "state" / ".arch-handoff.json")
+    if arch is not None:
+        rel = arch.get("roadmap_path")
+        if isinstance(rel, str) and rel.strip():
+            path = rel if os.path.isabs(rel) else os.path.join(str(project_root), rel)
+            if os.path.isfile(path):
+                return path
+    if os.path.isfile(cands[1]):
+        return cands[1]
+    return None
+
+
+def _verifier_pending(project_root: str) -> list:
+    """Changes eligible for verification — the ``rddf rdd-verify`` queue.
+
+    Reuses ``_lib.verifier.discovery.discover_eligible`` (tasks all ticked +
+    disk status in {in_worktree, completed}). That口径 deliberately does NOT
+    consult the verdict cache, so a change that passed verification but is not
+    archived yet still reports here — same as ``rddf rdd-verify --dry-run``.
+    """
+    try:
+        from _lib.verifier.discovery import discover_eligible
+        return list(discover_eligible(Path(project_root)))
+    except Exception:
+        return []
+
+
+
 def scan_state(project_root: str) -> Tuple[str, str, str]:
     """Run the priority ladder; return ``(action, reason, confidence)``.
 
@@ -211,10 +335,67 @@ def scan_state(project_root: str) -> Tuple[str, str, str]:
                 )
         else:
             # v4 semantics: planner-handoff-v1 defines no `active_changes`
-            # field, so the filesystem is the only reliable source.
-            fs_active = _count_active_changes(project_root)
-            if fs_active == 0:
-                return ("rdd-builder", "planner-handoff 已完成 → 进入变更生成", "high")
+            # field ⇒ ladder on the machine-checkable v4 signals (ordered:
+            # verifier → builder → planner → arch → fallback). Each `reason`
+            # carries the signal identifier so the recommendation is auditable.
+            pending_verify = _verifier_pending(project_root)
+            if pending_verify:
+                return (
+                    "rdd-verifier",
+                    f"已实现未归档 change 待验收: {', '.join(pending_verify)}",
+                    "high",
+                )
+            awaiting = [str(x) for x in (planner_effective.get("awaiting_builder") or [])]
+            if awaiting:
+                try:
+                    from _lib.worktree_paths import list_change_names
+                    on_disk = set(list_change_names(project_root))
+                except Exception:
+                    on_disk = set()
+                if on_disk & set(awaiting):
+                    return (
+                        "rdd-builder",
+                        f"变更执行：awaiting_builder {', '.join(awaiting)}",
+                        "high",
+                    )
+                return (
+                    "rdd-builder",
+                    f"变更生成：awaiting_builder {', '.join(awaiting)}",
+                    "high",
+                )
+            approved_pending = _approved_without_change(project_root)
+            if approved_pending:
+                return (
+                    "rdd-builder",
+                    f"变更生成：已批准待建 change: {', '.join(approved_pending)}",
+                    "high",
+                )
+            worktrees = openspec_worktrees(project_root)
+            for wt in worktrees:
+                if _worktree_has_incomplete_tasks(wt):
+                    return ("rdd-builder", f"worktree 任务未完成: {wt}", "high")
+            if worktrees:
+                return ("rdd-builder", f"{len(worktrees)} 个 worktree 在跑", "medium")
+            if _has_committed_change_in_head(project_root):
+                return ("rdd-builder", "有已 commit 的 change 待建 worktree", "medium")
+            pending = _pending_proposals(project_root)
+            if pending:
+                return (
+                    "rdd-planner",
+                    f"未审查提案 {len(pending)} 份: {', '.join(pending)}",
+                    "high",
+                )
+            if _roadmap_file(project_root) is None:
+                return (
+                    "rdd-arch",
+                    "无 roadmap.md（.rddf/roadmap.md 与 legacy 均缺失）→ 进入架构定义",
+                    "high",
+                )
+            return (
+                "rdd-planner",
+                "无待验收、无待执行、无待审提案 ⇒ 回到 planner 起草下一批",
+                "high",
+            )
 
         # Cross-validate the v3 handoff against the filesystem: it claims
         # active changes but none exist on disk.
@@ -246,12 +427,12 @@ def scan_state(project_root: str) -> Tuple[str, str, str]:
     if _has_committed_change_in_head(project_root):
         return ("rdd-builder", "有已 commit 的 change 待建 worktree", "medium")
 
-    # 7. no roadmap.md
-    roadmap_rel = "roadmap.md"
-    if arch is not None:
-        roadmap_rel = arch.get("roadmap_path") or "roadmap.md"
-    roadmap_path = Path(project_root) / roadmap_rel
-    if not roadmap_path.is_file():
+    # 7. no roadmap.md (v4-aware: .rddf/ → arch-handoff custom → legacy root)
+    roadmap_path = _roadmap_file(project_root)
+    if roadmap_path is None:
+        roadmap_rel = "roadmap.md"
+        if arch is not None:
+            roadmap_rel = arch.get("roadmap_path") or "roadmap.md"
         return ("rdd-arch", f"无 {roadmap_rel} → 进入架构定义", "high")
 
     # 8. no openspec/changes/ directory

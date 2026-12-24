@@ -235,3 +235,38 @@ def test_cmd_guide_fallback_text_is_distinguishable(git_repo, monkeypatch, capsy
     captured = capsys.readouterr()
     assert "fallback: synthesizer error" not in captured.out
     assert "rdd-builder" in captured.out
+
+# ---------------------------------------------------------------------------
+# v4 roadmap path display + worktree cwd (fix-v4-recommender-ladder-routing)
+# ---------------------------------------------------------------------------
+
+
+def test_panel_shows_resolved_roadmap_path_v4(git_repo, capsys):
+    """The panel shows the path actually resolved (.rddf/roadmap.md), not a
+    hard-coded '<root>/roadmap.md' (which reported ❌ 缺失 in v4 projects)."""
+    (git_repo / ".rddf" / "roadmap.md").write_text("# R\n", encoding="utf-8")
+    rc = guide_cmd.cmd_guide([])
+    out = capsys.readouterr().out
+    assert rc == 0
+    assert ".rddf/roadmap.md" in out
+    assert "❌ 缺失" not in out.split("roadmap")[-1].split("\n")[0]
+
+
+def test_worktree_cwd_resolves_state_to_main_repo(tmp_path, monkeypatch):
+    """Inside a linked worktree, the canonical root is the main repo — so the
+    state root (and .planner-handoff.json) stays reachable."""
+    from skills._lib.cli import resolve_project_root
+
+    main = tmp_path / "main"
+    main.mkdir()
+    _run_git(str(main), "init")
+    _run_git(str(main), "config", "user.email", "test@example.com")
+    _run_git(str(main), "config", "user.name", "Test")
+    (main / "README.md").write_text("# test\n")
+    _run_git(str(main), "add", "README.md")
+    _run_git(str(main), "commit", "-m", "init")
+
+    wt = tmp_path / "wt"
+    _run_git(str(main), "worktree", "add", "-b", "openspec/x", str(wt), "HEAD")
+    assert resolve_project_root(str(wt)) == str(main)
+    assert resolve_project_root(str(main)) == str(main)

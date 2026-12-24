@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 from skills._lib.cli import resolve_project_root  # noqa: E402  (per fix-33-handlers)
-from skills._lib.recommender import openspec_worktrees, scan_state
+from skills._lib.recommender import _roadmap_file, openspec_worktrees, scan_state
 
 
 def _check_stale_workflow_state(project_root: str) -> list[str]:
@@ -61,7 +61,12 @@ def cmd_guide(args: list[str]) -> int:
     print()
     print("🔍 项目状态扫描")
     print("━" * 40)
-    print(f"  roadmap.md:           {'✅ 存在' if (Path(project_root) / 'roadmap.md').is_file() else '❌ 缺失'}")
+    roadmap_resolved = _roadmap_file(project_root)
+    roadmap_shown = (
+        os.path.relpath(roadmap_resolved, project_root)
+        if roadmap_resolved else "roadmap.md"
+    )
+    print(f"  {roadmap_shown}:{' ' * max(1, 20 - len(roadmap_shown))}{'✅ 存在' if roadmap_resolved else '❌ 缺失'}")
     print(f"  .arch-handoff.json:   {'✅ 存在' if (state_dir / '.arch-handoff.json').is_file() else '· 缺失'}")
     print(f"  .planner-handoff.json:{'✅ 存在' if (state_dir / '.planner-handoff.json').is_file() else '· 缺失'}")
     legacy = [
