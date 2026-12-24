@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-24T11:18:24.886743+00:00",
-  "corpus_count": 397,
+  "generated_at": "2026-12-24T14:28:52.872452+00:00",
+  "corpus_count": 399,
   "shape_labels": {
-    "table_row": 3049,
-    "bullet": 13735,
-    "numbered": 1406,
-    "other": 19053
+    "table_row": 3094,
+    "bullet": 13828,
+    "numbered": 1413,
+    "other": 19130
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1430,6 +1430,15 @@
       },
       "sha256": "ddc85ffaf0207bd1c8a90dcd79656730e1ea08918057c571cb7aaa3ca86e704f"
     },
+    "fix-archive-warning-signal-truth": {
+      "labels": {
+        "table_row": 24,
+        "bullet": 45,
+        "numbered": 5,
+        "other": 40
+      },
+      "sha256": "eaa4098671de701d20b61201ffe3d3be11dcaea3fa4c4251f15ee83a3ec86084"
+    },
     "fix-attach-detach-symmetry": {
       "labels": {
         "table_row": 0,
@@ -2104,6 +2113,15 @@
         "other": 44
       },
       "sha256": "72f3c32324bcb43966ffcc2ba0e32f341bb206f507d2322da837e15cf11c28e5"
+    },
+    "fix-proposal-why-length-warning": {
+      "labels": {
+        "table_row": 21,
+        "bullet": 48,
+        "numbered": 2,
+        "other": 37
+      },
+      "sha256": "9d2df01ac56680a1a8d0866f7b5cd46592ee91ce853b135169461d23d85aaa89"
     },
     "fix-rdd-doctor-hardcoded-paths-and-skills-md-drift": {
       "labels": {
