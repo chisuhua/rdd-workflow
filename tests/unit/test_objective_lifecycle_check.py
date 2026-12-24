@@ -78,3 +78,47 @@ def test_grace_exceeded_is_warning(tmp_path):
     assert len(findings) == 1
     assert findings[0].severity == Severity.WARNING
     assert "grace exceeded" in findings[0].snippet
+
+
+# --- handoff snapshot drift (fix-planner-handoff-objective-drift AC-3) -------
+
+
+def _handoff(root: Path, objectives: list) -> Path:
+    import json
+    p = root / ".rddf" / "state" / ".planner-handoff.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps({
+        "schema": "planner-handoff-v1",
+        "planner_complete_at": "2026-12-22T00:00:00+00:00",
+        "active_objectives": objectives,
+    }), encoding="utf-8")
+    return p
+
+
+def test_handoff_snapshot_drift_is_warning(tmp_path):
+    _objective(tmp_path, "objective-demo", status="completed", review_by="2999-01-01")
+    _handoff(tmp_path, [{"id": "objective-demo", "status": "active"}])
+    findings = lifecycle.run(tmp_path)
+    drift = [f for f in findings if "handoff" in f.snippet and "objective-demo" in f.snippet]
+    assert len(drift) == 1
+    assert drift[0].severity == Severity.WARNING
+    assert "active" in drift[0].snippet and "completed" in drift[0].snippet
+
+
+def test_handoff_snapshot_matches_no_drift_warning(tmp_path):
+    _objective(tmp_path, "objective-demo", status="active", review_by="2999-01-01")
+    _handoff(tmp_path, [{"id": "objective-demo", "status": "active"}])
+    assert lifecycle.run(tmp_path) == []
+
+
+def test_missing_handoff_reports_no_drift(tmp_path):
+    _objective(tmp_path, "objective-demo", status="active", review_by="2999-01-01")
+    assert lifecycle.run(tmp_path) == []
+
+
+def test_handoff_drift_clears_after_snapshot_fix(tmp_path):
+    _objective(tmp_path, "objective-demo", status="completed", review_by="2999-01-01")
+    _handoff(tmp_path, [{"id": "objective-demo", "status": "active"}])
+    assert lifecycle.run(tmp_path) != []
+    _handoff(tmp_path, [])
+    assert lifecycle.run(tmp_path) == []

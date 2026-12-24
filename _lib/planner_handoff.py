@@ -29,6 +29,8 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 
+from _lib.core.atomic_write import atomic_write_json
+
 
 def write_planner_handoff(
     project_root: str,
@@ -39,6 +41,7 @@ def write_planner_handoff(
     awaiting_builder: list | None = None,
     recommended_route: str = "unknown",
     active_objectives: list | None = None,
+    planner_complete_at: str | None = None,
 ) -> dict:
     """Write .planner-handoff.json v1.2 with REQUIRED recommended_route +
     optional active_objectives.
@@ -58,6 +61,9 @@ def write_planner_handoff(
                           add-objective-aware-planner, planner_stage_exit.sh reads
                           .rddf/roadmap/objectives/*.md and serializes here for LLM
                           consumption at stage entry.
+        planner_complete_at: explicit event timestamp to preserve (e.g. on an
+                          explicit refresh, the completion event must not be
+                          rewritten to now). Defaults to the current UTC time.
     """
     # Write-side self-heal (ruling 2026-12-06): a change that is already in the
     # `archived` terminal state must NOT land in the handoff — neither list may
@@ -72,7 +78,7 @@ def write_planner_handoff(
         "schema": "planner-handoff-v1",
         "version": 1,
         "owner": "rdd-planner",
-        "planner_complete_at": datetime.now(timezone.utc).isoformat(),
+        "planner_complete_at": planner_complete_at or datetime.now(timezone.utc).isoformat(),
         "current_sprint": current_sprint,
         "proposals_ready": ready,
         "proposals_approved_count": proposals_approved_count,
@@ -84,8 +90,7 @@ def write_planner_handoff(
     state_dir = Path(project_root) / ".rddf" / "state"
     state_dir.mkdir(parents=True, exist_ok=True)
     handoff_path = state_dir / ".planner-handoff.json"
-    with open(handoff_path, "w") as f:
-        json.dump(handoff, f, indent=2)
+    atomic_write_json(handoff_path, handoff, indent=2)
     return handoff
 
 

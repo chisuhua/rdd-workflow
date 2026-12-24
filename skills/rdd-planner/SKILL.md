@@ -190,8 +190,9 @@ rdd-planner owns `.rddf/roadmap/objectives/*.md`（**唯一写入方**，per ADR
 **触发**：进入 rdd-planner Phase 1 setup 时，AI agent 必须先**主动检查活跃 objective 状态**，再决定本阶段的 proposal 起草与推荐。
 
 **数据源（priority order）**：
-1. **PRIMARY**: `.rddf/state/.planner-handoff.json::active_objectives`（每 stage entry/exit 自动写入，含每个 active/deferred objective 的 `id/priority/status/review_by/theme/next_sprint_candidates`）
-2. **FALLBACK**: `bash skills/roadmap/scripts/objective_show.sh <id>`（per-objective 详细视图，含 §10 next_sprint_candidates checklist）
+1. **PRIMARY（新鲜值）**: `rddf planner active-objectives --json`（实时派生自 `.rddf/roadmap/objectives/*.md`，含每个 active/deferred objective 的 `id/priority/status/review_by/theme/next_sprint_candidates`）
+2. **历史快照（只读模式时参考）**: `.rddf/state/.planner-handoff.json::active_objectives` —— 它是**写入时点的历史记录**（每 stage entry/exit 写一次）；当前值以 `rddf planner active-objectives` 为准，快照过期时用 `rddf planner refresh-handoff` 显式刷新
+3. **FALLBACK**: `bash skills/roadmap/scripts/objective_show.sh <id>`（per-objective 详细视图，含 §10 next_sprint_candidates checklist）
 
 ### LLM 推理任务
 

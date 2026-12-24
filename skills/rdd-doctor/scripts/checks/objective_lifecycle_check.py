@@ -101,4 +101,65 @@ def run(project_root: Path) -> List[Finding]:
                 fix_hint="planner must call revise-objective or archive-objective",
             ))
 
+    findings.extend(_handoff_drift_findings(project_root))
+    return findings
+
+
+def _handoff_drift_findings(project_root: Path) -> List[Finding]:
+    """Compare the handoff snapshot's active_objectives against objective files.
+
+    A missing handoff ⇒ no findings (no default spam). A corrupt handoff ⇒ no
+    findings (bookkeeping must not break doctor). Each drifted objective is one
+    WARNING carrying both sides' id + status.
+    """
+    import json
+
+    handoff_path = project_root / ".rddf" / "state" / ".planner-handoff.json"
+    if not handoff_path.is_file():
+        return []
+    try:
+        doc = json.loads(handoff_path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError, UnicodeDecodeError):
+        return []
+    if not isinstance(doc, dict):
+        return []
+    snapshot = doc.get("active_objectives")
+    if not isinstance(snapshot, list):
+        return []
+
+    fresh: dict[str, str] = {}
+    obj_dir = project_root / ".rddf" / "roadmap" / "objectives"
+    if obj_dir.is_dir():
+        for f in sorted(obj_dir.glob("*.md")):
+            if f.parent.name == "archive":
+                continue
+            try:
+                data = parse_objective(f)
+            except (ValueError, OSError):
+                continue
+            fm = data.get("frontmatter", {})
+            oid = fm.get("id", f.stem)
+            fresh[str(oid)] = str(fm.get("status"))
+
+    findings: List[Finding] = []
+    for item in snapshot:
+        if not isinstance(item, dict):
+            continue
+        oid = item.get("id")
+        if not oid:
+            continue
+        snap_status = item.get("status")
+        file_status = fresh.get(str(oid), "absent")
+        if file_status != snap_status:
+            findings.append(Finding(
+                severity=Severity.WARNING,
+                category="objective-lifecycle",
+                file=str(handoff_path.relative_to(project_root)),
+                line=None,
+                snippet=(
+                    f"handoff snapshot drift: {oid} snapshot={snap_status} "
+                    f"file={file_status}"
+                ),
+                fix_hint="run `rddf planner refresh-handoff` to refresh the snapshot",
+            ))
     return findings

@@ -288,3 +288,16 @@ print('OK')
         )
         assert result.returncode == 0, f"stderr: {result.stderr}\nstdout: {result.stdout}"
         assert "OK" in result.stdout
+
+
+def test_planner_complete_at_can_be_preserved(tmp_path):
+    import json
+    from _lib.planner_handoff import write_planner_handoff
+
+    handoff = write_planner_handoff(
+        str(tmp_path), [], 0, [], "sprint-2026-12",
+        planner_complete_at="2026-12-22T16:55:34+00:00",
+    )
+    assert handoff["planner_complete_at"] == "2026-12-22T16:55:34+00:00"
+    on_disk = json.loads((tmp_path / ".rddf" / "state" / ".planner-handoff.json").read_text())
+    assert on_disk["planner_complete_at"] == "2026-12-22T16:55:34+00:00"
