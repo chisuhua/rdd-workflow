@@ -104,9 +104,10 @@ def _render_monitor(project_root: str) -> None:
     from skills._lib.state_reader import (
         list_worktrees,
         read_arch_handoff,
-        read_plan_handoff,
+        read_effective_stage_handoff,
         read_sessions,
     )
+    from skills._lib.adr_catalog import discover_adr_files
 
     now = datetime.now(timezone.utc)
     ts = now.strftime("%Y-%m-%d %H:%M:%S UTC")
@@ -195,20 +196,25 @@ def _render_monitor(project_root: str) -> None:
     if arch is None:
         print("⏳ arch not done (no .arch-handoff.json)")
     else:
-        adr_count = arch.get("adr_count")
-        if adr_count is None:
-            adr_count = len(arch.get("completed_adr_ids") or [])
+        adr_count = len(discover_adr_files(project_root)[1])
         print(f"✅ arch done ({adr_count} ADRs)")
 
-    plan = read_plan_handoff(project_root)
-    if plan is None:
-        print("⏳ plan not done (no .plan-handoff.json)")
-    else:
-        n_active = plan.get("active_changes")
+    plan_data, plan_kind = read_effective_stage_handoff(project_root)
+    if plan_kind == "v4":
+        if plan_data.get("planner_complete_at"):
+            print(f"✅ plan done ({plan_data['planner_complete_at']})")
+        else:
+            print("⏳ plan not done (planner-handoff has no planner_complete_at)")
+    elif plan_kind == "v3":
+        n_active = plan_data.get("active_changes")
         if n_active is None:
-            n_active = len(plan.get("committed_changes") or [])
+            n_active = len(plan_data.get("committed_changes") or [])
         print(f"✅ plan done ({n_active} active change"
               f"{'s' if n_active != 1 else ''})")
+    elif plan_kind == "corrupt":
+        print("⚠️ plan handoff 损坏")
+    else:
+        print("⏳ plan not done (no .plan-handoff.json)")
     print()
 
     # Panel 5 (W2.3: complete-guide-orchestrator-flow): child progress.
