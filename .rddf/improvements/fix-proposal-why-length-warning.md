@@ -41,7 +41,7 @@ roadmap_ref:
 
 ## 架构依据
 
-- **上游 openspec CLI（`@fission-ai/openspec` v1.14.3）**：`MAX_WHY_SECTION_LENGTH = 1000` 硬编码（`dist/core/validation/constants.js:8`），判定点 `dist/core/schemas/change.schema.js:20`（zod `.max()`），计数口径 = `## Why` 正文 **trim 后 JS UTF-16 code units**（`dist/core/parsers/change-parser.js:20,40`）；无任何配置/env/flag 可调阈值。
+- **上游 openspec CLI（`@fission-ai/openspec` v1.14.3）**：`MAX_WHY_SECTION_LENGTH = 1000` 硬编码（`dist/core/validation/constants.js:8`），判定点 `dist/core/schemas/change.schema.js:20`（zod `.max()`），计数口径 = **从 `## Why` 到下一个 `#` / `##` 之间的全部正文，含 `###` 子节**（围栏代码块内的 `#`/`##` 不截断正文），整体 trim 后按 **JS UTF-16 code units** 计长（`dist/core/parsers/change-parser.js:20,40` + `markdown-parser.js:93-104`）；无任何配置/env/flag 可调阈值。
 - **触发点只有 `openspec archive`**（`dist/core/archive.js:1162,1176`，informative only，不影响退出码；`openspec validate` / `change validate` 走 delta 校验，**从不报**）。本仓 4 处调用全是 `openspec archive <name> --yes`（`_lib/archive.sh:1434/1480`、`skills/rdd-builder/scripts/phase3_archive.sh:277`、`_lib/quick_closeout.sh:322`），输出不捕获 ⇒ 告警原样冲终端。
 - **本仓产出侧**：`skills/rdd-builder/scripts/generate_full_proposal.py` 把 improvement 的 `## Why` + `## 架构依据` 原样拼进 proposal 的 `## Why`（≈`:358-362` / `:427`；无长度约束）。
 - **ADR-0065 AC-2**：`## Acceptance` 必须与源 improvement 逐字节一致（本稿只动 `## Why`）。
@@ -111,7 +111,7 @@ Proposal warnings in proposal.md (non-blocking):
 
 ## Acceptance
 
-- [ ] **AC-1（生成结果 ≤1000 + 指针 · UTF-16 口径）**：超长 Why fixture（999/1000/1001、含 emoji、全中文、首段 >1000、围栏/表格）⇒ 生成 proposal 的 `## Why` trim 后 **JS UTF-16 长度 ≤ 1000**，且含指向 `.rddf/improvements/<improvement_name>.md` 的指针行；派生 change（change 名 ≠ improvement 名）指针仍指 improvement；无未闭合 code fence
+- [ ] **AC-1（生成结果 ≤1000 + 指针 · UTF-16 口径）**：超长 Why fixture（999/1000/1001、含 emoji、全中文、首段 >1000、围栏/表格、**含 `###` 子节**）⇒ 生成 proposal 的 `## Why`（到下一个 `#`/`##` 为止的整段，trim 后）**JS UTF-16 长度 ≤ 1000**，且含指向 `.rddf/improvements/<improvement_name>.md` 的指针行；派生 change（change 名 ≠ improvement 名）指针仍指 improvement；无未闭合 code fence
 - [ ] **AC-2（短 Why 不回归）**：固定短 Why fixture（含 =1000 边界）⇒ 生成输出与固定期望字符串**逐字一致**
 - [ ] **AC-3（其它段不动）**：`## Acceptance` 与源 improvement 逐字节一致；`## Why` 之外各段与改动前逐字节一致
 - [ ] **AC-4（全语料不变量 + 快照必刷）**：对 `tracked_improvements()` 全部条目生成 proposal，每个 `## Why` UTF-16 长度 ≤ 1000；`tests/fixtures/proposals_corpus_snapshot.json` 同 commit 刷新且 diff 仅原超限条目受影响
