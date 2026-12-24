@@ -5,7 +5,7 @@ priority: P1
 阶段: phase-3
 分类: 质量门
 类型: bugfix
-状态: "已批准（2026-12-24 · planner 审查通过 + 修订（metis 1 轮全采纳 13 条：普查文档移出 SCAN_DIRS 解死锁 / reviews 面按历史留痕处理 / 终态词表复用公共模块且含多段式 / 签名兼容 scan_text·is_registered / stale_exemptions 用有效扫描 / INFO 字段契约 / 豁免不增长改为 git diff 可机判）· metis 真审查 1 轮）"
+状态: "✅ **已完成并归档**（2026-12-24 归档） · 原记录：已批准（2026-12-24 · planner 审查通过 + 修订（metis 1 轮全采纳 13 条：普查文档移出 SCAN_DIRS 解死锁 / reviews 面按历史留痕处理 / 终态词表复用公共模块且含多段式 / 签名兼容 scan_text·is_registered / stale_exemptions 用有效扫描 / INFO 字段契约 / 豁免不增长改为 git diff 可机判）· metis 真审查 1 轮）"
 生成时间: 2026-12-24
 主题: 流程定制层
 依赖: ADR-0037（欠账须有载体）、已归档 change `add-deferral-registration-guard`（约定本身不变，本稿只修扫描面与终态判据）、`_lib/dashboard/improvement_status.py`（既有终态分类器 —— 直接复用，不新建词表）
