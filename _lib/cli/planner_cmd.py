@@ -34,6 +34,19 @@ def _build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("status", help="Print sprint snapshot", parents=[common])
 
+    p_ao = sub.add_parser(
+        "active-objectives",
+        help="Derive current active/deferred objectives from objective files (read-only)",
+        parents=[common],
+    )
+    p_ao.add_argument("--json", action="store_true", help="Output JSON")
+
+    sub.add_parser(
+        "refresh-handoff",
+        help="Refresh the handoff snapshot's active_objectives from objective files (explicit)",
+        parents=[common],
+    )
+
     p_sync = sub.add_parser("sync", help="Sync state (default: dry-run)", parents=[common])
     p_sync.add_argument("--apply", action="store_true", help="Actually write state and roadmap")
     p_sync.add_argument("--dry-run", action="store_true", help="Force dry-run (default)")
@@ -94,6 +107,64 @@ def cmd_planner(args: List[str]) -> int:
     project_root = Path(ns.project_root).resolve()
 
     try:
+        if ns.subcommand == "active-objectives":
+            import json as _json
+            from _lib.objective_parser import collect_active_objectives_records
+
+            records = collect_active_objectives_records(project_root)
+            if ns.json:
+                sys.stdout.write(_json.dumps(records, indent=2, ensure_ascii=False) + "\n")
+            else:
+                sys.stdout.write("| ID | Priority | Status | Review By | Theme |\n")
+                sys.stdout.write("|----|----------|--------|-----------|-------|\n")
+                for r in records:
+                    sys.stdout.write(
+                        f"| {r.get('id', '')} | {r.get('priority', '')} | "
+                        f"{r.get('status', '')} | {r.get('review_by', '')} | "
+                        f"{r.get('theme', '')} |\n"
+                    )
+            return 0
+
+        if ns.subcommand == "refresh-handoff":
+            from datetime import datetime, timezone
+
+            from _lib.cli import resolve_project_root
+            from _lib.core.lock import FileLock
+            from _lib.objective_parser import collect_active_objectives_records
+            from _lib.planner_handoff import read_planner_handoff, write_planner_handoff
+
+            main_root = Path(resolve_project_root(str(project_root)))
+            if main_root.resolve() != project_root.resolve():
+                sys.stderr.write(
+                    "❌ refresh-handoff 拒绝在 linked worktree 根执行（state 会写进 "
+                    f"gitignored 副本）：--project-root={project_root}；请改用主仓根 "
+                    f"{main_root}（或 --project-root {main_root}）\n"
+                )
+                return 3
+            state_dir = project_root / ".rddf" / "state"
+            state_dir.mkdir(parents=True, exist_ok=True)
+            lock_path = state_dir / ".planner-handoff.json.lock"
+            with FileLock(str(lock_path), timeout=10.0):
+                current = read_planner_handoff(str(project_root)) or {}
+                records = collect_active_objectives_records(project_root)
+                now = datetime.now(timezone.utc)
+                write_planner_handoff(
+                    str(project_root),
+                    proposals_ready=list(current.get("proposals_ready") or []),
+                    proposals_approved_count=int(current.get("proposals_approved_count") or 0),
+                    features_active=list(current.get("features_active") or []),
+                    current_sprint=f"sprint-{now:%Y-%m}",
+                    awaiting_builder=list(current.get("awaiting_builder") or []),
+                    recommended_route=current.get("recommended_route") or "unknown",
+                    active_objectives=records,
+                    planner_complete_at=current.get("planner_complete_at"),
+                )
+            sys.stdout.write(
+                f"✓ planner-handoff refreshed: active_objectives={len(records)} "
+                "(planner_complete_at preserved)\n"
+            )
+            return 0
+
         if ns.subcommand == "status":
             try:
                 state = read_state(project_root)

@@ -29,11 +29,12 @@ from typing import Any
 THEME_MAX_LEN = 200
 
 
-def collect_active_objectives(project_root: Path | str) -> str:
-    """Return JSON string of active/deferred objectives for LLM consumption.
+def collect_active_objectives_records(project_root: Path | str) -> list[dict[str, Any]]:
+    """Derive active/deferred objective records from objective files.
 
-    Empty string if no objectives dir exists or any error occurs (graceful
-    degradation; matches prior inline-Python behavior).
+    Single record-level implementation (``collect_active_objectives`` is its
+    JSON wrapper). Graceful degradation: empty list when the objectives dir
+    does not exist, the parser is unavailable, or any error occurs.
 
     Skips:
     - Files in `.rddf/roadmap/objectives/archive/` subdirectory
@@ -47,13 +48,13 @@ def collect_active_objectives(project_root: Path | str) -> str:
     project_root = Path(project_root)
     obj_dir = project_root / ".rddf" / "roadmap" / "objectives"
     if not obj_dir.is_dir():
-        return "[]"
+        return []
 
     sys.path.insert(0, str(project_root))
     try:
         from _lib.objective import parse_objective
     except ImportError:
-        return "[]"
+        return []
 
     records: list[dict[str, Any]] = []
     for f in sorted(obj_dir.glob("*.md")):
@@ -74,8 +75,17 @@ def collect_active_objectives(project_root: Path | str) -> str:
             "theme": fm.get("theme", "")[:THEME_MAX_LEN],
             "next_sprint_candidates": _parse_candidates(data),
         })
+    return records
 
-    return json.dumps(records, ensure_ascii=False)
+
+def collect_active_objectives(project_root: Path | str) -> str:
+    """Return JSON string of active/deferred objectives for LLM consumption.
+
+    Thin wrapper over :func:`collect_active_objectives_records` (single
+    derivation implementation; output shape and graceful degradation
+    unchanged).
+    """
+    return json.dumps(collect_active_objectives_records(project_root), ensure_ascii=False)
 
 
 def _parse_candidates(data: dict[str, Any]) -> list[str]:
