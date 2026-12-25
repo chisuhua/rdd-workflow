@@ -5,7 +5,7 @@ priority: P1
 阶段: phase-2
 分类: 质量门
 类型: bugfix
-状态: "草稿（metis 1 轮 + oracle 1 轮 REJECT 已修订；待 oracle 复审）"
+状态: "✅ **已完成并归档**（2026-12-26 归档） · 原记录：草稿（metis 1 轮 + oracle 1 轮 REJECT 已修订；待 oracle 复审）"
 生成时间: 2026-12-25
 主题: 阶段步骤化执行
 依赖: ADR-0065（P0 输入契约：生成真源 = improvement）、ADR-0069（本稿对应决策文档）

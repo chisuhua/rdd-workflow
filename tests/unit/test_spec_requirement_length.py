@@ -22,7 +22,7 @@
 **零口径漂移** —— 不在 Python 里复刻 openspec 的 parser。
 
 - 断言 **A**：当前 `openspec/specs/` 的 `requirements[N]: very long` 多重集
-  == :data:`FROZEN_VERY_LONG`（62 条 / 38 spec）—— 抓「出现 / 消失 / 换位」。
+  == :data:`FROZEN_VERY_LONG`（63 条 / 39 spec）—— 抓「出现 / 消失 / 换位」。
 - 断言 **B**：「注入造成的增量」== :data:`FROZEN_INJECTED_VL`（25 条 / 13 spec）——
   **直接针对判据缺口**：任何批次的新注记若把 Requirement 推过 500 ⇒ 红。
 
@@ -128,6 +128,7 @@ FROZEN_VERY_LONG: dict[str, list[str]] = {
     'ship-done-orphan-cleanup': ['requirements[2]', 'requirements[4]'],
     'skeleton-planning': ['requirements[2]'],
     'skill-role-model': ['requirements[1]'],
+    'spec-delta-generator-fidelity': ['requirements[2]'],
     'spec-validation-gates': ['requirements[4]'],
     'three-phase-skills': ['requirements[0]', 'requirements[1]'],
     'verifier-lifecycle': ['requirements[1]'],
@@ -169,7 +170,12 @@ FROZEN_INJECTED_VL: dict[str, list[str]] = {
 #: （spec id `coverage-baseline-gate` / requirements[0]）。**可接受**：新增来源是
 #: 该 change 的规范 delta 正文，不是新的注记形态（无注入成分，断言 B 的增量仍 25）
 #: ⇒ `_strip_injected` 无需扩展。
-FROZEN_TOTAL = 62
+#: 2026-12-26：`fix-delta-carrier-semantic-parse` 归档，MODIFIED delta 更新
+#: `spec-delta-generator-fidelity` 的 `spec-delta-semantic-requirement-carrier`
+#: （requirements[2]）正文 >500 字符 ⇒ 62 → **63**（新增 spec 1 个 / 39 spec）。
+#: **可接受**：增长来自该 change 的规范 delta 正文，不是新的注记形态（无注入成分，
+#: 断言 B 的增量仍 25）⇒ `_strip_injected` 无需扩展。
+FROZEN_TOTAL = 63
 FROZEN_INJECTED_TOTAL = 25
 
 _ANNOT_RE = re.compile(r"^<!-- v4-residue:allow=[a-z-]+ -->\s*$")

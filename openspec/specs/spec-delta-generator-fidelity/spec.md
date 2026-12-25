@@ -50,28 +50,30 @@ Before writing a change-local spec delta, the generator MUST reject the draft wh
 
 ### Requirement: spec-delta-semantic-requirement-carrier
 
-The improvement MUST be able to carry a **semantic requirement** that the delta generator renders into a requirement with a non-tautological scenario. The carrier is a **bold head line** (`**语义要求**: name | body | scenario | WHEN | THEN`, entries separated by `;;`). When the carrier is absent or a field is missing the generator MUST refuse and name what is missing — it MUST NOT fall back to machine-generated names.
+The improvement MUST be able to carry a **semantic requirement** that the delta generator renders into a requirement with a non-tautological scenario. The carrier is one or more **bold head lines** at column 0 (requirement, body, scenario, WHEN, THEN separated by a vertical bar; one entry per line, or entries separated by double semicolons on one line). Each entry MUST split into exactly five non-empty fields; a malformed entry (wrong field count or empty field) MUST be refused naming the entry index, actual field count and line, and MUST NOT be silently skipped. A head line whose value is empty MUST be refused as an empty carrier. When no carrier exists the generator MUST refuse naming the missing carrier. Head lines inside fenced code blocks MUST be ignored. The generator MUST NOT fall back to machine-generated names.
 
 #### Scenario: semantic requirement renders a meaningful requirement
-
 - GIVEN an improvement carrying the bold head line `**语义要求**: family-domain-has-four-values | CEP SHALL 以锁定表为唯一真源 | 用户声明来源族 | the CEP instance declares its source family | the family domain has exactly four values`
 - WHEN the delta generator renders the change-local spec delta
 - THEN the delta contains `### Requirement: family-domain-has-four-values`
 - AND the corresponding scenario's `WHEN` and `THEN` equal the author's texts (not a tautology)
 
 #### Scenario: missing carrier is refused with a named diagnostic
-
 - GIVEN an improvement without any semantic requirement carrier
 - WHEN the delta generator renders the change-local spec delta
 - THEN the generation is refused with a non-zero exit code
 - AND the diagnostic names the missing carrier
 
 #### Scenario: carrier with a missing field is refused
-
 - GIVEN an improvement whose semantic requirement omits the `THEN` field
 - WHEN the delta generator renders the change-local spec delta
 - THEN the generation is refused with a non-zero exit code
 - AND the diagnostic names the incomplete entry
+
+#### Scenario: carrier accepts multiple bold head lines and rejects malformed chunks
+
+- **WHEN** an improvement declares several **语义要求** bold head lines one per entry
+- **THEN** all entries render into requirements and a malformed entry is refused naming its index, field count and line
 
 ### Requirement: spec-delta-modified-target
 
