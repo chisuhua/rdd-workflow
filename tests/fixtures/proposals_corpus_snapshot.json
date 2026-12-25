@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-25T08:19:30.495794+00:00",
-  "corpus_count": 401,
+  "generated_at": "2026-12-25T17:57:20.076667+00:00",
+  "corpus_count": 402,
   "shape_labels": {
-    "table_row": 3153,
-    "bullet": 13901,
-    "numbered": 1426,
-    "other": 19241
+    "table_row": 3189,
+    "bullet": 13948,
+    "numbered": 1433,
+    "other": 19276
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1573,6 +1573,15 @@
         "other": 63
       },
       "sha256": "f2167f61433a4c281af5a91cd67de7e565bc50a73f3ab04bab4866c6a4ae9bc9"
+    },
+    "fix-deferral-census-project-scope": {
+      "labels": {
+        "table_row": 36,
+        "bullet": 47,
+        "numbered": 7,
+        "other": 35
+      },
+      "sha256": "154caf6049cebf4b1d3356365c7d3258a66e363cb2daf0e794c628bc0e7ca438"
     },
     "fix-deferral-registration-noise": {
       "labels": {
