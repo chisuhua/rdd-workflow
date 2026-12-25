@@ -169,6 +169,22 @@ def test_missing_carrier_keeps_exact_prefix():
         raise AssertionError("expected ValueError")
 
 
+def test_empty_head_line_mixed_with_valid_chunk_reports_line():
+    md = _md(["**delta**: added my-capability",
+              "**语义要求**: ok | b | s | w | t",
+              "**语义要求**:",
+              "**语义要求**: ok2 | b2 | s2 | w2 | t2"])
+    module = _load_generator()
+    try:
+        module.generate_spec_delta(md, "c1")
+    except ValueError as exc:
+        m = str(exc)
+        assert "第 3 行 **语义要求** 头行值为空" in m, m
+        assert "缺少 **语义要求** 载体" not in m
+    else:
+        raise AssertionError("empty head line must be refused")
+
+
 def test_mixed_valid_and_malformed_is_refused_whole():
     md = _md(["**delta**: added my-capability",
               "**语义要求**: ok | b | s | w | t",

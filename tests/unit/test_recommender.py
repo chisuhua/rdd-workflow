@@ -451,6 +451,41 @@ class TestWorktreeHasIncompleteTasks:
         assert _worktree_has_incomplete_tasks(str(wt)) is False
 
 
+class TestCommittedChangeAndHelpers:
+    def test_committed_change_lookup_scans_change_dirs(self, tmp_path):
+        from skills._lib import recommender
+
+        changes = tmp_path / "openspec" / "changes"
+        (changes / "archive").mkdir(parents=True)
+        changes.joinpath("c1").mkdir()
+        assert recommender._has_committed_change_in_head(str(tmp_path)) is False
+
+    def test_unreadable_tasks_md_is_skipped(self, tmp_path, monkeypatch):
+        from skills._lib import recommender
+
+        wt = tmp_path / "wt"
+        (wt / "openspec" / "changes" / "c1").mkdir(parents=True)
+        (wt / "openspec" / "changes" / "c1" / "tasks.md").write_text("- [ ] t\n")
+
+        def _boom(*args, **kwargs):
+            raise OSError("unreadable")
+
+        monkeypatch.setattr(Path, "read_text", _boom)
+        assert recommender._worktree_has_incomplete_tasks(str(wt)) is False
+
+    def test_pending_proposals_skips_already_approved(self, tmp_path):
+        from skills._lib import recommender
+
+        imp = tmp_path / ".rddf" / "improvements"
+        imp.mkdir(parents=True)
+        (imp / "foo.md").write_text("---\n状态: 待审查\n---\n\n# foo\n", encoding="utf-8")
+        (tmp_path / ".rddf" / "improvement-approved.md").write_text(
+            "| 提案 | 优先级 |\n|---|---|\n| [foo](improvements/foo.md) | P1 |\n",
+            encoding="utf-8",
+        )
+        assert recommender._pending_proposals(str(tmp_path)) == []
+
+
 class TestCountActiveChanges:
     """活跃 change 计数 = 主仓 ∪ worktree（worktree-only 的 change 也算开着）。"""
 

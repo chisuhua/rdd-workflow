@@ -26,6 +26,7 @@ _lib/cli/__main__.py	92.3
 _lib/cli/ac_verify_cmd.py	0.0
 _lib/cli/archive_alignment_cmd.py	75.0
 _lib/cli/archive_cmd.py	74.5
+_lib/cli/archive_debt_gate_cmd.py	75.5
 _lib/cli/archive_sync_cmd.py	18.7
 _lib/cli/builder_cmd.py	36.0
 _lib/cli/cleanup_cmd.py	17.7

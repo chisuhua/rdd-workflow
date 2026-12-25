@@ -20,6 +20,35 @@ def fresh_project(tmp_path: Path) -> Path:
     return tmp_path
 
 
+def test_is_skipped_path_outside_scan_root(tmp_path: Path) -> None:
+    from skills._lib.review_debt_checker import _is_skipped
+
+    outside = tmp_path / "elsewhere" / "x.py"
+    assert _is_skipped(tmp_path / "root", outside) is True
+
+
+def test_load_exemptions_unreadable_file_returns_empty(tmp_path: Path) -> None:
+    from skills._lib.review_debt_checker import _load_exemptions
+
+    (tmp_path / ".rddf").mkdir()
+    (tmp_path / ".rddf" / "review-debt-exemptions.txt").write_bytes(b"\xff\xfe\x00")
+    assert _load_exemptions(tmp_path) == []
+
+
+def test_improvements_path_not_a_directory_returns_verdict(tmp_path: Path) -> None:
+    from skills._lib.review_debt_checker import check_review_debt_recorded
+
+    (tmp_path / ".rddf").mkdir()
+    (tmp_path / ".rddf" / "improvements").write_text("not a dir\n")
+    verdict = check_review_debt_recorded(
+        project_root=str(tmp_path),
+        change_name="add-foo",
+        execute_finished_at=datetime.now(timezone.utc),
+    )
+    assert verdict.persisted is False
+    assert "improvements" in verdict.reason
+
+
 def test_go_project_todo_detected(fresh_project: Path) -> None:
     """Scenario A: .go file with TODO -> found_count > 0, persisted=False."""
     from skills._lib.review_debt_checker import check_review_debt_recorded

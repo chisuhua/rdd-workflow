@@ -490,15 +490,6 @@ def delta_target_capability(text: str) -> str | None:
     return m.group(1).strip() if m else None
 
 
-def _semantic_requirements(text: str) -> list[dict[str, str]]:
-    """解析 `**语义要求**` 载体 ⇒ `[{requirement, body, scenario, when, then}]`。
-
-    单一真源是 `_lib/delta_carrier.parse_semantic_requirements`（ADR-0069）——
-    多行重复头行、5 段且非空、fail-loud 诊断都由它统一提供。
-    """
-    return parse_semantic_requirements(text).requirements
-
-
 def _main_spec_block(capability: str, requirement: str) -> str | None:
     """从 main spec 复制 requirement 块（**含全部既有 Scenario**）；找不到 ⇒ None。"""
     path = _project_root() / "openspec" / "specs" / capability / "spec.md"
