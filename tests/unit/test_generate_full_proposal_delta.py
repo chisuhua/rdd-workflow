@@ -76,3 +76,129 @@ def test_a_requested_delta_still_requires_the_semantic_carrier():
         assert "语义要求" in str(exc)
     else:
         raise AssertionError("a requested delta without 语义要求 must be refused")
+
+
+# ── ADR-0069 / fix-delta-carrier-semantic-parse: 多行 + 三态诊断 ──────────────
+
+
+def _md(lines: list[str]) -> str:
+    return "\n".join(lines) + "\n"
+
+
+def test_multiline_semantic_required_bolds_render_all_requirements():
+    md = _md([
+        "**delta**: added my-capability",
+        "**语义要求**: req-1 | body-1 | scene-1 | when-1 | then-1",
+        "**语义要求**: req-2 | body-2 | scene-2 | when-2 | then-2",
+        "**语义要求**: req-3 | body-3 | scene-3 | when-3 | then-3",
+    ])
+    module = _load_generator()
+    out = module.generate_spec_delta(md, "c1")
+    assert out.count("### Requirement:") == 3
+    for n in (1, 2, 3):
+        assert f"### Requirement: req-{n}" in out
+    assert "body-3" in out and "when-3" in out and "then-3" in out
+
+
+def test_malformed_chunk_message_names_index_count_line_and_hint():
+    md = _md(["**delta**: added my-capability",
+              "**语义要求**: req | body | scene | WHEN x THEN y"])
+    module = _load_generator()
+    try:
+        module.generate_spec_delta(md, "c1")
+    except ValueError as exc:
+        m = str(exc)
+        assert "第 1 条" in m
+        assert "4 段" in m
+        assert "5 段" in m
+        assert "行" in m
+        assert "字段内不得出现" in m
+        assert "缺少 **语义要求** 载体" not in m
+    else:
+        raise AssertionError("expected ValueError")
+
+
+def test_six_field_chunk_reports_actual_count():
+    md = _md(["**delta**: added my-capability",
+              "**语义要求**: req | b | s | w | extra | t"])
+    module = _load_generator()
+    try:
+        module.generate_spec_delta(md, "c1")
+    except ValueError as exc:
+        assert "实际 6 段" in str(exc), str(exc)
+    else:
+        raise AssertionError("expected ValueError")
+
+
+def test_empty_field_is_refused_by_field_index():
+    md = _md(["**delta**: added my-capability",
+              "**语义要求**: req | b | | w | t"])
+    module = _load_generator()
+    try:
+        module.generate_spec_delta(md, "c1")
+    except ValueError as exc:
+        m = str(exc)
+        assert "字段 #2 为空" in m
+        assert "缺少 **语义要求** 载体" not in m
+    else:
+        raise AssertionError("expected ValueError")
+
+
+def test_empty_carrier_has_distinct_message_not_missing_prefix():
+    md = _md(["**delta**: added my-capability", "**语义要求**:"])
+    module = _load_generator()
+    try:
+        module.generate_spec_delta(md, "c1")
+    except ValueError as exc:
+        m = str(exc)
+        assert "载体为空" in m
+        assert "缺少 **语义要求** 载体" not in m
+        assert "第 2 行" in m
+    else:
+        raise AssertionError("expected ValueError")
+
+
+def test_missing_carrier_keeps_exact_prefix():
+    md = _md(["**delta**: added my-capability"])
+    module = _load_generator()
+    try:
+        module.generate_spec_delta(md, "c1")
+    except ValueError as exc:
+        assert str(exc).startswith("缺少 **语义要求** 载体"), str(exc)
+    else:
+        raise AssertionError("expected ValueError")
+
+
+def test_mixed_valid_and_malformed_is_refused_whole():
+    md = _md(["**delta**: added my-capability",
+              "**语义要求**: ok | b | s | w | t",
+              "**语义要求**: bad | b | s | w"])
+    module = _load_generator()
+    try:
+        module.generate_spec_delta(md, "c1")
+    except ValueError as exc:
+        assert "第 2 条" in str(exc)
+    else:
+        raise AssertionError("mixed valid/malformed must be refused whole")
+
+
+def test_uppercase_added_and_full_width_colon_are_accepted():
+    md = _md(["**delta**: ADDED my-capability",
+              "**语义要求**： req | b | s | w | t"])
+    module = _load_generator()
+    out = module.generate_spec_delta(md, "c1")
+    assert "### Requirement: req" in out
+
+
+def test_fenced_example_head_line_is_ignored():
+    md = _md([
+        "**delta**: added my-capability",
+        "```markdown",
+        "**语义要求**: fake | b | s | w | t",
+        "```",
+        "**语义要求**: real | b | s | w | t",
+    ])
+    module = _load_generator()
+    out = module.generate_spec_delta(md, "c1")
+    assert "### Requirement: real" in out
+    assert "### Requirement: fake" not in out

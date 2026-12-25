@@ -24,7 +24,11 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-from _lib.delta_carrier import classify_delta_field, describe_legal_forms  # noqa: E402
+from _lib.delta_carrier import (  # noqa: E402
+    classify_delta_field,
+    describe_legal_forms,
+    parse_semantic_requirements,
+)
 from _lib.openspec_version import native_scenario_conservation_available  # noqa: E402
 from _lib.spec_requirement_form import describe_degradation  # noqa: E402
 
@@ -487,28 +491,12 @@ def delta_target_capability(text: str) -> str | None:
 
 
 def _semantic_requirements(text: str) -> list[dict[str, str]]:
-    """解析 `**语义要求**` 头行 ⇒ `[{requirement, body, scenario, when, then}]`。
+    """解析 `**语义要求**` 载体 ⇒ `[{requirement, body, scenario, when, then}]`。
 
-    形态：`<requirement> | <body> | <scenario> | <WHEN> | <THEN>`，多条以 `;;` 分隔。
-    解析不出（缺载体 / 字段不足）⇒ [] ⇒ 调用方**拒绝生成**并指名缺什么（不猜、不退化）。
+    单一真源是 `_lib/delta_carrier.parse_semantic_requirements`（ADR-0069）——
+    多行重复头行、5 段且非空、fail-loud 诊断都由它统一提供。
     """
-    raw = _head_field(text, "语义要求")
-    if not raw:
-        return []
-    out: list[dict[str, str]] = []
-    for chunk in raw.split(_SEMANTIC_SEP):
-        parts = [p.strip() for p in chunk.split("|")]
-        if len(parts) < 5 or not all(parts[:5]):
-            continue
-        out.append(
-            dict(
-                zip(
-                    ("requirement", "body", "scenario", "when", "then"),
-                    parts[:5],
-                )
-            )
-        )
-    return out
+    return parse_semantic_requirements(text).requirements
 
 
 def _main_spec_block(capability: str, requirement: str) -> str | None:
@@ -626,14 +614,39 @@ def generate_spec_delta(source_md: str, sub: str) -> str:
             f" ⇒ 合法取值：{describe_legal_forms()}"
         )
 
-    reqs = _semantic_requirements(source_md)
-    if not reqs:
+    parsed = parse_semantic_requirements(source_md)
+    if parsed.header_count == 0:
         raise ValueError(
             "缺少 **语义要求** 载体"
             "（`**语义要求**: <requirement> | <body> | <scenario> | <WHEN> | <THEN>`，"
             "多条以 ;; 分隔）⇒ 无法生成非退化 delta ⇒ 拒绝生成"
             "（不会产出 acceptance-N / capability-N / 恒真 WHEN）"
         )
+    if parsed.nonempty_chunk_count == 0:
+        line = parsed.header_lines[0] if parsed.header_lines else 0
+        raise ValueError(
+            f"**语义要求** 载体为空（第 {line} 行的头行值为空或只有空条目）"
+            "⇒ 无法生成非退化 delta ⇒ 拒绝生成"
+        )
+    if parsed.problems:
+        details: list[str] = []
+        for p in parsed.problems:
+            if p.reason == "empty_header":
+                details.append(f"第 {p.line} 行 **语义要求** 头行值为空")
+            elif p.reason == "field_count":
+                details.append(
+                    f"第 {p.index} 条（第 {p.line} 行）实际 {p.found} 段，期望 5 段"
+                )
+            else:  # empty_field
+                details.append(
+                    f"第 {p.index} 条（第 {p.line} 行）字段 #{p.field_index} 为空（期望 5 段均非空）"
+                )
+        raise ValueError(
+            "**语义要求** 格式错误：" + "；".join(details)
+            + "。期望 5 段（requirement | body | scenario | WHEN | THEN）；"
+            "`|` 是字段分隔符，字段内不得出现 `|`（当前无转义机制）⇒ 拒绝生成"
+        )
+    reqs = parsed.requirements
 
     target = delta_target_capability(source_md)
     is_modified = (delta_kind == "modified")

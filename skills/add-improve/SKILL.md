@@ -103,6 +103,13 @@ rdd-workflow-brainstorm 的设计获得批准后：
 3. 在 `improvement-suggestions.md` 表格末尾追加行
 4. 展示最终成果
 
+### spec-delta 载体（若本提案要 spec delta，必读）
+
+若本 improvement 需要 change-local spec delta，必须写两个**粗体头行**（`**delta**: added|modified <capability>`
++ `**语义要求**: ...`）——格式、多行写法与 5 段约束见 `skills/rdd-builder/SKILL.md` 的 D3 spec-delta 契约
+（解析单一真源 `_lib/delta_carrier.py`；doctor `improvement-delta-carrier` 会校验）。不写 `**delta**`
+⇒ P0 按 opt-in 跳过 delta（不是失败）。
+
 ### Phase 3：引导下一步
 
 建议用户后续操作:

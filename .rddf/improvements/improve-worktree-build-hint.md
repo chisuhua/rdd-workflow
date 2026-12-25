@@ -31,7 +31,7 @@ worktree 内无 `build/` 目录时，P2 提示「本 worktree 无构建缓存 �
 ## delta 载体（P0 生成输入）
 
 **delta**: added worktree-build-hint
-**语义要求**: Worktree creation SHALL announce a missing build directory | When Phase 2 creates a worktree that has no `build/` directory, it SHALL print one fixed-text hint line on stderr telling the agent that the first build may be slow and that it should run the build as a background task instead of polling with sleep. The hint SHALL NOT appear when a `build/` directory exists, the detection SHALL be read-only, and no execution behaviour SHALL change. | A worktree without a build directory gets the hint | Phase 2 created a worktree whose directory has no `build/` | the Phase 2 output is inspected | stderr contains the fixed hint line and stdout does not
+**语义要求**: Worktree creation SHALL announce a missing build directory | When Phase 2 creates a worktree that has no `build/` directory, it SHALL print one fixed-text hint line on stderr telling the agent that the first build may be slow and that it should run the build as a background task instead of polling with sleep. The hint SHALL NOT appear when a `build/` directory exists, the detection SHALL be read-only, and no execution behaviour SHALL change. | A worktree without a build directory gets the hint | Phase 2 created a worktree whose directory has no `build/` and the Phase 2 output is inspected | stderr contains the fixed hint line and stdout does not
 
 ## 范围
 

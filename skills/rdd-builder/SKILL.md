@@ -418,9 +418,21 @@ P0 approve 时由 `generate_full_proposal.py` 生成 change-local delta。契约
 **语义要求**: <requirement> | <body> | <scenario> | <WHEN> | <THEN>
 ```
 
-- 多条语义要求以 `;;` 分隔（**不用逗号** —— 逗号切分正是本 change 修掉的缺陷）；
-- **缺 `**语义要求**` ⇒ 生成器拒绝生成并指名缺什么**（绝不回退到 `acceptance-N` / `capability-N`
+- 多条语义要求以 `;;` 分隔（**不用逗号** —— 逗号切分正是本 change 修掉的缺陷），
+  **也可以写成多行**：每个 `**语义要求**:` 行一条（**必须列首**，无缩进、无列表前缀）—— 两种写法等价；
+- 每条（按 `|` 切）必须**恰好 5 段且 5 段均非空**；字段内**不得出现 `|`**（当前无转义机制）；
+- **作用域**：只认列首头行 —— 续行（非 `**语义要求**` 开头的后续行）不参与解析；
+  fenced code block 内的示例被忽略；`**delta**` 头行只读第一条；
+- **fail-loud**：段数 ≠ 5 / 字段为空 / 空头行 ⇒ 拒绝生成并指名「第 N 条（第 L 行）实际 M 段 / 字段 #k 为空 / 载体为空」；
+  **缺 `**语义要求**`（无头行）⇒ 保留 `缺少 **语义要求** 载体` 诊断**（绝不回退到 `acceptance-N` / `capability-N`
   需求名或 `- **WHEN** the change is applied` 这类恒真场景）。
+
+多行示例（等价写法）：
+
+```markdown
+**语义要求**: req-a | body-a | scenario-a | when-a | then-a
+**语义要求**: req-b | body-b | scenario-b | when-b | then-b
+```
 
 ### ② `**delta**: modified <capability>` ⇒ `## MODIFIED Requirements` + **按场景名保留**
 

@@ -50,3 +50,17 @@ _write_improvement() {
     [[ "$output" == *"added"* ]]
     [[ "$output" != *"缺少 **语义要求**"* ]]
 }
+
+@test "AC-2: malformed semantic carrier is refused and leaves no partial delta" {
+    {
+        printf -- '---\n优先级: P2\n状态: pending\n---\n\n## Why\nx\n\n## What Changes\nx\n\n'
+        printf -- '## Capabilities\nx\n\n## Impact\nx\n\n## Acceptance\n\n- [ ] AC-1 demo\n- [ ] AC-2 demo\n\n'
+        printf -- '**delta**: added malformed-cap\n'
+        printf -- '**语义要求**: req | body | scenario | WHEN x THEN y\n'
+    } > "$TEST_TMP/.rddf/improvements/malformed-demo.md"
+    run bash -c "cd '$TEST_TMP' && PROJECT_ROOT='$TEST_TMP' bash '$REPO_ROOT/skills/rdd-builder/scripts/phase0_approval.sh' malformed-demo --from-improvement malformed-demo --auto-approve"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"第 1 条"* ]]
+    [[ "$output" == *"4 段"* ]]
+    [ -z "$(find "$TEST_TMP/openspec/changes/malformed-demo/specs" -name 'spec.md' 2>/dev/null)" ]
+}

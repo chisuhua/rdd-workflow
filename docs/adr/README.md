@@ -95,6 +95,7 @@
 | [ADR-0066](ADR-0066-worktree-state-root-disposition.md) | ADR-0066: Worktree 形态下的 state 根处置 —— state-only 入口的三角色拆分与 change worktree 拒执行 | Accepted（2026-12-08）—— oracle 第 1 轮 REJECT 的 10 条全部闭合；critic **连续不可用**（`Model unavailable`），经用户明确批准「oracle 单审 + 内置自检」豁免后转 Accepted（见审稿记录）；2026-12-08 勘误见文末修订段 | 2026-12-08 |
 | [ADR-0067](ADR-0067-quick-mode-a-closeout.md) | ADR-0067: rdd-quick mode (a) 的归档收口语义 —— 归档侧入口、账实一致与半完成态 | Accepted（2026-12-09） | 2026-12-09 |
 | [ADR-0068](ADR-0068-gate-aggregator-single-source.md) | ADR-0068: 门控聚合层单一真源收敛 + 架构判据的验收边界 | 已采纳 | 2026-12-20 |
+| [ADR-0069](ADR-0069-spec-delta-carrier-parse-contract.md) | ADR-0069: spec-delta 语义要求载体解析契约 —— 多行收集、逐条 fail-loud 与体检面补齐 | 已采纳（2026-12-25；oracle 3 轮收敛至 APPROVE，metis 1 轮已采纳） | 2026-12-25 |
 <!-- ADR_INDEX_END -->
 
 ## 架构演进

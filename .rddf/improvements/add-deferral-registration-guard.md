@@ -35,7 +35,7 @@ rdd-workflow 里「本次不做 / 另案立项」是**高频**的合法收口方
 ## delta 载体（P0 生成输入）
 
 **delta**: added deferral-registration
-**语义要求**: Deferral statements SHALL carry a registration target | Every deferral statement in improvement or review documents (`另案` / `另立` / `另行立项` / `后续另案`) SHALL immediately name a registration target: `另案（已登记：<improvement-slug>）` or `另案（backlog：<topic>）`. `rddf doctor` SHALL report one warning naming the file and the line when a deferral carries no target, and SHALL stay silent for registered deferrals and for the recorded exemption list. | An unregistered deferral is reported | an improvement document contains a deferral statement without a registration target | `rddf doctor` runs | it reports one warning naming the file and the line
+**语义要求**: Deferral statements SHALL carry a registration target | Every deferral statement in improvement or review documents (`另案` / `另立` / `另行立项` / `后续另案`) SHALL immediately name a registration target: `另案（已登记：<improvement-slug>）` or `另案（backlog：<topic>）`. `rddf doctor` SHALL report one warning naming the file and the line when a deferral carries no target, and SHALL stay silent for registered deferrals and for the recorded exemption list. | An unregistered deferral is reported | an improvement document contains a deferral statement without a registration target and `rddf doctor` runs | it reports one warning naming the file and the line
 
 ## 范围
 

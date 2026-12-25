@@ -45,6 +45,9 @@ role:
 
 > 📖 **术语澄清**: 本 skill 管理的是 **improvement**(改进提案,`.rddf/improvements/<name>.md` 5 段草稿)和 `improvement-suggestions.md` / `improvement-approved.md` 两个索引文件;**不创建 openspec proposal**。openspec proposal 由 rdd-builder P0 创建。详见 [AGENTS.md 关键术语对照表](../../AGENTS.md)。
 
+> **spec-delta 载体指针**：改 improvement 若要 spec delta ⇒ 须带 `**delta**` + `**语义要求**` 两个粗体头行
+> （improvement 创建归 `add-improve`；格式与 5 段约束见 `skills/rdd-builder/SKILL.md` 的 D3 spec-delta 契约）。
+
 
 ## deferral 登记约定（收口时必读）
 

@@ -21,3 +21,18 @@ def test_skill_documents_delta_contract() -> None:
 def test_skill_documents_delta_target_directory() -> None:
     text = _SKILL.read_text(encoding="utf-8")
     assert "specs/<capability>/" in text, "缺 delta 落点目录语义（design D-3）"
+
+
+def test_skill_documents_multiline_semantic_carrier() -> None:
+    """ADR-0069：多行重复头行写法 + 恰好 5 段且非空 + 围栏作用域。"""
+    text = _SKILL.read_text(encoding="utf-8")
+    assert "多行" in text and "必须列首" in text
+    assert "恰好 5 段且 5 段均非空" in text
+    assert "不得出现 `|`" in text
+
+
+def test_add_improve_and_planner_document_delta_carrier_pointer() -> None:
+    add = (_ROOT / "skills" / "add-improve" / "SKILL.md").read_text(encoding="utf-8")
+    assert "**delta**" in add and "**语义要求**" in add
+    planner = (_ROOT / "skills" / "rdd-planner" / "SKILL.md").read_text(encoding="utf-8")
+    assert "**delta**" in planner and "**语义要求**" in planner
