@@ -170,7 +170,15 @@ setup() {
 # change wires archive_alignment_gate + D7 0-AC exemption audit into
 # archive_gate_check (call site before FORCE early-return). Gate decision
 # logic for rdd-quick is untouched; rdd-quick never calls this library directly.
-LOCKED_ARCHIVE_SH="35f8090e4f9fc0334a5518c2aeeb3e42021c3d6cc044a26ccf1a7de94c76debd"
+# Note (2026-12-25, archive-gate-bypass-audit + P3 debt gate): LOCKED_ARCHIVE_SH
+# recaptured. The change (a) makes the archive gate's bypasses non-silent —
+# SKIP_CHANGE_ALIGNMENT_GATE / SKIP_AC_VERIFICATION / SKIP_REVIEW_DEBT now need a
+# reason and write a bypass-audit row — and (b) adds the P3 review-debt gate
+# (registered-debt check over the committed delta). Gate decision logic for
+# rdd-quick is untouched: rdd-quick never calls this library directly, and its
+# mode (a) equivalent passes the reason + the `quick-mode-a` scope so the
+# doctor does not count it as a user bypass.
+LOCKED_ARCHIVE_SH="e098775257348d49256d51696c08edb6edf5d064179f6fa3191c4f7c587a2c50"
 # Note (2026-11-18, fix-path-anchoring-residue): recaptured (10th time). The only
 # change to _lib/archive.sh is the SKIP_RDD_VERIFIER bypass audit: it now pins
 # RDDF_PROJECT_ROOT to the canonical project root (${state_root:-$tasks_root})

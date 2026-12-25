@@ -22,7 +22,7 @@ teardown() {
 }
 
 @test "alignment-gate: missing design.md is a skipped warning (default) + 引用为空（分列）" {
-  SKIP_AC_VERIFICATION=yes run bash -c \
+  SKIP_AC_VERIFICATION=yes RDDF_AC_VERIFY_BYPASS_REASON='test: AC 由 cache 覆盖' run bash -c \
     "source '$REPO_ROOT/_lib/archive.sh' && archive_gate_check ch-x '$TEST_TMP'"
   [ "$status" -eq 0 ]
   [[ "$output" == *"引用为空"* ]]
@@ -31,7 +31,7 @@ teardown() {
 }
 
 @test "alignment-gate: missing design.md blocks under STRICT_CHANGE_GATE=yes" {
-  STRICT_CHANGE_GATE=yes SKIP_AC_VERIFICATION=yes run bash -c \
+  STRICT_CHANGE_GATE=yes SKIP_AC_VERIFICATION=yes RDDF_AC_VERIFY_BYPASS_REASON='test: AC 由 cache 覆盖' run bash -c \
     "source '$REPO_ROOT/_lib/archive.sh' && archive_gate_check ch-x '$TEST_TMP'"
   [ "$status" -eq 1 ]
 }
@@ -90,7 +90,7 @@ _seed_zero_ac_cache() {
   mkdir -p openspec/changes/wt-change
   printf 'clean design, no refs\n' > openspec/changes/wt-change/design.md
   echo "- [x] task" > openspec/changes/wt-change/tasks.md
-  SKIP_AC_VERIFICATION=yes run bash -c \
+  SKIP_AC_VERIFICATION=yes RDDF_AC_VERIFY_BYPASS_REASON='test: AC 由 cache 覆盖' run bash -c \
     "source '$REPO_ROOT/_lib/archive.sh' && archive_gate_check wt-change '$TEST_TMP'"
   [ "$status" -eq 0 ]
   [[ "$output" == *"missing_verification: ADR-0001"* ]]

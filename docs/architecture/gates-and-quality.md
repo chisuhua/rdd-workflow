@@ -30,12 +30,13 @@ The retired register-only layer is replaced by the **aggregator reachability gua
 live aggregator must either have a production call point or be listed with a reason in
 `.rddf/config/gate-check-exemptions.txt`.
 
-### The archive has TWO gates — do not confuse them
+### The archive has THREE gates — do not confuse them
 
 | Gate | What it decides | Where |
 |------|-----------------|-------|
 | **Trunk gate** (`archive_premerge_check`) | is the implementation branch **already merged into the default branch**? | `_lib/archive.sh` (the `openspec_tracked=false` branch, **before** `openspec archive`) |
 | **AC archive gate** (`archive_gate_check`) | is the verdict cache fresh and complete? | `_lib/archive.sh` (the AC-verification block) |
+| **Debt-registration gate** (`archive_gate_check` → `archive_debt_gate`) | are the TODO markers in this change's **committed** delta registered? | `_lib/archive.sh` → `_lib/cli/archive_debt_gate_cmd.py` |
 
 **The archive never merges for you.** `git.openspec_tracked=false` skips `git merge` (per the
 `complete-project-yaml-config-gaps` spec's `archive-openspec-tracked-skip-git` requirement) — but an
@@ -49,6 +50,44 @@ decide → allow with a warning. The three return states are consumed separately
 
 Explicit opt-in: `ARCHIVE_ALLOW_UNMERGED=yes` + `RDDF_ARCHIVE_UNMERGED_REASON` (audited; it must not be
 combined with `FORCE_BRANCH_DELETE=yes` — that combination deletes the code).
+
+### Archive-gate bypasses are never silent (2026-12-25)
+
+Every bypass of the archive gate needs a **reason** and leaves an **audit row**
+(`.rddf/state/.bypass-audit.jsonl`, aggregated by `rddf doctor --category bypass-audit`):
+
+| Env var | Reason env var | Gate it skips |
+|---------|-----------------|---------------|
+| `SKIP_CHANGE_ALIGNMENT_GATE=yes` | `RDDF_ALIGNMENT_BYPASS_REASON` | the change-alignment gate (ADR-0068 D2) |
+| `SKIP_AC_VERIFICATION=yes` | `RDDF_AC_VERIFY_BYPASS_REASON` | the AC-verification block |
+| `SKIP_REVIEW_DEBT=yes` | `SKIP_REVIEW_DEBT_REASON` | the debt-registration gate (ADR-0014 D7) |
+
+A missing reason **fails closed** — a bypass that nobody can explain is not a bypass, it is an accident.
+`SKIP_VERIFIER_CONTRACT=yes` still behaves the old way (no reason, no audit row) — **not** changed by this
+round; it is the remaining known silent bypass.
+
+rdd-quick mode (a) skips the AC gate because its **own** P3 verdict already satisfies it (ADR-0067 D9) —
+that is an *equivalent*, not a user bypass: it passes a reason and the scope `quick-mode-a`, and the
+doctor's bypass-audit statistic excludes equivalent scopes from the user's bypass budget (the rows stay
+in the log, so the skip is still traceable).
+
+### The debt-registration gate (ADR-0014 decision 7)
+
+The P2.5 review-debt gate scans the **uncommitted** working-tree diff (after the aggregate commit the
+diff is empty — that is why it must run before it). The archive is the final promise point, so a second,
+different check runs there:
+
+| | P2.5 gate | P3 archive gate |
+|---|---|---|
+| scans | uncommitted working-tree diff | **committed** delta (merge-base → `openspec/<change>` tip) |
+| decides | which markers this change **introduced** | whether those markers are **registered** |
+| receipt rule | `review_debt_checker.find_persisted_receipt` | same function (single source) |
+
+The P3 gate judges “registered”, **not** “cleaned” — cleaning is the human's decision; the gate only
+guarantees that debt cannot disappear silently. When the delta cannot be scoped (no implementation branch,
+unresolvable merge-base) it prints a **visible skip notice** and allows: neither a silent pass nor an
+unfounded refusal.
+
 
 Bypass paths that this gate does **not** cover: `phase0_approval.sh`'s rdd-quick direct-archive path,
 and a manual `openspec archive`. The lightweight inline path (`phase3_archive.sh`) is no longer a

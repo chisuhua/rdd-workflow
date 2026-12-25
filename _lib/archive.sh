@@ -779,6 +779,71 @@ archive_alignment_gate() {
   python3 "$pkg_root/_lib/cli/archive_alignment_cmd.py" "$tasks_root" "$change_name"
 }
 
+# _audit_bypass <env_var> <reason> <change> <scope> [root]
+#   写旁路审计（.rddf/state/.bypass-audit.jsonl）。
+#
+#   审计落在**被归档的仓**（与其它旁路记录同一处），不是调用者的 cwd ——
+#   `rdd doctor --category bypass-audit` 只数 <project root>/.rddf/state/ 下的
+#   记录，写到别处的审计等于没人读。
+#   reason 为空 ⇒ 记 "no reason given"（旁路仍然可见，不静默）。
+_audit_bypass() {
+  local env_var="${1:-}" reason="${2:-}" change="${3:-}" scope="${4:-archive-gate}" root="${5:-}"
+  [ -z "$env_var" ] && return 0
+  [ -z "$reason" ] && reason="no reason given"
+  [ -f "$_LIB_DIR/bypass_audit.sh" ] || return 0
+  # shellcheck source=/dev/null
+  source "$_LIB_DIR/bypass_audit.sh"
+  local audit_root
+  audit_root=$(cd "$root" 2>/dev/null && main_repo_root 2>/dev/null || echo "")
+  [ -z "$audit_root" ] && audit_root="${root:-$PWD}"
+  RDDF_PROJECT_ROOT="$audit_root" \
+    audit_bypass_log "$env_var" "$reason" "$change" "$scope" || true
+}
+
+# archive_debt_gate <tasks_root> <change_name>
+#   P3 归档门（ADR-0014 的归档落点）：判**本 change 引入的债务是否已登记**。
+#
+#   与 P2.5 门（phase2_5_review.sh）分工：P2.5 扫未提交的工作区 diff（找新增
+#   标记），P3 扫**已提交**的 delta（base..branch_tip）并判回执是否存在 ——
+#   **不要求债务已清理**（清理是人的决定，门只保证债务不无声消失）。
+#
+#   退出码：0 = 允许（无债务 / 已登记 / 无法界定 delta ⇒ 可见的跳过说明）；
+#           1 = 阻断（发现未登记的债务标记）。
+archive_debt_gate() {
+  local tasks_root="${1:-}" change_name="${2:-}"
+  [[ -z "$change_name" ]] && return 0
+
+  local branch_tip=""
+  branch_tip=$(git -C "$tasks_root" rev-parse --verify --quiet "openspec/$change_name" 2>/dev/null || echo "")
+  if [ -z "$branch_tip" ]; then
+    echo "ℹ️  archive_gate: 未找到实现分支 'openspec/$change_name' ⇒ review-debt 债务登记检查未执行"
+    return 0
+  fi
+
+  local default_branch
+  default_branch=$(cd "$tasks_root" 2>/dev/null && find_default_branch 2>/dev/null || true)
+  # 默认分支解析成实现分支本身（仓库没有 main/master 等可探测分支时的兜底）
+  # ⇒ merge-base 就是分支 tip，delta 恒为空 ⇒ 那不是「没有债务」，是「判不了」。
+  if [ "$default_branch" = "openspec/$change_name" ]; then
+    echo "ℹ️  archive_gate: 默认分支解析为实现分支 'openspec/$change_name' ⇒ 无法界定提交 delta，review-debt 债务登记检查未执行"
+    return 0
+  fi
+  local base=""
+  if [ -n "$default_branch" ]; then
+    base=$(git -C "$tasks_root" merge-base "$branch_tip" "$default_branch" 2>/dev/null || echo "")
+  fi
+  if [ -z "$base" ]; then
+    echo "ℹ️  archive_gate: 无法界定 'openspec/$change_name' 相对 '${default_branch:-默认分支}' 的提交 delta ⇒ review-debt 债务登记检查未执行"
+    return 0
+  fi
+
+  local pkg_root state_root
+  pkg_root="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." 2>/dev/null && pwd)"
+  state_root=$(cd "$tasks_root" 2>/dev/null && main_repo_root 2>/dev/null || echo "$tasks_root")
+  python3 "$pkg_root/_lib/cli/archive_debt_gate_cmd.py" \
+    "$state_root" "$tasks_root" "$change_name" "$branch_tip" "$base"
+}
+
 archive_gate_check() {
   local change_name="${1:-}"
   local tasks_root="${2:-}"
@@ -794,6 +859,34 @@ archive_gate_check() {
   # Python helper via `authoritative_root(tasks_root, change_name)`.
   if [ "${SKIP_CHANGE_ALIGNMENT_GATE:-no}" != "yes" ]; then
     if ! archive_alignment_gate "$tasks_root" "$change_name"; then
+      return 1
+    fi
+  else
+    # 旁路不再是静默跳过：必须给理由 + 写 bypass 审计（此前两者都没有 ⇒
+    # 对齐门可以被无声关掉，且事后查不到）。
+    if [ -z "${RDDF_ALIGNMENT_BYPASS_REASON:-}" ]; then
+      echo "❌ archive_gate_check: SKIP_CHANGE_ALIGNMENT_GATE=yes 需要 RDDF_ALIGNMENT_BYPASS_REASON（无理由不放行）"
+      return 1
+    fi
+    _audit_bypass "SKIP_CHANGE_ALIGNMENT_GATE" "$RDDF_ALIGNMENT_BYPASS_REASON" \
+      "$change_name" "${RDDF_BYPASS_SCOPE:-archive-gate}" "$tasks_root"
+    echo "⏭️  archive_gate_check: change-alignment 门已显式放行（reason: $RDDF_ALIGNMENT_BYPASS_REASON）"
+  fi
+
+  # P3 债务登记门（ADR-0014 的归档落点）：判「债务**已登记**」，不判「债务已清理」
+  # —— 清理是人的决定，门只保证债务不会无声消失。
+  # 放在 FORCE_ARCHIVE_INCOMPLETE 早退**之前**：后者放行的是「任务未完成」，
+  # 不是「内容未检查」。
+  if [ "${SKIP_REVIEW_DEBT:-no}" = "yes" ]; then
+    if [ -z "${SKIP_REVIEW_DEBT_REASON:-}" ]; then
+      echo "❌ archive_gate_check: SKIP_REVIEW_DEBT=yes 需要 SKIP_REVIEW_DEBT_REASON（无理由不放行）"
+      return 1
+    fi
+    _audit_bypass "SKIP_REVIEW_DEBT" "$SKIP_REVIEW_DEBT_REASON" \
+      "$change_name" "${RDDF_BYPASS_SCOPE:-archive-gate}" "$tasks_root"
+    echo "⏭️  archive_gate_check: review-debt 债务登记门已显式放行（reason: $SKIP_REVIEW_DEBT_REASON）"
+  else
+    if ! archive_debt_gate "$tasks_root" "$change_name"; then
       return 1
     fi
   fi
@@ -1107,6 +1200,16 @@ except Exception:
         fi
       fi
     fi
+  else
+    # AC 门旁路不再是静默跳过：必须给理由 + 写 bypass 审计（此前两者都没有
+    # ⇒ AC 门可以被无声关掉，且事后查不到）。
+    if [ -z "${RDDF_AC_VERIFY_BYPASS_REASON:-}" ]; then
+      echo "❌ archive_gate_check: SKIP_AC_VERIFICATION=yes 需要 RDDF_AC_VERIFY_BYPASS_REASON（无理由不放行）"
+      return 1
+    fi
+    _audit_bypass "SKIP_AC_VERIFICATION" "$RDDF_AC_VERIFY_BYPASS_REASON" \
+      "$change_name" "${RDDF_BYPASS_SCOPE:-archive-gate}" "$tasks_root"
+    echo "⏭️  archive_gate_check: AC 验证门已显式放行（reason: $RDDF_AC_VERIFY_BYPASS_REASON）"
   fi
   return 0
 }

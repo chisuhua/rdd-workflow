@@ -49,6 +49,15 @@ SPECIFIC_THRESH: dict[str, int] = {
 DEFAULT_THRESH = 10
 CRITICAL_MULTIPLIER = 2
 
+#: Scopes that are documented **equivalents**, not user bypasses.
+#:
+#: ``quick-mode-a`` = rdd-quick mode (a) satisfies the archive gate's AC
+#: check with its own P3 verdict (ADR-0067 D9) — the AC gate is skipped
+#: because an equivalent already ran, not because somebody bypassed it.
+#: Counting it against the user's bypass budget would be a false alarm, so
+#: those rows stay in the audit log (traceable) but are not counted here.
+EQUIVALENT_SCOPES = frozenset({"quick-mode-a"})
+
 
 def _load_events(audit_file: Path) -> list[dict]:
     """Read all JSONL events, silently skipping malformed lines."""
@@ -67,10 +76,16 @@ def _load_events(audit_file: Path) -> list[dict]:
 
 
 def _monthly_counts(events: list[dict]) -> dict[str, int]:
-    """Count current-month events by env_var (UTC)."""
+    """Count current-month events by env_var (UTC).
+
+    Events whose scope is a documented equivalent (ADR-0067 D9 mode (a)) are
+    excluded: they are not user bypasses.
+    """
     month = datetime.now(timezone.utc).strftime("%Y-%m")
     counts: dict[str, int] = defaultdict(int)
     for e in events:
+        if e.get("scope") in EQUIVALENT_SCOPES:
+            continue
         ts = e.get("ts", "")
         if ts.startswith(month):
             counts[e.get("env_var", "unknown")] += 1

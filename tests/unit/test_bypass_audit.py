@@ -155,10 +155,49 @@ def test_bypass_audit_check_under_threshold_returns_empty(tmp_project_root: Path
     assert findings == []
 
 
+def test_quick_path_declares_its_equivalent_scope() -> None:
+    """Drift guard: the quick path's scope must match the doctor's exclusion list.
+
+    ``_lib/quick_closeout.sh`` skips the archive gate's AC check because
+    rdd-quick's own P3 verdict already satisfies it (ADR-0067 D9). That skip
+    must carry a reason (the gate now fails closed without one) and the scope
+    the doctor excludes from the user-bypass budget.
+    """
+    repo_root = Path(__file__).resolve().parents[2]
+    quick = (repo_root / "_lib" / "quick_closeout.sh").read_text(encoding="utf-8")
+
+    assert "RDDF_AC_VERIFY_BYPASS_REASON=" in quick, (
+        "the quick path must give a reason for skipping the AC gate"
+    )
+    assert "RDDF_BYPASS_SCOPE=quick-mode-a" in quick
+    assert "quick-mode-a" in bypass_audit_check.EQUIVALENT_SCOPES
+
+
 def test_bypass_audit_check_no_audit_file_returns_empty(tmp_project_root: Path) -> None:
     """Missing audit file should emit no findings (no false positives)."""
     findings = bypass_audit_check.run(tmp_project_root)
     assert findings == []
+
+
+def test_bypass_audit_check_ignores_equivalent_scopes(tmp_project_root: Path) -> None:
+    """Documented equivalents (ADR-0067 D9 mode (a)) are not user bypasses.
+
+    They stay in the audit log (traceable) but must not consume the user's
+    bypass budget — otherwise every rdd-quick archive would raise a false
+    alarm.
+    """
+    for i in range(11):  # 11 > 2x3 → would be CRITICAL if counted
+        append_bypass_log(
+            tmp_project_root, "SKIP_AC_VERIFICATION", f"r{i}", "ch-x", "quick-mode-a"
+        )
+
+    findings = bypass_audit_check.run(tmp_project_root)
+    assert findings == []
+
+    # The rows are still on disk (traceable), just not counted.
+    audit_file = tmp_project_root / ".rddf" / "state" / ".bypass-audit.jsonl"
+    assert len(audit_file.read_text(encoding="utf-8").strip().splitlines()) == 11
+
 
 
 def test_bypass_audit_check_skips_malformed_lines(tmp_project_root: Path) -> None:

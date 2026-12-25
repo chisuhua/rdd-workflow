@@ -22,10 +22,11 @@ from __future__ import annotations
 
 import os
 import re
+import subprocess
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 
 
 # All 18 language file extensions per ADR-0027 scope
@@ -63,6 +64,9 @@ _SKIP_PATH_PREFIXES: tuple[str, ...] = ("tests/",)
 _VOCABULARY_FILES: dict[str, str] = {
     "_lib/review_debt_checker.py": "defines _TODO_PATTERN",
     "_lib/hook_whitelist.py": "parses ticket references (TODO(<ticket>))",
+    "_lib/cli/archive_debt_gate_cmd.py": (
+        "describes the debt-marker vocabulary it scans for (P3 archive gate)"
+    ),
     "skills/rdd-doctor/scripts/checks/review_debt_check.py": "this check itself",
     "skills/roadmap/scripts/objective_add.sh": "objective template emits TODO placeholders",
     "skills/add-improve/scripts/detect_cross_repo_impact.py": "template emits <!-- TODO: 由人类填写 -->",
@@ -242,6 +246,154 @@ def debt_candidates(debt_root: "str | Path", change_name: str) -> List[Path]:
     ]
 
 
+def find_persisted_receipt(
+    debt_root: "str | Path",
+    change_name: str,
+    after: datetime,
+) -> Optional[Path]:
+    """The debt receipt of ``change_name`` written **after** ``after`` — or None.
+
+    Single source of the receipt rule (the three candidate paths + the
+    "written after the implementation window" freshness rule). Both the P2.5
+    gate (``check_review_debt_recorded``) and the P3 archive gate call it, so
+    the two cannot drift on *what counts as registered*.
+
+    Raises OSError when a candidate exists but cannot be read (the caller
+    turns that into a fail-closed verdict — never a silent pass).
+    """
+    for debt in debt_candidates(debt_root, change_name):
+        try:
+            if not debt.is_file():
+                continue
+            mtime = datetime.fromtimestamp(debt.stat().st_mtime, tz=timezone.utc)
+        except (OSError, IOError, PermissionError) as e:
+            raise OSError(f"cannot read debt file {debt}: {e!r}") from e
+        if mtime > after:
+            return debt
+    return None
+
+
+def _git(repo_root: "str | Path", args: List[str], timeout: int = 30) -> Optional[str]:
+    """Run a git command in ``repo_root``; None when git cannot answer."""
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(repo_root), *args],
+            capture_output=True, text=True, timeout=timeout,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if result.returncode != 0:
+        return None
+    return result.stdout
+
+
+def committed_delta_files(
+    repo_root: "str | Path",
+    base: str,
+    tip: str,
+) -> Optional[List[str]]:
+    """Files changed between ``base`` and ``tip`` — **committed** content only.
+
+    Returns None when git cannot answer (not a repo / bad ref) so the caller
+    reports "scope not established" instead of scanning the whole tree (an
+    unscoped scan charges other people's TODOs to this change).
+    """
+    out = _git(repo_root, ["diff", "--name-only", f"{base}..{tip}"])
+    if out is None:
+        return None
+    return [line.strip() for line in out.splitlines() if line.strip()]
+
+
+def commit_time(repo_root: "str | Path", rev: str) -> Optional[datetime]:
+    """Committer time of ``rev`` as an aware UTC datetime (None when unknown)."""
+    out = _git(repo_root, ["show", "-s", "--format=%ct", rev])
+    if out is None:
+        return None
+    raw = out.strip()
+    if not raw.isdigit():
+        return None
+    return datetime.fromtimestamp(int(raw), tz=timezone.utc)
+
+
+@dataclass
+class DeltaScan:
+    """Outcome of scanning a **committed** delta (``base..tip``) for debt markers.
+
+    Fields:
+      markers: (relative_path, line_no) tuples of un-exempted debt markers.
+      exempted_count: markers exempted by the shared policy.
+      exemption_sources: sorted distinct sources that exempted markers.
+      files_scanned: number of files actually read.
+      scope_established: False when the delta could not be scoped (git could
+        not answer) — the caller MUST NOT read that as "no debt".
+    """
+
+    markers: List[tuple] = None  # type: ignore[assignment]
+    exempted_count: int = 0
+    exemption_sources: tuple = ()
+    files_scanned: int = 0
+    scope_established: bool = True
+
+    def __post_init__(self) -> None:
+        if self.markers is None:
+            self.markers = []
+
+
+def scan_committed_delta(
+    repo_root: "str | Path",
+    base: str,
+    tip: str,
+    exemptions: Optional[set] = None,
+) -> DeltaScan:
+    """Scan the committed delta (``base..tip``) for debt markers.
+
+    Content is read **at** ``tip`` (``git show``), so the result does not
+    depend on the working tree state (the P3 archive gate runs after the
+    aggregate commit, where ``git diff`` against a ref is empty).
+
+    The marker judgement reuses :func:`classify_marker` — the same vocabulary
+    and exemption policy the P2.5 gate and rdd-doctor use.
+    """
+    root = Path(repo_root)
+    names = committed_delta_files(root, base, tip)
+    if names is None:
+        return DeltaScan(scope_established=False)
+    if exemptions is None:
+        exemptions = effective_exemptions(root)
+
+    markers: List[tuple] = []
+    exempted_count = 0
+    sources: set = set()
+    files_scanned = 0
+    for rel in names:
+        rel_path = Path(rel)
+        if rel_path.parts and rel_path.parts[0] in _SKIP_TOP_DIRS:
+            continue
+        if rel_path.suffix not in SUPPORTED_LANG_EXTENSIONS:
+            continue
+        content = _git(root, ["show", f"{tip}:{rel}"])
+        if content is None:
+            continue
+        files_scanned += 1
+        for line_no, line in enumerate(content.splitlines(), start=1):
+            if not _TODO_PATTERN.search(line):
+                continue
+            verdict = classify_marker(line, rel, exemptions)
+            if verdict == "debt":
+                markers.append((rel, line_no))
+            else:
+                exempted_count += 1
+                sources.add(verdict.split(":", 1)[1])
+
+    return DeltaScan(
+        markers=markers,
+        exempted_count=exempted_count,
+        exemption_sources=tuple(sorted(sources)),
+        files_scanned=files_scanned,
+        scope_established=True,
+    )
+
+
 @dataclass
 class ReviewDebtVerdict:
     """Outcome of ``check_review_debt_recorded``.
@@ -372,20 +524,14 @@ def check_review_debt_recorded(
     scope_note = "" if diff_scoped else "未做 diff，可能计入他人债务；"
 
     # Check for debt receipt (new path + legacy dual-read, single source).
-    persisted = False
-    for debt in debt_candidates(debt_path, change_name):
-        try:
-            if not debt.is_file():
-                continue
-            mtime = datetime.fromtimestamp(debt.stat().st_mtime, tz=timezone.utc)
-            if mtime > execute_finished_at:
-                persisted = True
-                break
-        except (OSError, IOError, PermissionError) as e:
-            return ReviewDebtVerdict(
-                persisted=False,
-                reason=f"cannot read debt file {debt}: {e!r}",
-            )
+    try:
+        receipt = find_persisted_receipt(debt_path, change_name, execute_finished_at)
+    except (OSError, IOError, PermissionError) as e:
+        return ReviewDebtVerdict(
+            persisted=False,
+            reason=str(e),
+        )
+    persisted = receipt is not None
 
     if persisted:
         reason = f"debt file found for {change_name} (mtime after execute_finished_at)"

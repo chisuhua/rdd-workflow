@@ -121,7 +121,8 @@ EOF
 EOF
 
     source "$REPO_ROOT/_lib/archive.sh"
-    SKIP_AC_VERIFICATION=yes STRICT_AC_GATE=yes \
+    SKIP_AC_VERIFICATION=yes RDDF_AC_VERIFY_BYPASS_REASON='test: bypass AC step' \
+        STRICT_AC_GATE=yes \
         run archive_gate_check test-change "$TEST_TMP"
 
     [ "$status" -eq 0 ]
@@ -146,5 +147,8 @@ EOF
 
     # Cached fail + STRICT_AC_GATE → archive blocked
     [ "$status" -eq 1 ]
-    [[ "$output" == *"AC verification failed"* ]]
+    # 门现在更早地拒绝：verifier-contract 子门先看到「cache has failed AC」就
+    # fail closed，AC 段的 STRICT_AC_GATE 分支根本没跑到。两种形态都是「拒绝」，
+    # 只是消息不同 —— 断言两者之一，避免顺序漂移把测试打红。
+    [[ "$output" == *"cache has failed AC"* || "$output" == *"AC verification failed"* ]]
 }

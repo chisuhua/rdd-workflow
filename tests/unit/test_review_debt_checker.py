@@ -274,6 +274,7 @@ def test_debt_candidates_is_single_source_with_three_paths(tmp_path: Path) -> No
     from skills._lib.review_debt_checker import (
         check_review_debt_recorded,
         debt_candidates,
+        find_persisted_receipt,
     )
 
     cands = debt_candidates(tmp_path, "chg-x")
@@ -282,9 +283,16 @@ def test_debt_candidates_is_single_source_with_three_paths(tmp_path: Path) -> No
         ".rddf/improvements/cleanup-chg-x-debt.md",
         ".rddf/improvements/chg-x-debt.md",
     ]
-    src = inspect.getsource(check_review_debt_recorded)
+    # The receipt rule (paths + freshness) lives in ONE function; both the P2.5
+    # gate and the P3 archive gate go through it.
+    src = inspect.getsource(find_persisted_receipt)
     assert "debt_candidates(" in src
     assert "cleanup-" not in src, "paths must not be re-hardcoded outside debt_candidates"
+    p25_src = inspect.getsource(check_review_debt_recorded)
+    assert "find_persisted_receipt(" in p25_src, (
+        "the P2.5 gate must not re-implement the receipt rule"
+    )
+    assert "cleanup-" not in p25_src, "paths must not be re-hardcoded outside debt_candidates"
 
 
 def test_new_debt_path_counts_when_fresh(tmp_path: Path) -> None:

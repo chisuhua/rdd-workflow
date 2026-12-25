@@ -481,14 +481,37 @@ P2 建 worktree **之前**必须过这三关（前两关由 `phase2_execute.sh` 
 ⇒ 检查**只报不自动做**：不自动 commit、不自动 merge（自动化同步的风险高，见该 change 的
 Out of Scope）。看到提示 ⇒ 先在主仓 commit 授权类产物，再重跑 P2。
 
-## P3 归档门（per ADR-0061 / ADR-0035）
+## P3 归档门（per ADR-0061 / ADR-0035 / ADR-0014 决策 7）
 
-P3 有**两道不同的门**，别混用：
+P3 有**三道不同的门**，别混用：
 
 | 门 | 判什么 | 位置 |
 |---|---|---|
 | **合入门**（`archive_premerge_check`） | 实现分支**是否已进默认分支** | `_lib/archive.sh`（false 分支，`openspec archive` 之前） |
 | **AC 归档门**（`archive_gate_check`） | verdict cache 是否新鲜且完整 | `_lib/archive.sh`（AC 验证段） |
+| **债务登记门**（`archive_gate_check` → `archive_debt_gate`） | 本 change 的**已提交** delta 里的 TODO 标记**是否已登记** | `_lib/archive.sh` → `_lib/cli/archive_debt_gate_cmd.py` |
+
+**债务登记门**（ADR-0014 决策 7，2026-12-25）与 P2.5 门**分工不同，不是重复**：
+
+- P2.5 扫**未提交**的工作区 diff ⇒ 找出本 change 新引入的标记（提交后 diff 即为空，故必须在此）；
+- P3 扫**已提交**的 delta（merge-base → `openspec/<change>` 分支 tip）⇒ 判回执
+  `.rddf/reviews/debt/<change>.md` 是否存在且写在**本次实现窗口内**（窗口起点 = 分支点提交时间）。
+
+P3 判的是「债务**已登记**」，**不是**「债务已清理」—— 清理是人的决定，门只保证债务不无声消失。
+无法界定 delta（无实现分支 / merge-base 不可解）⇒ 打印可见的跳过说明并放行（既不静默通过，
+也不无依据阻断）。旁路与 P2.5 同形：`SKIP_REVIEW_DEBT=yes` **且** `SKIP_REVIEW_DEBT_REASON='...'`
+（缺一仍阻断；放行写 bypass 审计）。
+
+**归档门旁路不再静默**（2026-12-25）：下列变量都必须给理由，缺一 fail closed；给了理由就写进
+bypass 审计（`.rddf/state/.bypass-audit.jsonl`，`rddf doctor --category bypass-audit` 统计）：
+
+| 变量 | 理由变量 | 跳过的门 |
+|---|---|---|
+| `SKIP_CHANGE_ALIGNMENT_GATE=yes` | `RDDF_ALIGNMENT_BYPASS_REASON` | change-alignment 门（ADR-0068 D2） |
+| `SKIP_AC_VERIFICATION=yes` | `RDDF_AC_VERIFY_BYPASS_REASON` | AC 验证段（verdict cache 判定） |
+| `SKIP_REVIEW_DEBT=yes` | `SKIP_REVIEW_DEBT_REASON` | 债务登记门 |
+
+（`SKIP_VERIFIER_CONTRACT=yes` 仍是旧行为：**不**要求理由、**不**写审计 —— 本次未改，见 backlog。）
 
 **归档不代劳合并**：`git.openspec_tracked=false` 时，归档**不执行** `git merge`（守
 `complete-project-yaml-config-gaps` 的 `archive-openspec-tracked-skip-git` Requirement）

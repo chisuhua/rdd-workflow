@@ -310,10 +310,17 @@ _quick_closeout_run() {
         # 这不是「继承逃生阀」（AC-19 管的是 SKIP_POST_ARCHIVE_CLEANUP 之类会跳过
         # **步骤**的变量），而是 ADR-0067 Decision 9 要求的 mode (a) 等价物。
         # 二次归档守卫（:736-752）与 tasks 门不受这两个变量影响，仍然生效。
+        #
+        # ② 的旁路不再是静默的：必须给理由（缺一 ⇒ 门 fail closed），理由与
+        # scope 一起写进 bypass 审计。scope=quick-mode-a 让 doctor 的
+        # bypass-audit 统计把它排除在**用户旁路**额度之外（等价物不是旁路）。
         if ! _qc_skip_step "$root" "$change" gate; then
             if declare -f archive_gate_check >/dev/null 2>&1; then
                 ( cd "$root" \
-                  && SKIP_VERIFIER_CONTRACT=yes SKIP_AC_VERIFICATION=yes \
+                  && SKIP_VERIFIER_CONTRACT=yes \
+                     SKIP_AC_VERIFICATION=yes \
+                     RDDF_AC_VERIFY_BYPASS_REASON="rdd-quick mode (a) 等价物：AC 由 rdd-quick P3 verdict 满足（ADR-0067 D9）" \
+                     RDDF_BYPASS_SCOPE=quick-mode-a \
                      archive_gate_check "$change" "$root" ) || return 2
             fi
         fi
