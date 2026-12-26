@@ -11,5 +11,5 @@ When Phase 2 creates a worktree that has no `build/` directory, it SHALL print o
 
 #### Scenario: A worktree without a build directory gets the hint
 
-- **WHEN** Phase 2 created a worktree whose directory has no `build/`
-- **THEN** the Phase 2 output is inspected
+- **WHEN** Phase 2 created a worktree whose directory has no `build/` and the Phase 2 output is inspected
+- **THEN** stderr contains the fixed hint line and stdout does not

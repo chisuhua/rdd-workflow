@@ -334,6 +334,7 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [fix-live-spec-deferral-registration-then](improvements/fix-live-spec-deferral-registration-then.md) | P2 | 2026-12-27 | 已实施 |
 | [fix-proposal-why-length-warning](improvements/fix-proposal-why-length-warning.md) | P2 | 2026-12-26 | 已实施 |
 | [fix-delta-carrier-semantic-parse](improvements/fix-delta-carrier-semantic-parse.md) | P1 | 2026-12-26 | 已实施 |
 | [fix-deferral-census-project-scope](improvements/fix-deferral-census-project-scope.md) | P1 | 2026-12-26 | 已实施 |

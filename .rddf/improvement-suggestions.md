@@ -9,7 +9,6 @@
 
 | 提案 | 优先级 | 来源 | 添加时间 | 状态 |
 |------|--------|------|----------|------|
-| [fix-live-spec-deferral-registration-then](improvements/fix-live-spec-deferral-registration-then.md) | P2 | 母稿 `fix-live-spec-truncated-then-residue` 按 capability 拆出（ADR-0069 截断 THEN 残留） | 2026-12-27 | 待审查 |
 | [fix-live-spec-worktree-build-hint-then](improvements/fix-live-spec-worktree-build-hint-then.md) | P2 | 同上 | 2026-12-27 | 待审查 |
 | [fix-live-spec-arch-handoff-cross-tree-then](improvements/fix-live-spec-arch-handoff-cross-tree-then.md) | P2 | 同上 | 2026-12-27 | 待审查 |
 | [fix-spec-backup-dir-unbounded-growth](improvements/fix-spec-backup-dir-unbounded-growth.md) | P3 | 2026-11-30 change `fix-worktree-archive-artifact-integrity` 实施期登记（critic S6）—— 归档前的目标 spec 备份 `.rddf/state/spec-backup/<change>/<cap>/spec.md` **无任何清理策略**（无 TTL / 无上限 / 归档成功也不删）⇒ 随归档次数单调增长。**2026-12-01 复核**：机制已生效（复现写盘成功），累积量当前为 0（备份机制与首次归档的 change 同一 commit ⇒ 那次归档时备份代码尚未落地）⇒ 推迟 + 重估条件（累计 ≥10 个 change 目录 / 单份 MB 级 / 出现磁盘占满导致的归档失败） | 2026-11-30 | 已推迟 |
