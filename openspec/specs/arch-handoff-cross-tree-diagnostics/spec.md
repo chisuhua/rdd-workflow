@@ -11,8 +11,8 @@ handoff 的消费者 SHALL 在 `artifact_root` 与自身工作树不一致时产
 
 #### Scenario: cross-tree-notice-nonblocking
 
-- **WHEN** 消费者在 A 树读到由 B 树写入的 handoff（同 ADR 集）
-- **THEN** 运行 arch 质量门
+- **WHEN** 消费者在 A 树读到由 B 树写入的 handoff（同 ADR 集）并运行 arch 质量门
+- **THEN** 输出一条 artifact_root 相关的 notice，报告 passed 仍为 True，且 strict 模式不将其升级为失败
 
 ### Requirement: planner-feedback-fingerprint-staleness
 
@@ -20,8 +20,8 @@ planner feedback 的 stale 判定 SHALL 在 `computed_from.adr_fingerprint` 与�
 
 #### Scenario: fingerprint-staleness-without-revision-bump
 
-- **WHEN** 另一棵 ADR 集不同的树覆盖了 canonical handoff，revision 递增但 feedback 的 computed_from 记录的是旧指纹
-- **THEN** 重新计算 planner feedback
+- **WHEN** 另一棵 ADR 集不同的树覆盖了 canonical handoff，revision 递增但 feedback 的 computed_from 记录的是旧指纹并重新计算 planner feedback
+- **THEN** 该 feedback 被标记为 stale
 
 ### Requirement: submodule-phase-path-split
 
