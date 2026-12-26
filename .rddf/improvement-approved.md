@@ -11,7 +11,6 @@
 
 | 提案 | 优先级 | 批准时间 | 批准者 |
 |------|--------|----------|--------|
-| [fix-proposal-why-length-warning](improvements/fix-proposal-why-length-warning.md) | P2 | 2026-12-24 | 已批准（2026-12-24 · planner 审查通过 + 修订（metis 1 轮全采纳 16 条）· metis 真审查 1 轮）—— P0 生成器把 proposal 的 `## Why` 收敛到 openspec 上限 1000 字符（JS UTF-16 口径、确定性降级链）+ 指回 improvement 的指针行（`improvement_name` 参数传入）；全语料不变量 + 快照同 commit 刷新 |
 
 > 2026-12-18：`fix-phase2-5-review-noninteractive`、`fix-iteration-tasks-snapshot-midflow` 已审查批准并于 commit `ca31daaa` 落地（未走 openspec change 归档流程）；条目自本表移出。
 
@@ -335,6 +334,7 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [fix-proposal-why-length-warning](improvements/fix-proposal-why-length-warning.md) | P2 | 2026-12-26 | 已实施 |
 | [fix-delta-carrier-semantic-parse](improvements/fix-delta-carrier-semantic-parse.md) | P1 | 2026-12-26 | 已实施 |
 | [fix-deferral-census-project-scope](improvements/fix-deferral-census-project-scope.md) | P1 | 2026-12-26 | 已实施 |
 | [fix-archive-warning-signal-truth](improvements/fix-archive-warning-signal-truth.md) | P1 | 2026-12-24 | 已实施 |

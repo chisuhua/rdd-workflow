@@ -5,7 +5,7 @@ priority: P2
 阶段: phase-2
 分类: 质量门
 类型: bugfix
-状态: "已批准（2026-12-24 · planner 审查通过 + 修订（metis 1 轮全采纳 16 条：UTF-16 计数口径 / 指针需 improvement_name 参数 / 截断降级链与围栏规则 / 短 Why 固定 fixture 断言 / 全语料不变量 + 快照必刷 / 去掉不可机判的变异与「改动前 diff」AC）· metis 真审查 1 轮）"
+状态: "✅ **已完成并归档**（2026-12-26 归档） · 原记录：已批准（2026-12-24 · planner 审查通过 + 修订（metis 1 轮全采纳 16 条：UTF-16 计数口径 / 指针需 improvement_name 参数 / 截断降级链与围栏规则 / 短 Why 固定 fixture 断言 / 全语料不变量 + 快照必刷 / 去掉不可机判的变异与「改动前 diff」AC）· metis 真审查 1 轮）"
 生成时间: 2026-12-24
 主题: 阶段步骤化执行
 依赖: ADR-0065（P0 生成器从 improvement 5 段生成完整 proposal：`## Why` = improvement 的 `## Why` + `## 架构依据`）、ADR-0025（P0 approve 生成 proposal.md）
