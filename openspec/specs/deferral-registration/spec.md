@@ -11,5 +11,5 @@ Every deferral statement in improvement or review documents (`另案` / `另立`
 
 #### Scenario: An unregistered deferral is reported
 
-- **WHEN** an improvement document contains a deferral statement without a registration target
-- **THEN** `rddf doctor` runs
+- **WHEN** an improvement document contains a deferral statement without a registration target and `rddf doctor` runs
+- **THEN** it reports one warning naming the file and the line
