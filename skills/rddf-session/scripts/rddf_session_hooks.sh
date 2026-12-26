@@ -1,13 +1,14 @@
 # _lib/rddf_session_hooks.sh
-# Bash wrapper for rddf-session entry/close hooks in rdd-arch/plan/ship.
+# Bash wrapper for rddf-session entry/close hooks in rdd-arch/rdd-planner/rdd-builder/rdd-verifier/rdd-quick.
 # Extracted from inline PYEOF heredocs (P3-4) per ADR-0017.
 #
 # Functions exported:
 #   - rddf_session_hook_entry <kind> <intent> <subject> <expected_outcome> [context_pointer]
 #       Creates or finds active rddf-session of <kind> for current
-#       OPENCODE_SESSION_ID. Parent linkage: stage_plan -> stage_arch,
-#       stage_ship -> stage_plan. ConflictError (different owner, same
-#       kind active) -> exit 2 with 4-option soft prompt hint.
+#       OPENCODE_SESSION_ID. Parent linkage (current): stage_design -> stage_arch,
+#       stage_builder -> stage_design, stage_verify -> stage_builder (legacy
+#       stage_plan/stage_ship kept for stored-session compat; see parent_kind_map).
+#       ConflictError (different owner, same kind active) -> exit 2 with 4-option soft prompt hint.
 #
 #   - rddf_session_hook_close <kind> <end_reason> <intent>
 #       Closes the rddf-session of <kind> for current OPENCODE_SESSION_ID.
@@ -415,7 +416,8 @@ coord = RddfSessionCoordinator(sessions_file=sessions_file)
 coord.check_heartbeat_timeouts()
 
 parent_id = None
-# v3 (feat-guide-orchestrator-session-event-bus): add stage_arch -> stage_guide
+# Parent kind map (v4): builder->design, verify->builder. Legacy plan/ship kept
+# for stored-session compat. stage_guide intentionally omitted (retired, ADR-0063).
 parent_kind_map = {"stage_design": "stage_arch", "stage_plan": "stage_design", "stage_ship": "stage_plan", "stage_builder": "stage_design", "stage_verify": "stage_builder"}
 parent_kind = parent_kind_map.get(kind)
 if parent_kind:
@@ -579,9 +581,9 @@ PYEOF
 
 # rddf_session_hook_heartbeat <kind> [change_name]
 #
-# Called by guide-ship Phase 3 after each archive to refresh the
-# rddf-session heartbeat (marking the session as still active until
-# ship-done). Optionally detaches the archived change from the session.
+# Called after each archive to refresh the rddf-session heartbeat
+# (marking the session as still active until the phase ends). Optionally
+# detaches the archived change from the session.
 #
 # Gracefully skips when sessions.json does not exist (consistent with
 # entry/close hooks after P3-4c alignment).
@@ -620,11 +622,21 @@ if not os.path.exists(sessions_file):
     sys.exit(0)
 
 coord = RddfSessionCoordinator(sessions_file=sessions_file)
+_INTENT_BY_KIND = {
+    "stage_arch": "rdd-arch",
+    "stage_design": "rdd-planner",
+    "stage_builder": "rdd-builder",
+    "stage_verify": "rdd-verifier",
+    "stage_quick": "rdd-quick",
+    "stage_plan": "rdd-builder",
+    "stage_ship": "rdd-builder",
+    "stage_guide": "guide-orchestrator",
+}
 try:
     sid = coord.create_session(
         kind=kind,
         owner_opencode_session_id=opencode_sid,
-        goal={"intent": "guide-ship"},
+        goal={"intent": _INTENT_BY_KIND.get(kind, kind)},
     )
     if change_name:
         coord.detach_change(sid, change_name)
@@ -687,9 +699,8 @@ PYEOF
 
 # rddf_session_hook_attach <kind> <change_name>
 #
-# Called by guide-plan Phase 2 (after propose) and guide-ship Phase 1
-# (after plan generation) to attach a change to the active rddf-session.
-# Idempotent: duplicate calls do not raise an error.
+# Called to attach a change to the active rddf-session (rdd-builder P1/P2
+# and legacy callers). Idempotent: duplicate calls do not raise an error.
 rddf_session_hook_attach() {
   local kind="$1"
   local change_name="$2"
@@ -720,11 +731,21 @@ if not os.path.exists(sessions_file):
     sys.exit(0)
 
 coord = RddfSessionCoordinator(sessions_file=sessions_file)
+_INTENT_BY_KIND = {
+    "stage_arch": "rdd-arch",
+    "stage_design": "rdd-planner",
+    "stage_builder": "rdd-builder",
+    "stage_verify": "rdd-verifier",
+    "stage_quick": "rdd-quick",
+    "stage_plan": "rdd-builder",
+    "stage_ship": "rdd-builder",
+    "stage_guide": "guide-orchestrator",
+}
 try:
     sid = coord.create_session(
         kind=kind,
         owner_opencode_session_id=opencode_sid,
-        goal={"intent": "guide-ship"},
+        goal={"intent": _INTENT_BY_KIND.get(kind, kind)},
     )
     if change_name:
         coord.attach_change(sid, change_name)

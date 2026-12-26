@@ -15,7 +15,7 @@
 #   - Added theme-doc count to surface rdd-arch's primary composition artifact
 
 # ADR-0027 script-plane trigger (see add-post-flow-analysis change)
-export RDDF_PHASE="${RDDF_PHASE:-guide-arch}"
+export RDDF_PHASE="${RDDF_PHASE:-rdd-arch}"
 
 # Source orchestrator_entry.sh unconditionally (spec 2026-08-13 §2:
 # default ON). Next line uses raw git rev-parse as bootstrap fallback

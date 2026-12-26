@@ -50,7 +50,7 @@
 | `cross_repo_gate.py` | Cross-repo dependencies gate (ADR-0018 escalation pattern) | — |
 | `cross_repo_state.py` | Pending RFC state manager (CRUD + schema validation + atomic write) | ADR-0030 |
 | `dependency_scheduler.py` | DependencyScheduler — build dependency graphs, topological sort (Kahn), gate execution | ADR-0024 |
-| `discover_ship_changes.py` | Unified read-model for guide-ship change discovery | — |
+| `discover_ship_changes.py` | Unified read-model for ship change discovery (rdd-builder) | — |
 | `docs_consistency.py` | docs-consistency doctor category: 6 类文档与代码一致性校验 | — |
 | `env_bootstrap_report.py` | Data layer for env-bootstrap reports | — |
 | `event_context.py` | Event context — reads the current state vector to populate event `context` fields | — |
@@ -119,7 +119,7 @@
 
 | Module | Purpose |
 |---|---|
-| `archive.sh` | Archive helpers（status.md Mode C / guide-ship Phase 3 抽出） |
+| `archive.sh` | Archive helpers（status.md Mode C / rdd-builder P3 抽出） |
 | `bypass_audit.sh` | SKIP_* 旁路的统一审计日志写入器 |
 | `check_project_setup.sh` | rdd-workflow 运行时项目配置校验 |
 | `discover-arch-artifacts.sh` | ADR / theme-doc 发现（arch 阶段） |
