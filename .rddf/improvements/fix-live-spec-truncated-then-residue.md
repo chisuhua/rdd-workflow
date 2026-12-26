@@ -5,7 +5,7 @@ priority: P2
 阶段: phase-2
 分类: 质量门
 类型: bugfix
-状态: "草稿（另案登记 · 待立项）"
+状态: "已拆分（2026-12-27）→ 3 份 per-capability improvement：fix-live-spec-deferral-registration-then / fix-live-spec-worktree-build-hint-then / fix-live-spec-arch-handoff-cross-tree-then（本身不再实施）"
 生成时间: 2026-12-25
 主题: 阶段步骤化执行
 依赖: ADR-0069（语义要求载体解析契约；配套改善 `fix-delta-carrier-semantic-parse`）
@@ -69,10 +69,11 @@ roadmap_ref:
 
 ## Acceptance
 
-- [ ] **AC-1** `openspec/specs/deferral-registration/spec.md` 的 THEN 为「reports one warning naming the file and the line」（非 `rddf doctor` runs），WHEN 含 tracings 前提
+- [ ] **AC-1** `openspec/specs/deferral-registration/spec.md` 的 THEN 为「it reports one warning naming the file and the line」（非 `rddf doctor` runs），WHEN 为「an improvement document contains a deferral statement without a registration target and `rddf doctor` runs」
 - [ ] **AC-2** `openspec/specs/worktree-build-hint/spec.md` 的 THEN 为「stderr contains the fixed hint line and stdout does not」（非 `the Phase 2 output is inspected`）
 - [ ] **AC-3** `openspec/specs/arch-handoff-cross-tree-diagnostics/spec.md` 两处 THEN 分别为「输出一条 artifact_root 相关的 notice…」与「该 feedback 被标记为 stale」
-- [ ] **AC-4** `openspec validate --strict` 全绿；三份 change 均经 MODIFIED delta 归档（存在 archived delta 证据）
+- [ ] **AC-4** `openspec validate --all` 0 ERROR（本仓 `--strict` 全仓 156 fail 属既有占位 Purpose WARNING，不归本稿口径）；三份 change 均经 MODIFIED delta 归档（存在 archived delta 证据）
+- [ ] **AC-5** 归档后收口：`git status --short openspec/specs/` 为空且存在含 spec 路径的 commit（本仓 `git.openspec_tracked=false` ⇒ 归档不提交 `openspec/specs/**`）
 
 ## Capabilities
 
@@ -84,3 +85,21 @@ roadmap_ref:
 - **触及**：3 份 `openspec/specs/<capability>/spec.md`（经 MODIFIED delta）、3 个 change。
 - **风险**：低 —— 纯文本修正，语义以修正后 carrier 为准。
 - **关联**：`.rddf/improvements/fix-delta-carrier-semantic-parse.md`、`docs/adr/ADR-0069-spec-delta-carrier-parse-contract.md`。
+
+## 拆分记录（2026-12-27 · 立项前评审修订）
+
+本稿原记「按 capability 分 change」，但 P0 的 `**delta**` 头行是**单 capability**（`delta_target_capability` 单值）⇒
+单一 improvement 产不出 3 个 capability 的 delta。先例（`fix-canonical-root-contract-spec` /
+`fix-canonical-root-wrapper-spec`）是 **per-capability 一份 improvement** ⇒ 本稿按 capability 拆为 3 份：
+
+| capability | 子稿 | change 名 |
+|---|---|---|
+| `deferral-registration` | `fix-live-spec-deferral-registration-then` | 同名 |
+| `worktree-build-hint` | `fix-live-spec-worktree-build-hint-then` | 同名 |
+| `arch-handoff-cross-tree-diagnostics` | `fix-live-spec-arch-handoff-cross-tree-then` | 同名 |
+
+同步修正 3 处判据（评审发现）：
+- AC-1 原写「WHEN 含 tracings 前提」——`tracings` 全仓不存在（该字串仅此一处）⇒ 改为真实 WHEN 文本；
+- AC-4 原写 `openspec validate --strict` 全绿——实测 `--specs --strict` = 25 passed / 156 failed（占位 Purpose
+  等 WARNING 计入），且 3 份目标 spec 自身就 fail strict ⇒ 改为 `openspec validate --all` 0 ERROR（CI 同口径）；
+- 补 AC-5（归档后收口 commit，本仓 `git.openspec_tracked=false` 归档不提交 `openspec/specs/**`）。

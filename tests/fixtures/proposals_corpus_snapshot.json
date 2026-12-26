@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-26T03:15:20.643543+00:00",
-  "corpus_count": 402,
+  "generated_at": "2026-12-26T18:37:53.338140+00:00",
+  "corpus_count": 405,
   "shape_labels": {
-    "table_row": 3189,
-    "bullet": 13948,
-    "numbered": 1433,
-    "other": 19276
+    "table_row": 3255,
+    "bullet": 14016,
+    "numbered": 1451,
+    "other": 19510
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1889,14 +1889,41 @@
       },
       "sha256": "03a0c94c7eaf8502bf68e730043f04bdef9e4f935c6199722c5cfa0a1990ab2d"
     },
+    "fix-live-spec-arch-handoff-cross-tree-then": {
+      "labels": {
+        "table_row": 22,
+        "bullet": 22,
+        "numbered": 6,
+        "other": 79
+      },
+      "sha256": "7bd70512ba900607e5565b4fb1b971cc00d227c3c7990e22f3d2b1e61940a0d5"
+    },
+    "fix-live-spec-deferral-registration-then": {
+      "labels": {
+        "table_row": 20,
+        "bullet": 21,
+        "numbered": 6,
+        "other": 74
+      },
+      "sha256": "9cee7c1dc31fda2e8fce895c20b879440d4c86de43f7a5505f1a93d7fb2bd393"
+    },
     "fix-live-spec-truncated-then-residue": {
       "labels": {
-        "table_row": 8,
-        "bullet": 13,
+        "table_row": 12,
+        "bullet": 17,
         "numbered": 2,
-        "other": 39
+        "other": 46
       },
-      "sha256": "46edb54bf3787b330819870298599c4c18524eec662af8ca325e1b7f03062e83"
+      "sha256": "36266e31c60c3464ffdca2b3d0e6ac1ee8939c49e55dae924f93bbbe3a2dc320"
+    },
+    "fix-live-spec-worktree-build-hint-then": {
+      "labels": {
+        "table_row": 20,
+        "bullet": 21,
+        "numbered": 6,
+        "other": 74
+      },
+      "sha256": "1872f628681d3b44714975ddf4a00053cc3cd70f4e3f0b4e5a8e0a99edcefae0"
     },
     "fix-lsp-dash-bridge": {
       "labels": {

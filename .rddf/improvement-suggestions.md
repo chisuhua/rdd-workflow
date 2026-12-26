@@ -9,7 +9,9 @@
 
 | 提案 | 优先级 | 来源 | 添加时间 | 状态 |
 |------|--------|------|----------|------|
-| [fix-live-spec-truncated-then-residue](improvements/fix-live-spec-truncated-then-residue.md) | P2 | ADR-0069 oracle 审查指出：6 段截断的错误 THEN 已进入 3 份活规范真源 | 2026-12-25 | 另案登记 |
+| [fix-live-spec-deferral-registration-then](improvements/fix-live-spec-deferral-registration-then.md) | P2 | 母稿 `fix-live-spec-truncated-then-residue` 按 capability 拆出（ADR-0069 截断 THEN 残留） | 2026-12-27 | 待审查 |
+| [fix-live-spec-worktree-build-hint-then](improvements/fix-live-spec-worktree-build-hint-then.md) | P2 | 同上 | 2026-12-27 | 待审查 |
+| [fix-live-spec-arch-handoff-cross-tree-then](improvements/fix-live-spec-arch-handoff-cross-tree-then.md) | P2 | 同上 | 2026-12-27 | 待审查 |
 | [fix-spec-backup-dir-unbounded-growth](improvements/fix-spec-backup-dir-unbounded-growth.md) | P3 | 2026-11-30 change `fix-worktree-archive-artifact-integrity` 实施期登记（critic S6）—— 归档前的目标 spec 备份 `.rddf/state/spec-backup/<change>/<cap>/spec.md` **无任何清理策略**（无 TTL / 无上限 / 归档成功也不删）⇒ 随归档次数单调增长。**2026-12-01 复核**：机制已生效（复现写盘成功），累积量当前为 0（备份机制与首次归档的 change 同一 commit ⇒ 那次归档时备份代码尚未落地）⇒ 推迟 + 重估条件（累计 ≥10 个 change 目录 / 单份 MB 级 / 出现磁盘占满导致的归档失败） | 2026-11-30 | 已推迟 |
 | [fix-lint-deferred-findings](improvements/fix-lint-deferred-findings.md) | P2 | 实施「本地门镜像 CI」时实测（2026-11-19 ruff 0.17.5 vs 0.15.22）；**2026-12-14 复核**：当前工具链 ruff 0.15.22 下发现数已漂移（39 ≠ 37）⇒ AC-1 的「可复现清单」须按版本重述 | 2026-11-19 | 已推迟 |
 | [v5-roadmap-auto-refresh-hook](improvements/v5-roadmap-auto-refresh-hook.md) | P3 | 2026-09-29 fix-roadmap-phase-objective-parser 修复后续（update_objectives_sentinel 已就位但需手动触发） | 2026-09-29 | 已推迟 |
