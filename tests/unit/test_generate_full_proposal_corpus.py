@@ -73,7 +73,7 @@ def test_generated_output_matches_golden_snapshot() -> None:
     data = json.loads(_SNAPSHOT.read_text(encoding="utf-8"))
     for path in _IMPROVEMENTS:
         md = path.read_text(encoding="utf-8")
-        out = gen_fp.generate_full_proposal(path.stem, md)
+        out = gen_fp.generate_full_proposal(path.stem, md, improvement_name=path.stem)
         expected = data["items"].get(path.stem)
         assert expected is not None, (
             f"快照缺 {path.stem} ⇒ 同 PR 必须刷新快照"

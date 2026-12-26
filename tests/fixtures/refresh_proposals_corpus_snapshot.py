@@ -85,7 +85,7 @@ def main() -> int:
     totals = {"table_row": 0, "bullet": 0, "numbered": 0, "other": 0}
     for path in IMPROVEMENTS:
         md = path.read_text(encoding="utf-8")
-        out = gen_fp.generate_full_proposal(path.stem, md)
+        out = gen_fp.generate_full_proposal(path.stem, md, improvement_name=path.stem)
         labels = gen_fp.shape_labels(md)
         for k, v in labels.items():
             totals[k] += v

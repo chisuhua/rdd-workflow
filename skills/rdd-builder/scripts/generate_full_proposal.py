@@ -331,7 +331,197 @@ def _split_capabilities_impact(constraint_items: list[str]) -> tuple[list[str], 
     return capabilities, impact
 
 
-def generate_full_proposal(change_name: str, improvements_md: str) -> str:
+#: 上游 openspec 的 Why 长度上限（**硬编码，无配置项**）：
+#: `@fission-ai/openspec` v1.14.3 `dist/core/validation/constants.js:8`
+#: ⇒ `MAX_WHY_SECTION_LENGTH = 1000`；判定点 `dist/core/schemas/change.schema.js:20`（zod `.max()`）。
+#: 计数口径 = JS UTF-16 code units（见 `_js_len`）。上游升级 ⇒ 该值可能变；
+#: `tests/unit/test_generate_full_proposal_why_length.py::test_upstream_constant_anchor` 会 xfail 提示。
+MAX_WHY_CHARS = 1000
+
+
+def _js_len(s: str) -> int:
+    """JS 字符串长度（UTF-16 code units）—— 与 zod `.max(1000)` 同口径。
+
+    Python 的 `len()` 数 code point ⇒ emoji / 增补平面会少算 2× ⇒ 不能用。
+    """
+    return len(s.encode("utf-16-le")) // 2
+
+
+def _why_pointer(improvement_name: str) -> str:
+    """指向源 improvement 的指针行（信息兜底：完整 Why 留在 improvement）。"""
+    return f"> 完整 Why 见 `.rddf/improvements/{improvement_name}.md`"
+
+
+def _cut_tiers(body: str, limit: int) -> list[list[int]]:
+    """降级链候选切点：段落 → 行 → 句末标点；每档内按位置倒序（最靠后优先）。"""
+    window = body[: limit + 1]
+    para = sorted({m.start() for m in re.finditer(r"\n\n", window)}, reverse=True)
+    lines = sorted({m.start() for m in re.finditer(r"\n", window)}, reverse=True)
+    sent = sorted({m.end() for m in re.finditer(r"[。！？.!?](?=\s|$)", window)}, reverse=True)
+    return [para, lines, sent]
+
+
+#: 开围栏行：行首（可带空白）+ ≥3 个 ` 或 ~；**允许**尾随内容（语言标识等）。
+#: 与上游 `@fission-ai/openspec` v1.14.3 `dist/core/parsers/code-fence.js::getFenceMarker` 同口径。
+_OPEN_FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
+#: 闭围栏行：行首（可带空白）+ ≥3 个同字符围栏 + **只允许尾随空白**（带 info string 的行不算闭合）。
+_CLOSE_FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})\s*$")
+#: markdown 标题行（与上游 `/^(#{1,6})\s+(.+)$/` 同口径）。
+_HEADING_RE = re.compile(r"^(#{1,6})\s+(.+)$")
+
+
+def _scan_fences(lines: list[str]) -> list[bool]:
+    """逐行标记「该行是否在代码围栏内」（上游 `buildCodeFenceMask` 的等价实现）。
+
+    上游规则（v1.14.3 `code-fence.js`）：
+    - 开围栏只在**无活动围栏**时识别；行首可带空白，尾随允许语言标识；
+    - 活动围栏期间**不再识别新开围栏**，逐行判闭围栏：同字符类型且长度 ≥ 开围栏长度，
+      且闭围栏行**只允许尾随空白**；
+    - 围栏内每一行（含开/闭围栏行本身）都算围栏内；未闭合 ⇒ 直到文件末尾都在围栏内。
+    """
+    mask = [False] * len(lines)
+    active: tuple[str, int] | None = None
+    for i, line in enumerate(lines):
+        if active is None:
+            m = _OPEN_FENCE_RE.match(line)
+            if m:
+                run = m.group(1)
+                active = (run[0], len(run))
+                mask[i] = True
+            continue
+        mask[i] = True
+        m = _CLOSE_FENCE_RE.match(line)
+        if m:
+            run = m.group(1)
+            if run[0] == active[0] and len(run) >= active[1]:
+                active = None
+    return mask
+
+
+def _upstream_visible(why: str) -> str:
+    """上游看到的 `## Why` 段正文（与 openspec 的 `parseSections` 同口径）。
+
+    上游规则（`@fission-ai/openspec` v1.14.3 `dist/core/parsers/markdown-parser.js`）：
+    - 标题行 = `^(#{1,6})\\s+(.+)$`，**围栏代码块内的行不算标题**；
+    - `## Why` 的正文到**下一个 level ≤ 2 的标题**为止（`###` 子节属于本段）；
+    - 正文整体 trim。
+
+    ⚠ Why 正文里若含 h1/h2，其后的内容**不计入**上游的长度校验 ⇒ 不能按整段长度收敛，
+    否则会把上游根本没告警的 Why 砍掉（信息损失 + 快照大面积漂移）。
+    """
+    lines = why.strip().split("\n")
+    inside = _scan_fences(lines)
+    out: list[str] = []
+    for line, fenced in zip(lines, inside):
+        if not fenced:
+            hm = _HEADING_RE.match(line)
+            if hm and len(hm.group(1)) <= 2:
+                break
+        out.append(line)
+    return "\n".join(out).strip()
+
+
+def _open_fence(text: str) -> str | None:
+    """未闭合的围栏标记（` ``` ` / `~~~`）；全部闭合 ⇒ None。
+
+    与 `_scan_fences` 同一套判定 ⇒ 切点安全性检查与可见区计算口径一致。
+    """
+    active: tuple[str, int, str] | None = None
+    for line in text.split("\n"):
+        if active is None:
+            m = _OPEN_FENCE_RE.match(line)
+            if m:
+                run = m.group(1)
+                active = (run[0], len(run), run)
+            continue
+        m = _CLOSE_FENCE_RE.match(line)
+        if m:
+            run = m.group(1)
+            if run[0] == active[0] and len(run) >= active[1]:
+                active = None
+    return active[2] if active else None
+
+
+def _in_table_row(text: str, pos: int) -> bool:
+    """切点是否落在表格行内部（表格行 = 行首 `|`）。"""
+    line_start = text.rfind("\n", 0, pos) + 1
+    return text[line_start:pos].lstrip().startswith("|")
+
+
+def _hard_cut(body: str, limit: int) -> str:
+    """按 UTF-16 边界硬截到 ≤ limit units（不劈开代理对）；尽量落在行边界。"""
+    out: list[str] = []
+    used = 0
+    for ch in body:
+        width = 2 if ord(ch) > 0xFFFF else 1
+        if used + width > limit:
+            break
+        out.append(ch)
+        used += width
+    text = "".join(out).rstrip()
+    nl = text.rfind("\n")
+    if nl > 0:
+        text = text[:nl].rstrip()
+    return text
+
+
+def _assemble_why(head: str) -> str:
+    """拼装收敛后的 Why 正文：截断内容 + 省略号 +（必要时）闭合围栏。
+
+    ⚠ 省略号**单独成行**：若把 `…` 追加到闭围栏行尾（"```…"），该行不再匹配上游的
+    闭围栏正则 ⇒ 围栏被判为未闭合 ⇒ 其后的指针行会被上游吞进代码块。
+    """
+    marker = _open_fence(head)
+    if marker:
+        return f"{head}\n…\n{marker}"
+    return f"{head}\n…"
+
+
+def _converge_why(why: str, improvement_name: str | None) -> str:
+    """把 Why 正文收敛到 ≤ MAX_WHY_CHARS（UTF-16 口径），超长时追加指针行。
+
+    短 Why 原样返回（逐字不变）。无 improvement 名 ⇒ 不收敛（不静默丢信息）。
+    长度只按**上游可见区**判定（Why 正文里的 h1/h2 之后的内容不计入）。
+    """
+    body = why.strip()
+    visible = _upstream_visible(body)
+    if _js_len(visible) <= MAX_WHY_CHARS:
+        return body
+    if not improvement_name:
+        print(
+            "⚠️  proposal: 未提供 improvement 名 ⇒ 跳过 Why 长度收敛",
+            file=sys.stderr,
+        )
+        return body
+    pointer = _why_pointer(improvement_name)
+    budget = MAX_WHY_CHARS - _js_len(pointer) - 2  # 2 = 指针前的 "\n\n"
+    limit = budget - _js_len("…") - 1  # 1 = 省略号独占一行的换行
+    # 切点只在**上游可见区**内找（其后的内容不计入长度 ⇒ 截它无意义）。
+    for tier in _cut_tiers(visible, limit):
+        for cut in tier:
+            if cut <= 0 or cut > limit:
+                continue
+            if _in_table_row(visible, cut):
+                continue
+            head = visible[:cut].rstrip()
+            if _open_fence(head) is not None:
+                continue
+            cand = _assemble_why(head)
+            if _js_len(cand) <= budget:
+                return f"{cand}\n\n{pointer}"
+    # 段落 / 行 / 句末都不可用 ⇒ 硬截（按 UTF-16 边界切，回退到行边界，必要时闭合围栏）
+    hard = _hard_cut(visible, limit)
+    cand = _assemble_why(hard)
+    if _js_len(cand) > budget:  # 省略号 / 闭合围栏吃掉了预算 ⇒ 再切一次
+        extra = _js_len(cand) - budget
+        hard = _hard_cut(visible, max(limit - extra, 0))
+        cand = _assemble_why(hard)
+    return f"{cand}\n\n{pointer}"
+
+
+def generate_full_proposal(
+    change_name: str, improvements_md: str, improvement_name: str | None = None
+) -> str:
     """Build a full proposal.md draft per D2 mapping.
 
     Args:
@@ -366,6 +556,9 @@ def generate_full_proposal(change_name: str, improvements_md: str) -> str:
         why = f"{why_head}\n\n{why_legacy}"
     else:
         why = why_head or why_legacy
+    # 上游 openspec 对 `## Why` 有 1000 字符硬上限（zod `.max()`，UTF-16 口径）⇒
+    # 超长时收敛 + 追加指回 improvement 的指针行（完整论证留在 improvement）。
+    why = _converge_why(why, improvement_name)
     scope = _extract_section(
         improvements_md, ["范围", "What Changes", "Scope"], warn_ambiguous=True
     )
@@ -713,13 +906,17 @@ if __name__ == "__main__":
         # 只打印 delta 的目标 capability（`specs/<capability>/` 的落点决策用；空 = 未声明）。
         print(delta_target_capability(text) or "")
     else:
-        body = generate_full_proposal(change_name, text)
-        # ADR-0065 Decision 5: 派生 change 的 AC 归属必须是**机读**字段，不能只靠散文注释
-        # —— 否则 verifier 对兄弟 change 已交付的 AC 会做仪式性通过，归档记录也会把交付
-        # 记到错误的 change 名下。幂等：已存在 ac_sharing 时不重复注入。
+        # ADR-0065 Decision 5 / ADR-0025：源 improvement 名 = `SOURCE_IMPROVEMENT` 优先，
+        # 回退 improvements 文件 basename —— **在生成 proposal 之前**算好：
+        # 生成器要用它产出指回 improvement 的 Why 指针（派生 change 时 change 名 ≠
+        # improvement 名 ⇒ 指针不得用 change 名代替）。
         source = os.environ.get("SOURCE_IMPROVEMENT", "").strip()
         if not source:
             source = os.path.splitext(os.path.basename(improvements_path))[0]
+        body = generate_full_proposal(change_name, text, improvement_name=source)
+        # ADR-0065 Decision 5: 派生 change 的 AC 归属必须是**机读**字段，不能只靠散文注释
+        # —— 否则 verifier 对兄弟 change 已交付的 AC 会做仪式性通过，归档记录也会把交付
+        # 记到错误的 change 名下。幂等：已存在 ac_sharing 时不重复注入。
         if "**ac_sharing**:" not in body:
             siblings = []
             for item in (x.strip() for x in os.environ.get("SIBLING_CHANGES", "").split(",")):
