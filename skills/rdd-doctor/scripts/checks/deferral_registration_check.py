@@ -20,9 +20,10 @@ must not report the same thing.
 Terminal / historical documents (an improvement whose ``状态`` classifies
 terminal via ``classify_improvement_status``, an explicit ``已推迟``, or
 anything under ``.rddf/reviews/**``) are NOT warnings: their historical
-deferrals are surfaced as ONE INFO summary pointing at the census document
-(``docs/audit/deferral-registration-census-2026-12-24.md``) so the debt is
-never silently dropped.
+deferrals are surfaced as ONE INFO summary pointing at the project-local
+census document (``<project_root>/docs/audit/deferral-registration-census-
+<date>.md``, resolved per audited project) so the debt is never silently
+dropped.
 
 Existing noise is registered once in ``.rddf/deferral-exemptions.txt`` (an
 auditable ledger, not a silent ignore). An exemption that no longer matches is
@@ -33,7 +34,9 @@ exemption entry); INFO for the terminal-document census summary.
 """
 from __future__ import annotations
 
+import re
 import sys
+from datetime import date
 from pathlib import Path
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent.parent.parent
@@ -50,8 +53,40 @@ from _lib.deferral_registration import (  # noqa: E402
 )
 
 _CATEGORY = "deferral-registration"
-#: User deliverable listing every terminal-document deferral (planner input).
-CENSUS_DOC = "docs/audit/deferral-registration-census-2026-12-24.md"
+#: Where the project-local census document lives (relative to project_root).
+_CENSUS_DIR = "docs/audit"
+_CENSUS_NAME_RE = re.compile(r"^deferral-registration-census-(\d{4}-\d{2}-\d{2})\.md$")
+_GENERATOR_CMD = (
+    "python3 ~/.agents/skills/rdd-doctor/scripts/gen_deferral_census.py "
+    "--project-root ."
+)
+
+
+def resolve_census_doc(project_root: str | Path) -> str | None:
+    """Return the project-local census doc (posix relpath), or None.
+
+    Strict ISO-date file name; the latest date wins. Never raises: any
+    unreadable / malformed ``docs/audit`` is treated as "no census yet".
+    """
+    try:
+        audit = Path(project_root) / _CENSUS_DIR
+        if not audit.is_dir():
+            return None
+        dated: list[tuple[str, str]] = []
+        for child in audit.iterdir():
+            m = _CENSUS_NAME_RE.match(child.name)
+            if m is None or not child.is_file():
+                continue
+            try:
+                date.fromisoformat(m.group(1))
+            except ValueError:
+                continue
+            dated.append((m.group(1), child.name))
+        if not dated:
+            return None
+        return f"{_CENSUS_DIR}/{max(dated)[1]}"
+    except OSError:
+        return None
 
 
 def run(project_root: str) -> list[Finding]:
@@ -86,19 +121,27 @@ def run(project_root: str) -> list[Finding]:
             )
         terminal_items = scan_terminal_findings(project_root, exemptions)
         if terminal_items:
+            rel = resolve_census_doc(project_root)
+            if rel is not None:
+                file_field = rel
+                hint = (
+                    f"历史欠账清单见 {rel}（供 planner 决定是否补载体；"
+                    "更新用 gen_deferral_census.py 重生成）"
+                )
+            else:
+                file_field = _CENSUS_DIR
+                hint = f"本仓尚无普查清单 —— 生成：{_GENERATOR_CMD}"
             findings.append(
                 Finding(
                     severity=Severity.INFO,
                     category=_CATEGORY,
-                    file=CENSUS_DOC,
+                    file=file_field,
                     line=None,
                     snippet=(
                         f"count={len(terminal_items)} terminal/historical "
                         "deferrals (census)"
                     ),
-                    fix_hint=(
-                        f"历史欠账清单见 {CENSUS_DOC}（供 planner 决定是否补载体）"
-                    ),
+                    fix_hint=hint,
                 )
             )
         return findings
