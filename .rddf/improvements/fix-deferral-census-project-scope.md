@@ -33,7 +33,7 @@ roadmap_ref:
 | m-11 | AC-3 自相矛盾（写死 `count=108` vs 动态 `len(...)`） | **采纳**：去掉写死 108，只断言 `snippet` 含 `count={len(scan_terminal_findings(PROJECT_ROOT))}` |
 | m-12 | AC-5「输出落 docs/audit ⇒ scan_project 0 条」恒真（docs/audit 从不在 SCAN_DIRS） | **采纳**：换为判别性断言 —— 生成后 `run(root)` 无新增 WARNING 且 INFO 指向新产物；生成前后 `scan_terminal_findings` 计数不变 |
 | m-13 | AC-1 只锁一个字面文件名抓不住「换日期硬编码」 | **采纳**：断言 hint/file 不含**任何** `docs/audit/deferral-registration-census-` 字面路径（无清单时），也不含工具仓绝对路径 |
-| m-14 | AC-8 依赖 `/workspace/main/CppTLM` 外部绝对路径，CI 不可复现 | **采纳**：AC-8 降级为**人工一次性复核**（不入 gates、不写死 132）；CI 覆盖改由 tmp 项目承担 |
+| m-14 | AC-8 依赖外部绝对路径（CppTLM 仓），CI 不可复现 | **采纳**：AC-8 降级为**人工一次性复核**（不入 gates、不写死 132）；CI 覆盖改由 tmp 项目承担 |
 | m-15 | SKILL.md 口径重复风险 | **采纳**：就地改既有 `deferral-registration` 行，不另起段 |
 | m-16 | 缺「多份清单取最新」AC | **采纳**：新增 AC-4（同日/多日期/非严格名边界） |
 | m-17 | 缺生成器列值正确性 AC | **采纳**：并入 AC-5（label 复用断言） |
@@ -95,7 +95,7 @@ roadmap_ref:
 |---|---|
 | 常量是硬编码相对路径，不拼 `project_root` | `deferral_registration_check.py:54` `CENSUS_DOC = "docs/audit/deferral-registration-census-2026-12-24.md"`；`:93` `file=CENSUS_DOC`；`:100` `fix_hint=f"历史欠账清单见 {CENSUS_DOC}（供 planner 决定是否补载体）"` |
 | `count` 按**被审计项目**算 | `:87` `scan_terminal_findings(project_root, exemptions)`；实测 CppTLM `count=132`，rdd-workflow `count=108` |
-| 该路径实际是工具仓自己的清单 | `/workspace/main/rdd-workflow/docs/audit/deferral-registration-census-2026-12-24.md` 第 10 行「共 108 条」；`/workspace/main/CppTLM/docs/audit/` 不存在 |
+| 该路径实际是工具仓自己的清单 | `docs/audit/deferral-registration-census-2026-12-24.md`（rdd-workflow 仓内）第 10 行「共 108 条」；`<CppTLM-repo>/docs/audit/` 不存在 |
 | doctor 从不落盘 | `run()` 无任何写操作；doctor 只读（`SKILL.md:47`）；无 deferral 侧生成器（仅 spec residue 有 `gen_spec_residue_census.py`） |
 | 测试锁死错误契约 | `tests/unit/test_deferral_registration_check.py:53`（tmp_path 项目断言 `fix_hint` 含字面路径）、`:69`（只校验工具仓自身 doc） |
 
@@ -136,7 +136,7 @@ roadmap_ref:
 - [ ] **AC-7（doctor 仍只读 + 路径异常容错）**：`run(str(root))` 对 tmp 项目的文件集合与内容前后不变（无 write/mkdir）；`docs/audit` 是普通文件 / 不可读目录时 `run()` 按「无清单」返回 INFO、不抛异常、不产生「检查失败」WARNING。
 - [ ] **AC-8（生成器边界 + 外部 cwd）**：`--out` 指向 `.rddf/improvements/` 或 `.rddf/reviews/`（含 `../` 或绝对路径绕过写法）⇒ 退出码 2、不建文件也不建父目录；`--out` 缺省时自动建 `docs/audit/` 父目录；在 cwd ≠ 项目根 ≠ 工具仓（tmp 外部目录）下 `python3 <工具仓>/skills/rdd-doctor/scripts/gen_deferral_census.py --project-root <tmp>` 可正常 import `_lib` 并产出；`--project-root` 缺省读 `$RDDF_PROJECT_ROOT`（未设则 `.`）。
 - [ ] **AC-9（残留清零 + 既有测试适配 + 语料快照 + 门禁）**：`skills/**/*.py` 与 `_lib/**/*.py` 无 `CENSUS_DOC` 引用（grep 断言）；`tests/unit/test_deferral_registration_check.py` 的字面路径断言改为按项目解析断言；同 PR 刷新 `tests/fixtures/proposals_corpus_snapshot.json`；`./test.sh --gates` 与 `python3 -m pytest tests/unit/test_deferral_registration_check.py tests/unit/test_deferral_registration_rules.py tests/unit/test_gen_deferral_census.py -q` 全绿。
-- [ ] **AC-10（真实跨仓人工复核，非 CI）**：一次性人工跑 `run('/workspace/main/CppTLM')`：count 与 `len(scan_terminal_findings('/workspace/main/CppTLM'))` 一致；输出中不出现 rdd-workflow 的路径/清单；`git -C /workspace/main/CppTLM status --porcelain` 不变。**不入 gates、不写死 132**。
+- [ ] **AC-10（真实跨仓人工复核，非 CI）**：一次性人工跑 `run('<CppTLM-repo>')`：count 与 `len(scan_terminal_findings('<CppTLM-repo>'))` 一致；输出中不出现 rdd-workflow 的路径/清单；CppTLM 仓 `git status --porcelain` 不变。**不入 gates、不写死 132**。
 
 ## Capabilities
 
