@@ -60,6 +60,7 @@ _R2_PATTERN = re.compile(
     r'|\bfor guide-'                  # for guide-…
     r'|\brun guide-'                  # "run guide-plan first"
     r'|\bor guide-'                   # "Run rdd-arch or guide-plan to start."
+    r'|["\']intent["\']\s*:\s*["\']guide-'  # goal={"intent":"guide-ship"} stale literal
 )
 
 # R3

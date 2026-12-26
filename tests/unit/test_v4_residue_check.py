@@ -88,6 +88,38 @@ def test_r2_or_idiom_is_flagged(tmp_path):
     assert len(r2) == 1, findings
 
 
+def test_r2_intent_literal_is_flagged(tmp_path):
+    """`goal={"intent": "guide-ship"}` 这类 stale intent 字面量也必须报。
+
+    rddf-session hooks.sh 的真实漏网形态：R2 原先只抓 skill_use/--phase/for/run/or，
+    漏掉了 intent 键值字面量（活代码会把退役 skill 名写进 sessions.json）。
+    """
+    src = tmp_path / "skills" / "demo" / "scripts"
+    src.mkdir(parents=True)
+    (src / "hook.sh").write_text(
+        '#!/usr/bin/env bash\n'
+        'python3 - <<\'PY\'\n'
+        'coord.create_session(kind=kind, owner_opencode_session_id=sid, goal={"intent": "guide-ship"})\n'
+        'PY\n',
+        encoding="utf-8")
+    findings = v4_residue_check.run(tmp_path)
+    r2 = [f for f in findings if "R2" in f.snippet]
+    assert len(r2) == 1, findings
+
+
+def test_r2_intent_literal_v4_name_passes(tmp_path):
+    """v4 intent literal 不应误报。"""
+    src = tmp_path / "skills" / "demo" / "scripts"
+    src.mkdir(parents=True)
+    (src / "hook.sh").write_text(
+        '#!/usr/bin/env bash\n'
+        'python3 - <<\'PY\'\n'
+        'coord.create_session(kind=kind, owner_opencode_session_id=sid, goal={"intent": "rdd-builder"})\n'
+        'PY\n',
+        encoding="utf-8")
+    assert v4_residue_check.run(tmp_path) == []
+
+
 def test_r2_comment_and_docstring_are_exempt(tmp_path):
     """注释与 docstring 里的历史名是考古信息，不得报。"""
     src = tmp_path / "skills" / "demo" / "scripts"
