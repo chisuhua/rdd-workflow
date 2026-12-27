@@ -221,6 +221,13 @@ priority: P3
 ## Why
 typo fix
 
+## What Changes
+- docs/README.md
+
+## 关键场景
+
+- GIVEN x WHEN y THEN z
+
 ## Acceptance
 - [ ] AC-1
 

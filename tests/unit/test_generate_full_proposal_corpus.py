@@ -69,11 +69,10 @@ def test_snapshot_metadata_is_dynamic() -> None:
 
 
 def test_generated_output_matches_golden_snapshot() -> None:
-    """逐份比对：生成结果 == 入库期望（段 + 形态标签 + 指纹）。"""
+    """逐份比对：生成结果 == 入库期望（段 + 形态标签 + 指纹 / 拒绝集）。"""
     data = json.loads(_SNAPSHOT.read_text(encoding="utf-8"))
     for path in _IMPROVEMENTS:
         md = path.read_text(encoding="utf-8")
-        out = gen_fp.generate_full_proposal(path.stem, md, improvement_name=path.stem)
         expected = data["items"].get(path.stem)
         assert expected is not None, (
             f"快照缺 {path.stem} ⇒ 同 PR 必须刷新快照"
@@ -82,5 +81,30 @@ def test_generated_output_matches_golden_snapshot() -> None:
         assert gen_fp.shape_labels(md) == expected["labels"], (
             f"{path.stem} 的形态标签与快照不一致"
         )
+        try:
+            out = gen_fp.generate_full_proposal(path.stem, md, improvement_name=path.stem)
+        except gen_fp.MissingGeneratorInputError:
+            assert expected.get("expected") == "refused", (
+                f"{path.stem} 被生成器拒绝，但快照未记为 refused"
+            )
+            assert "sha256" not in expected, (
+                f"{path.stem} 属拒绝集，快照不应带 sha256"
+            )
+            continue
+        assert expected.get("expected") != "refused", (
+            f"{path.stem} 快照记为 refused 但生成器已不再拒绝"
+        )
         digest = hashlib.sha256(out.encode("utf-8")).hexdigest()
         assert digest == expected["sha256"], f"{path.stem} 的生成物指纹与快照不一致"
+
+
+def test_refusal_set_is_recorded_without_sha256() -> None:
+    """快照「拒绝集」字段形状：expected == refused 且无 sha256。"""
+    data = json.loads(_SNAPSHOT.read_text(encoding="utf-8"))
+    refused = [
+        name for name, item in data["items"].items()
+        if item.get("expected") == "refused"
+    ]
+    assert refused, "快照应记录被生成器拒绝的 improvement（拒绝集非空）"
+    for name in refused:
+        assert "sha256" not in data["items"][name], name

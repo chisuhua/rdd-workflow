@@ -56,6 +56,24 @@ def truncate_body(body: str, issue_url: str, max_chars: int = _BODY_MAX_CHARS) -
     return body[: max_chars - len(suffix)] + suffix
 
 
+def _resolve_theme(project_root: Path) -> str:
+    """Theme for the `**主题**:` field: `--theme` env first, else first roadmap theme."""
+    env_theme = os.environ.get("ADD_IMPROVE_THEME", "").strip()
+    if env_theme:
+        return env_theme
+    for pattern in (".rddf/roadmap/phases/*.md", ".rddf/roadmap/features/*.md"):
+        for path in sorted(project_root.glob(pattern)):
+            try:
+                lines = path.read_text(encoding="utf-8").splitlines()
+            except OSError:
+                continue
+            for line in lines:
+                m = re.match(r"^主题\s*:\s*(.*)$", line)
+                if m and m.group(1).strip():
+                    return m.group(1).strip()
+    return ""
+
+
 def _parse_improvement_frontmatter(path: Path) -> Optional[int]:
     """Return ``issue_ref`` from a .rddf/improvements/<name>.md frontmatter, or None."""
     try:
@@ -171,6 +189,7 @@ def write_scaffold(
     issue_url = f"https://github.com/{gh_repo}/issues/{issue_num}"
     timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     truncated_body = truncate_body(body, issue_url)
+    theme = _resolve_theme(project_root)
 
     content = (
         f"---\n"
@@ -183,6 +202,7 @@ def write_scaffold(
         f"**issue_ref**: {issue_num}\n"
         f"**gh_repo**: {gh_repo}\n"
         f"**类型**: feature\n"
+        f"**主题**: {theme}\n"
         f"\n"
         f"## 架构依据\n"
         f"\n"
@@ -205,8 +225,27 @@ def write_scaffold(
         f"- MUST NOT _\n"
         f"- SHOULD _\n"
         f"\n"
-        f"## 验收标准\n"
+        f"## Why\n"
         f"\n"
+        f"_待 brainstorm 填写_\n"
+        f"\n"
+        f"## What Changes\n"
+        f"\n"
+        f"- **In Scope**: _待 brainstorm 确认_\n"
+        f"- **Out Scope**: _待 brainstorm 确认_\n"
+        f"\n"
+        f"## Capabilities\n"
+        f"\n"
+        f"- MUST _\n"
+        f"\n"
+        f"## Impact\n"
+        f"\n"
+        f"- MUST NOT _\n"
+        f"\n"
+        f"## Acceptance\n"
+        f"\n"
+        f"- [ ] _\n"
+        f"- [ ] _\n"
         f"- [ ] _\n"
         f"\n"
         f"## 上游 Issue 原文\n"

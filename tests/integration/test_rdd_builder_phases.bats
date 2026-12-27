@@ -108,6 +108,10 @@ test fixture
 ## 范围
 - In Scope: fixture
 
+## 关键场景
+
+- GIVEN x WHEN y THEN z
+
 ## Why
 test fixture
 

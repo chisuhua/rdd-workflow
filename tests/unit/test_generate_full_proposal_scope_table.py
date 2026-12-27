@@ -24,6 +24,19 @@ def _scope(body: str) -> str:
     return f"## 范围\n\n{body}\n"
 
 
+_CONTRACT_TAIL = (
+    "## Why\n\n为什么。\n\n"
+    "## 关键场景\n\n- GIVEN x WHEN y THEN z\n\n"
+    "## Capabilities\n\n- MUST: x\n\n"
+    "## Acceptance\n\n- [ ] AC-1\n"
+)
+
+
+def _with_contract_sections(md: str) -> str:
+    """补上契约 B 的其余 4 段（本文件聚焦范围节解析，其余段只需存在且非空）。"""
+    return md.rstrip() + "\n\n" + _CONTRACT_TAIL
+
+
 def test_table_only_section_yields_one_item_per_row() -> None:
     md = _scope(
         """**In Scope（3 项）**
@@ -144,7 +157,7 @@ def test_unparseable_scope_is_preserved_verbatim(capsys) -> None:
 - 不做 `d`
 """
     )
-    out = gen_fp.generate_full_proposal("probe", md)
+    out = gen_fp.generate_full_proposal("probe", _with_contract_sections(md))
     err = capsys.readouterr().err
     # 原文必须**逐字**保留（未被逗号切成三条）
     assert "改动 a、改动 b、改动 c" in out, out
@@ -165,7 +178,7 @@ def test_both_sections_present_prefers_range(capsys) -> None:
 
 - 英文项
 """
-    out = gen_fp.generate_full_proposal("probe", md)
+    out = gen_fp.generate_full_proposal("probe", _with_contract_sections(md))
     err = capsys.readouterr().err
     assert "中文项" in out, out
     assert "英文项" not in out, out
@@ -178,6 +191,6 @@ def test_only_english_section_present_is_used(capsys) -> None:
 
 - 英文项
 """
-    out = gen_fp.generate_full_proposal("probe", md)
+    out = gen_fp.generate_full_proposal("probe", _with_contract_sections(md))
     assert "英文项" in out, out
     assert "歧义" not in capsys.readouterr().err

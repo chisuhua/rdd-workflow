@@ -6,6 +6,7 @@
 #   bash from_issue.sh --from-issue <N> [--gh-repo <owner/repo>] \
 #                       --title "<title>" \
 #                       [--body "<body>"] \
+#                       [--theme "<roadmap theme>"] \
 #                       --project-root <path>
 #
 # Behavior:
@@ -23,17 +24,19 @@ ISSUE=""
 GH_REPO=""
 TITLE=""
 BODY=""
+THEME=""
 PROJECT_ROOT=""
 
 usage() {
     cat <<EOF
-Usage: $0 --from-issue <N> --title <title> [--gh-repo <owner/repo>] [--body <body>] --project-root <path>
+Usage: $0 --from-issue <N> --title <title> [--gh-repo <owner/repo>] [--body <body>] [--theme <theme>] --project-root <path>
 
 Options:
   --from-issue    REQUIRED: issue number (positive integer)
   --gh-repo       OPTIONAL: owner/repo (default: detected via gh_repo_detect chain)
   --title         REQUIRED: issue title
   --body          OPTIONAL: issue body (truncated to 4000 chars upstream)
+  --theme         OPTIONAL: roadmap theme for **主题**: (default: first roadmap theme)
   --project-root  REQUIRED: absolute path to project root
 EOF
     exit 1
@@ -45,6 +48,7 @@ while [[ $# -gt 0 ]]; do
         --gh-repo)      GH_REPO="$2"; shift 2 ;;
         --title)        TITLE="$2"; shift 2 ;;
         --body)         BODY="$2"; shift 2 ;;
+        --theme)        THEME="$2"; shift 2 ;;
         --project-root) PROJECT_ROOT="$2"; shift 2 ;;
         -h|--help)      usage ;;
         *)              echo "Unknown arg: $1" >&2; usage ;;
@@ -73,6 +77,7 @@ export ADD_IMPROVE_FROM_ISSUE="$ISSUE"
 export ADD_IMPROVE_GH_REPO="$GH_REPO"
 export ADD_IMPROVE_ISSUE_TITLE="$TITLE"
 export ADD_IMPROVE_ISSUE_BODY="$BODY"
+export ADD_IMPROVE_THEME="$THEME"
 export PROJECT_ROOT
 
 cleanup() {
@@ -80,6 +85,7 @@ cleanup() {
     unset ADD_IMPROVE_GH_REPO
     unset ADD_IMPROVE_ISSUE_TITLE
     unset ADD_IMPROVE_ISSUE_BODY
+    unset ADD_IMPROVE_THEME
 }
 trap cleanup EXIT
 

@@ -93,15 +93,18 @@ rdd-workflow-brainstorm 的设计获得批准后：
 校验草案满足 brainstorm HARD-GATE：
 
 1. **YAML frontmatter**(必须以 `---` 开头 + `---` 闭合,per `_lib/planner_attach.py` L158-160 强制)— 缺失则 `rddf planner attach` 必然失败
-2. 7 段 section:`## 架构依据` / `## 范围` / `## Why` / `## What Changes` / `## Acceptance`(≥3 复选框)/ `## Capabilities` / `## Impact`
+2. 必需章节（单一真源 `_lib/improvement_section_contract.py::GATE_REQUIRED_SECTION_GROUPS`）：`## 架构依据` / `## 范围` / `## 关键场景`（或 `## Scenarios`）/ `## Why` / `## What Changes` / `## Acceptance`(≥3 复选框) / `## Capabilities` / `## Impact`
 3. `**主题**:` 字段精确匹配 `.rddf/roadmap.md` ## Phase Skeleton 表格 Theme 列
 
 校验失败则禁止注册到 `improvement-suggestions.md`,强制先完成 brainstorm。
 
 1. 确定提案名称(kebab-case)— 如果用户未提前指定,从上一步的设计内容中提取
-2. 用批准的 7 段内容创建 `.rddf/improvements/<name>.md`(必须含 YAML frontmatter)
+2. 用批准的必需章节（含 `## 关键场景`）创建 `.rddf/improvements/<name>.md`(必须含 YAML frontmatter)
 3. 在 `improvement-suggestions.md` 表格末尾追加行
 4. 展示最终成果
+5. **待审池缺段提醒**（只提示不写盘）:运行
+   `python3 skills/add-improve/scripts/check_pending_drafts.py --project-root .`
+   —— 对 `improvement-suggestions.md` 状态列 `待审` 且缺 P0 生成器输入段的稿给出可见提醒（点名缺失段）。
 
 ### spec-delta 载体（若本提案要 spec delta，必读）
 
@@ -114,14 +117,14 @@ rdd-workflow-brainstorm 的设计获得批准后：
 
 建议用户后续操作:
 
-1. **审查提案** — 检查 `.rddf/improvements/<name>.md` 内容是否完整准确(YAML frontmatter + 7 段)
+1. **审查提案** — 检查 `.rddf/improvements/<name>.md` 内容是否完整准确(YAML frontmatter + 必需章节)
 2. **attach 到 phase**:`rddf planner attach <name> --project-id "<Theme 列字符串>" --phase <phase-id>`(per `_lib/planner_attach.py` L136 校验)
 3. **批准流程** — 运行 `rdd-planner` 审查该提案
 4. **查看项目状态** — 运行 `rddf guide`（推荐器 CLI）
 
 ## 输出示例
 
-### `.rddf/improvements/fix-login-timeout.md`(YAML frontmatter + 7 段)
+### `.rddf/improvements/fix-login-timeout.md`(YAML frontmatter + 必需章节)
 
 ```markdown
 ---
@@ -145,6 +148,9 @@ type: feature
 ## 范围
 - In Scope: ...
 - Out Scope: ...
+
+## 关键场景
+- GIVEN ... WHEN ... THEN ...
 
 ## Why
 ...                          # 与"架构依据"互补的 WHY 视角
@@ -187,7 +193,7 @@ type: feature
 |------|-------------|
 | free（交互式brainstorm） | `ADD_IMPROVE_` + `BRAINSTORM_` |
 | from-roadmap | `ADD_IMPROVE_FROM_ROADMAP_*` + `ADD_IMPROVE_THEME` + `BRAINSTORM_RATIONALE_DRAFT` |
-| from-issue | `ADD_IMPROVE_FROM_ISSUE` + `ADD_IMPROVE_GH_REPO` + `ADD_IMPROVE_ISSUE_TITLE` + `ADD_IMPROVE_ISSUE_BODY` |
+| from-issue | `ADD_IMPROVE_FROM_ISSUE` + `ADD_IMPROVE_GH_REPO` + `ADD_IMPROVE_ISSUE_TITLE` + `ADD_IMPROVE_ISSUE_BODY` + `ADD_IMPROVE_THEME`（可选；默认取 roadmap 首个主题） |
 
 **隔离保证**：
 - 每个脚本的 bash wrapper 在 `EXIT` 时 `trap cleanup` 自动 `unset` 仅属于自己的 env-vars。

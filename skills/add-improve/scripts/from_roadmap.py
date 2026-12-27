@@ -83,6 +83,10 @@ def _build_content(
         rationale if rationale else "_待 brainstorm 填写: AI 起草的 rationale 起草待用户确认_"
     )
     return (
+        f"---\n"
+        f"优先级: P1\n"
+        f"来源: from-roadmap ({from_roadmap})\n"
+        f"---\n"
         f"# {proposal_name}\n"
         f"\n"
         f"**优先级**: P1 | **来源**: from-roadmap ({from_roadmap})\n"
@@ -110,10 +114,6 @@ def _build_content(
         f"- MUST _\n"
         f"- MUST NOT _\n"
         f"- SHOULD _\n"
-        f"\n"
-        f"## 验收标准\n"
-        f"\n"
-        f"_待 brainstorm 填写_\n"
         f"\n"
         f"## Why\n"
         f"\n"

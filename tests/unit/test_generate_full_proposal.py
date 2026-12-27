@@ -13,7 +13,11 @@ import pytest
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT / "skills" / "rdd-builder" / "scripts"))
 
-from generate_full_proposal import generate_full_proposal, generate_spec_delta  # noqa: E402
+from generate_full_proposal import (  # noqa: E402
+    MissingGeneratorInputError,
+    generate_full_proposal,
+    generate_spec_delta,
+)
 
 
 # ⚠ **范围节用 bullet 形态**（2026-11-27 变更）：旧 fixture 写 `In Scope: A, B, C.`（逗号一行）
@@ -36,6 +40,10 @@ The user wants to fix X.
 - A
 - B
 - C
+
+## 关键场景
+
+- GIVEN a sample improvement WHEN the generator runs THEN the proposal is complete
 
 ## Capabilities
 
@@ -104,7 +112,7 @@ def test_generate_full_proposal_no_placeholders():
 
 
 def test_generate_full_proposal_handles_missing_acceptance():
-    """If improvement lacks ## Acceptance, generate from ## Capabilities as fallback AC."""
+    """If improvement lacks ## Acceptance (and other inputs), refuse instead of faking sections."""
     minimal = """# fix-min
 
 ## Why
@@ -125,17 +133,17 @@ None.
 
 ## Reference
 """
-    out = generate_full_proposal("fix-min", minimal)
-    assert "## Acceptance" in out  # Fallback synthesized
+    with pytest.raises(MissingGeneratorInputError) as exc:
+        generate_full_proposal("fix-min", minimal)
+    assert "acceptance" in str(exc.value)
 
 
 def test_generate_full_proposal_handles_empty_improvement():
-    """If improvement has only H1, generate a placeholder-but-valid proposal."""
+    """If improvement has only H1, refuse (never emit placeholder-but-valid proposal)."""
     empty = "# fix-empty\n"
-    out = generate_full_proposal("fix-empty", empty)
-    assert out.startswith("# fix-empty")
-    assert "## Why" in out
-    assert "## What Changes" in out
+    with pytest.raises(MissingGeneratorInputError) as exc:
+        generate_full_proposal("fix-empty", empty)
+    assert "why" in str(exc.value)
 
 
 def test_generate_full_proposal_preserves_references():
@@ -185,6 +193,10 @@ Motivation paragraph.
 **Out of Scope**:
 
 - 不做反向断言
+
+## 关键场景
+
+- GIVEN a table scope WHEN generated THEN the table stays attached to its bullet
 
 ## Capabilities
 
@@ -362,6 +374,10 @@ Why text.
 - 不做 C
 - 不做 D
 
+## 关键场景
+
+- GIVEN numbered scope items WHEN generated THEN they split into In-Scope entries
+
 ## Capabilities
 
 - MUST: keep it
@@ -473,7 +489,11 @@ def test_legacy_comma_scope_is_preserved_verbatim(capsys):
 
     这是 2026-11-27 的**契约变更**：旧行为（逗号切分）会把多行文本与 markdown 表格切碎。
     """
-    legacy = "# fix-legacy\n\n## 范围\n\nIn Scope: A, B, C.\n"
+    legacy = (
+        "# fix-legacy\n\n## Why\n\nlegacy why\n\n## 范围\n\nIn Scope: A, B, C.\n\n"
+        "## 关键场景\n\n- GIVEN legacy scope WHEN generated THEN preserved verbatim\n\n"
+        "## Capabilities\n\n- MUST: x\n\n## Acceptance\n\n- [ ] AC-1\n"
+    )
     out = generate_full_proposal("fix-legacy", legacy)
     assert "In Scope: A, B, C." in out
     assert "保留原文" in capsys.readouterr().err
@@ -520,7 +540,10 @@ def test_acceptance_candidate_priority_first_match_wins():
 
 
 def test_both_acceptance_candidate_lists_include_alias():
-    """AC-1: acceptance 与 _acceptance_raw 两处候选表都覆盖 `Acceptance Criteria`。"""
+    """AC-1: acceptance 与 _acceptance_raw 共用单一真源的候选表（含 `Acceptance Criteria`）。"""
+    from _lib.improvement_section_contract import GENERATOR_INPUT_CANDIDATES
+
+    assert "Acceptance Criteria" in GENERATOR_INPUT_CANDIDATES["acceptance"]
     src = (
         PROJECT_ROOT
         / "skills"
@@ -528,10 +551,80 @@ def test_both_acceptance_candidate_lists_include_alias():
         / "scripts"
         / "generate_full_proposal.py"
     ).read_text(encoding="utf-8")
-    calls = re.findall(
-        r"_extract_section(?:_raw)?\(\s*improvements_md,\s*\[([^\]]*)\]", src
+    assert src.count('cand["acceptance"]') >= 2
+
+
+# ---------------------------------------------------------------------------
+# Missing generator input => refuse (contract B)
+# ---------------------------------------------------------------------------
+
+SAMPLE_IMPROVEMENT_MISSING_SCENARIOS = SAMPLE_IMPROVEMENT.replace(
+    "## 关键场景\n\n- GIVEN a sample improvement WHEN the generator runs THEN the proposal is complete\n\n",
+    "",
+    1,
+)
+
+
+def test_missing_scenarios_raises_with_named_section():
+    assert "## 关键场景" not in SAMPLE_IMPROVEMENT_MISSING_SCENARIOS
+    with pytest.raises(MissingGeneratorInputError) as ei:
+        generate_full_proposal("fix-x", SAMPLE_IMPROVEMENT_MISSING_SCENARIOS)
+    msg = str(ei.value)
+    assert "scenarios" in msg and "关键场景" in msg and "Scenarios" in msg
+
+
+def test_empty_scenarios_body_has_distinct_message():
+    md = SAMPLE_IMPROVEMENT.replace(
+        "## 关键场景\n\n- GIVEN a sample improvement WHEN the generator runs THEN the proposal is complete",
+        "## 关键场景\n\n",
+        1,
     )
-    acc_calls = [c for c in calls if "Acceptance" in c or "验收" in c]
-    assert len(acc_calls) >= 2, acc_calls
-    for c in acc_calls:
-        assert '"Acceptance Criteria"' in c, c
+    assert md != SAMPLE_IMPROVEMENT
+    with pytest.raises(MissingGeneratorInputError) as ei:
+        generate_full_proposal("fix-x", md)
+    msg = str(ei.value)
+    assert "存在但为空" in msg
+    assert "缺少生成器输入段 `scenarios`" not in msg
+
+
+def test_empty_improvement_now_refuses():
+    with pytest.raises(MissingGeneratorInputError):
+        generate_full_proposal("fix-empty", "# fix-empty\n")
+
+
+def test_cli_refuses_with_exit_1_and_no_proposal_stdout(tmp_path):
+    import os
+    import subprocess
+
+    script = PROJECT_ROOT / "skills" / "rdd-builder" / "scripts" / "generate_full_proposal.py"
+    imp = tmp_path / "improvement.md"
+    imp.write_text(SAMPLE_IMPROVEMENT_MISSING_SCENARIOS, encoding="utf-8")
+    env = dict(os.environ)
+    env.update({"IMPROVEMENTS_PATH": str(imp), "CHANGE_NAME": "fix-x"})
+    res = subprocess.run(
+        ["python3", str(script)], capture_output=True, text=True, env=env, timeout=60,
+    )
+    assert res.returncode == 1, res.stderr
+    assert res.stdout == ""
+    assert "scenarios" in res.stderr and "关键场景" in res.stderr
+
+
+def test_cli_missing_and_empty_messages_are_distinguishable(tmp_path):
+    import os
+    import subprocess
+
+    script = PROJECT_ROOT / "skills" / "rdd-builder" / "scripts" / "generate_full_proposal.py"
+    empty_scenarios = SAMPLE_IMPROVEMENT.replace(
+        "## 关键场景\n\n- GIVEN a sample improvement WHEN the generator runs THEN the proposal is complete",
+        "## 关键场景\n\n",
+        1,
+    )
+    imp = tmp_path / "improvement.md"
+    imp.write_text(empty_scenarios, encoding="utf-8")
+    env = dict(os.environ)
+    env.update({"IMPROVEMENTS_PATH": str(imp), "CHANGE_NAME": "fix-x"})
+    res = subprocess.run(
+        ["python3", str(script)], capture_output=True, text=True, env=env, timeout=60,
+    )
+    assert res.returncode == 1
+    assert "存在但为空" in res.stderr

@@ -20,6 +20,13 @@ _spec.loader.exec_module(gen_fp)
 _js_len = gen_fp._js_len
 MAX_WHY_CHARS = gen_fp.MAX_WHY_CHARS
 
+# 契约 B：除 Why / 范围 外的生成器输入段（本文件聚焦 Why 长度收敛，其余段只需存在且非空）
+_OTHER_SECTIONS = (
+    "\n## 关键场景\n\n- GIVEN x WHEN y THEN z\n\n"
+    "## Capabilities\n\n- MUST: x\n\n"
+    "## Acceptance\n\n- [ ] AC-1\n"
+)
+
 
 def _why_of(proposal: str) -> str:
     """取 proposal 的 `## Why` 正文（上游可见区）—— 与 openspec 的计数口径同源。
@@ -41,7 +48,7 @@ def test_js_len_counts_utf16_code_units() -> None:
 
 def test_short_why_is_byte_identical() -> None:
     """短 Why ⇒ 输出逐字不变（不追加指针行、不加省略号）。"""
-    md = "# fix-short\n\n## Why\n\nThe user wants a short reason.\n\n## 范围\n\n- A\n"
+    md = "# fix-short\n\n## Why\n\nThe user wants a short reason.\n\n## 范围\n\n- A\n" + _OTHER_SECTIONS
     out = gen_fp.generate_full_proposal("fix-short", md)
     assert "The user wants a short reason." in out
     assert "完整 Why 见" not in out
@@ -51,7 +58,7 @@ def test_short_why_is_byte_identical() -> None:
 def test_why_exactly_at_limit_is_not_truncated() -> None:
     """=1000 边界（UTF-16 口径）⇒ 不收敛（AC-2）。"""
     body = "A" * MAX_WHY_CHARS
-    md = f"# fix-edge\n\n## Why\n\n{body}\n\n## 范围\n\n- A\n"
+    md = f"# fix-edge\n\n## Why\n\n{body}\n\n## 范围\n\n- A\n" + _OTHER_SECTIONS
     out = gen_fp.generate_full_proposal("fix-edge", md, improvement_name="fix-edge")
     assert _js_len(_why_of(out)) == MAX_WHY_CHARS
     assert "完整 Why 见" not in out
@@ -66,7 +73,7 @@ def test_heading_inside_why_does_not_trigger_convergence() -> None:
         "# fix-h1\n\n## Why\n\n"
         "短。\n\n# 后续章节（不计入上游 Why 长度）\n\n"
         + "长。" * 800
-        + "\n\n## 范围\n\n- A\n"
+        + "\n\n## 范围\n\n- A\n" + _OTHER_SECTIONS
     )
     out = gen_fp.generate_full_proposal("fix-h1", md, improvement_name="fix-h1")
     assert "完整 Why 见" not in out
@@ -76,7 +83,7 @@ def test_heading_inside_why_does_not_trigger_convergence() -> None:
 def test_fenced_heading_does_not_terminate_why_section() -> None:
     """围栏代码块内的 `#` 行不是标题 ⇒ 不终止上游的 Why 段 ⇒ 仍计入长度。"""
     body = "```\n# 不是标题\n```\n" + "字" * 1200
-    md = f"# fix-fence-h\n\n## Why\n\n{body}\n\n## 范围\n\n- A\n"
+    md = f"# fix-fence-h\n\n## Why\n\n{body}\n\n## 范围\n\n- A\n" + _OTHER_SECTIONS
     out = gen_fp.generate_full_proposal("fix-fence-h", md, improvement_name="fix-fence-h")
     why = _why_of(out)
     assert _js_len(why) <= MAX_WHY_CHARS
@@ -88,7 +95,7 @@ LONG_PARAGRAPH = "超长理由。" * 300  # 1500 chars ⇒ 必然超限
 
 def test_overlong_why_is_converged_with_pointer() -> None:
     """超长 Why ⇒ 收敛到 ≤1000（UTF-16）+ 指针行 + 省略号（AC-1）。"""
-    md = f"# fix-long\n\n## Why\n\n{LONG_PARAGRAPH}\n\n## 范围\n\n- A\n"
+    md = f"# fix-long\n\n## Why\n\n{LONG_PARAGRAPH}\n\n## 范围\n\n- A\n" + _OTHER_SECTIONS
     out = gen_fp.generate_full_proposal("fix-long", md, improvement_name="fix-long")
     why = _why_of(out)
     assert _js_len(why) <= MAX_WHY_CHARS
@@ -98,7 +105,7 @@ def test_overlong_why_is_converged_with_pointer() -> None:
 
 def test_overlong_why_sensitivity_is_explicit() -> None:
     """守卫敏感度（AC-5）：原始合并 Why > 1000 且结果 ≤ 1000 且含指针。"""
-    md = f"# fix-long\n\n## Why\n\n{LONG_PARAGRAPH}\n\n## 范围\n\n- A\n"
+    md = f"# fix-long\n\n## Why\n\n{LONG_PARAGRAPH}\n\n## 范围\n\n- A\n" + _OTHER_SECTIONS
     raw = LONG_PARAGRAPH
     assert _js_len(raw) > MAX_WHY_CHARS
     out = gen_fp.generate_full_proposal("fix-long", md, improvement_name="fix-long")
@@ -109,7 +116,7 @@ def test_overlong_why_sensitivity_is_explicit() -> None:
 
 def test_pointer_uses_improvement_name_not_change_name() -> None:
     """派生 change（change 名 ≠ improvement 名）⇒ 指针仍指 improvement（AC-1）。"""
-    md = f"# fix-derived\n\n## Why\n\n{LONG_PARAGRAPH}\n\n## 范围\n\n- A\n"
+    md = f"# fix-derived\n\n## Why\n\n{LONG_PARAGRAPH}\n\n## 范围\n\n- A\n" + _OTHER_SECTIONS
     out = gen_fp.generate_full_proposal("fix-derived", md, improvement_name="src-improvement")
     why = _why_of(out)
     assert ".rddf/improvements/src-improvement.md" in why
@@ -118,7 +125,7 @@ def test_pointer_uses_improvement_name_not_change_name() -> None:
 
 def test_no_improvement_name_keeps_original_text() -> None:
     """无 improvement 名 ⇒ 不截断（不静默丢信息）+ stderr 诊断。"""
-    md = f"# fix-noname\n\n## Why\n\n{LONG_PARAGRAPH}\n\n## 范围\n\n- A\n"
+    md = f"# fix-noname\n\n## Why\n\n{LONG_PARAGRAPH}\n\n## 范围\n\n- A\n" + _OTHER_SECTIONS
     out = gen_fp.generate_full_proposal("fix-noname", md)
     assert LONG_PARAGRAPH.strip() in _why_of(out)
 
@@ -134,7 +141,7 @@ FENCE_BODY = (
 
 def test_cut_never_leaves_unclosed_fence() -> None:
     """切点落在围栏内 ⇒ 回退到安全边界；产出不得有未闭合 fence（AC-1）。"""
-    md = f"# fix-fence\n\n## Why\n\n{FENCE_BODY}\n\n## 范围\n\n- A\n"
+    md = f"# fix-fence\n\n## Why\n\n{FENCE_BODY}\n\n## 范围\n\n- A\n" + _OTHER_SECTIONS
     out = gen_fp.generate_full_proposal("fix-fence", md, improvement_name="fix-fence")
     why = _why_of(out)
     assert _js_len(why) <= MAX_WHY_CHARS
@@ -146,7 +153,7 @@ def test_cut_never_splits_a_table_row() -> None:
     table = "| 列 A | 列 B |\n| --- | --- |\n" + "".join(
         f"| 行 {i} | {'值' * 60} |\n" for i in range(12)
     )
-    md = f"# fix-table\n\n## Why\n\n{table}\n\n## 范围\n\n- A\n"
+    md = f"# fix-table\n\n## Why\n\n{table}\n\n## 范围\n\n- A\n" + _OTHER_SECTIONS
     out = gen_fp.generate_full_proposal("fix-table", md, improvement_name="fix-table")
     why = _why_of(out)
     assert _js_len(why) <= MAX_WHY_CHARS
@@ -158,7 +165,7 @@ def test_cut_never_splits_a_table_row() -> None:
 def test_single_huge_paragraph_is_hard_cut() -> None:
     """首段 >1000（段落/行/句末都不可用）⇒ 硬截且仍 ≤1000 + 指针。"""
     huge = "字" * 3000
-    md = f"# fix-huge\n\n## Why\n\n{huge}\n\n## 范围\n\n- A\n"
+    md = f"# fix-huge\n\n## Why\n\n{huge}\n\n## 范围\n\n- A\n" + _OTHER_SECTIONS
     out = gen_fp.generate_full_proposal("fix-huge", md, improvement_name="fix-huge")
     why = _why_of(out)
     assert _js_len(why) <= MAX_WHY_CHARS
@@ -173,7 +180,7 @@ def test_cli_passes_source_improvement_to_pointer(tmp_path) -> None:
     script = _ROOT / "skills" / "rdd-builder" / "scripts" / "generate_full_proposal.py"
     imp = tmp_path / "other-name.md"
     imp.write_text(
-        f"# fix-x\n\n## Why\n\n{LONG_PARAGRAPH}\n\n## 范围\n\n- A\n", encoding="utf-8"
+        f"# fix-x\n\n## Why\n\n{LONG_PARAGRAPH}\n\n## 范围\n\n- A\n" + _OTHER_SECTIONS, encoding="utf-8"
     )
     env = dict(os.environ)
     env.update(
@@ -198,7 +205,7 @@ def test_cli_falls_back_to_improvement_basename(tmp_path) -> None:
     script = _ROOT / "skills" / "rdd-builder" / "scripts" / "generate_full_proposal.py"
     imp = tmp_path / "my-improvement.md"
     imp.write_text(
-        f"# fix-y\n\n## Why\n\n{LONG_PARAGRAPH}\n\n## 范围\n\n- A\n", encoding="utf-8"
+        f"# fix-y\n\n## Why\n\n{LONG_PARAGRAPH}\n\n## 范围\n\n- A\n" + _OTHER_SECTIONS, encoding="utf-8"
     )
     env = dict(os.environ)
     env.update({"IMPROVEMENTS_PATH": str(imp), "CHANGE_NAME": "fix-y"})
@@ -215,6 +222,7 @@ def test_other_sections_are_byte_identical() -> None:
     base = (
         "# fix-sec\n\n## Why\n\n{LONG}\n\n## 范围\n\n"
         "**In Scope**:\n\n- 改 A\n\n**Out of Scope**:\n\n- 不做 B\n\n"
+        "## 关键场景\n\n- GIVEN x WHEN y THEN z\n\n"
         "## Capabilities\n\n- MUST：X\n\n## Impact\n\n- 影响 Y\n\n"
         "## Acceptance\n\n- [ ] AC-1：foo\n- [ ] AC-2：bar\n"
     ).format(LONG=LONG_PARAGRAPH)
@@ -230,6 +238,8 @@ def test_acceptance_is_byte_identical_to_source() -> None:
     """`## Acceptance` 与源 improvement 逐字节一致（ADR-0065 AC-2）。"""
     md = (
         f"# fix-acc\n\n## Why\n\n{LONG_PARAGRAPH}\n\n## 范围\n\n- A\n\n"
+        "## 关键场景\n\n- GIVEN x WHEN y THEN z\n\n"
+        "## Capabilities\n\n- MUST: x\n\n"
         "## Acceptance\n\n- [ ] AC-1：foo\n- [ ] AC-2：bar\n"
     )
     out = gen_fp.generate_full_proposal("fix-acc", md, improvement_name="fix-acc")
@@ -271,7 +281,10 @@ def test_every_tracked_improvement_why_is_within_limit() -> None:
     offenders = []
     for path in corpus.tracked_improvements():
         md = path.read_text(encoding="utf-8")
-        out = gen_fp.generate_full_proposal(path.stem, md, improvement_name=path.stem)
+        try:
+            out = gen_fp.generate_full_proposal(path.stem, md, improvement_name=path.stem)
+        except gen_fp.MissingGeneratorInputError:
+            continue  # 缺生成器输入段 ⇒ 生成器拒绝（契约 B），不参与 Why 长度不变量
         length = _js_len(_why_of(out))
         if length > MAX_WHY_CHARS:
             offenders.append((path.stem, length))

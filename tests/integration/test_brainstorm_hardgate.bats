@@ -46,15 +46,15 @@ write_complete() {
 
 正文。
 
+## 关键场景
+
+- GIVEN 一份完整草案 WHEN 跑 HARD-GATE THEN 通过
+
 ## Capabilities
 
 正文。
 
 ## Impact
-
-正文。
-
-## 验收标准
 
 正文。
 
@@ -112,4 +112,33 @@ EOF
     run bash "$CHECK" "$PROPOSAL" --project-root "$TEST_PROJECT_ROOT"
     [ "$status" -eq 1 ]
     [[ "$output" == *"does not match any roadmap theme"* ]]
+}
+
+@test "brainstorm-hardgate: missing ## 关键场景 section fails (exit 1)" {
+    write_complete "$PROPOSAL"
+    awk '/^## 关键场景$/{skip=1; next} skip && /^## /{skip=0} !skip{print}' "$PROPOSAL" > "$PROPOSAL.tmp"
+    mv "$PROPOSAL.tmp" "$PROPOSAL"
+    run bash "$CHECK" "$PROPOSAL" --project-root "$TEST_PROJECT_ROOT"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"missing section: ## 关键场景"* ]]
+}
+
+@test "跨契约：过 gate 的稿 ⇒ 生成器 5 段非空 + Acceptance ≥3 checkbox" {
+    write_complete "$PROPOSAL"
+    run bash "$CHECK" "$PROPOSAL" --project-root "$TEST_PROJECT_ROOT"
+    [ "$status" -eq 0 ]
+
+    run env PYTHONPATH="$REPO_ROOT" python3 - "$PROPOSAL" "$REPO_ROOT/skills/rdd-builder/scripts" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[2])
+from generate_full_proposal import generate_full_proposal
+md = open(sys.argv[1], encoding="utf-8").read()
+out = generate_full_proposal("x", md)
+assert "(TBD" not in out, out
+for sec in ("## Why", "## What Changes", "## Capabilities", "## Impact", "## Acceptance"):
+    body = out.split(sec, 1)[1].split("\n## ", 1)[0].strip()
+    assert body, f"empty generated section: {sec}"
+assert out.split("## Acceptance", 1)[1].count("- [ ]") >= 3, out
+PY
+    [ "$status" -eq 0 ]
 }

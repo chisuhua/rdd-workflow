@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-27T17:49:19.902052+00:00",
+  "generated_at": "2026-12-27T18:09:54.342970+00:00",
   "corpus_count": 413,
   "shape_labels": {
     "table_row": 3444,
@@ -15,7 +15,7 @@
         "numbered": 4,
         "other": 171
       },
-      "sha256": "e58ed68ca53636a76f89477cdfb4f42329520afd5b408e3d4fec6f269d133436"
+      "expected": "refused"
     },
     "ac-verdict-cache-schema-v3-drift": {
       "labels": {
@@ -24,7 +24,7 @@
         "numbered": 4,
         "other": 57
       },
-      "sha256": "e39b37ab101e3f493b25a16c0c91103054f5e01acabcbb3599f9354d9809fad6"
+      "expected": "refused"
     },
     "add-ai-context-bootstrap-exclusion": {
       "labels": {
@@ -33,7 +33,7 @@
         "numbered": 3,
         "other": 30
       },
-      "sha256": "f9b68f9366caeaf298b3c64d89c0598e80f62106e25a96f52978df9a3ceba600"
+      "expected": "refused"
     },
     "add-arch-doc-boundary-convention": {
       "labels": {
@@ -42,7 +42,7 @@
         "numbered": 15,
         "other": 55
       },
-      "sha256": "f530a773ed7034b16e4744b29237483b968d7a87819da23c9fda8ddca4d58ea0"
+      "expected": "refused"
     },
     "add-archive-post-commit-hook-and-force-flag": {
       "labels": {
@@ -60,7 +60,7 @@
         "numbered": 0,
         "other": 19
       },
-      "sha256": "6f84bc4d10fac097a37d3f3b010156126865a577036c3718e6e0d6f08f1f6bfd"
+      "expected": "refused"
     },
     "add-brainstorm-hardgate-enforcement": {
       "labels": {
@@ -114,7 +114,7 @@
         "numbered": 11,
         "other": 55
       },
-      "sha256": "b091f26bd734f9448dc16c11cab1211ba465ee4fa8e4fe4c3151dab021e92dd5"
+      "expected": "refused"
     },
     "add-commit-gate-declaration-bootstrap": {
       "labels": {
@@ -159,7 +159,7 @@
         "numbered": 0,
         "other": 19
       },
-      "sha256": "65647e9431dabff4cbb7732b16538d084d6fafb15915682068907f259df05ad7"
+      "expected": "refused"
     },
     "add-cross-repo-state-schemas": {
       "labels": {
@@ -186,7 +186,7 @@
         "numbered": 7,
         "other": 47
       },
-      "sha256": "dd8cc78ffdd9c6d55b14917ab10eba656f4a1544fe581dce46af576548b426d2"
+      "expected": "refused"
     },
     "add-e2e-test-plan-phase1": {
       "labels": {
@@ -195,7 +195,7 @@
         "numbered": 0,
         "other": 20
       },
-      "sha256": "e59ce650c7a24498f18327573ebe868ce82ca4a56986c87b64ac34467227320a"
+      "expected": "refused"
     },
     "add-e2e-test-plan-phase2": {
       "labels": {
@@ -204,7 +204,7 @@
         "numbered": 0,
         "other": 18
       },
-      "sha256": "c12ee2a7a3f04b3f6864067a89e8c5ff15c446377b3b862fe27c5f2f75b70ce1"
+      "expected": "refused"
     },
     "add-e2e-test-plan-phase3": {
       "labels": {
@@ -213,7 +213,7 @@
         "numbered": 0,
         "other": 17
       },
-      "sha256": "c51c8d56414e67e08a2d54cc92a9ae9f3f8ee08c66993adebfbdba111c3d739c"
+      "expected": "refused"
     },
     "add-e2e-test-plan-phase4": {
       "labels": {
@@ -222,7 +222,7 @@
         "numbered": 0,
         "other": 15
       },
-      "sha256": "d43dc84197d8bd3b4febb601d37464696ca255601daad7c1d25ce6a9d3b4149b"
+      "expected": "refused"
     },
     "add-e2e-test-plan-phase5": {
       "labels": {
@@ -231,7 +231,7 @@
         "numbered": 0,
         "other": 16
       },
-      "sha256": "8216d17942dcc1f67ebce8da1fdcb7d187b2812f5dd2711e3526371b271f8854"
+      "expected": "refused"
     },
     "add-e2e-test-skip-on-missing-hub-auth": {
       "labels": {
@@ -249,7 +249,7 @@
         "numbered": 11,
         "other": 167
       },
-      "sha256": "f7c59f5c7de109540b0e5bd34e83ca78b67fccaae38b8dfe4b6172942a0b4bc2"
+      "expected": "refused"
     },
     "add-env-cache-arch-discovery": {
       "labels": {
@@ -294,7 +294,7 @@
         "numbered": 4,
         "other": 230
       },
-      "sha256": "22d1d585cd584defe0df52c8c66b0dedbc0c8b72a1c045193a84cc7385e4385b"
+      "expected": "refused"
     },
     "add-heartbeat-config": {
       "labels": {
@@ -348,7 +348,7 @@
         "numbered": 0,
         "other": 33
       },
-      "sha256": "da10b2837451152414b8d0b5ee1070305f5a503bd158e8f513110f5681f08151"
+      "expected": "refused"
     },
     "add-mcp-cross-repo-protocol": {
       "labels": {
@@ -366,7 +366,7 @@
         "numbered": 7,
         "other": 99
       },
-      "sha256": "39b7578828bd0b71ae48c1c459bdab51e60a14cad9d07d787bad7ff7a30b8e06"
+      "expected": "refused"
     },
     "add-openspec-gate": {
       "labels": {
@@ -402,7 +402,7 @@
         "numbered": 9,
         "other": 41
       },
-      "sha256": "6497098a7ffb6c8194f1cc7b4bc28fe4490aab2135f38cb3ab93e21f6388c7dd"
+      "expected": "refused"
     },
     "add-planner-feedback-kind-checks": {
       "labels": {
@@ -411,7 +411,7 @@
         "numbered": 5,
         "other": 35
       },
-      "sha256": "15a8efbf6611574ebba6204d7c46d42cca985e0679a07b48ec4125978895000d"
+      "expected": "refused"
     },
     "add-planner-feedback-lifecycle-drive": {
       "labels": {
@@ -420,7 +420,7 @@
         "numbered": 5,
         "other": 34
       },
-      "sha256": "2f82c6ed7062327287b511361ae6621e5e5ee3d2ec11f176cc16003913986b2a"
+      "expected": "refused"
     },
     "add-planner-feedback-schema-and-doctor": {
       "labels": {
@@ -429,7 +429,7 @@
         "numbered": 11,
         "other": 37
       },
-      "sha256": "1cb7a7c46c98bbdc30d8bcc8f46e65920e6945b69156118b4c65136869adeafe"
+      "expected": "refused"
     },
     "add-plugin-loader-tests": {
       "labels": {
@@ -609,7 +609,7 @@
         "numbered": 4,
         "other": 34
       },
-      "sha256": "a645739a5ed04ebb7d2572f1de20de091d8acd993e445ce3e3a34533d1ebf2ad"
+      "expected": "refused"
     },
     "add-rfc-draft-template": {
       "labels": {
@@ -618,7 +618,7 @@
         "numbered": 0,
         "other": 19
       },
-      "sha256": "2bbb36a2fc3b96876bf7c873adff6f41d158ccb67496faab7b9c394e238fec9b"
+      "expected": "refused"
     },
     "add-rfc-interview-flow": {
       "labels": {
@@ -627,7 +627,7 @@
         "numbered": 0,
         "other": 19
       },
-      "sha256": "76c3373b519a53115cf948d95639d131b593fecada59d7b9c1529e283521b942"
+      "expected": "refused"
     },
     "add-roadmap-phases-and-md-integrity-category": {
       "labels": {
@@ -654,7 +654,7 @@
         "numbered": 0,
         "other": 55
       },
-      "sha256": "ba013d0735054e83993cc16f7e0b381041cbf902d2846a7a3b6cc51bdc867a0f"
+      "expected": "refused"
     },
     "add-session-metrics-collection": {
       "labels": {
@@ -681,7 +681,7 @@
         "numbered": 3,
         "other": 124
       },
-      "sha256": "3f64328120b83599b0a0594e88583984523afbef894fa32788471c0a01cb3f90"
+      "expected": "refused"
     },
     "add-skill-onboarding": {
       "labels": {
@@ -690,7 +690,7 @@
         "numbered": 12,
         "other": 77
       },
-      "sha256": "d81ff08bdaed3b6988246a45c279c904ea81e945c7c0ce229cbdb85c981a734b"
+      "expected": "refused"
     },
     "add-skill-registration-checklist": {
       "labels": {
@@ -708,7 +708,7 @@
         "numbered": 6,
         "other": 121
       },
-      "sha256": "d0c059c0b15d947e9d793303c7b1202abf3fad6c9ec541549c2e438696309816"
+      "expected": "refused"
     },
     "add-spoke-system-prompt-injection": {
       "labels": {
@@ -726,7 +726,7 @@
         "numbered": 0,
         "other": 64
       },
-      "sha256": "99d3cad5254efaf572b573ba14465e34f3f05340c41a7a1af28b046e4460be2c"
+      "expected": "refused"
     },
     "add-strict-human-approval-for-cross-repo-changes": {
       "labels": {
@@ -744,7 +744,7 @@
         "numbered": 7,
         "other": 75
       },
-      "sha256": "3cde5ad1f5637768d3746cef76d9bb576a3b91656035d84ddc36f4e9cc78e2dd"
+      "expected": "refused"
     },
     "add-workflow-process-lesson-mining": {
       "labels": {
@@ -780,7 +780,7 @@
         "numbered": 11,
         "other": 61
       },
-      "sha256": "168325312b516e3389d74543251749513dedd698e68213414640f2ec4a999ede"
+      "expected": "refused"
     },
     "add-worktree-mode-chain-e2e": {
       "labels": {
@@ -807,7 +807,7 @@
         "numbered": 7,
         "other": 46
       },
-      "sha256": "1e71298cd8f92e4e31a5544bde1c70e409f62448c5b751a88b9ad63b0a891800"
+      "expected": "refused"
     },
     "adr-0060-shape-contract-implementation": {
       "labels": {
@@ -816,7 +816,7 @@
         "numbered": 8,
         "other": 42
       },
-      "sha256": "49ef4708feeb2c744e6ae0db863578a7817dcef8a2201b0307bffe46602c0117"
+      "expected": "refused"
     },
     "adr-create-interactive-drafting": {
       "labels": {
@@ -843,7 +843,7 @@
         "numbered": 3,
         "other": 93
       },
-      "sha256": "72eab88bc02fbb128837f7c4a0d0ac79f048d20d2d3051880a14efd4f2c7b94d"
+      "expected": "refused"
     },
     "agent-completion-contract": {
       "labels": {
@@ -879,7 +879,7 @@
         "numbered": 13,
         "other": 51
       },
-      "sha256": "15db3b96ed416a94dc3405e20ba153c49a9f150f76296b34ed8abb3db9442418"
+      "expected": "refused"
     },
     "apply-adr-0051-skill-description-convention-bulk-rewrite": {
       "labels": {
@@ -978,7 +978,7 @@
         "numbered": 0,
         "other": 30
       },
-      "sha256": "2ddeab2bbb14db6e61619cfee22458b65a2414dd2e9ac07c9d099bf71c7d78e5"
+      "expected": "refused"
     },
     "auto-skip-archived-proposals": {
       "labels": {
@@ -1023,7 +1023,7 @@
         "numbered": 3,
         "other": 112
       },
-      "sha256": "c2fbce5fbb1aa84831878d98b4355f2c89c77d510db333cb771f47e196c5f34d"
+      "expected": "refused"
     },
     "changelog-usage-sync": {
       "labels": {
@@ -1032,7 +1032,7 @@
         "numbered": 0,
         "other": 111
       },
-      "sha256": "3a0a0ac10a0b6b8848b15725c5ff27f6313dfce882499aabff7a65016fe93e19"
+      "expected": "refused"
     },
     "check-project-setup": {
       "labels": {
@@ -1077,7 +1077,7 @@
         "numbered": 0,
         "other": 31
       },
-      "sha256": "e5eddb3262107290db45acf014b8999f16a9e2687180f198f9475488cc06d409"
+      "expected": "refused"
     },
     "collect-l2-violation-count-on-archive": {
       "labels": {
@@ -1113,7 +1113,7 @@
         "numbered": 4,
         "other": 176
       },
-      "sha256": "b2425fc8def824176ccc77b0512f21e0537320cc3038657ee4235555fe20b18c"
+      "expected": "refused"
     },
     "complete-project-yaml-config-gaps": {
       "labels": {
@@ -1149,7 +1149,7 @@
         "numbered": 3,
         "other": 133
       },
-      "sha256": "fea3dcbcefb0f5fca692e811edc71b1239ea4cf7ed80eb86ce7110fd6e6e1c44"
+      "expected": "refused"
     },
     "debt-record-path-corpus-collision": {
       "labels": {
@@ -1158,7 +1158,7 @@
         "numbered": 0,
         "other": 126
       },
-      "sha256": "ee050cc52cd928a1646dc746850024771274a62de56cb8d44241d44b58d1851f"
+      "expected": "refused"
     },
     "deps-driven-execution-mode": {
       "labels": {
@@ -1167,7 +1167,7 @@
         "numbered": 15,
         "other": 373
       },
-      "sha256": "9f829258661a7f81431921d1e74a8a8dabe78725ac73d58e7091b2f2c415086b"
+      "expected": "refused"
     },
     "design-approve-batch-tool": {
       "labels": {
@@ -1176,7 +1176,7 @@
         "numbered": 0,
         "other": 23
       },
-      "sha256": "52a741bb75ad0f4a41622bc78f91cd5efc12912fa31d0d28fc3a4863db89e3b1"
+      "expected": "refused"
     },
     "detect-suggestions-approved-inconsistency": {
       "labels": {
@@ -1194,7 +1194,7 @@
         "numbered": 0,
         "other": 53
       },
-      "sha256": "c9d33ad5fb685295fdbfc2ddee74f4e34735c3aa6ae6ac66fdf417e5ee320f87"
+      "expected": "refused"
     },
     "enforce-hook-symmetry": {
       "labels": {
@@ -1266,7 +1266,7 @@
         "numbered": 0,
         "other": 38
       },
-      "sha256": "cb821ca6c693c07ca2437471166cb1c9d308802bf671be8ade0e592977d27d1f"
+      "expected": "refused"
     },
     "feat-roadmap-discovery-completion": {
       "labels": {
@@ -1293,7 +1293,7 @@
         "numbered": 5,
         "other": 95
       },
-      "sha256": "b2433e229a3ed4e8f9cacbab39f2e7280667132ef51e07c302a4da10beccff90"
+      "expected": "refused"
     },
     "fix-add-improve-initial-prompt-ux": {
       "labels": {
@@ -1347,7 +1347,7 @@
         "numbered": 6,
         "other": 94
       },
-      "sha256": "edc786595f5e9ecdd4a039cf5ad88a1d9bb9b24d6977149cc88acd930d80a241"
+      "expected": "refused"
     },
     "fix-adr-shape-debt-convergence": {
       "labels": {
@@ -1356,7 +1356,7 @@
         "numbered": 11,
         "other": 57
       },
-      "sha256": "12f12727ee66431da2c43101d0d5a9d318505dd647e2bae601ae9f451b898c62"
+      "expected": "refused"
     },
     "fix-agents-md-worktree-commit-flow": {
       "labels": {
@@ -1365,7 +1365,7 @@
         "numbered": 9,
         "other": 76
       },
-      "sha256": "fd303907f37b2ffc4dcd784910657e81063f7d05c322ea748bbb3acd0e772524"
+      "expected": "refused"
     },
     "fix-append-approved-output": {
       "labels": {
@@ -1383,7 +1383,7 @@
         "numbered": 3,
         "other": 32
       },
-      "sha256": "f78850549de00420db7ec0432e6615eee849ccad0982249e0a14bd98773ff56c"
+      "expected": "refused"
     },
     "fix-arch-env-check-adr-count-bug": {
       "labels": {
@@ -1410,7 +1410,7 @@
         "numbered": 3,
         "other": 23
       },
-      "sha256": "d1ffc6d297d0ece92d6e307023a616b0bc1b9bcf3ce34e33af8e4aabeabc7e5d"
+      "expected": "refused"
     },
     "fix-archive-artifact-sync-false-conflict": {
       "labels": {
@@ -1419,7 +1419,7 @@
         "numbered": 0,
         "other": 26
       },
-      "sha256": "83c3f7338b1b10cdf639779acc104d8d9b1006073005ba511e0fb6d581d9d270"
+      "expected": "refused"
     },
     "fix-archive-gate-role-switch-guidance": {
       "labels": {
@@ -1428,7 +1428,7 @@
         "numbered": 2,
         "other": 38
       },
-      "sha256": "484cf0dd880698301bf3a993ce0de7f7435e25ff54eb916844e08d20770318ed"
+      "expected": "refused"
     },
     "fix-archive-iteration-sync": {
       "labels": {
@@ -1455,7 +1455,7 @@
         "numbered": 0,
         "other": 25
       },
-      "sha256": "f40893ae3b98bffb831ef1bd2a1afe1c80df32483867d830139b0a2338d84229"
+      "expected": "refused"
     },
     "fix-archive-sibling-commit-semantics": {
       "labels": {
@@ -1464,7 +1464,7 @@
         "numbered": 0,
         "other": 74
       },
-      "sha256": "ee36e55cb070d41f70a0b6beda5bd2866892d0909ace3639aae87222c03a8b3b"
+      "expected": "refused"
     },
     "fix-archive-warning-signal-truth": {
       "labels": {
@@ -1473,7 +1473,7 @@
         "numbered": 5,
         "other": 42
       },
-      "sha256": "f4c7b47c631467943a71482bdd4f5219ee0ac77afe394ecd2ccb89dc778185e8"
+      "expected": "refused"
     },
     "fix-attach-detach-symmetry": {
       "labels": {
@@ -1491,7 +1491,7 @@
         "numbered": 16,
         "other": 183
       },
-      "sha256": "037db2342e357b8fd46636e46a90d017c576554ca3432df5654bb59beec51000"
+      "expected": "refused"
     },
     "fix-bootstrap-fallback-paths": {
       "labels": {
@@ -1527,7 +1527,7 @@
         "numbered": 3,
         "other": 55
       },
-      "sha256": "0ceb25fd3c9bb4781a4942a5f30877d2d1a32f31215837430b0d6f90daf505f4"
+      "expected": "refused"
     },
     "fix-carry-artifacts-overwrites-worktree-edits": {
       "labels": {
@@ -1554,7 +1554,7 @@
         "numbered": 3,
         "other": 90
       },
-      "sha256": "f9f471a9f4006915faaee681f5dd282ed6ca4d01736c9558091e8ecc6f020615"
+      "expected": "refused"
     },
     "fix-cli-routing-cross-repo-commands": {
       "labels": {
@@ -1572,7 +1572,7 @@
         "numbered": 4,
         "other": 101
       },
-      "sha256": "183a2af1c625809308acfb05748cebbc9668a066f4ce8be2f9b913a51464c891"
+      "expected": "refused"
     },
     "fix-cmd-help-handling": {
       "labels": {
@@ -1581,7 +1581,7 @@
         "numbered": 3,
         "other": 111
       },
-      "sha256": "b441ff55a32718e1fedc29d6c67cc938a7b40396fe01836c400f0995bcdb142c"
+      "expected": "refused"
     },
     "fix-commit-gate-existing-vacuous-declarations": {
       "labels": {
@@ -1590,7 +1590,7 @@
         "numbered": 3,
         "other": 31
       },
-      "sha256": "898fd540ee840c438a73745944d4c3da58c51aa5c851d7645882aa3c0efddea9"
+      "expected": "refused"
     },
     "fix-commit-gate-generator-fake-green": {
       "labels": {
@@ -1608,7 +1608,7 @@
         "numbered": 5,
         "other": 63
       },
-      "sha256": "031b18ba2f66a65f3eb109c1165c07a6a533b82a1b4314f489dc3250fc7e8442"
+      "expected": "refused"
     },
     "fix-deferral-census-project-scope": {
       "labels": {
@@ -1617,7 +1617,7 @@
         "numbered": 7,
         "other": 35
       },
-      "sha256": "20fcc509d8ddd033c00862e988307f5119da62a538a202c171b2fea846b051af"
+      "expected": "refused"
     },
     "fix-deferral-registration-noise": {
       "labels": {
@@ -1626,7 +1626,7 @@
         "numbered": 5,
         "other": 87
       },
-      "sha256": "8ef22d0a777f5deb6fda595dcd27fcfb19db8b792ad7ff072c1a406515de728f"
+      "expected": "refused"
     },
     "fix-delta-carrier-semantic-parse": {
       "labels": {
@@ -1635,7 +1635,7 @@
         "numbered": 11,
         "other": 70
       },
-      "sha256": "0a27000c77bacb8fb1ea7adc5fb96d73b4ab840cfcf7189108d6c085333b2a2f"
+      "expected": "refused"
     },
     "fix-deps-render-empty-candidates": {
       "labels": {
@@ -1707,7 +1707,7 @@
         "numbered": 5,
         "other": 101
       },
-      "sha256": "550cd28b4319adaacf015cb6a137252692fd8ad628da5727b9854090146d81ba"
+      "expected": "refused"
     },
     "fix-doc-drift-residual": {
       "labels": {
@@ -1716,7 +1716,7 @@
         "numbered": 7,
         "other": 63
       },
-      "sha256": "3eb49e41750fcefc56e62955cd4d742dcdb181f1a7d1eb0d77c9d0abaddd533c"
+      "expected": "refused"
     },
     "fix-doc-truth-sync": {
       "labels": {
@@ -1734,7 +1734,7 @@
         "numbered": 1,
         "other": 32
       },
-      "sha256": "29e9ca9f796ea28d3808cb92ebacf025265e5ce7753847e2069f7cc8df7fc273"
+      "expected": "refused"
     },
     "fix-doctor-review-debt-vendor-skip": {
       "labels": {
@@ -1743,7 +1743,7 @@
         "numbered": 0,
         "other": 25
       },
-      "sha256": "ba5adca68c46d59e6bc85a2ffde0db773d3c685ba16f2f157e75073f0de712f4"
+      "expected": "refused"
     },
     "fix-doctor-state-schema-root": {
       "labels": {
@@ -1752,7 +1752,7 @@
         "numbered": 8,
         "other": 34
       },
-      "sha256": "71a7e1da1b88e92645e2c49583284912d9e2f02b1df0b06d85c083c9fd67b50d"
+      "expected": "refused"
     },
     "fix-events-log-blocking-lock": {
       "labels": {
@@ -1761,7 +1761,7 @@
         "numbered": 3,
         "other": 69
       },
-      "sha256": "80999ab9cfd737f775eb59fc615db0979f591ac8a2eff58ea4124cba81345fd0"
+      "expected": "refused"
     },
     "fix-execute-change-name-persistence": {
       "labels": {
@@ -1779,7 +1779,7 @@
         "numbered": 10,
         "other": 174
       },
-      "sha256": "d40751d595d6ed7952e26be2a7b48814575cff97664cf89a3a9a05fbca361389"
+      "expected": "refused"
     },
     "fix-feature-decision-design-phase": {
       "labels": {
@@ -1797,7 +1797,7 @@
         "numbered": 3,
         "other": 38
       },
-      "sha256": "41d7ee24f045a2ff2d3eed454f9ef51f7007aa2401c8c2a237fed7fdb2516b89"
+      "expected": "refused"
     },
     "fix-flaky-perf-assertion-blocks-commit-gate": {
       "labels": {
@@ -1815,7 +1815,7 @@
         "numbered": 7,
         "other": 71
       },
-      "sha256": "400ca022d2bfff2f063ada8fb7e5dc5adbaff15621146816fe8a0f5c2b8822b3"
+      "expected": "refused"
     },
     "fix-generator-scope-extraction": {
       "labels": {
@@ -1833,7 +1833,7 @@
         "numbered": 3,
         "other": 139
       },
-      "sha256": "fe1dbc97dc041d9a01d3a104db78c65237eb8877d2ad70510c2b92d3670fca30"
+      "expected": "refused"
     },
     "fix-guide-ship-archive-bats": {
       "labels": {
@@ -1851,7 +1851,7 @@
         "numbered": 5,
         "other": 70
       },
-      "sha256": "8567accf67b9578b36e4fb364bf2846508e2c9511cde0086f0e557dcc7d72295"
+      "expected": "refused"
     },
     "fix-improvement-frontmatter-field-pollution": {
       "labels": {
@@ -1896,7 +1896,7 @@
         "numbered": 0,
         "other": 33
       },
-      "sha256": "b8f9913ef9b0322e4d0609c2ee1b85cd9ccf02faf81cbb354e623c5cd53a74c5"
+      "expected": "refused"
     },
     "fix-iteration-tasks-total": {
       "labels": {
@@ -1905,7 +1905,7 @@
         "numbered": 14,
         "other": 142
       },
-      "sha256": "b540c0e8454d414e1d643845830149e2955189294c69c4254ebf715b434e7ff9"
+      "expected": "refused"
     },
     "fix-layout-class-mismatch-missing-entry": {
       "labels": {
@@ -1914,7 +1914,7 @@
         "numbered": 3,
         "other": 39
       },
-      "sha256": "6dfa43b2896b0fa28f639a9d0b4841ef30963520448260cf36e0ad8f348d5cdf"
+      "expected": "refused"
     },
     "fix-lightweight-branch-and-archive": {
       "labels": {
@@ -1923,7 +1923,7 @@
         "numbered": 16,
         "other": 64
       },
-      "sha256": "d965f2ba7c61aeb960e57c930268dfb6533f7d666479761a3feb902f855b0b92"
+      "expected": "refused"
     },
     "fix-lint-deferred-findings": {
       "labels": {
@@ -1941,7 +1941,7 @@
         "numbered": 6,
         "other": 79
       },
-      "sha256": "7bd70512ba900607e5565b4fb1b971cc00d227c3c7990e22f3d2b1e61940a0d5"
+      "expected": "refused"
     },
     "fix-live-spec-deferral-registration-then": {
       "labels": {
@@ -1950,7 +1950,7 @@
         "numbered": 6,
         "other": 74
       },
-      "sha256": "9cee7c1dc31fda2e8fce895c20b879440d4c86de43f7a5505f1a93d7fb2bd393"
+      "expected": "refused"
     },
     "fix-live-spec-truncated-then-residue": {
       "labels": {
@@ -1959,7 +1959,7 @@
         "numbered": 2,
         "other": 46
       },
-      "sha256": "36266e31c60c3464ffdca2b3d0e6ac1ee8939c49e55dae924f93bbbe3a2dc320"
+      "expected": "refused"
     },
     "fix-live-spec-worktree-build-hint-then": {
       "labels": {
@@ -1968,7 +1968,7 @@
         "numbered": 6,
         "other": 74
       },
-      "sha256": "1872f628681d3b44714975ddf4a00053cc3cd70f4e3f0b4e5a8e0a99edcefae0"
+      "expected": "refused"
     },
     "fix-lsp-dash-bridge": {
       "labels": {
@@ -2004,7 +2004,7 @@
         "numbered": 0,
         "other": 39
       },
-      "sha256": "ad3f72707c980ff925b97f635120a701ec43e58825dfc26036186678e1d2bbd6"
+      "expected": "refused"
     },
     "fix-orphan-hub-gates-wiring": {
       "labels": {
@@ -2022,7 +2022,7 @@
         "numbered": 0,
         "other": 81
       },
-      "sha256": "da187e210f06e03156d911db38f76ddf1f296dcf74f1cc399e9fad39416edfcc"
+      "expected": "refused"
     },
     "fix-p0-improvement-change-name-coupling": {
       "labels": {
@@ -2031,7 +2031,7 @@
         "numbered": 3,
         "other": 30
       },
-      "sha256": "c14c96f9c19e2aa314d59e271dc6c36cdcde4a1d2c638ac890edc753fde81c1f"
+      "expected": "refused"
     },
     "fix-p3-verifier-gate": {
       "labels": {
@@ -2040,7 +2040,7 @@
         "numbered": 7,
         "other": 66
       },
-      "sha256": "8f5688fa6f96c8cbf4e95d9e92f2cd744928197531d6abea927e9233b90e18c3"
+      "expected": "refused"
     },
     "fix-parametrize-planner-feedback-id-date": {
       "labels": {
@@ -2049,7 +2049,7 @@
         "numbered": 0,
         "other": 22
       },
-      "sha256": "5d0e6f451a3324f4812cbda28707efb3eb46aa5211af88f164c784ac08aedb24"
+      "expected": "refused"
     },
     "fix-phase2-5-review-noninteractive": {
       "labels": {
@@ -2058,7 +2058,7 @@
         "numbered": 0,
         "other": 30
       },
-      "sha256": "5dc63eec4300a1dfddd2a68747b985770c74488952f48ae8d9ed126d5a5f0662"
+      "expected": "refused"
     },
     "fix-phase2-scripts-pkg-root-global-install": {
       "labels": {
@@ -2067,7 +2067,7 @@
         "numbered": 0,
         "other": 45
       },
-      "sha256": "81932f90a534ab22a5f42a8d0c21649fe1445b0ef7837647231c71aa4a33d715"
+      "expected": "refused"
     },
     "fix-phase2-worktree-fallback-runs-in-main-repo": {
       "labels": {
@@ -2085,7 +2085,7 @@
         "numbered": 3,
         "other": 74
       },
-      "sha256": "75e91e058f1fb257cdb6ba2fd01d4fda405c9e754edc10ef5aeaf2af63adb6e2"
+      "expected": "refused"
     },
     "fix-plan-deps-candidates-import-guard": {
       "labels": {
@@ -2121,7 +2121,7 @@
         "numbered": 6,
         "other": 33
       },
-      "sha256": "ba42cc3a368e7786f901e7477d9952acae8877432bc4e1e92a16a8af8ac7621e"
+      "expected": "refused"
     },
     "fix-planner-feedback-theme-ref-escape-hatch": {
       "labels": {
@@ -2157,7 +2157,7 @@
         "numbered": 7,
         "other": 70
       },
-      "sha256": "51de054837e245be2b681a7d2eadc5273e501d810a9302235b789bb167360e69"
+      "expected": "refused"
     },
     "fix-post-flow-classifier-ordering": {
       "labels": {
@@ -2193,7 +2193,7 @@
         "numbered": 0,
         "other": 46
       },
-      "sha256": "fbc95001a64d5c23d18d064a8855b72e8a909cd1ab4c509417a35bdc2d2aaafc"
+      "expected": "refused"
     },
     "fix-proposal-generator-output-fidelity": {
       "labels": {
@@ -2220,7 +2220,7 @@
         "numbered": 2,
         "other": 37
       },
-      "sha256": "b0e8389deef856652dbcc00208134bf1c8097acf41ae1c5faad4149fdf1c8452"
+      "expected": "refused"
     },
     "fix-rdd-doctor-hardcoded-paths-and-skills-md-drift": {
       "labels": {
@@ -2238,7 +2238,7 @@
         "numbered": 0,
         "other": 41
       },
-      "sha256": "cf5e596c1c396a6d6ae20d5a50384974574977269c3050d5e47ca7c82857e4bd"
+      "expected": "refused"
     },
     "fix-rdd-quick-ac-bridge": {
       "labels": {
@@ -2337,7 +2337,7 @@
         "numbered": 0,
         "other": 23
       },
-      "sha256": "c1c2aa032270ef891bcef016d1889d63547c9eee670bd8bdad6bde98596b71c0"
+      "expected": "refused"
     },
     "fix-regression-baseline-integrity": {
       "labels": {
@@ -2346,7 +2346,7 @@
         "numbered": 14,
         "other": 118
       },
-      "sha256": "339ea77d10283d2204562cce348a9903aed6d753e5452fa6572ee4cf87fa97ee"
+      "expected": "refused"
     },
     "fix-remove-stale-filled-at-regression-test": {
       "labels": {
@@ -2355,7 +2355,7 @@
         "numbered": 0,
         "other": 29
       },
-      "sha256": "489d5f55e2a2cdee8cc1e211c3d3e49c1e38bcefd7d87b8a30800cd1a3a6e236"
+      "expected": "refused"
     },
     "fix-report-regression-sed-double-hash-strip": {
       "labels": {
@@ -2382,7 +2382,7 @@
         "numbered": 0,
         "other": 36
       },
-      "sha256": "69e4ef9421791115a3604d4ed662698cbc3f34a7529b989131e8a5a62355c95e"
+      "expected": "refused"
     },
     "fix-role-gate-edit-target-parse-fail-closed": {
       "labels": {
@@ -2391,7 +2391,7 @@
         "numbered": 2,
         "other": 70
       },
-      "sha256": "18a77493c9bec702edc8e19c7f7c38a84454df499659b359d0bfc27487622660"
+      "expected": "refused"
     },
     "fix-scan-state-bats": {
       "labels": {
@@ -2454,7 +2454,7 @@
         "numbered": 9,
         "other": 176
       },
-      "sha256": "538aaefc11846bf1d1a4172006188a6ec67e23e81253be2557b60e15aeec29af"
+      "expected": "refused"
     },
     "fix-session-lesson-mining-export-schema-drift": {
       "labels": {
@@ -2517,7 +2517,7 @@
         "numbered": 0,
         "other": 87
       },
-      "sha256": "cc4cc5ea56b6057db8aad26ff0c579ada4393f7890a6c8da897369f1e024fbd7"
+      "expected": "refused"
     },
     "fix-skill-layer-resolution-bash": {
       "labels": {
@@ -2526,7 +2526,7 @@
         "numbered": 0,
         "other": 125
       },
-      "sha256": "1059896196d478fb2ba91059732c4e795f43e1f596cc677708aa9eb91fc20b51"
+      "expected": "refused"
     },
     "fix-skill-post-install-discoverability": {
       "labels": {
@@ -2580,7 +2580,7 @@
         "numbered": 11,
         "other": 127
       },
-      "sha256": "ed0f6ce75d8793179a64344871df794a55f97b7e3a454434bd2a4be73ed14625"
+      "expected": "refused"
     },
     "fix-spec-v3-naming-sync": {
       "labels": {
@@ -2589,7 +2589,7 @@
         "numbered": 2,
         "other": 88
       },
-      "sha256": "a0a8ea8e7f0024941627607a68a848262e66a14f2e40d8fc309765f1bbccf45c"
+      "expected": "refused"
     },
     "fix-specs-auto-generate-in-design-precreated": {
       "labels": {
@@ -2652,7 +2652,7 @@
         "numbered": 0,
         "other": 88
       },
-      "sha256": "d894af3d5c88e52e834bbc55a3f73ee21612a0a8ff832816e51025671dd076d5"
+      "expected": "refused"
     },
     "fix-update-doctor-main-category-count": {
       "labels": {
@@ -2661,7 +2661,7 @@
         "numbered": 0,
         "other": 38
       },
-      "sha256": "9543307b34f62a9b7b8f8e00c1487f1aea2329428b6d527cf4924bc7a7fb1d3d"
+      "expected": "refused"
     },
     "fix-update-proposal-status-data-loss": {
       "labels": {
@@ -2679,7 +2679,7 @@
         "numbered": 6,
         "other": 86
       },
-      "sha256": "47310df088dff09d2ce23c58e1cda7d5043476ad9fd6d7c59d3075afcafe2921"
+      "expected": "refused"
     },
     "fix-v4-rdd-planner-scope-over-assignment": {
       "labels": {
@@ -2688,7 +2688,7 @@
         "numbered": 11,
         "other": 101
       },
-      "sha256": "eca52bc92aed76a02d8582f1e412d495363324b8cd8b548055037de0a9c13840"
+      "expected": "refused"
     },
     "fix-v4-recommender-ladder-routing": {
       "labels": {
@@ -2697,7 +2697,7 @@
         "numbered": 4,
         "other": 77
       },
-      "sha256": "aaf55fad8837535013c87b833e82af4add4caf3030a83de48f035f54c06fc86f"
+      "expected": "refused"
     },
     "fix-verifier-ac-source-adr-gap": {
       "labels": {
@@ -2706,7 +2706,7 @@
         "numbered": 8,
         "other": 104
       },
-      "sha256": "b88a126ed0b0117b592a4b884b46f99a34eff57b0f30f87dabc848c0dc42d35f"
+      "expected": "refused"
     },
     "fix-verifier-discovery-disk-derive": {
       "labels": {
@@ -2733,7 +2733,7 @@
         "numbered": 11,
         "other": 110
       },
-      "sha256": "c123db7ccbdaf1008c5a44bd069259e78de3145c9f9c5bac60cd0c70ac3d19ca"
+      "expected": "refused"
     },
     "fix-verifier-staged-context-anchor": {
       "labels": {
@@ -2751,7 +2751,7 @@
         "numbered": 0,
         "other": 41
       },
-      "sha256": "d4678a2ef7602c5bb8c0f376dd323213a96099d1feee0aa3c029a4ee42aeee6e"
+      "expected": "refused"
     },
     "fix-worktree-archive-artifact-integrity": {
       "labels": {
@@ -2769,7 +2769,7 @@
         "numbered": 9,
         "other": 114
       },
-      "sha256": "13e738809abbcf711909544db35e6f44b4480c4e4601e572bd6cbfb40a85cd71"
+      "expected": "refused"
     },
     "fix-worktree-archive-path": {
       "labels": {
@@ -2778,7 +2778,7 @@
         "numbered": 5,
         "other": 83
       },
-      "sha256": "68d49b4fbbfb17af6f3e2f877fbaff7287ba7e59be0ed7e0f8b77a4953d01c52"
+      "expected": "refused"
     },
     "fix-worktree-change-artifact-drift": {
       "labels": {
@@ -2805,7 +2805,7 @@
         "numbered": 3,
         "other": 53
       },
-      "sha256": "7a82a4387fa2273d2023c88963ef7d2fea1d35cee1abf385f42f3a5d7164a4af"
+      "expected": "refused"
     },
     "fix-worktree-merge-untracked-p0p1-artifacts": {
       "labels": {
@@ -2814,7 +2814,7 @@
         "numbered": 0,
         "other": 49
       },
-      "sha256": "86f9dcfbd02b2ce7f355e6dcc6ad662d34e617e5d637bbb1afcfcec78c97755e"
+      "expected": "refused"
     },
     "fix-worktree-mode-integrity": {
       "labels": {
@@ -2850,7 +2850,7 @@
         "numbered": 0,
         "other": 71
       },
-      "sha256": "acbe114f376bc54de6bdd76b486e4d7b13f559b9f7676ddaf3dc5bd6566d908f"
+      "expected": "refused"
     },
     "fix-wt-scanner-strip-bug-and-untracked-coverage": {
       "labels": {
@@ -3012,7 +3012,7 @@
         "numbered": 14,
         "other": 66
       },
-      "sha256": "314d7712b5060a5153112df54be792fc59c518bde9c74ecf79a08f70374ee6c2"
+      "expected": "refused"
     },
     "migrate-improvements-to-rddf-namespace": {
       "labels": {
@@ -3048,7 +3048,7 @@
         "numbered": 0,
         "other": 26
       },
-      "sha256": "d216a0fdc01d74058580303156c5c9090cad58dc25b0aef5d7fc6d171f2db8ff"
+      "expected": "refused"
     },
     "p3-archive-status-writeback-gap": {
       "labels": {
@@ -3057,7 +3057,7 @@
         "numbered": 6,
         "other": 74
       },
-      "sha256": "e83742234a0ebe455a3e479f4bb3298d127d6515c6217112ba039da88cead59e"
+      "expected": "refused"
     },
     "parallel-oracle-review": {
       "labels": {
@@ -3165,7 +3165,7 @@
         "numbered": 0,
         "other": 23
       },
-      "sha256": "c6598dba54ed7677f6dc6ea239af212446960e2d9c0da51d804c1cce7978860e"
+      "expected": "refused"
     },
     "plan-execute-commit-policy-consistency": {
       "labels": {
@@ -3183,7 +3183,7 @@
         "numbered": 0,
         "other": 40
       },
-      "sha256": "16dfb53311046280b2f0df607ce0bdfca7cb84a52790c7277a01ee16c2286745"
+      "expected": "refused"
     },
     "post-archive-cleanup-hook": {
       "labels": {
@@ -3264,7 +3264,7 @@
         "numbered": 13,
         "other": 23
       },
-      "sha256": "ed7b05f2e2eaa8b89a69dac1d373ba03ab9b7f06f8b71789b2001adc5dd7d6f0"
+      "expected": "refused"
     },
     "rdd-builder-phase0-llm-integration": {
       "labels": {
@@ -3273,7 +3273,7 @@
         "numbered": 23,
         "other": 61
       },
-      "sha256": "b6d76ba68046f577ebf0eef145f4c5f92072cf257c2efc63320d72b5c752e0dd"
+      "expected": "refused"
     },
     "rdd-doctor-docs-consistency": {
       "labels": {
@@ -3282,7 +3282,7 @@
         "numbered": 6,
         "other": 190
       },
-      "sha256": "0e97dae4cd0a34635cc0d01e9d2f4f84d55a59707e77f873e21c56a83db66b5b"
+      "expected": "refused"
     },
     "rddf-iteration-strict-schema": {
       "labels": {
@@ -3300,7 +3300,7 @@
         "numbered": 11,
         "other": 55
       },
-      "sha256": "3f929daeced059f2a02e67b81fd56d84057789c451483e2945c2af5ab9d7a878"
+      "expected": "refused"
     },
     "rddf-sessions-gc": {
       "labels": {
@@ -3354,7 +3354,7 @@
         "numbered": 5,
         "other": 72
       },
-      "sha256": "6603a8546b140e573b648068b0293a696b5b06d089a3da2cccd7ea296c17a5b9"
+      "expected": "refused"
     },
     "relocate-loop-engine": {
       "labels": {
@@ -3399,7 +3399,7 @@
         "numbered": 9,
         "other": 108
       },
-      "sha256": "9f47898bad08032886b1a95cc738e49f9327c291a8fabb5a1d0babb4f2591680"
+      "expected": "refused"
     },
     "ship-delete-branch-safety": {
       "labels": {
@@ -3462,7 +3462,7 @@
         "numbered": 3,
         "other": 32
       },
-      "sha256": "b70fe567babee784d88ab2bbb25a75233b4016d8ae333a2b2e843a3d6de07ba2"
+      "expected": "refused"
     },
     "submodule-aware-project-root": {
       "labels": {
@@ -3480,7 +3480,7 @@
         "numbered": 0,
         "other": 38
       },
-      "sha256": "ad75a1b78b7c5068b6105582685060ea0d5f9c4b56f5ad4cc245eb7d76fa8986"
+      "expected": "refused"
     },
     "sync-approved-to-suggestions": {
       "labels": {
@@ -3498,7 +3498,7 @@
         "numbered": 3,
         "other": 27
       },
-      "sha256": "e0c6b777c3de2445d6691d073191315c8d86579340786508ea7da0acde982bd3"
+      "expected": "refused"
     },
     "sync-package-skills-to-disk": {
       "labels": {
@@ -3507,7 +3507,7 @@
         "numbered": 3,
         "other": 64
       },
-      "sha256": "e1525781dc95d77e6b06f5f59531ee12ddcf4a5f9cf8ed35ead11b6c730215ac"
+      "expected": "refused"
     },
     "sync-session-field-rename-propagation": {
       "labels": {
@@ -3516,7 +3516,7 @@
         "numbered": 5,
         "other": 27
       },
-      "sha256": "dbb64d2160f7afd479ddf95ec41f9b37b8a7c89f9d3c2d3d03474b07e3d43fbc"
+      "expected": "refused"
     },
     "task-parallel-throttle": {
       "labels": {
@@ -3588,7 +3588,7 @@
         "numbered": 2,
         "other": 61
       },
-      "sha256": "21907bc38b97fd98b9562e43d0e5de2b8e42d628ac1c85e45228b1b66ea21f80"
+      "expected": "refused"
     },
     "v5-roadmap-auto-refresh-hook": {
       "labels": {
@@ -3597,7 +3597,7 @@
         "numbered": 3,
         "other": 25
       },
-      "sha256": "07c939b7c4ba50cb52bfa9c539b4a4e8b7f5e0014f90b27fe00417aa33a0b290"
+      "expected": "refused"
     },
     "validate-feature-name": {
       "labels": {
@@ -3615,7 +3615,7 @@
         "numbered": 5,
         "other": 94
       },
-      "sha256": "67ae83917789765f487f144633371f0284db5be3f0dde5081aea2138aa746e58"
+      "expected": "refused"
     },
     "verifier-archive-gate-clarification": {
       "labels": {
@@ -3624,7 +3624,7 @@
         "numbered": 6,
         "other": 50
       },
-      "sha256": "2e4fb8398d4b1c8a8982e8e5befc997cbdd733809e572b6cf4eabd949886e167"
+      "expected": "refused"
     },
     "verifier-re-verify-archived-flag": {
       "labels": {
@@ -3633,7 +3633,7 @@
         "numbered": 0,
         "other": 23
       },
-      "sha256": "b90bb9cdc7d81a17186bd27f66cf2b474348d2246a4d0b0e49cc7d16a2b5c5c1"
+      "expected": "refused"
     },
     "wave3-opencode-session-injection": {
       "labels": {
@@ -3642,7 +3642,7 @@
         "numbered": 0,
         "other": 47
       },
-      "sha256": "ebc5d54f5ae16dd94d9506dcded180f6a11b025e76ac827c07564ca6a5db8bc0"
+      "expected": "refused"
     },
     "wave3-phase-heartbeat-progressing": {
       "labels": {
@@ -3651,7 +3651,7 @@
         "numbered": 0,
         "other": 45
       },
-      "sha256": "428874ea1a3325530417c7d39561beca77166d351682c767afb0e5460e5c24bb"
+      "expected": "refused"
     },
     "wave3-rddf-session-show-events": {
       "labels": {
@@ -3660,7 +3660,7 @@
         "numbered": 2,
         "other": 63
       },
-      "sha256": "94867cc3ef4f1423d2bbe9c19eeb1e56ebabd709d37b4d62750d933754a09f81"
+      "expected": "refused"
     },
     "wire-builder-acfail-routing-to-planner-feedback": {
       "labels": {
@@ -3669,7 +3669,7 @@
         "numbered": 12,
         "other": 41
       },
-      "sha256": "cdafd4a64ba4c1db94d9a31599036aa31d247e29997ed6af09f835acb8c7130e"
+      "expected": "refused"
     },
     "wire-design-content-review-gate": {
       "labels": {
@@ -3687,7 +3687,7 @@
         "numbered": 5,
         "other": 84
       },
-      "sha256": "16251dd817dd0b17f6c962026f4934706f41fcc947dd25b69908d037cc0714f2"
+      "expected": "refused"
     },
     "wire-plan-done-quality-gates": {
       "labels": {
@@ -3705,7 +3705,7 @@
         "numbered": 8,
         "other": 96
       },
-      "sha256": "7293e6cdb4bdc724cb1bf9137652be8c9376286d5391cdf7a036e6b0e30025d2"
+      "expected": "refused"
     },
     "worktree-archive-workflow": {
       "labels": {
@@ -3714,7 +3714,7 @@
         "numbered": 3,
         "other": 30
       },
-      "sha256": "c0bdb108ac5b7016f3bd74bab9e5a32a577f229575a90d572b1f30bc4c7d3b10"
+      "expected": "refused"
     },
     "worktree-context-persistence": {
       "labels": {
