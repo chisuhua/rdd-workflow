@@ -96,6 +96,9 @@ FROZEN_VERY_LONG: dict[str, list[str]] = {
     'archive-gate-verification': ['requirements[3]'],
     'archive-iteration-sync': ['requirements[0]', 'requirements[3]'],
     'c-layer-4-skills': ['requirements[0]'],
+    # 2026-12-28（add-commit-gate-cmake-ctest-candidate）：`commit-gate-declaration-bootstrap`
+    # 两条 Requirement 正文按 delta 扩写（ctest 候选 / --timeout-ms / 键集合 / 五面）⇒ 各 >500 字符。
+    'commit-gate-declaration-bootstrap': ['requirements[0]', 'requirements[1]'],
     'coverage-baseline-gate': ['requirements[0]'],
     'design-content-review': ['requirements[2]'],
     'design-proposal-creation': ['requirements[0]'],
@@ -175,7 +178,12 @@ FROZEN_INJECTED_VL: dict[str, list[str]] = {
 #: （requirements[2]）正文 >500 字符 ⇒ 62 → **63**（新增 spec 1 个 / 39 spec）。
 #: **可接受**：增长来自该 change 的规范 delta 正文，不是新的注记形态（无注入成分，
 #: 断言 B 的增量仍 25）⇒ `_strip_injected` 无需扩展。
-FROZEN_TOTAL = 63
+#: 2026-12-28：`add-commit-gate-cmake-ctest-candidate` 归档，MODIFIED delta 把
+#: `commit-gate-declaration-bootstrap` 两条 Requirement 正文扩写（requirements[0]/
+#: requirements[1] 均 >500 字符）⇒ 63 → **65**（spec 数仍 39）。**可接受**：增长来源是
+#: 该 change 的规范 delta 正文（ctest 候选 / --timeout-ms / 键集合 / 五面），不是新的
+#: 注记形态（无注入成分，断言 B 的增量仍 25）⇒ `_strip_injected` 无需扩展。
+FROZEN_TOTAL = 65
 FROZEN_INJECTED_TOTAL = 25
 
 _ANNOT_RE = re.compile(r"^<!-- v4-residue:allow=[a-z-]+ -->\s*$")

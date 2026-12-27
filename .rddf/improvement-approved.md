@@ -11,7 +11,6 @@
 
 | 提案 | 优先级 | 批准时间 | 批准者 |
 |------|--------|----------|--------|
-| [add-commit-gate-cmake-ctest-candidate](improvements/add-commit-gate-cmake-ctest-candidate.md) | P1 | 2026-12-28 | 已批准（2026-12-28 · planner 审查通过 + 修订（metis 1 轮 P0/P1 全采纳，AC 8→14）· metis 真审查 1 轮）—— commit-gate 生成器增 CMake/ctest 候选（CANDIDATES 首位，冻结 argv `ctest --test-dir build --output-on-failure`，证据 = 非注释 `add_test(`）+ `--timeout-ms` + 键集合 `{verify_commands, timeout_ms}` + doctor 面 ⑤（形态不匹配，互斥）+ 文档/CLI 同步；**delta**: modified commit-gate-declaration-bootstrap（收敛为 main spec 既有两条 Requirement 标题） |
 | [add-worktree-context-parity-check](improvements/add-worktree-context-parity-check.md) | P1 | 2026-12-28 | 已批准（2026-12-28 · planner 审查通过 + 修订（metis 1 轮 P0/P1 全采纳，AC 8→14）· metis 真审查 1 轮）—— `.rddf/project.yaml` `git.context_paths` 声明拖带上下文子树 + `_lib/worktree_context_parity.py`（只补缺失/不覆盖/不删 + 常规文件集合 parity + CLI）+ `_carry_artifacts` 单一 helper（两建树路径共用）+ doctor gitignore 子路径 3×3 真值表；`RDDF_CONTEXT_CARRY=0` 仅测试开关；**delta**: added worktree-context-parity |
 | [make-adr-namespace-and-pointer-gate-configurable](improvements/make-adr-namespace-and-pointer-gate-configurable.md) | P1 | 2026-12-28 | 已批准（2026-12-28 · planner 审查通过 + 修订（metis 1 轮 P0/P1 全采纳，AC 9→16）· metis 真审查 1 轮）—— `_lib/adr_namespace.py`（`adr.namespaces` 前缀族列表 + canonical id + handoff_id + 失明探针）+ `_lib/adr_pointer_gate.py`（扫描面/排除类/基线三 guard/只减不增/原子写）+ 四运行时消费点迁移（含 write_arch_handoff）+ `arch_alignment` 失明防护 + 跨树兼容；**delta**: added adr-pointer-resolution |
 
@@ -349,6 +348,7 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [add-commit-gate-cmake-ctest-candidate](improvements/add-commit-gate-cmake-ctest-candidate.md) | P1 | 2026-12-27 | 已实施 |
 | [add-improvement-hardgate-legacy-baseline](improvements/add-improvement-hardgate-legacy-baseline.md) | P1 | 2026-12-27 | 已实施 |
 | [fix-improvement-generator-input-completeness](improvements/fix-improvement-generator-input-completeness.md) | P1 | 2026-12-27 | 已实施 |
 | [add-workflow-process-lesson-mining](improvements/add-workflow-process-lesson-mining.md) | P1 | 2026-12-27 | 已实施 |
