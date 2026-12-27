@@ -41,6 +41,8 @@
 
 轻量模式下所有 worktree/branch 路径退化为 `$PROJECT_ROOT`；归档时直接 merge branch 而非 `archive_change`。模式选择是**工作区隔离策略**，与下面「🔒 阻塞执行 / 🔓 分离执行」是不同维度——后者是单 session 内的**运行时执行模式**（同一 worktree / 轻量分支上如何跑 `execute`），由用户在 worktree 就绪后另行选择。
 
+**上下文子树 carry / parity**：`git worktree add` 从 HEAD 建 ⇒ 被 gitignore 的子树不会进 worktree。若仓内判据读取这类子树，可在 `.rddf/project.yaml` 声明 `git.context_paths`（相对目录列表），P2 的 `_carry_artifacts` 会从主仓**只补缺失**（已存在且内容不同 ⇒ 不覆盖 + stderr 告警；永不删除），并在 stderr 报 parity 缺失；未声明时零影响。
+
 ### 在 git submodule 内使用（v2.2+）
 
 rddf-workflow 从 v2.2 起**submodule-aware**（ADR-0033）。在 git submodule 目录内运行 `rddf dashboard` / `status` / `init` / `validate` 等命令时，`main_repo_root()` 和 `resolve_project_root()` 会优先返回 **submodule 自身的根**（通过 `git rev-parse --show-superproject-working-tree` 检测 + `--show-toplevel`），而**不是**错误地解析到 superproject 的 `.git/modules/<name>`。每个 submodule 独立管理自己的 `.rddf/state/`，符合"每个 submodule 是独立 git repo"的语义。

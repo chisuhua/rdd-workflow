@@ -490,6 +490,15 @@ P2 建 worktree **之前**必须过这三关（前两关由 `phase2_execute.sh` 
 | 2 | **主仓 HEAD 领先上次 P2 基线**（`execution_mode_decision.branch_base_sha`）⇒ 报出 commit sha + 文件清单 | 同上：主仓新 commit 的产物（如授权台账 Entry）在 worktree 里**看不见** | 同上 |
 | 3 | **carry 覆盖清单** = `openspec/changes/<name>` + `.rddf/plans/<name>.md` | 只有这两条路径会被搬进 worktree；其它路径不会 | `_carry_artifacts` |
 
+> **上下文子树 carry**（`add-worktree-context-parity-check`）：`.rddf/project.yaml` 的
+> `git.context_paths`（相对目录列表）可声明「被 gitignore 但被仓内判据依赖」的子树（如
+> `openspec/changes/archive`）。`_carry_artifacts` 内的 `_carry_worktree_context` 在
+> worktree 主路径与 lightweight→worktree 降级路径都生效：从主仓**只补缺失**（worktree 内已存在
+> 且内容不同 ⇒ 不覆盖 + stderr 告警；永不删除；只处理常规文件，跳过 symlink/空目录），
+> 之后在 stderr 报 parity 缺失（`python3 -m _lib.worktree_context_parity check --main <main> --worktree <wt>`
+> 可独立复跑，缺失 exit 1）。无效清单项具名提示不 abort；`RDDF_CONTEXT_CARRY=0` 仅测试开关；
+> 上下文输出全走 stderr。未声明 `git.context_paths` 时行为与现状逐字一致。
+
 ⇒ 检查**只报不自动做**：不自动 commit、不自动 merge（自动化同步的风险高，见该 change 的
 Out of Scope）。看到提示 ⇒ 先在主仓 commit 授权类产物，再重跑 P2。
 
