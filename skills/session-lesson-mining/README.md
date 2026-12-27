@@ -10,7 +10,8 @@
 |---|---|
 | `scripts/session_export.py` | opencode 会话库（sqlite）→ 归一化 JSONL。**按会话**探测形状：V2（`session_v2`/`session_message` + `session_part` 分离表）与 V1（`session`/`message`/`part`）可混用；`--list` / `--session` / `--last` / `--since` / `--max-text` |
 | `scripts/mine_lessons.py` | JSONL → 候选教训清单（7 个检测器，按「同类证据」聚合，`--top` / `--min-count` / `--detector` / `--format md\|json`） |
-| `scripts/selftest.sh` | 判别力自测：7 个检测器各须被夹具触发；干净会话不误报；导出器保留 user 正文 / exit 码 / 中段内容 |
+| `scripts/mine_workflow_signals.py` | `.rddf/state/` + 会话库 `session_part` tool 行 → **流程信号候选**（4 个检测器：`stage_dangling` / `verifier_without_builder` / `phase_retry` / `handoff_churn`；`--state-dir` / `--db` / `--window-hours`（默认 24）/ `--detector` / `--format md\|json`）；只读、幂等、缺/空/畸形输入按 skip 写原因 |
+| `scripts/selftest.sh` | 判别力自测：7 个文本检测器 + 4 个流程信号检测器各须被夹具触发；干净会话不误报；导出器保留 user 正文 / exit 码 / 中段内容 |
 
 ## 数据来源（实测）
 
@@ -20,6 +21,21 @@
   - `session_message.type` = `user` / `assistant`；assistant 正文 = 内联 `data.content[]` ∪ `session_part` 行（`session_part(message_id, session_id, ordinal, type, call_id, time_created, time_updated, data)`，按 `(message_id, ordinal)` 去重）；**2026-11-24 起内联 `content[]` 为空**，正文都在 `session_part`；**user 的正文在 `data.text`**（没有 content 数组）。
   - 工具结果：`data.content[]` / `session_part.data` 的 `state` = `{status, input, content[], metadata{exit,…}}`。
 - **V1** 表：`message` / `part`（更早的会话），工具状态在 `state.output` / `state.metadata.exit`。
+
+## 流程信号（`mine_workflow_signals.py`）
+
+```bash
+# 全量（md 清单；默认读 .rddf/state + ~/.local/share/opencode/opencode.db）
+python3 scripts/mine_workflow_signals.py --state-dir .rddf/state --format md
+# 只看某检测器（json，便于机读）
+python3 scripts/mine_workflow_signals.py --state-dir .rddf/state --detector phase_retry --format json
+# 指定会话库与时间窗
+python3 scripts/mine_workflow_signals.py --state-dir .rddf/state --db /path/opencode.db --window-hours 24
+```
+
+- 4 个检测器判定口径见 `SKILL.md` 的 P6 表；**候选 ≠ 结论**（每条候选带定位指针）。
+- 产物只落 `.rddf/reviews/<topic>-improvement-candidates.md`；**不**直写 improvement 草稿。
+- 缺 `events.jsonl`/`sessions.json`、空文件、截断/畸形行 ⇒ 不崩溃、退出码 0、`skipped` 写原因（**skip ≠ pass**）。
 
 ## 验证记录（2026-11-19）
 

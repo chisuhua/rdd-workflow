@@ -158,6 +158,54 @@ if not ok:
 print("✓ exporter（分离表形状）：user 正文 / text / tool status / error 文本 / exit 码 / 中段内容全在")
 PY
 
+# ── 5) workflow signals（mine_workflow_signals.py）：4 检测器反例必报 + 干净不误报 + skip ──
+WF="$TMP/wf"; mkdir -p "$WF/clean"
+cat > "$WF/events.jsonl" <<'JSONL'
+{"event_type":"phase_started","ts":"2026-12-27T00:00:00+00:00","context":{"session_id":"rds_f1","kind":"stage_builder","parent_session_id":null,"owner_opencode_session_id":"o1"}}
+{"event_type":"phase_started","ts":"2026-12-27T00:01:00+00:00","context":{"session_id":"rds_f2","kind":"stage_verify","parent_session_id":null,"owner_opencode_session_id":"o1","parent_missing":true}}
+{"event_type":"phase_started","ts":"2026-12-27T01:00:00+00:00","context":{"session_id":"rds_f3","kind":"stage_builder","parent_session_id":null,"owner_opencode_session_id":"o2"}}
+{"event_type":"phase_started","ts":"2026-12-27T02:00:00+00:00","context":{"session_id":"rds_f4","kind":"stage_builder","parent_session_id":null,"owner_opencode_session_id":"o2"}}
+JSONL
+printf '%s\n' '{"_meta":{"source":"fixture"}}' '{"event_type":"phase_started","ts":"2026-12-27T00:00:00+00:00","context":{"session_id":"rds_c1","kind":"stage_builder","parent_session_id":null,"owner_opencode_session_id":"o9"}}' '{"event_type":"phase_completed","ts":"2026-12-27T00:01:00+00:00","context":{"session_id":"rds_c1","kind":"stage_builder","parent_session_id":null,"owner_opencode_session_id":"o9","end_reason":"phase-3-archive"}}' > "$WF/clean/events.jsonl"
+python3 "$HERE/mine_workflow_signals.py" --state-dir "$WF" --db "$TMP/no_such.db" --format json --out "$TMP/wf_bad.json" 2>/dev/null
+python3 "$HERE/mine_workflow_signals.py" --state-dir "$WF/clean" --db "$TMP/no_such.db" --format json --out "$TMP/wf_clean.json" 2>/dev/null
+python3 - "$TMP/wf_bad.json" "$TMP/wf_clean.json" <<'PY' || FAIL=$((FAIL + 1))
+import json, sys
+bad = json.load(open(sys.argv[1]))["hits"]
+clean = json.load(open(sys.argv[2]))["hits"]
+ok = (len(bad["stage_dangling"]) == 4
+      and len(bad["verifier_without_builder"]) == 1
+      and len(bad["phase_retry"]) == 1
+      and bad["handoff_churn"] == []
+      and all(clean[k] == [] for k in ("stage_dangling", "verifier_without_builder", "phase_retry", "handoff_churn")))
+if not ok:
+    print("✗ workflow signals 夹具断言失败：%s / clean=%s" % (bad, clean), file=sys.stderr)
+    raise SystemExit(1)
+print("✓ stage_dangling: 4  · ✓ verifier_without_builder: 1  · ✓ phase_retry: 1  · ✓ handoff_churn 不误报（无 db ⇒ skip）")
+PY
+python3 - "$TMP/wf_hc.db" <<'PY'
+import json, sqlite3, sys
+con = sqlite3.connect(sys.argv[1])
+con.execute("create table session (id text primary key, parent_id text)")
+con.execute("create table session_part (message_id text, session_id text, ordinal integer, type text, time_created integer, time_updated integer, data text, primary key(message_id, ordinal))")
+con.execute("insert into session values ('ses_hc', null)")
+for i, (nm, t) in enumerate([("handoff_dispatch", 1767000000000),
+                             ("handoff_resume", 1767000060000),
+                             ("handoff_dispatch", 1767000120000)]):
+    con.execute("insert into session_part values (?,?,?,?,?,?,?)",
+                (f"m{i}", "ses_hc", 0, "tool", t, t, json.dumps({"name": nm})))
+con.commit(); con.close()
+PY
+python3 "$HERE/mine_workflow_signals.py" --state-dir "$WF" --db "$TMP/wf_hc.db" --format json --out "$TMP/wf_hc.json" 2>/dev/null
+python3 - "$TMP/wf_hc.json" <<'PY' || FAIL=$((FAIL + 1))
+import json, sys
+h = json.load(open(sys.argv[1]))["hits"]
+if len(h["handoff_churn"]) != 1 or h["handoff_churn"][0]["count"] < 3:
+    print("✗ handoff_churn 夹具断言失败：%s" % h["handoff_churn"], file=sys.stderr)
+    raise SystemExit(1)
+print("✓ handoff_churn: 1（会话库 session_part tool 行 3 次往返）")
+PY
+
 if (( FAIL > 0 )); then
     printf '\n自测失败：%d 项\n' "$FAIL" >&2
     exit 1
