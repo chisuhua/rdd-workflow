@@ -40,27 +40,29 @@ The `_extract_scope_items()` function MUST attach indented sub-items (e.g., `   
 
 ### Requirement: generate-proposal-empty-section-fallback
 
-A missing scope section (`In Scope` / `Out Scope`) MUST render as `- (no items specified)`, never as `- (TBD)`. A scope section that is present but yields no parseable items MUST be preserved verbatim with a stderr diagnostic — never guessed by splitting on commas.
+A missing top-level generator input section (架构依据 / 范围 / 关键场景 / 技术约束 / 验收标准) SHALL make generate_full_proposal refuse with a non-zero exit naming the missing section and its accepted titles, while a missing In Scope / Out Scope sub-block inside a present 范围 section MUST still render as `- (no items specified)` (never `- (TBD)`) and a scope section that is present but yields no parseable items MUST still be preserved verbatim with a stderr diagnostic
 
 #### Scenario: missing Out Scope section
-
 - GIVEN an improvements file with `### In Scope` items but no `### Out Scope` section
 - WHEN `generate_full_proposal()` builds the proposal draft
 - THEN `Out of Scope` block contains `- (no items specified)`
 
 #### Scenario: missing In Scope section
-
 - GIVEN an improvements file with `### Out Scope` items but no `### In Scope` section
 - WHEN `generate_full_proposal()` builds the proposal draft
 - THEN `In Scope` block contains `- (no items specified)`
 
 #### Scenario: unparseable scope section is preserved verbatim
-
 - GIVEN an improvements file whose scope section yields no parseable items
 - WHEN `generate_full_proposal()` builds the proposal draft
 - THEN the corresponding scope block contains the original section text **unchanged**
 - AND a diagnostic line naming the affected section is written to stderr
 - AND the draft contains no comma-split fragments
+
+#### Scenario: missing top-level generator input is refused
+
+- **WHEN** an improvements file lacks one of the five top-level generator input sections (for example `## 关键场景`)
+- **THEN** generate_full_proposal refuses with non-zero exit, names the missing section and accepted titles, and writes no proposal.md content; a present 范围 with a missing `### Out Scope` block still renders `- (no items specified)`
 
 ### Requirement: generate-proposal-capabilities-impact-distinct
 
