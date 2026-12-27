@@ -11,7 +11,6 @@
 
 | 提案 | 优先级 | 批准时间 | 批准者 |
 |------|--------|----------|--------|
-| [add-improvement-hardgate-legacy-baseline](improvements/add-improvement-hardgate-legacy-baseline.md) | P1 | 2026-12-27 | 已批准（2026-12-27 · planner 审查通过 + 修订（metis 1 轮 14 条逐条应答：全采纳，含数字口径更正 3 处 · AC 12→14）· metis 真审查 1 轮）—— 存量 326 份不过 HARD-GATE 的处置：默认不追溯 + 机读基线（规范化 sha256 + 门禁组合指纹）+ 真棘轮（增长须显式 `--accept-new-entries <N>`）+ 活跃池例外（复用 `collect_pending`）；依赖 `fix-improvement-generator-input-completeness`；`count_checkboxes` bug 登记 backlog |
 
 > **批次说明 (2026-12-27 rdd-planner, 第十批)**: 本批 1 项 `add-improvement-hardgate-legacy-baseline` 承接第九批 `fix-improvement-generator-input-completeness` 明确「不批量改写存量」后留下的问题：存量 409 份中 326 份不过 brainstorm HARD-GATE（终态 323）、145 份缺 `## 关键场景`（终态 144）；门禁 pre-create only ⇒ 落差不可见、无「历史存量豁免 vs 新增违规」基线。方案：不追溯 + 冻结基线 + 真棘轮（`--refresh` 增长须显式 `--accept-new-entries <N>`）+ 活跃池例外（复用 `collect_pending`）。审稿：metis 1 轮 14 条全采纳（数字口径更正：checkbox<3 门禁自报 3 份而实际 0-checkbox 154 份因 `count_checkboxes` bug 漏判；主题不匹配 312 = 无主题行 233 + 有主题不匹配 79；终态口径用 `classify_improvement_status` 得 323/144）。依赖：必须在 `fix-improvement-generator-input-completeness` 之后实施（门禁增补 `关键场景` 后 fail ≈390/410 即初始基线）。门禁 bug 登记 `另案（backlog：brainstorm-hgate-checkbox-count-bug）`。
 
@@ -345,6 +344,7 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [add-improvement-hardgate-legacy-baseline](improvements/add-improvement-hardgate-legacy-baseline.md) | P1 | 2026-12-27 | 已实施 |
 | [fix-improvement-generator-input-completeness](improvements/fix-improvement-generator-input-completeness.md) | P1 | 2026-12-27 | 已实施 |
 | [add-workflow-process-lesson-mining](improvements/add-workflow-process-lesson-mining.md) | P1 | 2026-12-27 | 已实施 |
 | [fix-rddf-session-phase-lifecycle-consistency](improvements/fix-rddf-session-phase-lifecycle-consistency.md) | P1 | 2026-12-27 | 已实施 |
