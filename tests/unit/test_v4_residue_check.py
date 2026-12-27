@@ -649,7 +649,9 @@ def test_r4_repo_residue_constant():
     # 新 spec 不含任何 stage token —— 实测 297 / 157 / 40）。
     # 2026-12-28：`add-worktree-context-parity-check` 归档新建 capability
     # `worktree-context-parity` ⇒ 181 → 182（hits/blocks/hitfiles **不变**，新 spec 不含 stage token）。
-    assert result.files_scanned == 182, result.files_scanned
+    # 2026-12-28：`make-adr-namespace-and-pointer-gate-configurable` 归档新建 capability
+    # `adr-pointer-resolution` ⇒ 182 → 183（hits/blocks/hitfiles **不变**，新 spec 不含 stage token）。
+    assert result.files_scanned == 183, result.files_scanned
 
     unexempted = [h for h in result.hits if not h.category]
     assert len(unexempted) == 0, len(unexempted)
