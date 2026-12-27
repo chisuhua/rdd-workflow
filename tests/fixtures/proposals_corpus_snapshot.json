@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-26T18:37:53.338140+00:00",
-  "corpus_count": 405,
+  "generated_at": "2026-12-27T05:26:08.703535+00:00",
+  "corpus_count": 409,
   "shape_labels": {
-    "table_row": 3255,
-    "bullet": 14016,
-    "numbered": 1451,
-    "other": 19510
+    "table_row": 3368,
+    "bullet": 14226,
+    "numbered": 1470,
+    "other": 19945
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -727,6 +727,15 @@
         "other": 75
       },
       "sha256": "3cde5ad1f5637768d3746cef76d9bb576a3b91656035d84ddc36f4e9cc78e2dd"
+    },
+    "add-workflow-process-lesson-mining": {
+      "labels": {
+        "table_row": 34,
+        "bullet": 51,
+        "numbered": 4,
+        "other": 93
+      },
+      "sha256": "7df30360e3e9ac4c97660a130f38523b5ecada91421f45a72802aa40769956bd"
     },
     "add-workflow-reflect-engine": {
       "labels": {
@@ -1826,6 +1835,15 @@
       },
       "sha256": "b58e8cd54d3af6ddb91656820a8f4034562c7213dfa55b89510a6774090ea133"
     },
+    "fix-improvement-generator-input-completeness": {
+      "labels": {
+        "table_row": 20,
+        "bullet": 53,
+        "numbered": 6,
+        "other": 107
+      },
+      "sha256": "e732bcd0b6157ba82bbc18bb89d160273f8740422465b97ebe58f28a0da7038c"
+    },
     "fix-iteration-archive-sync": {
       "labels": {
         "table_row": 0,
@@ -2258,6 +2276,15 @@
       },
       "sha256": "8f8ba5c3de76eb4ace732f3c94ee30e53128d35c4f4746016fc3a53d042b79b5"
     },
+    "fix-rddf-session-phase-lifecycle-consistency": {
+      "labels": {
+        "table_row": 37,
+        "bullet": 49,
+        "numbered": 5,
+        "other": 114
+      },
+      "sha256": "a7fa26567e34b1ba3b7d6c6105af7a303c64c56eb78d1ec26dac142dd5160c97"
+    },
     "fix-rddf-status-corrupt-message": {
       "labels": {
         "table_row": 4,
@@ -2401,6 +2428,15 @@
         "other": 176
       },
       "sha256": "538aaefc11846bf1d1a4172006188a6ec67e23e81253be2557b60e15aeec29af"
+    },
+    "fix-session-lesson-mining-export-schema-drift": {
+      "labels": {
+        "table_row": 22,
+        "bullet": 57,
+        "numbered": 4,
+        "other": 121
+      },
+      "sha256": "ac3f97c912dacb4bd20ad7eb0b61d39464731836abbef3a83fdd31d82490f21a"
     },
     "fix-ship-archive-resolve-lib-path": {
       "labels": {
