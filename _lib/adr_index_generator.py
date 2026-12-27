@@ -24,10 +24,18 @@ Public API:
     extract_metadata(adr_path) -> dict | None
     render_table(adrs) -> str (markdown table)
 """
+import sys
 from pathlib import Path
 import re
 
-ADR_PATTERN = re.compile(r"ADR-(\d{4})-(.+)\.md$")
+# Allow running this file directly (`python3 _lib/adr_index_generator.py ...`):
+# the script dir (`_lib/`) is on sys.path, not the repo root ⇒ make `_lib.*` importable.
+_REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+# ADR 编号/引用解析的单一真源 = `_lib/adr_namespace.py`（`adr.namespaces` 可配编号形态）。
+# 本模块**不**定义编号正则（AC-4 源码断言）。
 
 _META_PATTERN = re.compile(
     r"^>\s*\*\*(状态|Status|日期|Date|决策者|Decider|Decided by)\*\*:\s*(.+?)\s*$",
@@ -35,18 +43,49 @@ _META_PATTERN = re.compile(
 )
 
 
-def scan_adrs(adr_dir: Path) -> list[dict]:
-    """Scan adr_dir for ADR-*.md files. Return list of dicts with number/title/slug/filename."""
+def _find_project_root(adr_dir: Path) -> Path | None:
+    """Best-effort project root: nearest ancestor containing ``.rddf/``."""
+    try:
+        current = adr_dir.resolve()
+    except OSError:  # pragma: no cover - defensive
+        return None
+    for candidate in [current, *current.parents][:8]:
+        if (candidate / ".rddf").is_dir():
+            return candidate
+    return None
+
+
+def _is_default_namespaces(namespaces: list) -> bool:
+    from _lib.adr_namespace import DEFAULT_NAMESPACE
+
+    return list(namespaces) == [DEFAULT_NAMESPACE]
+
+
+def _glob_scope(namespaces: list) -> str:
+    return "ADR-*.md" if _is_default_namespaces(namespaces) else "*.md"
+
+
+def scan_adrs(
+    adr_dir: Path, project_root: Path | None = None, namespaces: list | None = None
+) -> list[dict]:
+    """Scan adr_dir for ADR files (via ``_lib.adr_namespace``). Return metadata dicts."""
+    from _lib.adr_namespace import extract_id_from_filename, handoff_id
+
+    adr_dir = Path(adr_dir)
+    if namespaces is None:
+        root = Path(project_root) if project_root is not None else _find_project_root(adr_dir)
+        from _lib.adr_namespace import DEFAULT_NAMESPACE, load_namespaces
+
+        namespaces = load_namespaces(root)[0] if root is not None else [DEFAULT_NAMESPACE]
     adrs = []
-    for path in sorted(adr_dir.glob("ADR-*.md")):
-        m = ADR_PATTERN.match(path.name)
-        if not m:
+    for path in sorted(adr_dir.glob(_glob_scope(namespaces))):
+        canonical = extract_id_from_filename(path.name, namespaces)
+        if canonical is None:
             continue
-        number, slug = m.groups()
         title = _extract_title(path)
         adrs.append({
-            "number": number,
-            "slug": slug,
+            "number": handoff_id(canonical),
+            "slug": path.stem,
             "title": title,
             "filename": path.name,
             "path": path,
@@ -167,10 +206,21 @@ def check_readme(readme: Path) -> list[str]:
     implementation status, not a derivation — asserting it would force a false
     claim (a newer date would say "synced" about ADRs the table does not list).
     """
+    from _lib.adr_namespace import (
+        DEFAULT_NAMESPACE,
+        extract_reference_ids,
+        load_namespaces,
+        resolve_existing_ids,
+    )
+
     text = readme.read_text(encoding="utf-8")
     findings: list[str] = []
+    root = _find_project_root(readme.parent)
+    namespaces = load_namespaces(root)[0] if root is not None else [DEFAULT_NAMESPACE]
 
-    table = render_table(scan_adrs(readme.parent))
+    table = render_table(
+        scan_adrs(readme.parent, project_root=root, namespaces=namespaces)
+    )
     m = _INDEX_BLOCK.search(text)
     if not m:
         findings.append("ADR_INDEX_START / ADR_INDEX_END markers not found")
@@ -180,20 +230,30 @@ def check_readme(readme: Path) -> list[str]:
             "`python3 _lib/adr_index_generator.py --write docs/adr/README.md`"
         )
 
+    from _lib.adr_namespace import extract_id_from_filename
+
+    # 注意：与改动前一致，README 允许引用模板 id（ADR-0000）⇒ known 含模板文件。
     known = {
-        p.name.split("-")[1]
-        for p in (readme.parent).glob("ADR-*.md")
-        if re.match(r"ADR-\d{4}-", p.name)
+        cid
+        for path in (readme.parent).glob(_glob_scope(namespaces))
+        if (cid := extract_id_from_filename(path.name, namespaces)) is not None
     }
     for lineno, line in enumerate(text.splitlines(), 1):
-        for ref in re.findall(r"\bADR-(\d{4})\b", line):
+        for ref in sorted(extract_reference_ids(line, namespaces)):
             if ref not in known:
-                findings.append(f"line {lineno}: unknown ADR reference ADR-{ref}")
+                findings.append(f"line {lineno}: unknown ADR reference {ref}")
 
-    adr_count = len([
-        p for p in (readme.parent).glob("ADR-*.md")
-        if not p.name.endswith("-0000-template.md")
-    ])
+    if _is_default_namespaces(namespaces):
+        adr_count = len([
+            p for p in (readme.parent).glob("ADR-*.md")
+            if not p.name.endswith("-0000-template.md")
+        ])
+    else:
+        adr_count = len([
+            p for p in (readme.parent).glob(_glob_scope(namespaces))
+            if "0000-template" not in p.name
+            and resolve_existing_ids(root or readme.parent, readme.parent, [p], namespaces=namespaces)
+        ])
     for lineno, line in enumerate(text.splitlines(), 1):
         for m2 in re.finditer(r"(?<![\w-])(\d+)\s+(ADRs?|skills)(?![\w-])", line):
             n = int(m2.group(1))

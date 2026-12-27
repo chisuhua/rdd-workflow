@@ -899,6 +899,29 @@ docs/adr/
 | `ADR-0000-template.md` | 模板（保留槽位，不算实际 ADR） | ✅ |
 | `ADR-NNNN-<kebab-case-name>.md` | 实际 ADR，NNNN 从 0001 起 | ✅ |
 
+**编号形态可配置（`adr.namespaces`）**：默认单族 `ADR-` + 4 位（行为与改动前一致）。系列命名的仓可在
+`.rddf/project.yaml` 声明多族（`{prefix, digits}`，`digits: 0` = 不零填充）：
+
+```yaml
+adr:
+  namespaces:
+    - {prefix: "ADR-CEP-", digits: 4}
+    - {prefix: "ADR-DGPU-", digits: 4}
+    - {prefix: "ADR-X", digits: 0}
+```
+
+编号解析的单一真源是 `_lib/adr_namespace.py`（`arch_quality_gate` / `arch_audit_check` /
+`adr_index_generator` / `write_arch_handoff` 共用）：文件发现、引用解析、`arch_alignment`、
+`arch_audit_check` 摘要（不再出现 `latest: ADR-0000`）、ADR 索引与 handoff `completed_adr_ids`
+（缺省族仍为裸数字 `0012`，系列族为 `CEP-0012`）都随它走。
+
+**ADR 指针解析闸**（`python3 -m _lib.adr_pointer_gate`）：扫描面默认 = roadmap + `docs/architecture/*.md`
+（可配 `adr.pointer_scan` / `adr.pointer_exclude` 相对 project root 的 glob；排除类不进基线、不报红、
+不触发失明）。未解析引用按 `(file, ref)` 计数的 grandfather 基线 `.rddf/config/adr-pointer-baseline.json`
+放行存量、基线外必红；基线缺失/为空且存在命中时失败；`--write-baseline` 是唯一写入口且只减不增
+（首次创建允许；增长被拒且不触碰文件；原子写）。**失明防护**：扫描面内存在 ADR 类文本但当前编号形态
+解析零引用 ⇒ 报「解析器可能失明」并失败（不得以「无悬空引用」结案）。
+
 ### 状态字段
 
 ADR 状态字段遵循 `docs/adr/README.md` 的五状态生命周期：

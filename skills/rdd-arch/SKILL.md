@@ -655,6 +655,15 @@ ls docs/adr/ADR-0000-template.md
 ! grep -l "arch_gap_analysis.sh\|protocol.py" skills/rdd-arch/SKILL.md && echo "✅ gap-analysis 协议已删除"
 ```
 
+## ADR 编号形态与指针解析闸（`adr.namespaces`）
+
+- **编号形态可配置**：`.rddf/project.yaml` 的 `adr.namespaces`（`[{prefix, digits}]`；缺省单族
+  `ADR-` + 4 位；`digits: 0` 不零填充；允许多族共存）。解析单一真源 = `_lib/adr_namespace.py`。
+- **引用解析闸**：`python3 -m _lib.adr_pointer_gate`（扫描面 `adr.pointer_scan` / 排除类
+  `adr.pointer_exclude`；grandfather 基线 `.rddf/config/adr-pointer-baseline.json` 只减不增，
+  `--write-baseline` 唯一写入口；**失明防护**：有 ADR 类文本却解析零引用 ⇒ 报「解析器可能失明」并失败）。
+- **既有行为不变**：未配置 `adr.namespaces` 时 `ADR-NNNN` 仓的解析/索引/摘要与改动前逐字一致。
+
 <!-- 详细单元测试见 `tests/unit/test_rdd_arch_*.py`（与本技能配套）。 -->
 
 ---
