@@ -44,9 +44,8 @@ _DEFAULT_ARCHITECTURE_DIR = "docs/architecture"
 _DEFAULT_ADR_PATTERN = "ADR-*.md"
 
 
-# --- ADR reference regex: matches "ADR-1234" in markdown text ---
-
-_ADR_REF_RE = re.compile(r"\bADR-(\d{4})\b")
+# ADR 编号/引用解析的单一真源 = `_lib/adr_namespace.py`（`adr.namespaces` 可配编号形态）。
+# 本模块**不**定义编号正则（AC-4 源码断言）。
 
 
 # --- Placeholder patterns flagged as "template stub" ---
@@ -93,30 +92,25 @@ def _read_handoff(project_root: str) -> dict:
 
 
 def _discover_existing_adr_ids(project_root: str, paths: dict) -> set[str]:
-    """Return set of 4-digit ADR ID strings that exist as files."""
-    adr_dir = Path(project_root) / paths["adr_dir"]
-    if not adr_dir.is_dir():
-        return set()
-    found = set()
-    for f in adr_dir.glob(paths["adr_pattern"]):
-        name = f.name
-        if name.endswith("-0000-template.md"):
-            continue
-        m = _ADR_REF_RE.search(name)
-        if m:
-            found.add(m.group(1))
-    return found
+    """Return the **canonical** ADR ids that exist as files (via `_lib.adr_namespace`)."""
+    from _lib.adr_namespace import resolve_existing_ids
+
+    return resolve_existing_ids(project_root, paths["adr_dir"])
 
 
-def _extract_adr_refs_in_file(path: Path) -> set[str]:
-    """Find all ADR-NNNN references in a markdown file's text content."""
+def _extract_adr_refs_in_file(
+    path: Path, namespaces: Optional[list] = None
+) -> set[str]:
+    """Find all canonical ADR references in a markdown file's text content."""
     if not path.is_file():
         return set()
     try:
         text = path.read_text(encoding="utf-8", errors="replace")
     except OSError:
         return set()
-    return {m.group(1) for m in _ADR_REF_RE.finditer(text)}
+    from _lib.adr_namespace import extract_reference_ids
+
+    return extract_reference_ids(text, namespaces)
 
 
 def _has_placeholder(text: str) -> bool:
@@ -647,24 +641,51 @@ def _check_arch_alignment(ctx: dict) -> tuple[bool, Optional[str]]:
     architecture_dir) instead of *-gap-analysis.md. Theme docs are rdd-arch's
     primary composition artifacts and contain the same ADR cross-references.
     """
+    from _lib.adr_namespace import has_adr_like_tokens, load_namespaces
+
     project_root = ctx.get("project_root", ".")
     paths = _read_handoff(ctx.get("state_root") or project_root)
+    namespaces, problems = load_namespaces(project_root)
     existing = _discover_existing_adr_ids(project_root, paths)
 
     roadmap = Path(project_root) / paths["roadmap_path"]
     arch_dir = Path(project_root) / paths["architecture_dir"]
 
-    referenced: set[str] = set()
+    scan_files: list[Path] = []
     if roadmap.is_file():
-        referenced.update(_extract_adr_refs_in_file(roadmap))
+        scan_files.append(roadmap)
     if arch_dir.is_dir():
-        for theme_doc in arch_dir.glob("*.md"):
+        for theme_doc in sorted(arch_dir.glob("*.md")):
             if theme_doc.name.endswith("-0000-template.md"):
                 continue
-            referenced.update(_extract_adr_refs_in_file(theme_doc))
+            scan_files.append(theme_doc)
+
+    referenced: set[str] = set()
+    probed_any = False
+    for scan_file in scan_files:
+        try:
+            text = scan_file.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        if has_adr_like_tokens(text):
+            probed_any = True
+        referenced.update(_extract_adr_refs_in_file(scan_file, namespaces))
 
     ghosts = referenced - existing
     if ghosts:
+        ctx["arch_alignment_message"] = (
+            "未解析的 ADR 引用（ghost）：" + "，".join(sorted(ghosts))
+        )
+        return (False, "warning")
+    if probed_any and not referenced:
+        # 失明防护（AC-12）：扫描面有 ADR 类文本却解析零引用 ⇒ 不得以「无悬空引用」结案
+        ctx["arch_alignment_message"] = (
+            "解析器可能失明：扫描面内存在 ADR 类引用文本，但当前编号形态解析不到任何引用"
+            "（检查 adr.namespaces 配置）"
+        )
+        return (False, "warning")
+    if problems:
+        ctx["arch_alignment_message"] = "ADR 编号配置问题：" + "；".join(problems)
         return (False, "warning")
     return (True, None)
 
@@ -819,10 +840,16 @@ def _collect_cross_tree_notices(artifact_root: str, state_root: str) -> list[str
 
     handoff_fp = data.get("adr_fingerprint")
     if handoff_fp:
+        from _lib.adr_namespace import canonicalize_id, handoff_id, load_namespaces
         from _lib.arch_fingerprint import adr_fingerprint
 
         paths = _read_handoff(state_root)
-        local_fp = adr_fingerprint(_discover_existing_adr_ids(artifact_root, paths))
+        namespaces, _problems = load_namespaces(artifact_root)
+        local_ids = {
+            handoff_id(canonicalize_id(cid, namespaces))
+            for cid in _discover_existing_adr_ids(artifact_root, paths)
+        }
+        local_fp = adr_fingerprint(sorted(local_ids))
         if str(handoff_fp) != local_fp:
             notices.append(
                 f"cross-tree: handoff.adr_fingerprint={handoff_fp} != this tree={local_fp}"
@@ -892,6 +919,8 @@ class ArchQualityReport:
                 report.passed = False
                 continue
             report.detail[name] = {"passed": passed, "severity": severity}
+            if name == "arch_alignment" and ctx.get("arch_alignment_message"):
+                report.detail[name]["message"] = ctx["arch_alignment_message"]
             if name == "adr_shape":
                 findings = ctx.get("shape_findings") or []
                 if findings:

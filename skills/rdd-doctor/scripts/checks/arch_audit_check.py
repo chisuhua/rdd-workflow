@@ -41,6 +41,11 @@ if str(_PKG_ROOT) not in sys.path:
     sys.path.insert(0, str(_PKG_ROOT))
 
 from _lib.adr_catalog import discover_adr_files  # noqa: E402
+from _lib.adr_namespace import (  # noqa: E402
+    canonical_number,
+    extract_id_from_filename,
+    load_namespaces,
+)
 
 _CATEGORY = "arch-audit"
 
@@ -119,15 +124,18 @@ def _check_adr_inventory(project_root: Path) -> List[Finding]:
             fix_hint="create first ADR via skill_use('rdd-arch') Phase 2",
         )]
 
-    # Extract ADR numbers + status field
-    adr_numbers: List[int] = []
+    # Extract ADR canonical ids + status field (single source: `_lib.adr_namespace`)
+    namespaces, _problems = load_namespaces(project_root)
+    adr_ids: List[str] = []
     superseded_count = 0
     status_drift: List[str] = []
     for adr_path in adr_files:
-        m = re.match(r"ADR-(\d{4})-", adr_path.name, re.IGNORECASE)
-        if not m:
+        canonical = extract_id_from_filename(
+            adr_path.name, namespaces, ignore_case=True
+        )
+        if canonical is None:
             continue
-        adr_numbers.append(int(m.group(1)))
+        adr_ids.append(canonical)
         text = adr_path.read_text(encoding="utf-8", errors="replace")
         # Allow optional blockquote `>` prefix (common in ADR frontmatter
         # rendered as `> **状态**: ...`).
@@ -146,14 +154,22 @@ def _check_adr_inventory(project_root: Path) -> List[Finding]:
             if "待定" in status_text or "Draft" in status_text or "Proposed" in status_text:
                 status_drift.append(f"{adr_path.name}: {status_text[:40]}")
 
-    latest = max(adr_numbers) if adr_numbers else 0
+    if adr_ids:
+        latest_id = max(adr_ids, key=lambda cid: (canonical_number(cid), cid))
+        summary = f"{len(adr_files)} ADRs (latest: {latest_id}, superseded: {superseded_count})"
+    else:
+        # 有 ADR 文件但无一能被当前编号形态解析 ⇒ 显式措辞，**不得**报 ADR-0000
+        summary = (
+            f"{len(adr_files)} ADRs (no ADR id matched the configured namespace; "
+            f"superseded: {superseded_count})"
+        )
     findings: List[Finding] = [
         Finding(
             severity=Severity.INFO,
             category=_CATEGORY,
             file=str(adr_dir),
             line=None,
-            snippet=f"{len(adr_files)} ADRs (latest: ADR-{latest:04d}, superseded: {superseded_count})",
+            snippet=summary,
             fix_hint="no action required; informational summary",
         )
     ]

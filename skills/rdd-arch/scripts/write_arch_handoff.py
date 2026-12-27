@@ -14,8 +14,15 @@ import glob
 import json
 import os
 import re
+import sys
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import List, Optional
+
+# Make `_lib.*` importable when this file is executed directly as a script.
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
 
 
 def adr_fingerprint(completed_adr_ids) -> str:
@@ -64,19 +71,46 @@ def _glob_adr_files(adr_dir_abs: str, pattern: str) -> List[str]:
     return sorted(files)
 
 
-def _extract_ids(files: List[str], id_prefix: str) -> List[str]:
-    """Extract zero-padded numeric IDs from filenames.
+def _extract_ids(files: List[str], id_prefix: str, namespaces=None) -> List[str]:
+    """Extract handoff-format ADR ids via ``_lib.adr_namespace`` (single source).
 
-    For id_prefix='ADR' and filename 'ADR-0001-foo.md' → '0001'.
+    ``ADR-0001-foo.md`` → ``"0001"`` (default family, unchanged); series ids
+    (``ADR-CEP-0001-foo.md``) → ``"CEP-0001"``.
     """
-    ids = []
+    from _lib.adr_namespace import (
+        DEFAULT_NAMESPACE,
+        AdrNamespace,
+        extract_id_from_filename,
+        handoff_id,
+    )
+
+    # No explicit adr.namespaces config + a custom discovered pattern prefix
+    # (e.g. ``DEC-*.md``) ⇒ keep the legacy prefix-derived family (behavior
+    # unchanged for custom patterns).
+    legacy_prefix = ""
+    if (
+        (namespaces is None or list(namespaces) == [DEFAULT_NAMESPACE])
+        and id_prefix
+        and id_prefix.upper() != "ADR"
+    ):
+        legacy_prefix = f"{id_prefix}-"
+        namespaces = [AdrNamespace(legacy_prefix, 4)]
+    ids: List[str] = []
     for path in files:
         basename = os.path.basename(path)
-        m = re.match(rf"^{re.escape(id_prefix)}-(\d{{4}})-", basename)
-        if m:
-            ids.append(m.group(1))
-    # Sort numerically (zero-padded strings sort correctly)
-    return sorted(set(ids), key=lambda x: int(x))
+        canonical = extract_id_from_filename(basename, namespaces)
+        if canonical:
+            if legacy_prefix and canonical.startswith(legacy_prefix):
+                ids.append(canonical[len(legacy_prefix):])
+            else:
+                ids.append(handoff_id(canonical))
+
+    def _sort_key(value: str):
+        if value.isdigit():
+            return (0, int(value), "")
+        return (1, 0, value)
+
+    return sorted(set(ids), key=_sort_key)
 
 
 def _read_roadmap_phase(roadmap_abs: str) -> str:
@@ -165,7 +199,10 @@ def write_arch_handoff(
     id_prefix = _extract_id_prefix(discovered_adr_pattern)
     adr_files = _glob_adr_files(adr_dir_abs, discovered_adr_pattern)
     adr_count = len(adr_files)
-    completed_adr_ids = _extract_ids(adr_files, id_prefix)
+    from _lib.adr_namespace import load_namespaces
+
+    namespaces, _namespace_problems = load_namespaces(project_root)
+    completed_adr_ids = _extract_ids(adr_files, id_prefix, namespaces)
 
     # Read roadmap phase
     roadmap_abs = os.path.join(project_root, discovered_roadmap_path)

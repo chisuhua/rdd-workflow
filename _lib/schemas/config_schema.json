@@ -211,6 +211,29 @@
         "dir": {
           "type": "string",
           "description": "ADR directory relative to project root (overrides default candidates)"
+        },
+        "namespaces": {
+          "type": "array",
+          "description": "ADR id families (prefix + digits; digits=0 means no zero padding). Default (key absent) = single ADR- family with 4 digits.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["prefix"],
+            "properties": {
+              "prefix": {"type": "string", "minLength": 1},
+              "digits": {"type": "integer", "minimum": 0, "default": 4}
+            }
+          }
+        },
+        "pointer_scan": {
+          "type": "array",
+          "items": {"type": "string"},
+          "description": "Globs for the ADR pointer resolution gate scan surface (default: roadmap + architecture_dir/*.md)."
+        },
+        "pointer_exclude": {
+          "type": "array",
+          "items": {"type": "string"},
+          "description": "Globs excluded from the pointer gate (not scanned, not reported, not in baseline)."
         }
       }
     },
