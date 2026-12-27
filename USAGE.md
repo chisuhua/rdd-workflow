@@ -57,6 +57,15 @@ rddf-workflow 从 v2.2 起**submodule-aware**（ADR-0033）。在 git submodule 
 | **🔒 阻塞执行** | 在当前 session 执行，等待任务完成 | 小改动、快速验证 |
 | **🔓 分离执行** | 在新终端执行，当前 session 立即返回 | 多 change 并行、长任务 |
 
+### commit-gate 声明生成（`rddf commit-gate init`）
+
+`rddf commit-gate init [--dry-run] [--force] [--timeout-ms <ms>]` 从仓内既有入口推导
+`.rddf/commit-gate.json` 的 `verify_commands`（不猜）：CMake 仓（任一 `CMakeLists.txt`
+非注释行含 `add_test(`）推导 `ctest --test-dir build --output-on-failure`（候选表首位，
+排在 `pyproject.toml` 之前 ⇒ 混合仓也拿 ctest；声明须先 `cmake -B build`）；其后才是
+pytest / go / cargo 候选（要求仓内确有测试件）。`--timeout-ms <ms>` 写入 `timeout_ms`
+（正整数；不给则该键不存在）。声明顶层键集合恰为 `verify_commands`（+ 可选 `timeout_ms`）。
+
 ### 状态文件
 
 | 文件 | 位置 | 用途 | 写入方 |
