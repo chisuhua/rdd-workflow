@@ -92,8 +92,12 @@ def _append_events(events_file: Path, count: int, kind: str, session_id: str,
     from skills.rddf_session.scripts.events_log import EventsLog
     log = EventsLog(str(events_file))
     for i in range(count):
+        # ⚠ 不能用 phase_completed：close 的终态入边补事件是幂等的
+        # （同 session_id 已有 phase_completed 就不再追加，见
+        # fix-rddf-session-phase-lifecycle-consistency AC-2）⇒ 这里用
+        # phase_heartbeat 作为子阶段噪音事件。
         log.append_event(
-            event_type="phase_completed",
+            event_type="phase_heartbeat",
             severity="info",
             message=f"synthetic event {i+1}/{count} for {kind}/{session_id}",
             session_id=session_id,

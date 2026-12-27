@@ -424,6 +424,7 @@ if parent_kind:
     # v3: owner-scoped + state-filtered parent lookup (Metis B3 fix)
     parents = coord.list_sessions(kind=parent_kind, owner_opencode_session_id=opencode_sid, state="active")
     parent_id = parents[0].session_id if parents else None
+parent_missing = bool(parent_kind) and parent_id is None
 
 try:
     sid = coord.create_session(
@@ -445,6 +446,8 @@ try:
                 break
         coord._store.atomic_write(data)
     print(f"rddf-session: {sid} ({kind}, parent={parent_id}, workflow_group={workflow_group})")
+    if parent_missing:
+        print(f"rddf-session: ⚠️ parent_missing: {kind} 无同 owner 的 active 父 {parent_kind}（parent=null）")
     # v3: write phase_started event (best-effort)
     try:
         from skills.rddf_session.scripts.events_log import EventsLog
@@ -458,6 +461,7 @@ try:
                 kind=kind,
                 parent_session_id=parent_id,
                 owner_opencode_session_id=opencode_sid,
+                extra_context={"parent_missing": True} if parent_missing else None,
             )
     except Exception:
         pass  # best-effort
@@ -550,22 +554,7 @@ try:
     )
     coord.update_session_status(sid, state, end_reason=final_reason)
     print(f"rddf-session: {sid} -> {state} ({final_reason})")
-    # v3: write phase_completed event (best-effort)
-    try:
-        from skills.rddf_session.scripts.events_log import EventsLog
-        events_log_path = os.path.join(project_root, ".rddf", "state", "events.jsonl")
-        if os.environ.get("RDDF_EVENTS_LOG_ENABLED", "yes").lower() in ("yes", "true", "1"):
-            EventsLog(events_log_path).append_event(
-                event_type="phase_completed",
-                severity="info",
-                message=f"rddf-session: {sid} -> {state} ({final_reason})",
-                session_id=sid,
-                kind=kind,
-                parent_session_id=None,
-                owner_opencode_session_id=opencode_sid,
-            )
-    except Exception:
-        pass
+    # phase_completed 事件由 update_session_status 在终态入边统一落（幂等）⇒ 不在此追加
 except Exception as e:
     print(f"rddf-session close skipped: {e}")
 PYEOF

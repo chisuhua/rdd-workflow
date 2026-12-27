@@ -348,6 +348,36 @@ class RddfSessionCommands:
             return None
         return self._store.with_file_lock(_do_find)
 
+    def _emit_terminal_event(self, session: Dict[str, Any]) -> None:
+        """终态入边补 phase_completed（幂等 + best-effort；须在 store 锁外调用）。"""
+        try:
+            from ..events_log import EventsLog
+            sid = session.get("session_id")
+            if not isinstance(sid, str) or not sid:
+                return
+            log = EventsLog(str(self._store._sessions_file.parent / "events.jsonl"))
+            if any(
+                e.get("event_type") == "phase_completed"
+                and (e.get("context") or {}).get("session_id") == sid
+                for e in log.read_since(0)
+            ):
+                return
+            log.append_event(
+                event_type="phase_completed",
+                severity="info",
+                message=(
+                    f"rddf-session: {sid} -> {session.get('state')} "
+                    f"({session.get('end_reason')})"
+                ),
+                session_id=sid,
+                kind=session.get("kind", ""),
+                parent_session_id=session.get("parent_session_id"),
+                owner_opencode_session_id=session.get("execution_session_id"),
+                extra_context={"end_reason": session.get("end_reason")},
+            )
+        except Exception:
+            pass
+
     def update_session_status(
         self, session_id: str, new_state: str, end_reason: Optional[str] = None
     ) -> None:
@@ -356,6 +386,8 @@ class RddfSessionCommands:
             raise RddfSessionError(
                 f"Invalid state: {new_state}. Must be one of {_VALID_STATES}"
             )
+
+        terminal_snapshot: Dict[str, Any] = {}
 
         def _do_update():
             data = self._store.read_unlocked()
@@ -371,6 +403,7 @@ class RddfSessionCommands:
                         s["ended_at"] = _now()
                         s["end_reason"] = end_reason
                         data["updated_at"] = s["ended_at"]
+                        terminal_snapshot.update(s)
                     else:
                         if is_orphaned_to_active:
                             s["ended_at"] = None
@@ -381,6 +414,8 @@ class RddfSessionCommands:
                     return
             raise RddfSessionError(f"Unknown session: {session_id}")
         self._store.with_file_lock(_do_update)
+        if terminal_snapshot:
+            self._emit_terminal_event(terminal_snapshot)
 
     def list_sessions(
         self,
@@ -473,6 +508,7 @@ class RddfSessionCommands:
         """
         from ._types import HEARTBEAT_TIMEOUT_BY_KIND, DEFAULT_HEARTBEAT_TIMEOUT_SECONDS
         newly_orphaned: List[str] = []
+        terminal_snapshots: List[Dict[str, Any]] = []
 
         def _do_check():
             nonlocal newly_orphaned
@@ -499,11 +535,14 @@ class RddfSessionCommands:
                         s["state"] = "orphaned"
                         s["ended_at"] = _now()
                         s["end_reason"] = "heartbeat-timeout"
+                        terminal_snapshots.append(dict(s))
                     newly_orphaned.append(s["session_id"])
             if newly_orphaned and not readonly:
                 data["updated_at"] = _now()
                 self._store.atomic_write(data)
         self._store.with_file_lock(_do_check)
+        for snap in terminal_snapshots:
+            self._emit_terminal_event(snap)
         return newly_orphaned
 
     def transfer_ownership(self, session_id: str, new_owner: str) -> None:
@@ -526,6 +565,8 @@ class RddfSessionCommands:
 
     def abandon(self, session_id: str) -> None:
         """Mark session as abandoned by current owner."""
+        terminal_snapshot: Dict[str, Any] = {}
+
         def _do_abandon():
             data = self._store.read_unlocked()
             for s in data["sessions"]:
@@ -538,10 +579,13 @@ class RddfSessionCommands:
                     s["ended_at"] = _now()
                     s["end_reason"] = "user-abandoned"
                     data["updated_at"] = s["ended_at"]
+                    terminal_snapshot.update(s)
                     self._store.atomic_write(data)
                     return
             raise RddfSessionError(f"Unknown session: {session_id}")
         self._store.with_file_lock(_do_abandon)
+        if terminal_snapshot:
+            self._emit_terminal_event(terminal_snapshot)
 
     def archive_history(
         self, keep: int = 20, archive_orphans: bool = False

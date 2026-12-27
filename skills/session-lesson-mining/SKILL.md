@@ -123,6 +123,8 @@ TARGET_REPO=/tmp/opencode/prefix EVIDENCE_EPOCH=1970-01-01 bats tests/integratio
 - **红要红得准**：只报"有违规"不够，要能指出是哪个文件哪条断言 —— 否则分不清是判据有效还是到处乱咬。
 - **快照红了、当前仓绿** ⇒ 判据有判别力。
 - 某些类别的错误形态发生在会话**之后**（无快照）⇒ 用反例证明判别力，并在报告里**如实写"无快照回归"**。
+- **流程状态类判据**（`.rddf/state/` 的 events/sessions 面）：`.rddf/state/` 不入库 ⇒ 判别力反例走
+  `tests/fixtures/` 下的**有界片段**（只含结构字段），**不**依赖 `git archive` 快照。
 
 ### P5 接线与记录
 
