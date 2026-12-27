@@ -11,6 +11,18 @@
 
 | 提案 | 优先级 | 批准时间 | 批准者 |
 |------|--------|----------|--------|
+| [fix-session-lesson-mining-export-schema-drift](improvements/fix-session-lesson-mining-export-schema-drift.md) | P0 | 2026-12-27 | 已批准（2026-12-27 · planner 审查通过 + 修订（metis 1 轮全采纳：P1-7~P1-11 及 2 条缺失判据，AC 6→12）· metis 真审查 1 轮）—— 会话导出器适配 2026-11-24 起的 `session_part` 分离表形状 + 按会话判定形态（V1 回落 / 混批次）+ 静默空转不得通过 + 双形状夹具（不再同形自证） |
+| [fix-rddf-session-phase-lifecycle-consistency](improvements/fix-rddf-session-phase-lifecycle-consistency.md) | P1 | 2026-12-27 | 已批准（2026-12-27 · planner 审查通过 + 修订（metis 1 轮：P0/P1 全采纳、P2 2 采纳 1 转 backlog）· metis 真审查 1 轮）—— 四条终态入边补 `phase_completed`（幂等）+ `stage_verify` 父缺失显式标注 + 可机判两面一致性核对函数；不改 `_active_stage_x_children` 语义、不回溯 82 条历史缺事件 |
+| [add-workflow-process-lesson-mining](improvements/add-workflow-process-lesson-mining.md) | P1 | 2026-12-27 | 已批准（2026-12-27 · planner 审查通过 + 修订（metis 1 轮全采纳：P0-5 / P1-13 及 6 条缺失判据，检测器 5→4）· metis 真审查 1 轮）—— 4 个流程信号检测器（stage_dangling / verifier_without_builder / phase_retry / handoff_churn）+ P6「候选 → 改进提案候选清单」；依赖本批前两份；AC-11 证据段 = `.rddf/reviews/add-workflow-process-lesson-mining-verify.md` |
+| [fix-improvement-generator-input-completeness](improvements/fix-improvement-generator-input-completeness.md) | P1 | 2026-12-27 | 已批准（2026-12-27 · planner 审查通过 + 修订（metis 1 轮 22 条逐条应答：21 采纳 + 数字口径更正 1，AC 9→14）· metis 真审查 1 轮）—— 5 段候选标题单一真源 + 生成器缺段拒绝（exit 1）+ 门禁增补 `关键场景`（锁定选项 i）+ 模板双契约 + advisory 巡检面；带 `**delta**: modified generator-scope-extraction` |
+
+> **批次说明 (2026-12-27 rdd-planner, 第九批)**: 本批 4 项来自 2026-12-27 会话记录复盘（opencode 会话库 sqlite 实测 + 本机 `.rddf/state` 实测）；可复核证据基线落 `.rddf/reviews/add-workflow-process-lesson-mining-verify.md`（确认时点 2026-12-27）。四项均过 brainstorm HARD-GATE；证据基线中的绝对数（悬空 stage 33、终态 105 vs 23 等）按「基线非 AC」只作立项期证据。
+
+> **审稿记录**: metis 1 轮覆盖本批（每份 1 轮，在预算内）。前 3 份在立项时已并入 metis 1 轮结论；本次 `fix-improvement-generator-input-completeness` 补审 metis 1 轮 22 条，21 条采纳 + 1 条数字口径更正（metis 数 `^## 关键场景` 前缀 265 含 1 份带副标题的 `## 关键场景（Key Scenarios）` 文件；生成器候选为精确标题 `^## 关键场景\s*$` ⇒ 精确命中 264、缺 **145** 不是 144）。逐条处置见该提案「## metis 结论」表。planner 未开第二轮（预算 1 轮/improvement）。
+
+> **依赖说明**: `add-workflow-process-lesson-mining` 依赖本批前两份 —— `fix-session-lesson-mining-export-schema-drift`（导出器修好才有会话内 skill/tool 调用序列）与 `fix-rddf-session-phase-lifecycle-consistency`（事件面两面一致 + 判别力载体）。其余相互独立。
+
+> **实施建议**: 建议顺序 `fix-session-lesson-mining-export-schema-drift` (P0) → `fix-rddf-session-phase-lifecycle-consistency` (P1) → `add-workflow-process-lesson-mining` (P1) → `fix-improvement-generator-input-completeness` (P1，可并行)。四项均走 rdd-builder 完整流程（均改公共契约/多模块，> rdd-quick 阈值 per ADR-0047）。`fix-improvement-generator-input-completeness` 起手须先落 `**delta**` 的 `generate-proposal-empty-section-fallback` MODIFIED delta。
 
 > 2026-12-18：`fix-phase2-5-review-noninteractive`、`fix-iteration-tasks-snapshot-midflow` 已审查批准并于 commit `ca31daaa` 落地（未走 openspec change 归档流程）；条目自本表移出。
 

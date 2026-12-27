@@ -5,7 +5,7 @@ priority: P1
 阶段: phase-4
 分类: 质量门
 类型: bugfix
-状态: "待审（2026-12-27 立项 · brainstorm 设计已批准 · metis 1 轮已并入：P0 5 条全采纳、P1 5 条全采纳、P2 2 条采纳 1 条转 backlog）"
+状态: "已批准（2026-12-27 · planner 审查通过 + 修订（metis 1 轮：P0 5 条全采纳、P1 5 条全采纳、P2 2 条采纳 1 条转 backlog）· metis 真审查 1 轮）"
 生成时间: 2026-12-27
 主题: 状态快照/worktree 垃圾清理
 依赖: 无

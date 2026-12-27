@@ -5,7 +5,7 @@ priority: P1
 阶段: phase-2
 分类: 功能增强
 类型: functional
-状态: "待审（2026-12-27 立项 · brainstorm 设计已批准 · metis 1 轮已并入：P0-5 / P1-13 及 6 条缺失判据全采纳，检测器由 5 个收敛为 4 个）"
+状态: "已批准（2026-12-27 · planner 审查通过 + 修订（metis 1 轮全采纳：P0-5 / P1-13 及 6 条缺失判据，检测器由 5 个收敛为 4 个）· metis 真审查 1 轮）"
 生成时间: 2026-12-27
 主题: 编排能力完善
 依赖: fix-session-lesson-mining-export-schema-drift（导出器修好才有会话内 skill/tool 调用序列）；fix-rddf-session-phase-lifecycle-consistency（事件面两面一致 + 判别力载体）
