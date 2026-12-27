@@ -1,0 +1,14 @@
+{
+  "_meta": {
+    "source": "本机 .rddf/state 实测片段（2026-12-27 截取，脱敏）",
+    "captured_at": "2026-12-27",
+    "note": "只含结构字段（session_id / kind / ts / state / end_reason）"
+  },
+  "version": 1,
+  "sessions": [
+    {"session_id": "rds_000000000001", "kind": "stage_builder", "ts": "2026-11-20T10:00:00+00:00", "state": "orphaned", "end_reason": "heartbeat-timeout"},
+    {"session_id": "rds_000000000002", "kind": "stage_verify", "ts": "2026-11-20T10:05:00+00:00", "state": "failed", "end_reason": "delegate-blocked"},
+    {"session_id": "rds_000000000003", "kind": "stage_builder", "ts": "2026-11-21T09:00:00+00:00", "state": "completed", "end_reason": "phase-3-archive"}
+  ],
+  "updated_at": "2026-11-21T09:00:00+00:00"
+}

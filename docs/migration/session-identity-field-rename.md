@@ -38,15 +38,15 @@ PY
 
 ## 影响面五类清单（全仓 `owner_opencode_session_id` 命中归类）
 
-统计口径：`git ls-files`（tracked 文件）内逐文件计出现次数；C1–C4 为显式类（**互斥**），其余归 C5；**排除本文件自身、校验它的单测文件、以及本次 change 工件**（`openspec/changes/sync-session-field-rename-propagation/**`）。分类与计数由一个单测机器校验（`tests/unit/test_session_identity_migration_doc.py`）。**2026-12-16 复基**（`cleanup-rddf-session-residue`）：删零调用方 gc 脚本及其 bats、修订 improvement 文案 ⇒ C5 331 → 327，合计 387 → 383。**2026-12-26 复基**（v4-residue R2 测试新增 intent-literal fixture）⇒ C5 327 → 329，合计 383 → 385。**2026-12-27 复基**（新增 4 份会话复盘类 improvement 提案；其中 `fix-rddf-session-phase-lifecycle-consistency` 7 次、`add-workflow-process-lesson-mining` 2 次引用该字段名）⇒ C5 329 → 338，合计 385 → 394。**2026-12-27 复基**（新增 `.rddf/reviews/add-workflow-process-lesson-mining-verify.md` 证据基线，1 次引用该字段名）⇒ C5 338 → 339，合计 394 → 395。
+统计口径：`git ls-files`（tracked 文件）内逐文件计出现次数；C1–C4 为显式类（**互斥**），其余归 C5；**排除本文件自身、校验它的单测文件、以及本次 change 工件**（`openspec/changes/sync-session-field-rename-propagation/**`）。分类与计数由一个单测机器校验（`tests/unit/test_session_identity_migration_doc.py`）。**2026-12-16 复基**（`cleanup-rddf-session-residue`）：删零调用方 gc 脚本及其 bats、修订 improvement 文案 ⇒ C5 331 → 327，合计 387 → 383。**2026-12-26 复基**（v4-residue R2 测试新增 intent-literal fixture）⇒ C5 327 → 329，合计 383 → 385。**2026-12-27 复基**（新增 4 份会话复盘类 improvement 提案；其中 `fix-rddf-session-phase-lifecycle-consistency` 7 次、`add-workflow-process-lesson-mining` 2 次引用该字段名）⇒ C5 329 → 338，合计 385 → 394。**2026-12-27 复基**（新增 `.rddf/reviews/add-workflow-process-lesson-mining-verify.md` 证据基线，1 次引用该字段名）⇒ C5 338 → 339，合计 394 → 395。**2026-12-27 复基**（`fix-rddf-session-phase-lifecycle-consistency` 实施：`_commands.py` 的终态事件 emit 新增 1 处引用 ⇒ C1 26 → 27；`rddf_session_hooks.sh` 移除 close 的手写 append ⇒ C2 15 → 14；新增夹具/测试/计划引用该字段名 ⇒ C5 339 → 378）⇒ 合计 395 → 434。
 
 | 类 | 含义 | 处置 | 命中数 |
 |---|---|---|---:|
-| **C1 公开参数名（保留）** | `rddf_session.py` / `_commands.py` / `_binding.py` 的函数签名与内部使用 | 不改 | 26 |
-| **C2 events 侧写者（有意不对称）** | `events_log.py` 的事件行字段 + `rddf_session_hooks.sh` 的调用点 | 不改（events 侧保留旧键） | 15 |
+| **C1 公开参数名（保留）** | `rddf_session.py` / `_commands.py` / `_binding.py` 的函数签名与内部使用 | 不改 | 27 |
+| **C2 events 侧写者（有意不对称）** | `events_log.py` 的事件行字段 + `rddf_session_hooks.sh` 的调用点 | 不改（events 侧保留旧键） | 14 |
 | **C3 口径描述 / 兼容读** | `_lib/session_normalize.py`、`_lib/state_reader.py`、`session_show_cmd.py`、`state_schema_check.py`、`skills/_lib/README.md`、`_store.py`、`_types.py`、`docs/architecture/multi-session.md`、`skills/rdd-env-bootstrap/SKILL.md` | 说明/归一化（本次不改代码，只改文档表述） | 14 |
 | **C4 待正名的活载体（保留字段名 + 语义正名）** | `_lib/schemas/state_vector_schema.json` | 保留字段名；description 固定「执行体」语义 | 1 |
-| **C5 历史文档 / 归档 / 测试 fixture（不改）** | `docs/adr/**`、`docs/superpowers/**`、`openspec/**`、`tests/**`、`.rddf/**`、`CHANGELOG.md` | 不改（历史记录 / fixture 必须用旧键测兼容） | 339 |
+| **C5 历史文档 / 归档 / 测试 fixture（不改）** | `docs/adr/**`、`docs/superpowers/**`、`openspec/**`、`tests/**`、`.rddf/**`、`CHANGELOG.md` | 不改（历史记录 / fixture 必须用旧键测兼容） | 378 |
 | **合计** | | | **395** |
 
 > **已知的「历史文档」例外**：`docs/superpowers/plans/2026-07-14-rddf-session-binding.md` 含旧句
