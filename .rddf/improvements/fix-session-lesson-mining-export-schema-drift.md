@@ -1,17 +1,23 @@
 ---
 优先级: P0
 priority: P0
-来源: "2026-12-27 会话记录复盘（opencode 会话库 sqlite 实测）：session-lesson-mining 的导出器自 2026-11-24 会话库换形状起，导出全部近期会话均为 0 候选"
+来源: 2026-12-27 会话记录复盘（opencode 会话库 sqlite 实测）：session-lesson-mining 的导出器自 2026-11-24
+  会话库换形状起，导出全部近期会话均为 0 候选
 阶段: phase-4
 分类: 质量门
 类型: bugfix
-状态: "已批准（2026-12-27 · planner 审查通过 + 修订（metis 1 轮：P1-7/P1-8/P1-9/P1-10/P1-11 及 2 条缺失判据全采纳，AC 由 6 条扩到 12 条）· metis 真审查 1 轮）"
+状态: 已批准（2026-12-27 · planner 审查通过 + 修订（metis 1 轮：P1-7/P1-8/P1-9/P1-10/P1-11 及 2 条缺失判据全采纳，AC
+  由 6 条扩到 12 条）· metis 真审查 1 轮）
 生成时间: 2026-12-27
 主题: 断言硬编码
 依赖: 无
 roadmap_ref:
   project_id: 断言硬编码
   phase: phase-4
+revision_count: 1
+last_feedback_id: feedback-20261227-001
+last_feedback_at: '2026-12-27T13:14:09+00:00'
+feedback_status: needs-revision
 ---
 
 # fix-session-lesson-mining-export-schema-drift
@@ -59,9 +65,13 @@ assistant 正文、reasoning、工具调用一律丢失。实测：
 
 | 会话 | 导出器输出行数 | 实际内容 |
 |---|---|---|
-| `ses_df1a2ace3ffeT461zmSDEt8mxf`（2026-11-24 前，内联形状） | 95 | 完整 |
+| `ses_df1a2ace3ffeT461zmSDEt8mxf`（2026-11-24 切换窗口内，**混合形状**：60 条内联 + 553 条仅 `session_part`） | 95（仅内联部分） | 丢了 `session_part` 的 1295 行（text 272 / reasoning 406 / tool 617） |
 | `ses_d4c524f75ffeoRUmj6xbLk8fGP`（2026-12-27，分离表形状） | **4** | 只剩 user 消息 |
 | `ses_d4c8faef4ffexZBIFVQzPHsjYS`（2026-12-27，154 条消息） | **4** | 只剩 user 消息 |
+
+> 勘误（2026-12-27 实施阶段，feedback-20261227-001）：本表原把 `ses_df1a2ace…` 标为「内联形状 / 完整」有误 ——
+> 该会话 `session_message` 690 行（assistant 614 = 内联 60 + 仅 `session_part` 553 + 既无 1），修前 95 行 =
+> 14 user + 81 内联 part；修后 984 行 = 95 + `session_part` 新增 889 行（旧 95 行全部保留）。
 
 对后者跑 `mine_lessons.py` ⇒ **候选 0 条**。而本机库里 260+ 次 rdd-* skill 调用
 （rdd-builder 88 / rdd-verifier 72 / rdd-workflow-writing-plans 52 / rdd-planner 27 /
@@ -142,9 +152,12 @@ insert into session_message values ('m2','ses_a','assistant',2,...,
   WHEN 对**最新含 `session_part` 行的**会话执行 `session_export.py --session <id> --max-text 0`
   THEN 导出结果的 `kind=="tool"` 行数等于该会话 `session_part` 中 `type=="tool"` 的行数
   （当前实测 0）
-- GIVEN 一个 2026-11-24 之前（内联形状）的会话
+- GIVEN 一个无 `session_part` 行的内联形状会话（如 `ses_e00cbde33ffe8vDRD6XSllTF4p`）
   WHEN 执行同一导出命令
-  THEN 导出行数与修前一致（修前实测 95 行）
+  THEN 导出输出与修前逐字节一致（不回归，实测 58 行）
+- GIVEN 一个 2026-11-24 切换窗口内的混合形状会话（`ses_df1a2ace3ffeT461zmSDEt8mxf`）
+  WHEN 执行同一导出命令
+  THEN 修前 95 行全部保留，且行数增至 984（含 `session_part` 新增 889 行）
 - GIVEN 一个只存在于 V1 `part`/`message` 表的旧会话
   WHEN 执行同一导出命令
   THEN 导出行数 > 0（当前实测 0）
@@ -236,7 +249,7 @@ e2e 接线全部空转，而 CI 一直是绿的。表面在跑、事实已断 �
 ## Acceptance
 
 - [ ] **AC-1** 对**最新含 `session_part` 行的**会话（选择规则固定、可执行），`session_export.py --session <id> --max-text 0` 的输出中 `kind=="tool"` 行数 **等于** 该会话在 `session_part` 中 `type=="tool"` 的行数（修前实测 0）
-- [ ] **AC-2** 对 `ses_df1a2ace3ffeT461zmSDEt8mxf`（内联形状），导出行数 **= 95**（修前实测 95，不回归）
+- [ ] **AC-2** 对无 `session_part` 行的内联形状会话（如 `ses_e00cbde33ffe8vDRD6XSllTF4p`），导出输出与修前**逐字节一致**（不回归，实测新旧均 58 行）；对切换窗口内的混合形状会话 `ses_df1a2ace3ffeT461zmSDEt8mxf`，修前 95 行**全部保留**且行数增至 **984**（= 95 + `session_part` 新增 889 行）（修订自 feedback-20261227-001：该会话是混合形状，非「内联形状」，原「= 95」与内联∪`session_part` 的修复目标互斥）
 - [ ] **AC-3** 对一个仅存在于 V1 `part`/`message` 表的会话（如 `ses_ecfeb00c2ffeywHOIh4m0G1N3f`，DB 内 5 行），导出行数 **> 0**（修前实测 0）
 - [ ] **AC-4** `--list` / `--last` / `--since` 三种发现方式**均能列出**一个仅存在于 V1 表的会话（修前完全不出现）
 - [ ] **AC-5** 单次命令同时传入「内联形状会话 + 分离表形状会话 + V1 会话」三个 id ⇒ 三者各自按自身形状导出，输出行数之和 **等于** 三者各自预期行数之和（修前全局单一 `gen` ⇒ 只能按一种形状导出）
@@ -247,3 +260,19 @@ e2e 接线全部空转，而 CI 一直是绿的。表面在跑、事实已断 �
 - [ ] **AC-10** 同一 message 同时存在内联 `content[]` 与 `session_part` 行时，导出**不重复**该 message 的 part（去重键 `(`message_id`, `ordinal`)`）；当前语料实测两者兼有的 message 数为 0，本 AC 用夹具覆盖该形态
 - [ ] **AC-11** 坏输入不静默：DB 打不开 / `session_message` 缺列 / `session_part.data` JSON 畸形 ⇒ 导出器**非零退出或明确告警**，不产出 0 行当作成功
 - [ ] **AC-12** 对一个含工具错误输出的近期会话，导出后跑 `mine_lessons.py` 产出 **≥ 1** 条 `tool_error` 候选（修前实测 0 条候选）
+
+## Feedback
+
+### feedback-20261227-001
+
+- **source**: rdd-builder
+- **kind**: needs-revision
+- **created_at**: 2026-12-27T13:14:09+00:00
+- **ref_change**: fix-session-lesson-mining-export-schema-drift
+- **resolution**: resolved
+
+#### Body
+
+AC-2 锚点事实错误（实施阶段发现）：`ses_df1a2ace3ffeT461zmSDEt8mxf` 不是「内联形状」，而是 2026-11-24 切换窗口内的**混合形状** —— 实测 session_message 690 行（assistant 614 = 内联 60 + 仅 session_part 553 + 既无 1），session_part 1295 行（text 272 / reasoning 406 / tool 617）。修前导出 95 行 = 14 user + 81 内联 part；修后 984 行 = 95 + session_part 新增 889 行（旧 95 行全保留，missing 0）。故 AC-2 的「= 95」与修复目标（内联 ∪ session_part）互斥，需改写为：① 无 session_part 行的内联形状会话（如 ses_e00cbde33ffe8vDRD6XSllTF4p）导出输出与修前逐字节一致（实测新旧均 58 行、byte-identical）；② 混合形状会话 ses_df1a2ace 旧 95 行全部保留且行数增至 984。
+- **resolved_at**: 2026-12-27T13:14:37+00:00
+- **resolved_by**: human

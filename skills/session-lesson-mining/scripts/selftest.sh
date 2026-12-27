@@ -120,8 +120,46 @@ else
     bad "--max-text 0 丢掉了中段内容"
 fi
 
+# ── 4) exporter：分离表形状（session_part）夹具 ──────────────
+python3 - "$HERE" "$TMP" <<'PY' || FAIL=$((FAIL + 1))
+import json, os, sqlite3, subprocess, sys
+here, tmp = sys.argv[1], sys.argv[2]
+db = os.path.join(tmp, "fake_part.db")
+con = sqlite3.connect(db)
+con.execute("create table session_v2 (id text primary key, title text, directory text, time_created integer)")
+con.execute("create table session_message (id text primary key, session_id text, type text, seq integer, time_created integer, time_updated integer, data text)")
+con.execute("create table session_part (message_id text, session_id text, ordinal integer, type text, call_id text, time_created integer, time_updated integer, data text)")
+con.execute("insert into session_v2 values ('ses_p','t','/tmp',1)")
+con.execute("insert into session_message values ('u1','ses_p','user',1,1,1,?)", (json.dumps({"text": "分离表用户正文"}),))
+con.execute("insert into session_message values ('m1','ses_p','assistant',2,2,2,?)", (json.dumps({"agent": "build", "content": []}),))
+long_text = "M" * 4000 + "MIDTOKEN" + "N" * 4000
+parts = [
+    (0, "text", {"type": "text", "text": "分离表正文"}),
+    (1, "tool", {"type": "tool", "name": "shell", "state": {"status": "completed", "input": {"command": "false"}, "content": [{"type": "text", "text": "part-boom"}], "metadata": {"exit": 1}}}),
+    (2, "tool", {"type": "tool", "name": "write", "state": {"status": "error", "error": "EACCES-part", "metadata": {}}}),
+    (3, "tool", {"type": "tool", "name": "shell", "state": {"status": "completed", "input": {"command": "x"}, "content": [{"type": "text", "text": long_text}], "metadata": {"exit": 0}}}),
+]
+for ordinal, ptype, pdata in parts:
+    con.execute("insert into session_part values ('m1','ses_p',?,?,null,1,1,?)", (ordinal, ptype, json.dumps(pdata)))
+con.commit(); con.close()
+out = os.path.join(tmp, "part.jsonl")
+r = subprocess.run([sys.executable, os.path.join(here, "session_export.py"), "--db", db,
+                    "--session", "ses_p", "--max-text", "0", "--out", out], capture_output=True, text=True)
+rows = [json.loads(l) for l in open(out)] if r.returncode == 0 else []
+ok = (r.returncode == 0
+      and any(x["role"] == "user" and "分离表用户正文" in x["text"] for x in rows)
+      and any(x["kind"] == "text" and "分离表正文" in x["text"] for x in rows)
+      and any(x["tool"] == "shell" and x["exit"] == 1 and "part-boom" in x["text"] for x in rows)
+      and any(x["status"] == "error" and "EACCES-part" in x["text"] for x in rows)
+      and any("MIDTOKEN" in x["text"] for x in rows))
+if not ok:
+    print("✗ 分离表夹具断言失败（user 正文 / text / tool status / error 文本 / exit 码 / --max-text 0 中段）", file=sys.stderr)
+    raise SystemExit(1)
+print("✓ exporter（分离表形状）：user 正文 / text / tool status / error 文本 / exit 码 / 中段内容全在")
+PY
+
 if (( FAIL > 0 )); then
     printf '\n自测失败：%d 项\n' "$FAIL" >&2
     exit 1
 fi
-printf '\n自测通过：7 个检测器均能报出反例、干净会话不误报、导出器保留 user 正文/exit 码/中段内容。\n'
+printf '\n自测通过：7 个检测器均能报出反例、干净会话不误报、导出器保留 user 正文/exit 码/中段内容（内联 + 分离表形状）。\n'

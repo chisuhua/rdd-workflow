@@ -53,6 +53,23 @@ def has_table(con: sqlite3.Connection, name: str) -> bool:
     return row is not None
 
 
+def _session_has_rows(con: sqlite3.Connection, table: str, sid: str) -> bool:
+    if not has_table(con, table):
+        return False
+    return con.execute(
+        f"select 1 from {table} where session_id=? limit 1", (sid,)
+    ).fetchone() is not None
+
+
+def session_shape(con: sqlite3.Connection, sid: str) -> str | None:
+    """按**会话**探测形态：有 session_message 行 ⇒ v2；否则有 part 行 ⇒ v1。"""
+    if _session_has_rows(con, "session_message", sid):
+        return "v2"
+    if _session_has_rows(con, "part", sid):
+        return "v1"
+    return None
+
+
 def iso(ms: int | None) -> str:
     if not ms:
         return ""
@@ -60,51 +77,39 @@ def iso(ms: int | None) -> str:
 
 
 def list_sessions(con: sqlite3.Connection, last: int | None) -> list[dict]:
-    if has_table(con, "session_v2"):
-        # V2：session_v2 有 title/directory/time_updated；消息在 session_message
+    out: dict[str, dict] = {}
+    if has_table(con, "session_v2") and has_table(con, "session_message"):
         rows = con.execute(
             """select s.id, s.title, s.directory, s.time_created,
                       (select count(*) from session_message m
                         where m.session_id = s.id and m.type='user') as turns
-                 from session_v2 s
-                order by s.time_created desc
-                limit ?""",
-            (last or 50,),
+                 from session_v2 s""",
         ).fetchall()
-        out = []
         for r in rows:
             if r["turns"] == 0:
                 continue
-            out.append(
-                {
-                    "id": r["id"],
-                    "title": r["title"] or "",
-                    "directory": r["directory"] or "",
-                    "time": iso(r["time_created"]),
-                    "turns": r["turns"],
-                    "schema": "v2",
-                }
-            )
-        return out
-    rows = con.execute(
-        """select s.id, s.title, s.directory, s.time_created,
-                  (select count(*) from message m
-                    where m.session_id = s.id and json_extract(m.data,'$.role')='user') as turns
-             from session s order by s.time_created desc limit ?""",
-        (last or 50,),
-    ).fetchall()
-    return [
-        {
-            "id": r["id"],
-            "title": r["title"] or "",
-            "directory": r["directory"] or "",
-            "time": iso(r["time_created"]),
-            "turns": r["turns"],
-            "schema": "v1",
-        }
-        for r in rows
-        if r["turns"] > 0
-    ]
+            out[r["id"]] = {
+                "id": r["id"], "title": r["title"] or "",
+                "directory": r["directory"] or "", "time": iso(r["time_created"]),
+                "turns": r["turns"], "schema": "v2",
+            }
+    if has_table(con, "session") and has_table(con, "message"):
+        rows = con.execute(
+            """select s.id, s.title, s.directory, s.time_created,
+                      (select count(*) from message m
+                        where m.session_id = s.id and json_extract(m.data,'$.role')='user') as turns
+                 from session s""",
+        ).fetchall()
+        for r in rows:
+            if r["turns"] == 0 or r["id"] in out:
+                continue
+            out[r["id"]] = {
+                "id": r["id"], "title": r["title"] or "",
+                "directory": r["directory"] or "", "time": iso(r["time_created"]),
+                "turns": r["turns"], "schema": "v1",
+            }
+    res = sorted(out.values(), key=lambda s: s["time"], reverse=True)
+    return res[: (last or 50)]
 
 
 def _out_text(content) -> str:
@@ -143,6 +148,24 @@ def _clip_tool(s: str, n: int, tail: int = 800) -> str:
     return s[:n] + f"\n…(截断 {len(s) - n - kept_tail} 字)…\n" + (s[-kept_tail:] if kept_tail else "")
 
 
+def _message_parts(con: sqlite3.Connection, sid: str, msg_id: str, data: dict) -> list[tuple[int, dict]]:
+    """V2 正文来源 = 内联 content[] ∪ session_part 行（键 = ordinal，去重）。"""
+    inline = data.get("content") or []
+    if not has_table(con, "session_part"):
+        return list(enumerate(inline))
+    rows = con.execute(
+        "select ordinal, data from session_part "
+        "where session_id=? and message_id=? order by ordinal",
+        (sid, msg_id),
+    ).fetchall()
+    if not rows:
+        return list(enumerate(inline))
+    merged = {i: part for i, part in enumerate(inline)}
+    for r in rows:
+        merged[r["ordinal"]] = json.loads(r["data"] or "{}")
+    return [(k, merged[k]) for k in sorted(merged)]
+
+
 def export_v2(con, sessions: list[str], max_text: int, include_reasoning: bool):
     for sid in sessions:
         rows = con.execute(
@@ -176,7 +199,7 @@ def export_v2(con, sessions: list[str], max_text: int, include_reasoning: bool):
                     }
                 continue
 
-            for part in data.get("content", []) or []:
+            for _ord, part in _message_parts(con, sid, r["id"], data):
                 kind = part.get("type")
                 if kind == "reasoning" and not include_reasoning:
                     continue
@@ -219,6 +242,17 @@ def export_v2(con, sessions: list[str], max_text: int, include_reasoning: bool):
                 else:
                     continue
                 yield rec
+
+
+def _silent_empty(con: sqlite3.Connection, sid: str, rows: list[dict]) -> bool:
+    if not has_table(con, "session_message"):
+        return False
+    n = con.execute(
+        "select count(*) from session_message where session_id=?", (sid,)
+    ).fetchone()[0]
+    if not n:
+        return False
+    return all(r.get("role") == "user" for r in rows)
 
 
 def export_v1(con, sessions: list[str], max_text: int, include_reasoning: bool):
@@ -284,36 +318,63 @@ def main() -> int:
     ap.add_argument("--include-reasoning", action="store_true")
     args = ap.parse_args()
 
-    con = connect(args.db)
-    if args.list:
-        for s in list_sessions(con, args.last or 30):
-            print(f"{s['id']}\t{s['time']}\t{s['turns']:>4} turns\t{s['directory']}\t{s['title'][:60]}")
+    try:
+        con = connect(args.db)
+        if args.list:
+            for s in list_sessions(con, args.last or 30):
+                print(f"{s['id']}\t{s['time']}\t{s['turns']:>4} turns\t{s['directory']}\t{s['title'][:60]}")
+            return 0
+
+        sessions = list(args.session)
+        if args.since or args.last:
+            cand = list_sessions(con, args.last or 500)
+            if args.since:
+                cand = [s for s in cand if s["time"][:10] >= args.since]
+            for s in cand:
+                if s["id"] not in sessions:
+                    sessions.append(s["id"])
+        if not sessions:
+            sys.exit("没有选中会话：用 --session / --last / --since 指定（或先 --list 看看）")
+
+        buf = []
+        silent: list[str] = []
+        for sid in sessions:
+            shape = session_shape(con, sid)
+            if shape == "v2":
+                gen = export_v2
+            elif shape == "v1":
+                gen = export_v1
+            else:
+                print(f"⚠️  会话 {sid}: session_message / part 均无行 ⇒ 跳过", file=sys.stderr)
+                continue
+            rows = list(gen(con, [sid], args.max_text, args.include_reasoning))
+            if _silent_empty(con, sid, rows):
+                silent.append(sid)
+                print(
+                    f"⚠️  会话 {sid}: session_message 有行却只导出 user 行 / 0 行 "
+                    f"（{len(rows)} 行）—— 形状探测可能失效",
+                    file=sys.stderr,
+                )
+            buf.extend(rows)
+        payload = "\n".join(
+            json.dumps(rec, ensure_ascii=False) for rec in buf
+        ) + ("\n" if buf else "")
+        if args.out == "-":
+            sys.stdout.write(payload)
+        else:
+            os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+            with open(args.out, "w", encoding="utf-8") as fh:
+                fh.write(payload)
+            print(f"导出 {len(buf)} 行 → {args.out}", file=sys.stderr)
+        if silent:
+            return 1
         return 0
-
-    sessions = list(args.session)
-    if args.since or args.last:
-        cand = list_sessions(con, args.last or 500)
-        if args.since:
-            cand = [s for s in cand if s["time"][:10] >= args.since]
-        for s in cand:
-            if s["id"] not in sessions:
-                sessions.append(s["id"])
-    if not sessions:
-        sys.exit("没有选中会话：用 --session / --last / --since 指定（或先 --list 看看）")
-
-    gen = export_v2 if has_table(con, "session_message") else export_v1
-    buf = []
-    for rec in gen(con, sessions, args.max_text, args.include_reasoning):
-        buf.append(json.dumps(rec, ensure_ascii=False))
-    payload = "\n".join(buf) + ("\n" if buf else "")
-    if args.out == "-":
-        sys.stdout.write(payload)
-    else:
-        os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
-        with open(args.out, "w", encoding="utf-8") as fh:
-            fh.write(payload)
-        print(f"导出 {len(buf)} 行 → {args.out}", file=sys.stderr)
-    return 0
+    except sqlite3.Error as exc:
+        print(f"❌ 会话库读取失败：{exc}", file=sys.stderr)
+        return 1
+    except (json.JSONDecodeError, ValueError) as exc:
+        print(f"❌ 会话数据畸形（JSON 解析失败）：{exc}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

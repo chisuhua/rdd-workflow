@@ -1,6 +1,6 @@
 # fix-session-lesson-mining-export-schema-drift Implementation Plan
 
-> **For agentic workers:** Implement this plan task-by-task, following the TDD 5-step structure below. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** Implement this plan task-by-task, following the TDD 5-step structure below. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** 修复 `session-lesson-mining` 的导出器（`session_export.py`）：适配 2026-11-24 起的 `session_part` 分离表形状；按**会话**探测形状（V1 回落 + 混批次）；`--list`/`--last`/`--since` 发现 V1-only 会话；"有 `session_message` 行却只导出 user 行/0 行"必须失败；坏输入不静默；并补齐双形状夹具 + 真库冒烟 + 文档。
 
@@ -36,7 +36,7 @@
 - Modify: `skills/session-lesson-mining/scripts/session_export.py`（新增 `_session_has_rows` / `session_shape`；`main()` 的 `gen = ...` 分派）
 - Test: `tests/integration/test_session_lesson_mining.bats`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 在 `tests/integration/test_session_lesson_mining.bats` 末尾追加（夹具 DB 同时含 V2 与 V1 两套表）：
 
@@ -73,12 +73,12 @@ SQL
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `bats tests/integration/test_session_lesson_mining.bats -f "按会话探测形状"`
 Expected: FAIL —— 当前 `gen = export_v2 if has_table(con, "session_message") else export_v1` 是**全局**单一分派：`PART-BODY`/`V1-BODY` 都导不出（`ses_v1` 0 行），且 `ses_inline` 的 inline 仍出但混合计数不对。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `session_export.py` 新增：
 
@@ -118,12 +118,12 @@ def session_shape(con: sqlite3.Connection, sid: str) -> str | None:
 
 （删掉旧的 `gen = export_v2 if has_table(con, "session_message") else export_v1` 与其后的单次 `for rec in gen(...)` 循环。）
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `bats tests/integration/test_session_lesson_mining.bats -f "按会话探测形状"`
 Expected: PASS（3 行：INLINE-BODY / PART-BODY / V1-BODY）。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit；所有变更将在 archive 阶段统一提交。
 
@@ -135,7 +135,7 @@ Expected: PASS（3 行：INLINE-BODY / PART-BODY / V1-BODY）。
 - Modify: `skills/session-lesson-mining/scripts/session_export.py`（`export_v2` + 新增 `_message_parts`）
 - Test: `tests/integration/test_session_lesson_mining.bats`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 追加：
 
@@ -174,12 +174,12 @@ PY
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `bats tests/integration/test_session_lesson_mining.bats -f "分离表"`
 Expected: FAIL —— `export_v2` 只遍历 `data.get("content", [])` ⇒ 0 行工具记录（`PART-TEXT` 缺失）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 ```python
 def _message_parts(con: sqlite3.Connection, sid: str, msg_id: str, data: dict) -> list[tuple[int, dict]]:
@@ -209,12 +209,12 @@ def _message_parts(con: sqlite3.Connection, sid: str, msg_id: str, data: dict) -
 
 （其余 part 解析逻辑不动：`state.status` / `state.input` / `metadata.exit` / `state.error` / `_out_text(state.content)`）
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `bats tests/integration/test_session_lesson_mining.bats -f "分离表"` 且 `bash skills/session-lesson-mining/scripts/selftest.sh`
 Expected: PASS（既有内联夹具与 7 检测器断言仍绿）。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit。
 
@@ -226,7 +226,7 @@ Expected: PASS（既有内联夹具与 7 检测器断言仍绿）。
 - Modify: `skills/session-lesson-mining/scripts/session_export.py`（`list_sessions`）
 - Test: `tests/integration/test_session_lesson_mining.bats`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 追加：
 
@@ -263,12 +263,12 @@ SQL
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `bats tests/integration/test_session_lesson_mining.bats -f "list_sessions 列出 V1-only"`
 Expected: FAIL —— `list_sessions` 看到 `session_v2` 表就直接 return，V1-only 的 `ses_v1x` 不出现。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `list_sessions` 改为并集（两个源、按 id 去重、按 time 降序截断 `last or 50`）：
 
@@ -309,12 +309,12 @@ def list_sessions(con: sqlite3.Connection, last: int | None) -> list[dict]:
     return res[: (last or 50)]
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `bats tests/integration/test_session_lesson_mining.bats -f "list_sessions 列出 V1-only"`
 Expected: PASS。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit。
 
@@ -326,7 +326,7 @@ Expected: PASS。
 - Modify: `skills/session-lesson-mining/scripts/session_export.py`（新增 `_silent_empty` + main 汇总退出码）
 - Test: `tests/integration/test_session_lesson_mining.bats`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 追加：
 
@@ -348,12 +348,12 @@ SQL
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `bats tests/integration/test_session_lesson_mining.bats -f "静默空转\|只剩 user"`
 Expected: FAIL —— 当前静默 exit 0。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 新增：
 
@@ -402,12 +402,12 @@ def _silent_empty(con: sqlite3.Connection, sid: str, rows: list[dict]) -> bool:
     return 0
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `bats tests/integration/test_session_lesson_mining.bats -f "只剩 user"`
 Expected: PASS（status 非 0 + stderr 有警告）。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit。
 
@@ -419,7 +419,7 @@ Expected: PASS（status 非 0 + stderr 有警告）。
 - Modify: `skills/session-lesson-mining/scripts/session_export.py`（`main()` 的 `try/except` 包裹）
 - Test: `tests/integration/test_session_lesson_mining.bats`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 追加：
 
@@ -472,12 +472,12 @@ SQL
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `bats tests/integration/test_session_lesson_mining.bats -f "坏输入不静默"`
 Expected: FAIL —— 缺列/畸形 JSON 目前抛 traceback（不是统一告警），或对畸形 JSON 在 `json.loads` 处直接崩溃。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `main()` 的主体（从 `con = connect(args.db)` 到末尾）整体包进 `try/except`：
 
@@ -495,12 +495,12 @@ Expected: FAIL —— 缺列/畸形 JSON 目前抛 traceback（不是统一告�
 
 （`connect()` 的「找不到会话库」`sys.exit(str)` 保持非零退出；`--list` 分支也在这个 try 之内。）
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `bats tests/integration/test_session_lesson_mining.bats -f "坏输入不静默"`
 Expected: PASS。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit。
 
@@ -511,7 +511,7 @@ Expected: PASS。
 **Files:**
 - Modify: `skills/session-lesson-mining/scripts/selftest.sh`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 在 `selftest.sh` 的「3) exporter：--max-text 0」段之后追加一段（写进脚本的断言段）：
 
@@ -555,21 +555,21 @@ print("✓ exporter（分离表形状）：user 正文 / text / tool status / er
 PY
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `bash skills/session-lesson-mining/scripts/selftest.sh`
 Expected: FAIL —— 「分离表夹具断言失败」（当前导出器读不到 `session_part`，且 Task 1-2 尚未实现时相关断言红；实现后应转绿）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 无需新增生产代码 —— 本 task 只把 fixture/断言写进 `selftest.sh`（同时更新末尾 `自测通过` 文案，加「分离表形状」），并确保**既有**第 2/3 节（内联形状、7 检测器、不误报、`--max-text 0`）原样保留。若 `selftest.sh` 末行文案被 bats 断言，保持含「自测通过」子串（`test_session_lesson_mining.bats` 第一条 test 会检查）。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `bash skills/session-lesson-mining/scripts/selftest.sh` 且 `bats tests/integration/test_session_lesson_mining.bats -f "挖掘器/导出器自测通过"`
 Expected: PASS（7 检测器 ✓ + 内联夹具 ✓ + 分离表夹具 ✓）。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit。
 
@@ -580,7 +580,7 @@ Expected: PASS（7 检测器 ✓ + 内联夹具 ✓ + 分离表夹具 ✓）。
 **Files:**
 - Modify: `tests/integration/test_session_lesson_mining.bats`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 追加（真库定位**不硬编码路径**；无真库 `skip` + 原因；`skip` 不记为 pass）：
 
@@ -645,21 +645,21 @@ PY
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `bats tests/integration/test_session_lesson_mining.bats -f "真库"`
 Expected: FAIL（若本机有真库：导出行数 = user 数 ⇒ `[ LINES -gt USERS ]` 红；无真库时 skip 分支应输出 reason —— 实现后转绿）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 无需新增生产代码；测试基于 Task 1-2 的 `session_shape` 分派 + `_message_parts` 并集。若 `mine_lessons` 的 `--detector` 参数名不符（确认 `argparse` 里为 `--detector`），以脚本实际 flag 为准调整调用（读 `mine_lessons.py` 的 `ap.add_argument`）。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `bats tests/integration/test_session_lesson_mining.bats -f "真库"`
 Expected: PASS（有真库：两条都绿；无真库：两条输出 skip 原因、不计 pass）。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit。
 
@@ -672,7 +672,7 @@ Expected: PASS（有真库：两条都绿；无真库：两条输出 skip 原因
 - Modify: `skills/session-lesson-mining/README.md`（数据来源（实测））
 - Test: `tests/integration/test_session_lesson_mining.bats`（可选文档断言或既有 bats）
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 在 `tests/integration/test_session_lesson_mining.bats` 追加：
 
@@ -684,22 +684,22 @@ Expected: PASS（有真库：两条都绿；无真库：两条输出 skip 原因
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `bats tests/integration/test_session_lesson_mining.bats -f "文档已同步 session_part"`
 Expected: FAIL（当前两份文档只写 `session_message` / `message`+`part`）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 - `SKILL.md` 已知边界 #4 改为：`**会话库 schema 会变**：脚本按**会话**探测 — 有 `session_message` 行 ⇒ V2（正文 = 内联 content[] ∪ \`session_part\` 分离表行），否则回落 V1（`message`+`part`）；2026-11-24 起正文挪进 \`session_part\` ⇒ 新增表结构需同步。`
 - `README.md`「数据来源（实测）」的 V2 表段补：`session_part(message_id, session_id, ordinal, type, call_id, time_created, time_updated, data)`；**按会话探测形状**（有 session_message 行 ⇒ V2，否则 V1）；正文 = 内联 `data.content[]` ∪ `session_part`（按 `(message_id, ordinal)` 去重）；2026-11-24 起内联 `content[]` 为空。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `bats tests/integration/test_session_lesson_mining.bats -f "文档已同步 session_part"`
 Expected: PASS。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit。
 
