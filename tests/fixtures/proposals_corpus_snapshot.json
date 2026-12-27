@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-27T16:20:53.784468+00:00",
-  "corpus_count": 410,
+  "generated_at": "2026-12-27T16:49:00.268500+00:00",
+  "corpus_count": 413,
   "shape_labels": {
-    "table_row": 3431,
-    "bullet": 14332,
-    "numbered": 1481,
-    "other": 20102
+    "table_row": 3444,
+    "bullet": 14403,
+    "numbered": 1517,
+    "other": 20284
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -106,6 +106,15 @@
         "other": 59
       },
       "sha256": "538b6ed04a5dc5f1089428bf0f261adeeca1c32496d97ca2d46a2b2e535d85c1"
+    },
+    "add-commit-gate-cmake-ctest-candidate": {
+      "labels": {
+        "table_row": 4,
+        "bullet": 24,
+        "numbered": 11,
+        "other": 55
+      },
+      "sha256": "b091f26bd734f9448dc16c11cab1211ba465ee4fa8e4fe4c3151dab021e92dd5"
     },
     "add-commit-gate-declaration-bootstrap": {
       "labels": {
@@ -763,6 +772,15 @@
         "other": 18
       },
       "sha256": "fd48410503522b0caacdfcedf9ca233bae723f272a2be4d9bd0d09025165cea8"
+    },
+    "add-worktree-context-parity-check": {
+      "labels": {
+        "table_row": 5,
+        "bullet": 21,
+        "numbered": 11,
+        "other": 61
+      },
+      "sha256": "168325312b516e3389d74543251749513dedd698e68213414640f2ec4a999ede"
     },
     "add-worktree-mode-chain-e2e": {
       "labels": {
@@ -2986,6 +3004,15 @@
         "other": 45
       },
       "sha256": "e59b5e5134de985c9acc69400f5c3fa8b3dd60775717c790111672b7e6c110bc"
+    },
+    "make-adr-namespace-and-pointer-gate-configurable": {
+      "labels": {
+        "table_row": 4,
+        "bullet": 26,
+        "numbered": 14,
+        "other": 66
+      },
+      "sha256": "314d7712b5060a5153112df54be792fc59c518bde9c74ecf79a08f70374ee6c2"
     },
     "migrate-improvements-to-rddf-namespace": {
       "labels": {
