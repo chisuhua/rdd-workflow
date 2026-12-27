@@ -1,13 +1,13 @@
 ---
 name: session-lesson-mining
 description: |
-  从**真实会话历史**里挖教训，并把它们固化成 `rdd-workflow-e2e` 的机械判据。
+  从**真实会话历史**里挖教训，并把它们固化成 `rdd-workflow-e2e` 的机械判据，或整理为改进提案候选清单。
 
   Invoke when BOTH:
     1. 需要复盘一次（或一批）真实会话 —— 出过错、或要防止同类错误重犯
-    2. 产物落点是**可机判的测试**（bats 用例），不是"总结感想"
+    2. 产物落点是**可机判的测试**（bats 用例）**或**改进提案候选清单（`.rddf/reviews/<topic>-improvement-candidates.md`），不是"总结感想"
 
-  Default: 只产出「候选教训 → 判据 → 判别力证据」；不改产品代码、不改既有判据口径。
+  Default: 只产出「候选教训 → 判据 → 判别力证据」或「流程信号候选 → 改进提案候选清单」；不改产品代码、不改既有判据口径、不直写 improvement 草稿。
 
   Boundary ownership: see role.boundaries.owns / not_owns.
 license: MIT
@@ -136,6 +136,29 @@ TARGET_REPO=/tmp/opencode/prefix EVIDENCE_EPOCH=1970-01-01 bats tests/integratio
   3. 写判据时**自己又犯的错**（几乎必然有，如实记 —— 它们与主教训同型）
   4. 已知边界（判据覆盖不到什么，为什么）
 - 历史记述不回改：已归档的 proposal/报告里的旧数字**只追加勘误**（权威源 + 原文位置）。
+
+### P6 候选 → 改进提案候选清单
+
+流程信号（`scripts/mine_workflow_signals.py`）或文本候选里挑出的**候选改进**，**不直接写 improvement 草稿**：
+
+- 产物落 `.rddf/reviews/<topic>-improvement-candidates.md`，每条含：
+  - 候选改进一句话 + 理由；
+  - **会话定位指针**（`session_id` / `kind` / ts / owner，或 tool 名 + 会话 id）；
+  - 「候选 ≠ 结论」：仍需走 `add-improve` / `rdd-planner` 的人工复核后才可立项。
+- **不直写** `.rddf/improvements/**`（improvement 草稿是 `add-improve` 的产物；机器只出候选清单）。
+
+流程信号检测器（`scripts/mine_workflow_signals.py`，输入 `.rddf/state/` + 会话库 `session_part`）：
+
+| 检测器 | 数据源 | 判定 | 输出定位 |
+|---|---|---|---|
+| `stage_dangling` | `events.jsonl` | `phase_started` 的 distinct `session_id` 中，**无**同 sid 的 `phase_completed` 者 | `session_id` + `kind` + `ts` + owner |
+| `verifier_without_builder` | `events.jsonl` | `kind=='stage_verify'` 且 `context.parent_session_id` 为空 | `session_id` + `ts` + owner |
+| `phase_retry` | `events.jsonl` | 同 `owner_opencode_session_id` + 同 `kind`，在 `--window-hours`（默认 24）窗口内 `phase_started` 次数 **≥ 2** | `owner` + `kind` + 各次 `session_id`/`ts` + 次数 |
+| `handoff_churn` | 会话库 `session_part`（`type=='tool'` 且 `name IN ('handoff_resume','handoff_dispatch')`）+ `.rddf/state/handoff/` 目录 | 同一会话族在窗口内 handoff 往返次数 **≥ 3** | 会话 id + tool 名 + ts |
+
+> 缺 `events.jsonl`/`sessions.json`、文件为空、末行截断、行内 JSON 畸形 ⇒ 不崩溃、退出码固定、
+> `skipped` 列出原因（**skip ≠ pass**，不得把「取不到证」读成「无问题」）。
+> 流程类判据的判别力反例走 `tests/fixtures/` 下的**有界片段**（只含结构字段）——见 P4。
 
 ## 验收清单
 

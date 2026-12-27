@@ -1,0 +1,5 @@
+{"_meta": {"source": "constructed-fixture", "captured_at": "2026-12-27", "note": "干净事件流：无悬空 stage / 无缺父 verify / 无重复阶段；只含结构字段"}}
+{"event_type": "phase_started", "ts": "2026-12-27T00:00:00+00:00", "context": {"session_id": "rds_bb0000000001", "kind": "stage_builder", "parent_session_id": null, "owner_opencode_session_id": "ses_clean_owner"}}
+{"event_type": "phase_completed", "ts": "2026-12-27T00:05:00+00:00", "context": {"session_id": "rds_bb0000000001", "kind": "stage_builder", "parent_session_id": null, "owner_opencode_session_id": "ses_clean_owner", "end_reason": "phase-3-archive"}}
+{"event_type": "phase_started", "ts": "2026-12-27T00:06:00+00:00", "context": {"session_id": "rds_bb0000000002", "kind": "stage_verify", "parent_session_id": "rds_bb0000000001", "owner_opencode_session_id": "ses_clean_owner"}}
+{"event_type": "phase_completed", "ts": "2026-12-27T00:10:00+00:00", "context": {"session_id": "rds_bb0000000002", "kind": "stage_verify", "parent_session_id": "rds_bb0000000001", "owner_opencode_session_id": "ses_clean_owner", "end_reason": "ac-pass"}}

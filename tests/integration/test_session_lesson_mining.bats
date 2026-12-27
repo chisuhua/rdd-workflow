@@ -287,3 +287,95 @@ SQL
     SUM=$(cat "$BATS_TMPDIR"/shape_ses_*.jsonl | wc -l)
     [ "$(wc -l < "$out")" -eq "$SUM" ]
 }
+
+# ---- 流程信号族（add-workflow-process-lesson-mining）----
+
+@test "mine_workflow_signals: 真实事故片段反例必报 + 干净事件流不误报" {
+    NODB="$BATS_TMPDIR/no_such_wf.db"
+    run python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/mine_workflow_signals.py" \
+        --state-dir "$REPO_ROOT/tests/fixtures/rddf_session_events_fragment" \
+        --db "$NODB" --format json --out "$BATS_TMPDIR/wf_frag.json"
+    [ "$status" -eq 0 ]
+    python3 - "$BATS_TMPDIR/wf_frag.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+assert len(d["hits"]["stage_dangling"]) == 3, d["hits"]["stage_dangling"]
+assert len(d["hits"]["verifier_without_builder"]) == 1, d["hits"]["verifier_without_builder"]
+PY
+    run python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/mine_workflow_signals.py" \
+        --state-dir "$REPO_ROOT/tests/fixtures/workflow_signals" \
+        --db "$NODB" --format json --out "$BATS_TMPDIR/wf_retry.json"
+    [ "$status" -eq 0 ]
+    python3 - "$BATS_TMPDIR/wf_retry.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+assert len(d["hits"]["phase_retry"]) == 1, d["hits"]["phase_retry"]
+assert d["hits"]["stage_dangling"] == []
+assert d["hits"]["verifier_without_builder"] == []
+PY
+    run python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/mine_workflow_signals.py" \
+        --state-dir "$REPO_ROOT/tests/fixtures/workflow_signals/clean" \
+        --db "$NODB" --format json --out "$BATS_TMPDIR/wf_clean.json"
+    [ "$status" -eq 0 ]
+    python3 - "$BATS_TMPDIR/wf_clean.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+for det in ("stage_dangling", "verifier_without_builder", "phase_retry", "handoff_churn"):
+    assert d["hits"][det] == [], (det, d["hits"][det])
+PY
+}
+
+@test "mine_workflow_signals: 缺/空/畸形输入不崩溃 + skip 原因（不声称无问题）" {
+    T="$(mktemp -d)"
+    run python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/mine_workflow_signals.py" \
+        --state-dir "$T" --db "$T/none.db"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"skip"* ]]
+    printf '{"event_type":"phase_started","ts":"2026-12-27T00:00:00+00:00","context":{"session_id":"s","kind":"stage_builder"}}\n{"broken\n' > "$T/events.jsonl"
+    run python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/mine_workflow_signals.py" \
+        --state-dir "$T" --db "$T/none.db"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"skip"* ]]
+    : > "$T/events.jsonl"
+    run python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/mine_workflow_signals.py" \
+        --state-dir "$T" --db "$T/none.db" --format json --out "$T/o.json"
+    [ "$status" -eq 0 ]
+    python3 - "$T/o.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+assert d["skipped"], d
+PY
+    rm -rf "$T"
+}
+
+@test "mine_workflow_signals: 只读 + 幂等（两次输出逐字节一致）" {
+    T="$(mktemp -d)"
+    cp -r "$REPO_ROOT/tests/fixtures/rddf_session_events_fragment" "$T/s"
+    before="$(find "$T/s" -type f -exec sha256sum {} \; | sort)"
+    python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/mine_workflow_signals.py" \
+        --state-dir "$T/s" --db "$T/none.db" --format json > "$T/a.json" 2>/dev/null
+    python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/mine_workflow_signals.py" \
+        --state-dir "$T/s" --db "$T/none.db" --format json > "$T/b.json" 2>/dev/null
+    cmp "$T/a.json" "$T/b.json"
+    after="$(find "$T/s" -type f -exec sha256sum {} \; | sort)"
+    [ "$before" = "$after" ]
+    rm -rf "$T"
+}
+
+@test "mine_workflow_signals: 不直写 improvements（源码无路径字面量 + 运行前后清单不变）" {
+    ! grep -rn "\.rddf/improvements" "$REPO_ROOT/skills/session-lesson-mining/scripts/"*.py
+    before="$(ls -1 "$REPO_ROOT/.rddf/improvements" | sort)"
+    T="$(mktemp -d)"
+    python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/mine_workflow_signals.py" \
+        --state-dir "$REPO_ROOT/tests/fixtures/rddf_session_events_fragment" \
+        --db "$T/none.db" --format md > "$T/o.md" 2>/dev/null
+    after="$(ls -1 "$REPO_ROOT/.rddf/improvements" | sort)"
+    [ "$before" = "$after" ]
+    rm -rf "$T"
+}
+
+@test "SKILL.md description Invoke when 接受两类产物 + P6 段落存在" {
+    grep -q "改进提案候选清单" "$REPO_ROOT/skills/session-lesson-mining/SKILL.md"
+    grep -qE "^###? P6" "$REPO_ROOT/skills/session-lesson-mining/SKILL.md"
+    grep -q "可机判的测试" "$REPO_ROOT/skills/session-lesson-mining/SKILL.md"
+}
