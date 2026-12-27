@@ -30,7 +30,7 @@ metadata:
 | **输出** | `docs/superpowers/specs/` 设计文档 | <a href=".rddf/improvements/<name>.md` 5 段提案 |
 | **额外产出** | 无 | `improvement-suggestions.md` 索引行 |
 | **探索范围** | 项目代码、功能需求 | ADR、现有提案、代码问题、工作流改进 |
-| **设计结构** | 自由格式 | **固定 5 段**: 架构依据/范围/关键场景/技术约束/验收标准 |
+| **设计结构** | 自由格式 | **固定 5 段生成器输入**（单一真源 `_lib/improvement_section_contract.py::GENERATOR_INPUT_CANDIDATES`）: 架构依据(Why)/范围(What Changes)/关键场景(Scenarios)/技术约束(Capabilities)/验收标准(Acceptance) |
 | **最终步骤** | 调用 writing-plans | 创建提案文件 + 注册索引 |
 | **用户画像** | 新功能开发 | rdd-workflow 改进提案 |
 

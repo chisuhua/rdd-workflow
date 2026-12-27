@@ -301,10 +301,12 @@ case "$choice" in
             # orphan iteration entry for a non-existent change dir is exactly
             # the phantom that store.set_deps_info warns about.
             REGISTER_CHANGE=1
-            # Create the change dir only when there is something to write:
-            # an unconditional mkdir leaves an empty openspec/changes/<name>/
-            # behind whenever the improvement is missing (test pollution).
-            mkdir -p "$CHANGE_DIR"
+            # AC-11：生成失败不得留下空 openspec/changes/<name>/ 目录
+            # ⇒ 目录延后到真正落盘时才 mkdir（先记录它原本是否存在，供失败回滚判断）。
+            CHANGE_DIR_EXISTED_BEFORE=0
+            if [ -d "$CHANGE_DIR" ]; then
+                CHANGE_DIR_EXISTED_BEFORE=1
+            fi
 
             # ⚠ **delta 先于 proposal 生成**（2026-11-27）：delta 的形态守卫会在**退化形态**时
             # 拒绝生成 ⇒ 若先写 proposal 再写 delta，守卫拒绝时会留下「有 proposal、无 delta」
@@ -325,9 +327,9 @@ case "$choice" in
             fi
             DELTA_DIR="$CHANGE_DIR/specs/${TARGET_CAP:-$CHANGE_NAME}"
             DELTA_FILE="$DELTA_DIR/spec.md"
+            DELTA_WRITTEN=0
             if [ ! -f "$DELTA_FILE" ] && [ -f "$IMPROVEMENT_FILE" ]; then
-                mkdir -p "$DELTA_DIR"
-                DELTA_TMP="$DELTA_FILE.tmp"
+                DELTA_TMP="$(mktemp)"
                 DELTA_ERR="$(mktemp)"
                 DELTA_RC=0
                 OUTPUT_MODE=spec-delta CHANGE_NAME="$CHANGE_NAME" \
@@ -344,7 +346,9 @@ case "$choice" in
                     exit 1
                 else
                     rm -f "$DELTA_ERR"
+                    mkdir -p "$DELTA_DIR"
                     mv "$DELTA_TMP" "$DELTA_FILE"
+                    DELTA_WRITTEN=1
                     echo "✅ D3 spec-delta written: $DELTA_FILE"
                 fi
             fi
@@ -390,15 +394,29 @@ for n in sorted(names):
 print(",".join(out))
 ' 2>/dev/null || echo "")
 
+            PROPOSAL_TMP="$(mktemp)"
+            PROPOSAL_RC=0
             CHANGE_NAME="$CHANGE_NAME" IMPROVEMENTS_PATH="$IMPROVEMENT_FILE" \
                 PROJECT_ROOT="$PROJECT_ROOT" \
                 SOURCE_IMPROVEMENT="$RESOLVED_IMPROVEMENT" SIBLING_CHANGES="$SIBLING_CHANGES" \
-                python3 "$SCRIPT_DIR/generate_full_proposal.py" > "$PROPOSAL_FILE.tmp" || {
-                rm -f "$PROPOSAL_FILE.tmp"
+                python3 "$SCRIPT_DIR/generate_full_proposal.py" > "$PROPOSAL_TMP" || PROPOSAL_RC=$?
+            if [ "$PROPOSAL_RC" -ne 0 ]; then
+                rm -f "$PROPOSAL_TMP"
+                # AC-11 / AC14：生成失败不留半成品 —— 回滚本次已写的 delta，
+                # 且若 change 目录原本不存在，整目录删除（不留空目录）。
+                if [ "$DELTA_WRITTEN" -eq 1 ]; then
+                    rm -f "$DELTA_FILE"
+                    rmdir "$DELTA_DIR" 2>/dev/null || true
+                    rmdir "$CHANGE_DIR/specs" 2>/dev/null || true
+                fi
+                if [ "$CHANGE_DIR_EXISTED_BEFORE" -eq 0 ]; then
+                    rm -rf "$CHANGE_DIR"
+                fi
                 echo "❌ proposal 生成失败 ⇒ 已清理临时文件（不留半成品、可重试）" >&2
                 exit 1
-            }
-            mv "$PROPOSAL_FILE.tmp" "$PROPOSAL_FILE"
+            fi
+            mkdir -p "$CHANGE_DIR"
+            mv "$PROPOSAL_TMP" "$PROPOSAL_FILE"
             echo "✅ proposal.md populated from improvement 5-段 content"
         else
             echo "⚠️  improvement 源缺失（解析结果: $RESOLUTION_SOURCE），保留既有 proposal.md 内容；这不是骨架重建"

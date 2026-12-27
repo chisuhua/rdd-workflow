@@ -29,8 +29,23 @@ from _lib.delta_carrier import (  # noqa: E402
     describe_legal_forms,
     parse_semantic_requirements,
 )
+from _lib.improvement_section_contract import (  # noqa: E402
+    GENERATOR_INPUT_CANDIDATES,
+    generator_input_problems,
+)
 from _lib.openspec_version import native_scenario_conservation_available  # noqa: E402
 from _lib.spec_requirement_form import describe_degradation  # noqa: E402
+
+
+class MissingGeneratorInputError(ValueError):
+    """5 段生成器输入缺失或正文空白 ⇒ 拒绝生成（CLI exit 1）。"""
+
+    def __init__(self, problems: list[str]):
+        self.problems = list(problems)
+        super().__init__(
+            "proposal: 缺少生成器输入段 ⇒ 拒绝生成：\n"
+            + "\n".join(f"  - {p}" for p in self.problems)
+        )
 
 
 _HEAD_RE = re.compile(r"\*\*(阶段|分类|类型)\*\*:\s*([^|\n]+)")
@@ -550,8 +565,21 @@ def generate_full_proposal(
     the supporting evidence.
     """
     validate_improvements_head(improvements_md)
-    why_head = _extract_section(improvements_md, ["Why"])
-    why_legacy = _extract_section(improvements_md, ["架构依据"])
+    cand = GENERATOR_INPUT_CANDIDATES
+    contract_problems = generator_input_problems(improvements_md)
+    if contract_problems:
+        raise MissingGeneratorInputError([
+            (
+                f"缺少生成器输入段 `{seg}`"
+                if reason == "missing"
+                else f"段 `{seg}` 存在但为空"
+            )
+            + f"（可接受来源标题：{' / '.join(cand[seg])}）"
+            for seg, reason in contract_problems
+        ])
+
+    why_head = _extract_section(improvements_md, [cand["why"][0]])
+    why_legacy = _extract_section(improvements_md, [cand["why"][1]])
     if why_head and why_legacy and why_head != why_legacy:
         why = f"{why_head}\n\n{why_legacy}"
     else:
@@ -559,18 +587,17 @@ def generate_full_proposal(
     # 上游 openspec 对 `## Why` 有 1000 字符硬上限（zod `.max()`，UTF-16 口径）⇒
     # 超长时收敛 + 追加指回 improvement 的指针行（完整论证留在 improvement）。
     why = _converge_why(why, improvement_name)
-    scope = _extract_section(
-        improvements_md, ["范围", "What Changes", "Scope"], warn_ambiguous=True
-    )
-    scenarios = _extract_section(improvements_md, ["关键场景", "Scenarios"])
-    constraints = _extract_section(improvements_md, ["技术约束", "Capabilities", "Constraints"])
-    acceptance = _extract_section(improvements_md, ["验收", "验收标准", "Acceptance", "Acceptance Criteria"])
+
+    scope = _extract_section(improvements_md, cand["scope"], warn_ambiguous=True)
+    scenarios = _extract_section(improvements_md, cand["scenarios"])
+    constraints = _extract_section(improvements_md, cand["constraints"])
     # ADR-0065 AC-2：派生 proposal 的 `## Acceptance` 段与源 improvement **逐字节相同**
     # （条数一致还不够 —— 尾部空行被 strip 掉就会差字节，判据无法机械比对）。
     # 模板在正文前后各补一个换行 ⇒ 这里去掉首尾各一个换行，模板负责补回。
-    _acceptance_raw = _extract_section_raw(
-        improvements_md, ["验收", "验收标准", "Acceptance", "Acceptance Criteria"]
-    )
+    # 「缺失 / 空白」判据以**组装实际采用值** `_extract_section_raw(...).strip()` 为准
+    # （已由上面的 contract_problems 统一判定）。
+    _acceptance_raw = _extract_section_raw(improvements_md, cand["acceptance"])
+    acceptance = _extract_section(improvements_md, cand["acceptance"])
     if (
         _acceptance_raw.strip()
         and _acceptance_raw.startswith("\n")
@@ -913,7 +940,11 @@ if __name__ == "__main__":
         source = os.environ.get("SOURCE_IMPROVEMENT", "").strip()
         if not source:
             source = os.path.splitext(os.path.basename(improvements_path))[0]
-        body = generate_full_proposal(change_name, text, improvement_name=source)
+        try:
+            body = generate_full_proposal(change_name, text, improvement_name=source)
+        except MissingGeneratorInputError as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            sys.exit(1)
         # ADR-0065 Decision 5: 派生 change 的 AC 归属必须是**机读**字段，不能只靠散文注释
         # —— 否则 verifier 对兄弟 change 已交付的 AC 会做仪式性通过，归档记录也会把交付
         # 记到错误的 change 名下。幂等：已存在 ac_sharing 时不重复注入。

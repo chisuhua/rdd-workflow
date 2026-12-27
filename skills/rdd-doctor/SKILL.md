@@ -23,7 +23,7 @@ metadata:
 ## 调用
 
 ```bash
-bash skills/rdd-doctor/scripts/doctor.sh [--json] [--category {state,plan-tdd,roadmap-meta,proposal-table,proposal-section,tasks-checkbox,migration-residue,roadmap-refs,roadmap-feature,roadmap-md-integrity,roadmap-phases,docs-consistency,ai-context-bootstrap,gitignore,bypass-audit,improvement-frontmatter-consistency,improvement-delta-carrier,improvement-status,objective-lifecycle,objective-structure,arch-audit,review-debt,roadmap-backup,baseline-freshness,v4-residue,layout,openspec-quota,deferral-registration,commit-gate,planner-feedback}] [--quiet] [--help] [--version]
+bash skills/rdd-doctor/scripts/doctor.sh [--json] [--category {state,plan-tdd,roadmap-meta,proposal-table,proposal-section,tasks-checkbox,migration-residue,roadmap-refs,roadmap-feature,roadmap-md-integrity,roadmap-phases,docs-consistency,ai-context-bootstrap,gitignore,bypass-audit,improvement-frontmatter-consistency,improvement-delta-carrier,improvement-generator-input,improvement-status,objective-lifecycle,objective-structure,arch-audit,review-debt,roadmap-backup,baseline-freshness,v4-residue,layout,openspec-quota,deferral-registration,commit-gate,planner-feedback}] [--quiet] [--help] [--version]
 ```
 
 ## 何时该跑
@@ -69,6 +69,7 @@ bash skills/rdd-doctor/scripts/doctor.sh [--json] [--category {state,plan-tdd,ro
 | `bypass-audit` | `.rddf/state/.bypass-audit.jsonl` 旁路使用统计（per `bypass-audit-mechanism` P2 改进）；ARCHIVE_ON_MAIN > 3/月 → WARNING，> 6/月 → CRITICAL |  |
 | `improvement-frontmatter-consistency` | `.rddf/improvements/*.md` frontmatter 分隔符存在 + **YAML 可解析**。不可解析（多行 plain scalar 里含 `: `）⇒ 该文件的 priority / phase / category / status 全部丢失，`rddf status` 渲染成「待讨论」+ 空列 |  |
 | `improvement-delta-carrier` | `.rddf/improvements/*.md` 的 `**delta**` 头行取值是否为**合法形态**（`added <capability>` / `modified <capability>` / `none` / 该头行缺省；ADR-0065 的载体契约）。取值非法 ⇒ P0 的 delta 生成器无法据以行动，且旧实现会报**指向错误病因**的「缺少 **语义要求** 载体」⇒ 该 improvement **不可立项** ⇒ **CRITICAL**（本类别在阻塞的 structural 门里）。**`added` / `modified` 另校验 `**语义要求**` 形态**（ADR-0069：每条按 `\|` 切恰好 5 段且非空；空头行 / 段数错 / 缺载体 ⇒ CRITICAL 且 `line` 指向出错头行）。取值分类与语义要求解析由 `_lib/delta_carrier.py` 判定（与 P0 生成器共用同一真源）。 |
+| `improvement-generator-input` | `.rddf/improvements/*.md` 是否具备 P0 生成器的 5 段输入（`why` / `scope` / `scenarios` / `constraints` / `acceptance`，候选标题单一真源 `_lib/improvement_section_contract.py`）。每份缺段稿一条 WARNING（snippet 列缺段）；另有一条 INFO 摘要（分段计数 + 名单 + 确认时点）。`Severity.WARNING` + advisory gate（`blocking=False`，不阻断结构门）；无 `.rddf/improvements/` ⇒ 0 finding |  |
 | `improvement-status` | 已交付（change 已归档 / 台账 `## 已实施` 段）的 improvement，其 front matter `状态` 是否记录了**终态**标记。缺字段 ⇒ `missing status`；有值但非终态 ⇒ `stale status`（**WARNING**）。只读面；写侧 = `rddf migrate-improvement-status --apply`（终态标记的日期取自归档目录名 / 台账完成时间，绝不臆造）。与 `improvement-frontmatter-consistency` 同族（都是 front matter 字段面），但判的是**内容**而非**可解析性** |  |
 | `objective-lifecycle` | `.rddf/roadmap/objectives/*.md` 生命周期（active → deferred → completed → archived）；`review_by` 超期 → WARNING（per ADR-0054 + add-objective-tracking）| ✅ |
 | `objective-structure` | `.rddf/roadmap/objectives/*.md` 结构 / frontmatter 必需字段 | ✅ |

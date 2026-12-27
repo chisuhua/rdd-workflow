@@ -23,7 +23,7 @@ _write_improvement() {
     local name="$1" delta_value="$2"
     {
         printf -- '---\n优先级: P2\n状态: pending\n---\n\n## Why\nx\n\n## What Changes\nx\n\n'
-        printf -- '## Capabilities\nx\n\n## Impact\nx\n\n## Acceptance\n\n- [ ] AC-1 demo\n- [ ] AC-2 demo\n\n'
+        printf -- '## 关键场景\n\n- GIVEN x WHEN y THEN z\n\n## Capabilities\nx\n\n## Impact\nx\n\n## Acceptance\n\n- [ ] AC-1 demo\n- [ ] AC-2 demo\n\n'
         if [ -n "$delta_value" ]; then printf -- '**delta**: %s\n\n' "$delta_value"; fi
     } > "$TEST_TMP/.rddf/improvements/$name.md"
 }
@@ -54,7 +54,7 @@ _write_improvement() {
 @test "AC-2: malformed semantic carrier is refused and leaves no partial delta" {
     {
         printf -- '---\n优先级: P2\n状态: pending\n---\n\n## Why\nx\n\n## What Changes\nx\n\n'
-        printf -- '## Capabilities\nx\n\n## Impact\nx\n\n## Acceptance\n\n- [ ] AC-1 demo\n- [ ] AC-2 demo\n\n'
+        printf -- '## 关键场景\n\n- GIVEN x WHEN y THEN z\n\n## Capabilities\nx\n\n## Impact\nx\n\n## Acceptance\n\n- [ ] AC-1 demo\n- [ ] AC-2 demo\n\n'
         printf -- '**delta**: added malformed-cap\n'
         printf -- '**语义要求**: req | body | scenario | WHEN x THEN y\n'
     } > "$TEST_TMP/.rddf/improvements/malformed-demo.md"

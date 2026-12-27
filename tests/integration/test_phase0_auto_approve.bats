@@ -19,6 +19,18 @@ setup() {
 **delta**: added test-change
 **语义要求**: test-change-does-the-thing | The change SHALL do the thing | the thing is requested | a change is approved | the thing is done
 
+## Why
+
+why.
+
+## 范围
+
+- the thing
+
+## 关键场景
+
+- GIVEN x WHEN y THEN z
+
 ## Capabilities
 
 - MUST: the change does the thing

@@ -39,6 +39,13 @@ priority: P3
 ## Why
 fix typo
 
+## What Changes
+- docs/README.md
+
+## 关键场景
+
+- GIVEN x WHEN y THEN z
+
 ## What
 docs/README.md
 

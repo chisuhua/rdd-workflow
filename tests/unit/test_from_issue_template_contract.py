@@ -1,0 +1,60 @@
+"""模板双契约（AC-5）：from_issue 模板产物 ⇒ 跑 gate + 生成器 5 段检查 + Acceptance ≥3 checkbox。"""
+from __future__ import annotations
+
+import importlib.util
+import pathlib
+import subprocess
+import sys
+
+_ROOT = pathlib.Path(__file__).resolve().parents[2]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
+
+_FROM_ISSUE = _ROOT / "skills" / "add-improve" / "scripts" / "from_issue.py"
+_GATE = _ROOT / "skills" / "rdd-workflow-brainstorm" / "scripts" / "pre_create_brainstorm_check.sh"
+_GEN_DIR = _ROOT / "skills" / "rdd-builder" / "scripts"
+
+
+def _load(name: str, path: pathlib.Path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_from_issue_template_satisfies_both_contracts(tmp_path: pathlib.Path) -> None:
+    project = tmp_path / "proj"
+    (project / ".rddf" / "roadmap" / "phases").mkdir(parents=True)
+    (project / ".rddf" / "roadmap" / "phases" / "phase-1.md").write_text(
+        "---\nid: phase-1\n主题: 测试主题\n---\n", encoding="utf-8"
+    )
+
+    mod = _load("from_issue_mod", _FROM_ISSUE)
+    proposal = mod.write_scaffold(
+        project_root=project,
+        issue_num=42,
+        gh_repo="foo/bar",
+        title="Add X",
+        body="issue body",
+    )
+    md = proposal.read_text(encoding="utf-8")
+    assert "**主题**: 测试主题" in md, md[:500]
+
+    r = subprocess.run(
+        ["bash", str(_GATE), str(proposal), "--project-root", str(project)],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert r.returncode == 0, r.stderr + r.stdout
+
+    if str(_GEN_DIR) not in sys.path:
+        sys.path.insert(0, str(_GEN_DIR))
+    gen = _load("gen_fp_issue_contract", _GEN_DIR / "generate_full_proposal.py")
+    out_md = gen.generate_full_proposal("from-issue-x", md)
+    assert "(TBD" not in out_md
+    for sec in ("## Why", "## What Changes", "## Capabilities", "## Impact"):
+        body = out_md.split(sec, 1)[1].split("\n## ", 1)[0].strip()
+        assert body, f"empty generated section: {sec}"
+    assert out_md.split("## Acceptance", 1)[1].count("- [ ]") >= 3

@@ -74,6 +74,7 @@ def test_cross_axis_produces_both_artifacts(tmp_path: pathlib.Path) -> None:
         "**语义要求**: generate-proposal-backward-compatible"
         " | 系统 SHALL 以 golden snapshot 断言语料回归"
         " | 语料快照随语料增长刷新 | 语料新增 improvement 时 | 快照被同 PR 刷新\n\n"
+        "## Why\n\n为什么。\n\n"
         "## 范围\n\n"
         "**In Scope**\n\n"
         "| # | 改动 | 落点 |\n"
@@ -81,6 +82,9 @@ def test_cross_axis_produces_both_artifacts(tmp_path: pathlib.Path) -> None:
         "| 1 | `a` | `x.hh` |\n\n"
         "**Out of Scope**\n\n"
         "- 不做 `d`\n\n"
+        "## 关键场景\n\n- GIVEN a WHEN b THEN c\n\n"
+        "## Capabilities\n\n- MUST x\n\n"
+        "## Impact\n\n- 影响\n\n"
         "## Acceptance\n\n- [ ] 一条验收\n"
     )
     root = _make_project(tmp_path, improvement)
@@ -111,10 +115,24 @@ def test_cross_axis_produces_both_artifacts(tmp_path: pathlib.Path) -> None:
 
 def test_undeclared_delta_is_skipped_not_failed(tmp_path: pathlib.Path) -> None:
     """opt-in：未声明 `**delta**` ⇒ P0 成功、**不生成** delta（存量 improvement 的工作流不变）。"""
-    root = _make_project(tmp_path, "## Acceptance\n\n- [ ] 一条验收\n")
+    complete = (
+        "## Why\n\n为什么。\n\n## 范围\n\n**In Scope**\n\n- 改 `a`\n\n"
+        "## 关键场景\n\n- GIVEN a WHEN b THEN c\n\n## Capabilities\n\n- MUST x\n\n"
+        "## Impact\n\n- 影响\n\n## Acceptance\n\n- [ ] 一条验收\n"
+    )
+    root = _make_project(tmp_path, complete)
     proc = _run_phase0(root)
     assert proc.returncode == 0, proc.stdout + proc.stderr
     assert "未声明" in (proc.stdout + proc.stderr)
     change_dir = root / "openspec" / "changes" / "probe"
     assert not list(change_dir.rglob("spec.md")), "未声明 delta ⇒ 不应生成任何 delta"
     assert (change_dir / "proposal.md").is_file()
+
+
+def test_generator_refusal_leaves_no_empty_change_dir(tmp_path: pathlib.Path) -> None:
+    """AC-11：生成器拒绝（缺生成器输入段）后**不得**留下空的 openspec/changes/<name>/ 目录。"""
+    root = _make_project(tmp_path, "# probe\n\n## Why\n\nx\n")
+    res = _run_phase0(root)
+    assert res.returncode != 0, res.stdout + res.stderr
+    change_dir = root / "openspec" / "changes" / "probe"
+    assert not change_dir.exists(), f"拒绝后仍留下目录：{list(change_dir.rglob('*'))}"

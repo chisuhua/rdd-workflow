@@ -45,6 +45,7 @@ def validate_env() -> dict:
     gh_repo = os.environ.get("ADD_IMPROVE_GH_REPO", "").strip()
     title = os.environ.get("ADD_IMPROVE_ISSUE_TITLE", "").strip()
     body = os.environ.get("ADD_IMPROVE_ISSUE_BODY", "").strip()
+    theme = os.environ.get("ADD_IMPROVE_THEME", "").strip()
 
     errors = []
 
@@ -67,6 +68,11 @@ def validate_env() -> dict:
         if err:
             errors.append(err)
 
+    if theme:
+        err = _check_text(theme, "ADD_IMPROVE_THEME", 120)
+        if err:
+            errors.append(err)
+
     if errors:
         for e in errors:
             print(f"ERROR: {e}", file=sys.stderr)
@@ -77,6 +83,7 @@ def validate_env() -> dict:
         "gh_repo": gh_repo,
         "title": title,
         "body": body,
+        "theme": theme,
     }
 
 

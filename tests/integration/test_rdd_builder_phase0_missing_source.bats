@@ -82,6 +82,10 @@ nothing to assert
 ## What Changes
 - docs/README.md
 
+## 关键场景
+
+- GIVEN x WHEN y THEN z
+
 ## Acceptance
 
 ## Capabilities
@@ -100,6 +104,18 @@ EOF
 name: noisy
 priority: P3
 ---
+
+## Why
+
+x
+
+## What Changes
+
+- docs/README.md
+
+## 关键场景
+
+- GIVEN x WHEN y THEN z
 
 ## Acceptance
 

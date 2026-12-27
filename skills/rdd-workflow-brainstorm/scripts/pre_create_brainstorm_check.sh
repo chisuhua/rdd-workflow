@@ -7,9 +7,12 @@
 # improvement-suggestions.md when the draft carries complete brainstorm output.
 #
 # A passing draft must satisfy ALL of:
-#   1. 5 core sections : ## 架构依据 / ## 范围 / ## Capabilities / ## Impact / ## 验收标准
-#      (heading whitespace is normalized, so "## 验收 标准" == "## 验收标准")
+#   1. required section groups from the SINGLE SOURCE
+#      `_lib/improvement_section_contract.py::GATE_REQUIRED_SECTION_GROUPS`
+#      (架构依据 / 范围 / Why / What Changes / Acceptance / Capabilities / Impact +
+#      关键场景|Scenarios; heading whitespace is normalized)
 #   2. ## Why and ## What Changes headings (5-para brainstorm output structure)
+#      (deliberately re-checked here: Check 1 already covers them — double-count kept)
 #   3. ## Acceptance section containing >= 3 checkbox items ("- [ ]")
 #   4. a "**主题**: <theme>" field
 #   5. the **主题** value matching at least 1 roadmap theme
@@ -101,14 +104,32 @@ elif ! head -n 20 "$IMPROVEMENT_FILE" 2>/dev/null | tail -n +2 | grep -q '^---[[
     FAILURES+=("malformed YAML frontmatter (no closing '---' within first 20 lines)")
 fi
 
-# Check 1: 7 core sections
-for sec in "架构依据" "范围" "Why" "What Changes" "Acceptance" "Capabilities" "Impact"; do
-    if ! section_exists "$IMPROVEMENT_FILE" "$sec"; then
-        FAILURES+=("missing section: ## $sec")
+# Check 1: required section groups — SINGLE SOURCE `_lib/improvement_section_contract.py`
+# (no bash array here: gate / generator / doctor / unit tests must read the same constant)
+_PKG_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+REQUIRED_GROUPS="$(PYTHONPATH="$_PKG_ROOT:${PYTHONPATH:-}" python3 - <<'PY'
+from _lib.improvement_section_contract import GATE_REQUIRED_SECTION_GROUPS
+for group in GATE_REQUIRED_SECTION_GROUPS:
+    print("\x1f".join(group))
+PY
+)" || REQUIRED_GROUPS="__contract_load_failed__"
+if [ "$REQUIRED_GROUPS" = "__contract_load_failed__" ]; then
+    FAILURES+=("cannot load improvement section contract (_lib/improvement_section_contract.py)")
+fi
+while IFS= read -r group; do
+    [ -z "$group" ] && continue
+    [ "$group" = "__contract_load_failed__" ] && continue
+    IFS=$'\x1f' read -r -a cands <<< "$group"
+    found=0
+    for c in "${cands[@]}"; do
+        if section_exists "$IMPROVEMENT_FILE" "$c"; then found=1; break; fi
+    done
+    if [ "$found" -eq 0 ]; then
+        FAILURES+=("missing section: ## ${cands[0]}")
     fi
-done
+done <<< "$REQUIRED_GROUPS"
 
-# Check 2: ## Why and ## What Changes headings
+# Check 2: ## Why and ## What Changes headings (deliberate double-count with Check 1)
 for sec in "Why" "What Changes"; do
     if ! section_exists "$IMPROVEMENT_FILE" "$sec"; then
         FAILURES+=("missing section: ## $sec")

@@ -24,6 +24,10 @@ shared rationale
 ## What Changes
 - skills/x.sh
 
+## 关键场景
+
+- GIVEN x WHEN y THEN z
+
 ## Acceptance
 - [ ] AC-1 done
 - [ ] AC-2 done

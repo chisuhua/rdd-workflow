@@ -85,10 +85,15 @@ def main() -> int:
     totals = {"table_row": 0, "bullet": 0, "numbered": 0, "other": 0}
     for path in IMPROVEMENTS:
         md = path.read_text(encoding="utf-8")
-        out = gen_fp.generate_full_proposal(path.stem, md, improvement_name=path.stem)
         labels = gen_fp.shape_labels(md)
         for k, v in labels.items():
             totals[k] += v
+        try:
+            out = gen_fp.generate_full_proposal(path.stem, md, improvement_name=path.stem)
+        except gen_fp.MissingGeneratorInputError:
+            # 契约 B（缺生成器输入段 ⇒ 拒绝生成）：记入快照「拒绝集」，不记 sha256
+            items[path.stem] = {"labels": labels, "expected": "refused"}
+            continue
         items[path.stem] = {
             "labels": labels,
             "sha256": hashlib.sha256(out.encode("utf-8")).hexdigest(),

@@ -31,6 +31,10 @@ Real 5-段 motivation here.
 - Real item A
 - Real item B
 
+## 关键场景
+
+- GIVEN x WHEN y THEN z
+
 ## Capabilities
 
 - capability-test-e2e
