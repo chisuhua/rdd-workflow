@@ -11,7 +11,6 @@
 
 | 提案 | 优先级 | 批准时间 | 批准者 |
 |------|--------|----------|--------|
-| [fix-rddf-session-phase-lifecycle-consistency](improvements/fix-rddf-session-phase-lifecycle-consistency.md) | P1 | 2026-12-27 | 已批准（2026-12-27 · planner 审查通过 + 修订（metis 1 轮：P0/P1 全采纳、P2 2 采纳 1 转 backlog）· metis 真审查 1 轮）—— 四条终态入边补 `phase_completed`（幂等）+ `stage_verify` 父缺失显式标注 + 可机判两面一致性核对函数；不改 `_active_stage_x_children` 语义、不回溯 82 条历史缺事件 |
 | [add-workflow-process-lesson-mining](improvements/add-workflow-process-lesson-mining.md) | P1 | 2026-12-27 | 已批准（2026-12-27 · planner 审查通过 + 修订（metis 1 轮全采纳：P0-5 / P1-13 及 6 条缺失判据，检测器 5→4）· metis 真审查 1 轮）—— 4 个流程信号检测器（stage_dangling / verifier_without_builder / phase_retry / handoff_churn）+ P6「候选 → 改进提案候选清单」；依赖本批前两份；AC-11 证据段 = `.rddf/reviews/add-workflow-process-lesson-mining-verify.md` |
 | [fix-improvement-generator-input-completeness](improvements/fix-improvement-generator-input-completeness.md) | P1 | 2026-12-27 | 已批准（2026-12-27 · planner 审查通过 + 修订（metis 1 轮 22 条逐条应答：21 采纳 + 数字口径更正 1，AC 9→14）· metis 真审查 1 轮）—— 5 段候选标题单一真源 + 生成器缺段拒绝（exit 1）+ 门禁增补 `关键场景`（锁定选项 i）+ 模板双契约 + advisory 巡检面；带 `**delta**: modified generator-scope-extraction` |
 | [add-improvement-hardgate-legacy-baseline](improvements/add-improvement-hardgate-legacy-baseline.md) | P1 | 2026-12-27 | 已批准（2026-12-27 · planner 审查通过 + 修订（metis 1 轮 14 条逐条应答：全采纳，含数字口径更正 3 处 · AC 12→14）· metis 真审查 1 轮）—— 存量 326 份不过 HARD-GATE 的处置：默认不追溯 + 机读基线（规范化 sha256 + 门禁组合指纹）+ 真棘轮（增长须显式 `--accept-new-entries <N>`）+ 活跃池例外（复用 `collect_pending`）；依赖 `fix-improvement-generator-input-completeness`；`count_checkboxes` bug 登记 backlog |
@@ -348,6 +347,7 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [fix-rddf-session-phase-lifecycle-consistency](improvements/fix-rddf-session-phase-lifecycle-consistency.md) | P1 | 2026-12-27 | 已实施 |
 | [fix-session-lesson-mining-export-schema-drift](improvements/fix-session-lesson-mining-export-schema-drift.md) | P0 | 2026-12-27 | 已实施 |
 | [fix-live-spec-arch-handoff-cross-tree-then](improvements/fix-live-spec-arch-handoff-cross-tree-then.md) | P2 | 2026-12-27 | 已实施 |
 | [fix-live-spec-worktree-build-hint-then](improvements/fix-live-spec-worktree-build-hint-then.md) | P2 | 2026-12-27 | 已实施 |
