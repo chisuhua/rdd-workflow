@@ -262,7 +262,7 @@ fail 的报错分布（逐条计，确认时点）：
 
 - [ ] **AC-1** 基线文件 `.rddf/config/improvement-hard-gate-baseline.json` 存在且被 git 跟踪（`git ls-files` 命中），含 `schema_version` / `confirmed_at` / `gate_script` / `gate_fingerprint` / `counts` / `entries`；`entries` 的键集合 == 实施时点逐份实跑 `pre_create_brainstorm_check.sh` 得 fail 的 improvement 集合（逐份比对）
 - [ ] **AC-2** `_lib/improvement_hard_gate_baseline.py` 存在并导出 `check(project_root, baseline_path=None, gate_script=None) -> dict`；**单测直接调用该函数**（不经 CLI / bats）
-- [ ] **AC-3** 六个判定值齐备：`exempt` / `pass` / `new_failure` / `modified_failure` / `active_failure` / `stale_baseline`（另有提示级 `stale_entry` 不计失败）；真实仓 `check()` ⇒ `new_failure == []`、`modified_failure == []`、`active_failure == []`、`stale_baseline is False`
+- [ ] **AC-3** 六个判定值齐备：`exempt` / `pass` / `new_failure` / `modified_failure` / `active_failure` / `stale_baseline`（另有提示级 `stale_entry` 不计失败）；真实仓 `check()` ⇒ `new_failure == []`、`modified_failure == []`、`stale_baseline is False`；`active_failure` 仅列**当前活跃池中实测不过门禁**的稿（实施时点 = 3 份 2026-12-28 新起草待批准稿缺 `## 关键场景`；按 AC-11 零改写不改它们，检测器如实报出）
 - [ ] **AC-4** CLI `python3 -m _lib.improvement_hard_gate_baseline` 退出码 0（无违规）/ 1（有违规或 refresh 被拒）/ 2（usage / IO / 基线损坏 / 无 roadmap 主题 / 门禁脚本缺失不可执行）；违规时点名文件与类别；`--json` 输出可 `json.loads` 且 `sort_keys=True`
 - [ ] **AC-5** 合成夹具覆盖六判定值各一条：`exempt`（基线内 + sha 一致 → 不重跑门禁）、`pass`、`new_failure`、`modified_failure`、`active_failure`（活跃池稿即使在基线内也不豁免）、`stale_baseline`（门禁指纹变）；另加 `stale_entry` 一条（提示级不计失败）
 - [ ] **AC-6** 活跃池复用 `_lib/dashboard.collect_pending(project_root)`：`suggestions` 中排除 `status == 已推迟` ∪ `approved_proposals` 的 `section == approved`；AC 断言「待审稿被批准、移出 suggestions 表后仍在活跃池（不得落回 exempt）」

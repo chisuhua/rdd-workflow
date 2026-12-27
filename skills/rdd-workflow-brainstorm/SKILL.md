@@ -34,6 +34,14 @@ metadata:
 | **最终步骤** | 调用 writing-plans | 创建提案文件 + 注册索引 |
 | **用户画像** | 新功能开发 | rdd-workflow 改进提案 |
 
+## HARD-GATE 的存量基线（legacy baseline）
+
+历史存量默认不追溯（机读基线 `.rddf/config/improvement-hard-gate-baseline.json` + 门禁组合指纹；
+检查入口 `python3 -m _lib.improvement_hard_gate_baseline`，默认只读）；**改动即须过门禁**
+（基线内 sha 变化 ⇒ `modified_failure`）；新增失败只在显式 `--accept-new-entries <N>`
+并留 PR diff 时才允许纳入基线；`--refresh` 为显式动作。活跃池（待审 / 已批准未实施）
+不得享豁免。
+
 <HARD-GATE>
 在用户批准设计之前，不得创建任何文件、写入任何提案、修改 improvement-suggestions.md 或采取任何实施行动。此规则适用于所有提案，无论看起来多么简单。
 </HARD-GATE>
