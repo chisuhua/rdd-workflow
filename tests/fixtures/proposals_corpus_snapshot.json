@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-27T14:33:02.897233+00:00",
-  "corpus_count": 409,
+  "generated_at": "2026-12-27T16:07:06.327523+00:00",
+  "corpus_count": 410,
   "shape_labels": {
-    "table_row": 3393,
-    "bullet": 14261,
-    "numbered": 1473,
-    "other": 19986
+    "table_row": 3431,
+    "bullet": 14332,
+    "numbered": 1481,
+    "other": 20102
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -304,6 +304,15 @@
         "other": 58
       },
       "sha256": "c94b6cf405259ab39f1bc9544141bb1bab054117a1803b1ff288568adec4c9bc"
+    },
+    "add-improvement-hardgate-legacy-baseline": {
+      "labels": {
+        "table_row": 38,
+        "bullet": 71,
+        "numbered": 8,
+        "other": 116
+      },
+      "sha256": "11b0ec42a0011cd5e79a99864d0a62041296cc9388899f965198beff149a4359"
     },
     "add-improvement-status-migration": {
       "labels": {
