@@ -217,10 +217,6 @@ change 实测 rc=0；Requirement 缺 Scenario 才被拒）⇒ **假绿**。
 - MUST NOT 改动 `generate-proposal-section-precedence` 既有候选序行为（另案（backlog：generator-scope-precedence-contract））。
 - SHOULD 巡检面摘要按段给出缺失计数，而非只给总数。
 
-## 验收标准
-
-见 `## Acceptance`（可勾选验收判据，14 条）。
-
 ## Why
 
 用户最初以为这只是一条「写法不统一」的排版问题。实测后发现它是**静默残缺产出**：

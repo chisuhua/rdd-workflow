@@ -174,10 +174,6 @@ insert into session_message values ('m2','ses_a','assistant',2,...,
 - MUST 保证导出器**只读**（不写会话库）且**幂等**（同输入两次输出逐字节一致）。
 - SHOULD 导出的 JSONL 仍只写 `/tmp/opencode/`（含绝对路径与完整命令，不入库）。
 
-## 验收标准
-
-见 `## Acceptance`（可勾选验收判据，12 条）。
-
 ## Why
 
 它是「从会话历史挖教训」这条流水线的**唯一入口**。入口死了 ⇒ 下游 7 个检测器、判别力反证、

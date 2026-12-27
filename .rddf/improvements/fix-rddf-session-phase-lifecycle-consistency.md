@@ -175,10 +175,6 @@ s["end_reason"] = "heartbeat-timeout"
   `EventsLog.append_event` 会取另一把锁）。
 - SHOULD 夹具片段只含结构字段（`session_id` / `kind` / `ts` / `state` / `end_reason`），不含会话正文与绝对路径。
 
-## 验收标准
-
-见 `## Acceptance`（可勾选验收判据，10 条）。
-
 ## Why
 
 事件面与状态面讲两个故事，而事件面是**流程信号检测器的唯一数据源** ——
