@@ -150,5 +150,5 @@ TARGET_REPO=/tmp/opencode/prefix EVIDENCE_EPOCH=1970-01-01 bats tests/integratio
 1. **只覆盖产物层**：会话里"agent 是否真的会这样做"要真实模型 + 额度；本 skill 不跑模型。
 2. **推理可能被截断**：自述式教训常在 `reasoning` 里，导出默认包含；但模型未写出的判断挖不到。
 3. **文本启发式**：检测器靠正则，会漏（换一种说法）也会多报（引用了错误原文）。**多报由 P3 人工收敛**。
-4. **会话库 schema 会变**：脚本按 `session_message`（V2）/`message`+`part`（V1）探测；新增表结构需同步。
+4. **会话库 schema 会变**：脚本按**会话**探测 — 有 `session_message` 行 ⇒ V2（正文 = 内联 `content[]` ∪ `session_part` 分离表行），否则回落 V1（`message`+`part`）；2026-11-24 起正文挪进 `session_part` ⇒ 新增表结构需同步。
 5. **不可用于"追责"**：候选清单是**工程输入**，不是对人或模型的评价。
