@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 from pathlib import Path
 
@@ -31,7 +32,18 @@ SHELL_COMMANDS: tuple[str, ...] = ("true", "echo", ":", "exit 0")
 #:
 #: 工具链类保留推导，但要求仓内**确有测试件**（零测试件时 go/cargo 的 rc=0、pytest 的 rc=5
 #: 都等于「验证没有意义」）。
+#: CMake 候选的冻结 argv（生成器 / doctor / 测试共用同一份）。
+CTEST_ARGV: tuple[str, ...] = ("ctest", "--test-dir", "build", "--output-on-failure")
+
 CANDIDATES: tuple[dict, ...] = (
+    # CMake/ctest 排在首位：`add_test(` 是**正的测试信号**，而 `pyproject.toml` 只表明
+    # 打包方式（实测混合仓裸 `python3 -m pytest` 120s 未完成 ⇒ 落到 pyproject 分支即误捕）。
+    {
+        "requires": "CMakeLists.txt",
+        "requires_cmake_test": True,
+        "argv": list(CTEST_ARGV),
+        "tool": "cmake",
+    },
     {"requires": "pyproject.toml", "argv": ["python3", "-m", "pytest"], "tool": "pytest"},
     {"requires": "pytest.ini", "argv": ["python3", "-m", "pytest"], "tool": "pytest"},
     {"requires": "setup.cfg", "argv": ["python3", "-m", "pytest"], "tool": "pytest"},
@@ -87,6 +99,58 @@ def _makefile_has_test_target(path: Path) -> bool:
     except (OSError, UnicodeDecodeError):
         return False
     return re.search(r"^test\s*:", text, re.MULTILINE) is not None
+
+
+#: CMake 扫描跳过的目录（vcs / build 输出 / 自身状态）。
+_CMAKE_SKIP_DIRS = frozenset({".git", "build", ".rddf"})
+_CMAKE_ADD_TEST_RE = re.compile(r"\badd_test\s*\(")
+
+
+def _strip_cmake_comments(text: str) -> str:
+    """Drop `#` comments per line (a commented-out `add_test(` is not evidence)."""
+    return "\n".join(line.split("#", 1)[0] for line in text.splitlines())
+
+
+def _cmake_lists_files(root: Path) -> list[Path]:
+    """All CMakeLists.txt under *root* (root + nested), skipping `.git`/`build`/`.rddf`."""
+    found: list[Path] = []
+    root_file = root / "CMakeLists.txt"
+    if root_file.is_file():
+        found.append(root_file)
+    try:
+        walker = os.walk(root)
+    except OSError:  # pragma: no cover - defensive
+        return found
+    for dirpath, dirnames, filenames in walker:
+        dirnames[:] = [d for d in dirnames if d not in _CMAKE_SKIP_DIRS]
+        if "CMakeLists.txt" in filenames:
+            candidate = Path(dirpath) / "CMakeLists.txt"
+            if candidate != root_file:
+                found.append(candidate)
+    return found
+
+
+def cmake_has_test_evidence(root: str | Path) -> bool:
+    """True when a CMakeLists.txt has a **non-comment** `add_test(` line.
+
+    `enable_testing()` alone is NOT evidence (it registers nothing to run);
+    unreadable / non-UTF-8 files count as no evidence (never raise).
+    """
+    root_path = Path(root)
+    for path in _cmake_lists_files(root_path):
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        if _CMAKE_ADD_TEST_RE.search(_strip_cmake_comments(text)):
+            return True
+    return False
+
+
+def _candidate_evidence_present(root: Path, candidate: dict) -> bool:
+    if candidate.get("requires_cmake_test"):
+        return cmake_has_test_evidence(root)
+    return (root / candidate["requires"]).is_file()
 
 
 #: 声明条目的可机判分类（**枚举**，禁「之类」）。
@@ -158,6 +222,11 @@ def detect_unresolved_entries(project_root: str | Path) -> list[str]:
             continue
         found.append(entry["hint"])
     for candidate in CANDIDATES:
+        if candidate.get("requires_cmake_test"):
+            # CMake evidence present but no `add_test(` ⇒ unautomatable (rc=3 hint).
+            if _cmake_lists_files(root) and not cmake_has_test_evidence(root):
+                found.append(f"{' '.join(candidate['argv'])}（未找到 cmake 测试件）")
+            continue
         if not (root / candidate["requires"]).is_file():
             continue
         tool = candidate.get("tool")
@@ -168,6 +237,8 @@ def detect_unresolved_entries(project_root: str | Path) -> list[str]:
 
 def _has_test_files(root: Path, tool: str) -> bool:
     """仓内是否存在该工具链的测试件（静态判定；读不了 ⇒ 视为不存在，不抛栈）。"""
+    if tool == "cmake":
+        return cmake_has_test_evidence(root)
     for pattern in TEST_FILE_GLOBS.get(tool, ()):
         for path in root.glob(pattern):
             if tool != "cargo":
@@ -184,8 +255,7 @@ def derive_verify_commands(project_root: str | Path) -> list[list[str]] | None:
     """从仓内**既有**入口推导 `verify_commands`；一个都不命中 ⇒ `None`（**不猜**）。"""
     root = Path(project_root)
     for candidate in CANDIDATES:
-        evidence = root / candidate["requires"]
-        if not evidence.is_file():
+        if not _candidate_evidence_present(root, candidate):
             continue
         tool = candidate.get("tool")
         if tool and not _has_test_files(root, tool):
@@ -209,9 +279,18 @@ def read_declaration(project_root: str | Path) -> dict | None:
         return None
 
 
-def render_declaration(verify_commands: list[list[str]]) -> str:
-    """声明文件的**字节确定**形态（无时间戳 ⇒ 便于断言与 diff）。"""
-    return json.dumps({"verify_commands": verify_commands}, ensure_ascii=False, indent=2) + "\n"
+def render_declaration(
+    verify_commands: list[list[str]], timeout_ms: int | None = None
+) -> str:
+    """声明文件的**字节确定**形态（无时间戳 ⇒ 便于断言与 diff）。
+
+    Top-level keys are exactly ``verify_commands`` (plus ``timeout_ms`` only
+    when given); never ``version`` / ``project_type`` / ``notes``.
+    """
+    payload: dict = {"verify_commands": verify_commands}
+    if timeout_ms is not None:
+        payload["timeout_ms"] = timeout_ms
+    return json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
 
 
 def manual_template() -> str:
@@ -230,7 +309,9 @@ def shell_commands_display() -> str:
 
 __all__ = [
     "CANDIDATES",
+    "CTEST_ARGV",
     "ENTRY_KINDS",
+    "cmake_has_test_evidence",
     "TEST_FILE_GLOBS",
     "SCRIPT_ENTRY_EVIDENCE",
     "classify_declared_entry",

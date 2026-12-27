@@ -172,7 +172,8 @@ _SUBCOMMAND_DESCRIPTION: Dict[str, str] = {
     # convention as "sessions" above.
     "setup": "Bootstrap a new project with rdd-workflow. Subcmds: ai-context",
     # ⚠ 空壳枚举**从常量渲染**（与生成器 / doctor 同源）—— 用户面的 `--help` 也必须是同一份枚举
-    "commit-gate": "Generate <project>/.rddf/commit-gate.json from an existing verify entry. "
+    "commit-gate": "Generate <project>/.rddf/commit-gate.json from an existing verify entry "
+                   "(ctest / pytest / go / cargo; --timeout-ms <ms>). "
                    f"Shell 判据（同源枚举）: {_shell_commands_display()}",
     "sync-hub": "Hub-Spoke contract pull",
     "validate": "Quality gate checks",

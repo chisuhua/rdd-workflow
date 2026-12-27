@@ -2,7 +2,7 @@
 
 用法::
 
-    rddf commit-gate init [--dry-run] [--force]
+    rddf commit-gate init [--dry-run] [--force] [--timeout-ms <ms>]
     rddf commit-gate --help
 
 **为什么不复用既有入口**（design D-1）：`rddf init` 是**安装器**（拷 skills）、
@@ -34,7 +34,7 @@ from _lib.commit_gate_declaration import (  # noqa: E402
 )
 from _lib.core.atomic_write import atomic_write_text  # noqa: E402
 
-_USAGE = "usage: rddf commit-gate init [--dry-run] [--force]"
+_USAGE = "usage: rddf commit-gate init [--dry-run] [--force] [--timeout-ms <ms>]"
 
 #: 拒绝退出码：**与**「找不到可推导入口」的 1 区分**（调用方 / CI 需要分辨两种失败）。
 _REFUSAL_RC = 3
@@ -46,15 +46,18 @@ def _print_help() -> None:
     print(_USAGE)
     print()
     print("Generate <project>/.rddf/commit-gate.json from an EXISTING verification entry")
-    print("point (pytest / go test / cargo test).")
+    print("point (ctest / pytest / go test / cargo test).")
     print()
+    print("CMake 仓（任一 CMakeLists.txt 非注释行含 `add_test(`）⇒ 推导")
+    print("`ctest --test-dir build --output-on-failure`（排在 pyproject 之前；须先 cmake -B build）。")
     print("⚠ 脚本类入口（test.sh / npm test / make test）**不自动推导**：裸调用是否真的执行验证")
     print("  无法静态判定 ⇒ 需在声明里写明显式 argv（本命令会 rc=3 拒绝并打印模板）。")
     print("  `--force` 时若既有声明合法，则**沿用**它的 verify_commands（不重新推导、不改文件）。")
     print()
     print("options:")
-    print("  --dry-run   print the declaration instead of writing it")
-    print("  --force     re-derive (or reuse an existing valid declaration)")
+    print("  --dry-run          print the declaration instead of writing it")
+    print("  --force            re-derive (or reuse an existing valid declaration)")
+    print("  --timeout-ms <ms>  write timeout_ms (positive integer; omitted ⇒ key absent)")
     print()
     print("exit codes: 0=写好/沿用, 1=找不到可推导入口, 2=参数错, 3=脚本类入口需要显式 argv")
     print()
@@ -82,13 +85,43 @@ def cmd_commit_gate(args: list[str]) -> int:
         print(f"   {_USAGE}", file=sys.stderr)
         return 2
 
-    dry_run = "--dry-run" in args
-    force = "--force" in args
-    for flag in args[1:]:
-        if flag.startswith("-") and flag not in ("--dry-run", "--force"):
+    dry_run = False
+    force = False
+    timeout_ms: int | None = None
+    rest = args[1:]
+    i = 0
+    while i < len(rest):
+        flag = rest[i]
+        if flag == "--dry-run":
+            dry_run = True
+        elif flag == "--force":
+            force = True
+        elif flag == "--timeout-ms" or flag.startswith("--timeout-ms="):
+            if flag == "--timeout-ms":
+                if i + 1 >= len(rest):
+                    print("❌ commit-gate: --timeout-ms 缺少取值（须为正整数）", file=sys.stderr)
+                    print(f"   {_USAGE}", file=sys.stderr)
+                    return 2
+                i += 1
+                raw = rest[i]
+            else:
+                raw = flag.split("=", 1)[1]
+            try:
+                value = int(raw)
+            except ValueError:
+                print(f"❌ commit-gate: --timeout-ms 取值非法：{raw!r}（须为正整数）", file=sys.stderr)
+                print(f"   {_USAGE}", file=sys.stderr)
+                return 2
+            if value <= 0:
+                print(f"❌ commit-gate: --timeout-ms 取值非法：{raw!r}（须为正整数）", file=sys.stderr)
+                print(f"   {_USAGE}", file=sys.stderr)
+                return 2
+            timeout_ms = value
+        elif flag.startswith("-"):
             print(f"❌ commit-gate: unknown flag {flag!r}", file=sys.stderr)
             print(f"   {_USAGE}", file=sys.stderr)
             return 2
+        i += 1
 
     project_root = Path(os.environ.get("RDDF_PROJECT_ROOT") or resolve_project_root())
     target = declaration_path(project_root)
@@ -130,7 +163,7 @@ def cmd_commit_gate(args: list[str]) -> int:
         print(manual_template(), file=sys.stderr)
         return 1
 
-    rendered = render_declaration(verify_commands)
+    rendered = render_declaration(verify_commands, timeout_ms=timeout_ms)
     if dry_run:
         print(f"[dry-run] 将写入 {target}：")
         print(rendered, end="")
@@ -139,6 +172,8 @@ def cmd_commit_gate(args: list[str]) -> int:
     atomic_write_text(target, rendered)
     print(f"✅ 已生成 {target}")
     print(f"   verify_commands = {verify_commands}")
+    if verify_commands and verify_commands[0] and verify_commands[0][0] == "ctest":
+        print("   ⚠ ctest 声明须先完成一次构建配置：cmake -B build（--test-dir build 指向该目录）")
     print("   下一步：git add .rddf/commit-gate.json（声明必须 tracked 才生效 —— 本命令不代 add）")
     return 0
 

@@ -145,3 +145,56 @@ def test_unparsable_declaration_is_reported_as_unusable(tmp_path):
     findings = run(tmp_path)
     assert len(findings) == 1
     assert "解析失败" in findings[0].fix_hint
+
+# --- 面 ⑤：形态不匹配（自动推导的非 cmake toolchain 声明 vs 仓内 CMake 证据）---
+
+
+def _cmake(root: Path, body: str = "add_test(NAME a COMMAND true)\n") -> None:
+    (root / "CMakeLists.txt").write_text(body, encoding="utf-8")
+
+
+def test_mismatch_face_reports_auto_derived_pytest_with_cmake_evidence(tmp_path):
+    _git_init(tmp_path)
+    _cmake(tmp_path)
+    _write_decl(tmp_path, {"verify_commands": [["python3", "-m", "pytest"]]})
+    _commit_decl(tmp_path)
+    findings = run(tmp_path)
+    assert len(findings) == 1
+    f = findings[0]
+    assert f.file == ".rddf/commit-gate.json"
+    assert "ctest --test-dir build --output-on-failure" in f.fix_hint
+    assert "cmake -B build" in f.fix_hint
+
+
+def test_mismatch_face_does_not_fire_for_explicit_argv(tmp_path):
+    _git_init(tmp_path)
+    _cmake(tmp_path)
+    _write_decl(tmp_path, {"verify_commands": [["python3", "-m", "pytest", "test/python/"]]})
+    _commit_decl(tmp_path)
+    assert run(tmp_path) == []
+
+
+def test_mismatch_face_does_not_fire_when_ctest_declared(tmp_path):
+    _git_init(tmp_path)
+    _cmake(tmp_path)
+    _write_decl(tmp_path, {"verify_commands": [["ctest", "--test-dir", "build", "--output-on-failure"]]})
+    _commit_decl(tmp_path)
+    assert run(tmp_path) == []
+
+
+def test_mismatch_face_does_not_fire_without_cmake_evidence(tmp_path):
+    _git_init(tmp_path)
+    _cmake(tmp_path, "enable_testing()\n")
+    _write_decl(tmp_path, {"verify_commands": [["python3", "-m", "pytest"]]})
+    _commit_decl(tmp_path)
+    assert run(tmp_path) == []
+
+
+def test_mismatch_face_respects_earlier_face_priority(tmp_path):
+    """untracked declaration + CMake evidence ⇒ only face ③ (mutually exclusive)."""
+    _git_init(tmp_path)
+    _cmake(tmp_path)
+    _write_decl(tmp_path, {"verify_commands": [["python3", "-m", "pytest"]]})
+    findings = run(tmp_path)
+    assert len(findings) == 1
+    assert "未 git-tracked" in findings[0].fix_hint
