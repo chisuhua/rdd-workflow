@@ -171,6 +171,28 @@ _carry_one() {
     fi
 }
 
+# Context subtrees declared in `.rddf/project.yaml` `git.context_paths`
+# (ignored by git but read by in-repo gates/tests). Same single entry point as
+# `_carry_artifacts` => both worktree creation paths (main + lightweight
+# fallback) are covered. Semantics: only fill MISSING files; never overwrite
+# an existing different file; never delete. Output goes to stderr only
+# (stdout carries P2's structured output).
+#
+# `RDDF_CONTEXT_CARRY=0` is a TEST-ONLY switch to prove the carry branch is
+# load-bearing (mutation test, AC-4). It skips the whole helper on purpose.
+_carry_worktree_context() {
+    [ "${RDDF_CONTEXT_CARRY:-1}" = "0" ] && return 0
+    [ -f "$PKG_ROOT/_lib/worktree_context_parity.py" ] || return 0
+    [ -d "$EXEC_DIR" ] || return 0
+    local _ctx_out
+    _ctx_out="$(PYTHONPATH="$PKG_ROOT${PYTHONPATH:+:$PYTHONPATH}" \
+        python3 -m _lib.worktree_context_parity carry \
+        --main "$PROJECT_ROOT" --worktree "$EXEC_DIR" 2>&1 || true)"
+    if [ -n "$_ctx_out" ]; then
+        printf '%s\n' "$_ctx_out" >&2
+    fi
+}
+
 _carry_artifacts() {
     local _rel _src _dst
     for _rel in "openspec/changes/$CHANGE_NAME" ".rddf/plans/$CHANGE_NAME.md"; do  # isolation-ok: 相对片段，稍后分别与 $PROJECT_ROOT / $EXEC_DIR 拼接
@@ -182,6 +204,7 @@ _carry_artifacts() {
         fi
         _carry_one "$_src" "$_dst" "$_rel"
     done
+    _carry_worktree_context
 }
 
 
