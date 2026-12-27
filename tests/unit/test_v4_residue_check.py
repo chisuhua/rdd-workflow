@@ -647,7 +647,9 @@ def test_r4_repo_residue_constant():
     # gate-mechanism-registry-retirement / shared-review-debt-exemption /
     # verdict-cache-ac-fingerprint）⇒ 174 → 181（hits/blocks/hitfiles **不变**：
     # 新 spec 不含任何 stage token —— 实测 297 / 157 / 40）。
-    assert result.files_scanned == 181, result.files_scanned
+    # 2026-12-28：`add-worktree-context-parity-check` 归档新建 capability
+    # `worktree-context-parity` ⇒ 181 → 182（hits/blocks/hitfiles **不变**，新 spec 不含 stage token）。
+    assert result.files_scanned == 182, result.files_scanned
 
     unexempted = [h for h in result.hits if not h.category]
     assert len(unexempted) == 0, len(unexempted)
