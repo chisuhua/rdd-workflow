@@ -1,0 +1,1584 @@
+{
+  "schema_version": 1,
+  "confirmed_at": "2026-12-27T19:10:37.616550+00:00",
+  "gate_script": "skills/rdd-workflow-brainstorm/scripts/pre_create_brainstorm_check.sh",
+  "gate_fingerprint": "912d8a9b4c09614403ee832a11bcfc0f61ced54e9295402d2cf8756b6b761cee",
+  "counts": {
+    "improvements": 413,
+    "gate_fail": 393
+  },
+  "entries": {
+    "RDDF-0001-fix-rddf-session-import-path": {
+      "sha256": "7eeda220e20cecf17077b989a6b46ec32a84b3b34a66a2586903bddda857928b",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "ac-verdict-cache-schema-v3-drift": {
+      "sha256": "c8af23e4b28f1f426f4b8cc3f9fd99ac9ff9aa91afbf29790033c0cf87516581",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "add-ai-context-bootstrap-exclusion": {
+      "sha256": "1f75ebfd8fa310bdcc96f2c5b9cc105acf4bb63b00743015579ea3f77ed0ac55",
+      "gate_summary": "   - **主题**: value 'ai-context-bootstrap 假定 AGENTS.md 可被追加 ⇒ 与「AGENTS.md 有自己的内容契约」的项目正面冲突' does not match any roadmap theme"
+    },
+    "add-arch-doc-boundary-convention": {
+      "sha256": "eae65475ad8f82dfb55cfe4f39826b4601a076d63b74eba28f2ce77e5f70123a",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "add-archive-post-commit-hook-and-force-flag": {
+      "sha256": "cdba110772ae410b8e51dbcbe7fd526ef6a365d7268cdd1a0285d22416379b9a",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-auto-rfc-from-approve": {
+      "sha256": "d9ae182a81f41e096818d9b0a4cc90a11a80b8f096651f3e80a5144f494bfda2",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-brainstorm-hardgate-enforcement": {
+      "sha256": "04deffc7b0fb455459011be8ba862c77f39818954a900aa240c5b524824b19f0",
+      "gate_summary": "   - **主题**: value '2026-08-27 Hybrid path reflection (流程改进)' does not match any roadmap theme"
+    },
+    "add-change-content-review": {
+      "sha256": "9ffc480c95367cd56cf82e1caec540ca11e000a4dc89c29aadbb00f406861bde",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-cli-coverage-rdd-doctor-roadmap-rdd-hub": {
+      "sha256": "b4aa85551f644102717ed2b8a61807b6564cca2f21aa94ce2400bafee0d10894",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-commit-gate-baseline-known-failures": {
+      "sha256": "3d7ccb416dc61b299420abec6d69dfe0b9c99332fdb4df2dec687e54f0ee186f",
+      "gate_summary": "   - **主题**: value 'commit-gate 声明支持 baseline / known_failures' does not match any roadmap theme"
+    },
+    "add-commit-gate-cmake-ctest-candidate": {
+      "sha256": "5887a32bde06c706e5374c583ac44704afd19319b9113f2e2f8bdce8f749a914",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "add-commit-gate-declaration-bootstrap": {
+      "sha256": "e9dbdcd46526105e968c009e984fbf38402ff4e2ddda3bfb19f41d35e272a61f",
+      "gate_summary": "   - **主题**: value 'commit-gate 声明的生成入口 + 未声明时的可观测性（检测 ≠ 拦截）' does not match any roadmap theme"
+    },
+    "add-config-validation": {
+      "sha256": "d1fa6bdec183e28e5f9aabfe1301864b2a1d35d0c641172fca6bb9da463585f0",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-contract-lint-ci-gate": {
+      "sha256": "840046d40a8b4e058171618b3992c996584024fd351b3bbbfffc9c1807751818",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-cross-repo-deps-orchestration": {
+      "sha256": "4486d3fbf1d908e59c010435845eb0a366160fb54220700ca68a0366ebba0f76",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-cross-repo-impact-detection": {
+      "sha256": "c219eee9bdca763ba1f94ed924ecc740197367b66cf4aac4f82ff2de3f8205e8",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-cross-repo-state-schemas": {
+      "sha256": "ab822921689fa59de4b6d09651a363b59e1b521ef09dd612877c41c9ce6a6174",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-deferral-registration-guard": {
+      "sha256": "b02aeeb262130ac9e682e5b1811ed676ba75716d3b573d142585200cf5c2c59a",
+      "gate_summary": "   - **主题**: value '「另案立项」的登记载体 —— deferral 必须写清目标 slug 或 backlog 占位' does not match any roadmap theme"
+    },
+    "add-delegate-session-leak-visibility": {
+      "sha256": "c9ee74dfc0e69837e2c87e40d2b570204af7d73f93e088ce97bdc5f925c48038",
+      "gate_summary": "   - **主题**: value 'delegate 会话生命周期' does not match any roadmap theme"
+    },
+    "add-e2e-test-plan-phase1": {
+      "sha256": "6ab62f5ef0c596c9a43cd23db70796fda8e9ccc3a59bf423a8840b350bdb2822",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-e2e-test-plan-phase2": {
+      "sha256": "11bb4b02393fe96783d09306220553d48027c73eb4f31370d3269dc09f329950",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-e2e-test-plan-phase3": {
+      "sha256": "bdc005253d2e3398f8b4fb54b94f40fb20c481684ea54d21ab60901f783354d1",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-e2e-test-plan-phase4": {
+      "sha256": "20e9b046606cf40384393b832f4fc97c0936112eb0f4c991c3aaef3c93f6cb5b",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-e2e-test-plan-phase5": {
+      "sha256": "1859fd108cf429073a414569ec4f56e05de22b13824f862319efb5081235ffd3",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-e2e-test-skip-on-missing-hub-auth": {
+      "sha256": "3581c34257fb789bd76977190386e8f34f6fd5fbba14753e76b8966f2361ff47",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-env-bootstrap-skill": {
+      "sha256": "04273872d3d87f4613d5d18c2bc54faab984d2962181bc13bb8c8a7a3d983ac9",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "add-env-cache-arch-discovery": {
+      "sha256": "89d094f8cd3f746339cf4b1aa645172c3e7601fe2e19da35d3f21856371b4a6c",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-feature-fragment-command": {
+      "sha256": "b76f45b194380419a537acf95ba32c63bace6821b87b64d22cb686a9d1f7aa96",
+      "gate_summary": "   - **主题**: value '不适用（roadmap 操作原语补全，非 roadmap 主题机制）' does not match any roadmap theme"
+    },
+    "add-file-size-quality-gate": {
+      "sha256": "fd18cd164e6f0ce4fe64ee43fb5fcc436b1fa126af5d59f5a9082c3fd043524b",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-full-regression-gate": {
+      "sha256": "a0c0873fada2a639937d9a2dffe79d07ca798bf10d129b6bf0c3627858fdbe62",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-guide-polling-loop-implementation": {
+      "sha256": "d77fe8d3fd5af6b473220e6f17ff58a5f8933e010bc70f5010d1f4647407168d",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "add-heartbeat-config": {
+      "sha256": "5a385623dd6d8659df9bde75a0245675867adeb7b22b758d5d12d23d9ea0d37b",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-hierarchical-roadmap-structure": {
+      "sha256": "fd461b997119f7f1b8058d5bb68c1104f0a57fe9db64f7934076bb0c917de22b",
+      "gate_summary": "   - **主题**: value '不适用（本提案为后续 roadmap 主题机制的前置基础）' does not match any roadmap theme"
+    },
+    "add-improvement-status-migration": {
+      "sha256": "6f060995b9e25338d017192c07b3b57555f74bad2abbbb3cdb4e264416de53c2",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-known-failures-baseline": {
+      "sha256": "1ec9a37903fd096c16e776c2b81dbf24db38d8534e41c792e39f9ca41bd6f55c",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-layout-user-check-handoff-dirs": {
+      "sha256": "78189c4aac6ef54beda79889950676b2effa9d5cdffe0d931d0fc21d16fbc062",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-mcp-cross-repo-protocol": {
+      "sha256": "712deffc41a5bf370560720d2a3d46aebdd1e45070ae434b0f5292bdb100cf1c",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-objective-tracking": {
+      "sha256": "e829b5f0d242153e88289439cfd8ecd82214f05ee2350e131c4a3cc34bdc7cc7",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "add-openspec-gate": {
+      "sha256": "e5afad39d173c4d05556b755b589213516108b71429c9c7885cdf7bbedfb0900",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-parent-feature-param": {
+      "sha256": "727a995ead33f9f8782ff3bff7f05b87a1c6dda7062766a0278cd569366e0294",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-phase-role-model": {
+      "sha256": "0f2de80f0a987a70a2b3cb5d1ef835342a7a0faf99e46e8d61232609f2090b72",
+      "gate_summary": "   - **主题**: value '不适用' does not match any roadmap theme"
+    },
+    "add-plan-done-reflect-hook": {
+      "sha256": "75fba13a56a85157f5f43a956672233e234dc2af999bd9be4db1751fdfb9946d",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-planner-feedback-kind-checks": {
+      "sha256": "6dcecbe002ee658a43bc21e17fbb97a26be9da4a96f0927cca1be20d85a56984",
+      "gate_summary": "   - **主题**: value 'planner-feedback 的 4 种 kind 只有 1 种实现 —— arch 永远收不到「你自己记录陈旧」这一类反馈' does not match any roadmap theme"
+    },
+    "add-planner-feedback-lifecycle-drive": {
+      "sha256": "cefba72e3f1e202e1036d4bd17bfc59f751854f1882a3773e611c94cd4130c63",
+      "gate_summary": "   - **主题**: value 'advisory 反馈池只进不出 —— 没有阶段必然读它，也没有任何机制推动状态迁移' does not match any roadmap theme"
+    },
+    "add-planner-feedback-schema-and-doctor": {
+      "sha256": "5d419340ef220b57eae06560ff9d56260fc6d3755499393fba3ecff65a1e0437",
+      "gate_summary": "   - **主题**: value '`.planner-feedback.json` 声称有 schema 契约但文件不存在，也没有任何诊断面 —— 畸形条目会静默消失于计数，或让 4 个生命周期命令直接 traceback' does not match any roadmap theme"
+    },
+    "add-plugin-loader-tests": {
+      "sha256": "5c1dddff4e1640c1836f738bf39eb33ba188b6f9be1490f1a416f7786290a9fc",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-pre-commit-proposal-quality-check": {
+      "sha256": "d9fe510b6d8475700302d43af8336e4e89f4da469b1af5973bdee73828a07672",
+      "gate_summary": "   - **主题**: value '2026-08-27 Hybrid path reflection (流程改进)' does not match any roadmap theme"
+    },
+    "add-progressive-linting": {
+      "sha256": "f1b66f8c12fe1b2bcda39411533d8bc384cba7008c496703b826d754cbd0dfd8",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-proposal-defer-support": {
+      "sha256": "19136e342e0c57768b73f4588e69a0454d27f647b20de602667405b9300afdd2",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-proposal-deps-and-features": {
+      "sha256": "a4076598949a84189dcc13d4cbd8f62e9e2cfa1bdfe29cd9640f4c3fe082b737",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-proposal-how-leakage-warning": {
+      "sha256": "1cd0246efbfd9c7c1cb7ba947dc684ff777a4a40c287eef6ccf5ee71f0275ce2",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-proposal-source-tracking": {
+      "sha256": "0edd411c70ec4d86164da96df763840e6d3b15d362b664bbddb2dff6f4b5c3f2",
+      "gate_summary": "   - **主题**: value '2026-08-27 Hybrid path reflection (流程改进)' does not match any roadmap theme"
+    },
+    "add-propose-content-review": {
+      "sha256": "b48b523dbf4a7ba8cc2aa56cce97a7fd32dfa8bcf63fd8543b9e6d4edea9b11d",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-rdd-doctor-skill": {
+      "sha256": "33b002e8e6ce969748fb1b1514647aad9b6a04a5e8296e391b2b1497511694a1",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-rdd-hub-bootstrap": {
+      "sha256": "6e18599d314d33c73cd25d7a2947755a1e3fa77551c40925a5c15ab63fdab8b5",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-rdd-hub-cross-repo-federation": {
+      "sha256": "e844b68e2b1ef483e7c68ca21b9dad99d46b2e6e316e8039889e5e516907ef68",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-rddf-concurrency-tests": {
+      "sha256": "bc675b51ea9a18e8eb7e0c569db7476efbfd2766819d9b929b918ddf581a7509",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-rddf-session-auto-archive-on-entry": {
+      "sha256": "6c4ac162ea6934e900e026643c3e136c7c34173f14f82bb2ca88e382579c8178",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-rddf-session-status-cmd": {
+      "sha256": "08a9148f2cd08efe13f630d8eb716d0bb23b1d2955c06be47511751550b438a4",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-rddf-session-sub-phase-heartbeat": {
+      "sha256": "19485cbbce99ffd60e1f97fd383d12397a2f94e1606d133f7e4a6ab85a5d1e86",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-rddf-session-workflow-group": {
+      "sha256": "82af6b54de300c2db115d133b97553318396702fdf8dc56adc1cce6d74c11ced",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-rddf-status-fallback-mode": {
+      "sha256": "8400c5bcd35299310090527d812a1c764b8783b3c24dd114f42ac9ba0bdc6c46",
+      "gate_summary": "   - **主题**: value 'rddf status 自动降级模式 (iteration.json 缺失 → openspec fallback)' does not match any roadmap theme"
+    },
+    "add-regression-gate-timeout-protection": {
+      "sha256": "2c74eb31cd5eb1039844bec59cd5938556b16e2d496bc704a5dd39821c0a30c4",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-review-debt-vocabulary-config": {
+      "sha256": "3530f36df89b503b132e15d4c01ca292d76cc367e9e9fe98e5422a26264e2b8a",
+      "gate_summary": "   - **主题**: value 'review-debt 的豁免清单只存在于上游源码（`_VOCABULARY_FILES`）⇒ spoke 的「按设计含标记」文件无法登记' does not match any roadmap theme"
+    },
+    "add-rfc-draft-template": {
+      "sha256": "dee5518a38d1ce693baaa75c37f0f48d7d8f08511e4ef4fa4bdfc106cb54ee18",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-rfc-interview-flow": {
+      "sha256": "548b181ff38097778a3873f5919145ecf96c3a35bfb881ac34f19ea809181555",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-roadmap-phases-and-md-integrity-category": {
+      "sha256": "a7a33ffcdd4bd2eea804cbac77d2a3393977779483d5fbaeb9520dd5964a1236",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-roadmap-proposal-guidance": {
+      "sha256": "7e0a1370683c81e8019ab38579ea6f137b7f2225e552f733e6c04a87ae7ddc7c",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-scope-bootstrap-agent": {
+      "sha256": "304c949f8fd6799fa8777edb3345d487559153f8a5e9d424c987c3a6efbad1f0",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-session-metrics-collection": {
+      "sha256": "85f2659d51ce73236ba60b9ba55843fbe6a5f34ccf3bc133bd6caa2ceb7c50e2",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-session-progress-view": {
+      "sha256": "d1c9bcd32fc95431fc5ce8ae8b2d1a42441c07a43cfc2579b6971fd77803e920",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-skill-layer-resolve-project-root-helper": {
+      "sha256": "8e3b8d98b0f68b9e67b30b812cfd81143c9109532834b8c5f3719819310a795b",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-skill-onboarding": {
+      "sha256": "eb83b2206af556e1671bd7ace66e544e035c1e0f04936ea728e6ca1a0f188d78",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "add-skill-registration-checklist": {
+      "sha256": "a29cb423604c420c4b1c153cca3a7480236db0e312bb8173f3e4b5c417e6a812",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-skills-lib-api-doc": {
+      "sha256": "c3b82e39483d1df053098d5267e5be4824ff1e530103ffaafd154ecdfa51dfcf",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-spoke-system-prompt-injection": {
+      "sha256": "9623aaf446ff9f3385ec1c10eec70ad0673943f571876bdb2df6ac833beb2a10",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-stage-guide-e2e-cross-process-coverage": {
+      "sha256": "4fd9d2f8db11aed71874b31cd672801b4387903e3578bd0a7eab2b759e65dd8d",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "add-strict-human-approval-for-cross-repo-changes": {
+      "sha256": "0442b80db61d0a34d71abd5fe9ce6a5f560c1c1b4e19cffe2432249258f54905",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-test-coverage-baseline-gate": {
+      "sha256": "d018ba7fd16ed035ce93d3dc350538ae7802d3f66fb64cd6f707e55978abe7bb",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "add-workflow-reflect-engine": {
+      "sha256": "21233e8c93511dac15efcdee2bbbdcdec4ac382bba44c08ef40bb9d410a1f006",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-workflow-synthesizer": {
+      "sha256": "570fd2ffe5758e093d80ed9743530334abf170c0c088717ca733f09a6ead1e10",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-worktree-context-parity-check": {
+      "sha256": "b5a9d4a8a20a8f013fedca578ae35cbc8c19621f690905a69579ad1b0886450e",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "add-worktree-mode-chain-e2e": {
+      "sha256": "1f80af69edb28d1bc9e6aa33b929c62a569b51a120ba9d823100002f5120a34e",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "add-worktree-script-smoke-matrix": {
+      "sha256": "5f51619e59230640e297351b29e29ab1e36b4919e24fb8228698944471f2f6b5",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "adr-0048-v4-stage-merge-revision": {
+      "sha256": "cee5d2d37aaad42fe1bb7f9d1915cb34e12ecc899aa98cb83f8b482cbc92717e",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "adr-0060-shape-contract-implementation": {
+      "sha256": "348418b76766b6caec21ba9064de11e4f87d908126fb12b6bd717e0cf0991f0d",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "adr-create-interactive-drafting": {
+      "sha256": "d8b89cffb2641c6680560312b0d798d05b5747e2a11aa292366b1f3b95848a90",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "adr-creation-architecture-gate": {
+      "sha256": "c43a909aaf526e9050af4db10eea267bb651f3175313c73f74eba0fbb1e105c3",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "adr-index-auto-sync": {
+      "sha256": "a183812f3d37c6ae77233757a51a8db03df22f578b5a189a90f12a942911d4e2",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "agent-completion-contract": {
+      "sha256": "c14c5f728b7def3ad6dd4eb6f67f8b6c251d35bfc744b419604e5c2cf9c53765",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "align-arch-state-root-diagnostics": {
+      "sha256": "f78391d377ac3f0638080c09259cdd104304a968ea4dfb5558964b8b7de736a0",
+      "gate_summary": "   - **主题**: value '跨树 handoff 可诊断（artifact_root + fingerprint）+ stale 判定消费 fingerprint + submodule 落点钉死 + planner 读路径' does not match any roadmap theme"
+    },
+    "align-arch-state-root-in-worktree": {
+      "sha256": "0919811069d0af66525eb3506527c244f93f4a94389b32d9e94813a6a494e413",
+      "gate_summary": "   - **主题**: value 'state-only 入口的 state 根归 canonical（三角色拆分 + 双根门 + change worktree 拒绝保护），闭合段 1 留下的类外形态' does not match any roadmap theme"
+    },
+    "align-rddf-session-delegate-identity": {
+      "sha256": "b6752967905c0439c7366c19fa9e11f65196166d37622cf22b5aaecedf98807d",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "archive-cleanup-plan-files": {
+      "sha256": "ac44c4880b1541457582c0fd1c8a1ac33dcd600676693b9e3954a3b02ebf208e",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "archive-cleanup-plan-files-extension": {
+      "sha256": "a0c8a1215b38c476cc79ef0452c5f2f44457fcf294232e2cb0ace7bf301b9418",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "archive-cleanup-plan-handoff": {
+      "sha256": "a5a1a7da2908f42419771d5a2086abaa10efeba63424e41e2583e82cb0e2cf27",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "archive-cleanup-working-tree": {
+      "sha256": "7715b902f93e1b148a493855800272484118307870d566e2b16332e4e1a12be8",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "archive-gate-incomplete-tasks": {
+      "sha256": "75d745ad88ca90695f5af9c5732350cfa2249eec0fe7f763f6be861143a3eb21",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "archive-history-keep-semantics": {
+      "sha256": "474fa9968842f99714be75bc01a06981fddbd06de893ec67215bccc90b7e78a2",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "archive-iteration-sync": {
+      "sha256": "e889c7d60436a0a4e95fe4a364db459cf944ef21851c37823d2324e1d77ac508",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "archive-update-proposal-status": {
+      "sha256": "5138b88a8620d78816fffe38f695a9b7f4c2092da454c39ba57a318b29c24f14",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "audit-attach-detach-calls": {
+      "sha256": "030a29de0ee5e7326fca1b4aff92cddecf2d242446fda006725d030bb5203df9",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "auto-archive-iteration-and-commit": {
+      "sha256": "acdce925d2fde5abc222319ba63dca40272ca5c0c671b3f592fc6bd306dd1109",
+      "gate_summary": "   - **主题**: value '2026-08-27 文档与代码一致性审计后续修复' does not match any roadmap theme"
+    },
+    "auto-skip-archived-proposals": {
+      "sha256": "88840e4164c1d99f60116c0e2cbec9381a205834fd92840a3af7aa8871dd09f4",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "auto-sync-adr-index": {
+      "sha256": "103ad80f2883e704f0930542706db70927ee38d5aec7d2da5bd7806fd5efdd65",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "auto-wave-scheduler": {
+      "sha256": "9a21aefff74b012332ab81582b27f66c17849e3a7799183e37308ca7dfaec21c",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "backfill-proposal-approved-col4": {
+      "sha256": "5be14a6035f04d7d8dc24f2a05aa46b1a29aad2cc0844772347d741703fa8851",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "bypass-audit-mechanism": {
+      "sha256": "670e0030b8ee08c24eb8dba7357c548d83dd67fa3e40b84ddc50c8314f5c9317",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "changelog-usage-sync": {
+      "sha256": "fe334b947930a129b878dd049449e6de4fbb675437569894320bef9d39fa81cb",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "check-project-setup": {
+      "sha256": "74c67b161b7472f7c51f197d6b92c4ea28b47aa0eaef332e3417287940bc23e8",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "clean-adr-0027-section-5-supersede": {
+      "sha256": "19c173e0cb734786573cc986ceb928a40d23f1bdc60b26d0cf124fc1994de6a6",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "clean-stale-plan-handoff-on-ship-done": {
+      "sha256": "87063ddc9e56ed56b9205202baeb9167456c9aec8b937b30a0bb681c6c77c18e",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "cleanup-guide-star-residue": {
+      "sha256": "58ce6ca6222bf8a7c3466f998767b70a3ca039c0949e99c0dc994cfa78568833",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "cleanup-rddf-session-residue": {
+      "sha256": "700def37abdac9fbd3bf0d4a953004d26209fb0eb0139ecea573aa7cfcf104f7",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "collect-l2-violation-count-on-archive": {
+      "sha256": "f025d9cbb28efe845b6aceb3488c50ae2b8d3fbe607f12780b6855ad48d41081",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "complete-add-contract-lint-ci-gate": {
+      "sha256": "17e3dc173d0857b5acd3244061448363a91034d4e3b94d616b752eab728d0df5",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "complete-add-cross-repo-deps-orchestration": {
+      "sha256": "ae25bf4b468be539f07fdeece9fd471e3468c758d2729a0622dd3c651eef4534",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "complete-guide-orchestrator-flow": {
+      "sha256": "74a9a929a6fd72e71fa69a7739682b26a4ab1aa47e567885ab426ce8772f4742",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "complete-project-yaml-config-gaps": {
+      "sha256": "8b91ac2b5067702e2f61218c1b9305bf3a955bedceb32cffb8d361e1e19f3f19",
+      "gate_summary": "   - **主题**: value '不适用（自由模式 — roadmap 新格式尚未启用主题约束）' does not match any roadmap theme"
+    },
+    "complete-third-party-replay-and-upstream-reporting": {
+      "sha256": "466c9085e4a882f8789569731b83ab2c76c2eef6d95e866363ece75a04677658",
+      "gate_summary": "   - **主题**: value '第三方项目运行可观测性与上游反馈闭环' does not match any roadmap theme"
+    },
+    "consolidate-recommender-implementation": {
+      "sha256": "270b462a4c3fdf6c581de600d84f82a738ea2e076f2e2aaf7ff77fcdd1960451",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "consolidate-resolve-project-root-helpers": {
+      "sha256": "fd967e83b0fc6feb1267713473825ac59fad24f5212cfe91943735eeed670586",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "debt-record-path-corpus-collision": {
+      "sha256": "6faf18880465ec52648c681e7d3b6e5d1603c71a577d50742611d47bbddbdb7d",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "deps-driven-execution-mode": {
+      "sha256": "d055b493eda6a3313c6aaabc5275cc3f9ad2c25befa503f47af74ccac41a00b3",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "design-approve-batch-tool": {
+      "sha256": "7ff5a09d003448c90f6a90940320c754879b46c38d30aef2cea669e59826b99b",
+      "gate_summary": "   - **主题**: value '2026-08-27 文档与代码一致性审计后续修复' does not match any roadmap theme"
+    },
+    "detect-suggestions-approved-inconsistency": {
+      "sha256": "52ec439cfa22a71e67c6f3a2a3980d2cbb39772983ed7bfb65b743a7d17f9c7c",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "developer-experience-observability": {
+      "sha256": "4c389d76c8dbe6e6cd6ecbf46d3ef4ad90bbd5ba4bb9cc9d098a88316176955a",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "enforce-hook-symmetry": {
+      "sha256": "6ddb4c6211b67e3fedfcf667a008574fb7c8f3faafe25550d74355811f2c2486",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "enforce-plan-tdd-5step-new": {
+      "sha256": "bd9c52d6eb1ad79e904bce1c7abd3932c26446fd74cb1c87a1db00fb37a1a654",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "enforce-tasks-completion-before-archive": {
+      "sha256": "b62eae2f95febf3fd241685bf3176b3f08670f2ee0dfdb0b8426522358c3702c",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "execute-gate-unified-regression": {
+      "sha256": "40d1568a18ba6395f4753c92f47f51a13f66216b2f89586a70c94a6b0a4cea1e",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "experimental-reflect-test-reflect-plan-plan-plan-done-general-error-i11": {
+      "sha256": "7f737eb931a03518204d4b244f8fc55cf09cd8a8707cec3e5a735db842e05519",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "extend-populate-roadmap-with-code-verification": {
+      "sha256": "3d7e8e650f11721933cb959288912c30d315ec9b5ea8cb33a56581c626c18312",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "extract-rdd-env-check-from-guide-arch": {
+      "sha256": "277944c991ffe88b43045043ef731b238065444ec0fb52ea44192aedc3ca0012",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "feat-guide-orchestrator-session-event-bus": {
+      "sha256": "d2cf1d957ed46d34ccce4eec79d8b0551a0fa4642edbb31be725f328b8c7dbab",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "feat-roadmap-discovery-completion": {
+      "sha256": "5215b7b2f225503c4987d07223775c0955a9cc25651c702adb3c11e2a178706d",
+      "gate_summary": "   - **主题**: value '完成 improve-roadmap-feature-discovery 提案（AC-4/AC-5/AC-8）' does not match any roadmap theme"
+    },
+    "filter-guide-ship-when-no-changes": {
+      "sha256": "39962ff79319d4c33ecb3a8357880923f8c07cb27fc1b1ec77a8b86c21db3975",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-33-handlers-project-root-anti-pattern": {
+      "sha256": "9c31dc7eb9114445f985c94d4884420b5c6cf6e6f3d8c3193534f14cafe19907",
+      "gate_summary": "   - **主题**: value '跨项目 CLI 契约一致性' does not match any roadmap theme"
+    },
+    "fix-add-improve-initial-prompt-ux": {
+      "sha256": "1fa5f9e725af3b6f798da2a9ec866b2a3c6f4de277728ea2d67d79bca2d68070",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-adr-0027-cli-optin-gate": {
+      "sha256": "5db1bc5b63df5715ce1b067f13f4721b3eb44e4bad6aa0a24c184aa48f2b5f71",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-adr-0027-close-hook-dead-code": {
+      "sha256": "0b3b33d2cc15248b7a0924c49ff960b547c8a92a845a51ad9f58b29029fb4b13",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-adr-0027-issue-file-frontmatter": {
+      "sha256": "4532ba0f8f9b549b70140ed9c646e4017419ac29eff82d5a15d63d6c795a1513",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-adr-0031-safety-gate-substantiation": {
+      "sha256": "f05fd2f56050f0b6a7ba047130551f9a43d7bfd3cef7636cc55645c171a69e49",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-adr-index-generator-dup": {
+      "sha256": "1f2738ed9dbf3b1e175f10c9f84ce1160a72b5341f8822f202c7f4e1c967f57a",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-adr-shape-debt-convergence": {
+      "sha256": "c23d7ecb1a000a3b9112e240a0b7cc9334b2822d6ec591a658ed871171e50fb3",
+      "gate_summary": "   - **主题**: value '文档即决策' does not match any roadmap theme"
+    },
+    "fix-agents-md-worktree-commit-flow": {
+      "sha256": "62c4e453b8c22803d36d01b8e85841e0909b86b21956bf177ecad42f9d3fe985",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-append-approved-output": {
+      "sha256": "531972b3d5c5bbc897d088e6d5c6f6e179e08f7970f37b4680c05175dd0f170a",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-arch-audit-adr-pattern-hardcoded": {
+      "sha256": "069b34395b0f0f5b3672c89f5b2a37263d00a5d12b9a83f367ab1c1751f9e09d",
+      "gate_summary": "   - **主题**: value 'doctor 的 arch-audit 硬编码 `ADR-*.md`（大写）⇒ 小写命名仓恒判 0 份 ADR，arch-done 信号看错' does not match any roadmap theme"
+    },
+    "fix-arch-env-check-adr-count-bug": {
+      "sha256": "bb0b514fb92f6294c02bacbfca1fcfc4d36bcf958e56ec30850b0dcdf8b0fdff",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-arch-handoff-stale-detection": {
+      "sha256": "f9e0a9a96d77fbeaf49b89ed9f6a17afee22ef305923467b6fe0db972964f7ad",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-arch-version-consumer-drift": {
+      "sha256": "4aff624e7ffe363d82905523b5cd3ca23addd7456aefed78b5a6aa81854ed3b2",
+      "gate_summary": "   - **主题**: value 'handoff schema 版本的**滞后消费者**对齐（doctor arch-audit + arch 门 docstring）' does not match any roadmap theme"
+    },
+    "fix-archive-artifact-sync-false-conflict": {
+      "sha256": "a5378df4ff8ac547c1bbf793a4733711af0aa6c376d1d494bce7c1d567de393b",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-archive-gate-role-switch-guidance": {
+      "sha256": "5f487979993e406726e104366d750bc76c3c14b35ca00b674ae3344ec257023b",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-archive-iteration-sync": {
+      "sha256": "131f39582b68b76e13158f3567da20be8febe89b3cf023ccc3a33be2492c5d3e",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-archive-on-main-flow": {
+      "sha256": "164b0f27bfba46b657b993043890c1d0f26b193d293a3fdec3609e41ad520d0d",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-archive-prune-log-escape": {
+      "sha256": "f5060d16c1e54266c6f0c4de77287169d3aae98ba618653b71ef4fcef02330d2",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-archive-sibling-commit-semantics": {
+      "sha256": "7287eb61b4f78b39b523cf223dffa8c3eaa0537a29b603652272d9b14ddc53f0",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-archive-warning-signal-truth": {
+      "sha256": "cadfd3b5262d7c0bec771df41e834688e76adf98a5feb805ad6b50afd3ccfd22",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-attach-detach-symmetry": {
+      "sha256": "7918f7ce064a4c681af150d8d602899165647017d15a5ae53fd8888f319f4c8d",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-bats-per-file-timeout": {
+      "sha256": "3a8245da47e16730e333b551956f5d4043686b17b0a37fcd53dcded4e0527f30",
+      "gate_summary": "   - **主题**: value '回归门里「超时未评估」的文件不被统计 —— 覆盖率的静默流失' does not match any roadmap theme"
+    },
+    "fix-bootstrap-fallback-paths": {
+      "sha256": "ac607f56841b856edff00cacf3dc60f4d5e6d564ddde21e4da8319269e7234c9",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-builder-handoff-p2-lifecycle-truth": {
+      "sha256": "b20691aaea7c72a2de94a537a35fff53ad1b340a55d2afcce7738f08f906d716",
+      "gate_summary": "   - **主题**: value 'P2 生命周期真实性 —— setup 完成 ≠ 实现完成 + worktree 与主仓分叉的可检出性' does not match any roadmap theme"
+    },
+    "fix-canonical-root-contract-spec": {
+      "sha256": "ffd33a5b931e92ffdbc69d044deb14ef8bb6f347dc1208dfb3b60ac520283840",
+      "gate_summary": "   - **主题**: value '让 canonical-root capability spec 与已落地的契约对齐 —— 消除「无条件断言 git toplevel」的互斥表述（契约面之一）' does not match any roadmap theme"
+    },
+    "fix-canonical-root-wrapper-spec": {
+      "sha256": "2b8e27cbee36b4cc399274c00eb532f439e5dcbd1301730b77c8bc8df9035bf8",
+      "gate_summary": "   - **主题**: value '让 skill 层 wrapper 的 capability spec 与已落地的 canonical-root 契约对齐（契约面之二）' does not match any roadmap theme"
+    },
+    "fix-carry-artifacts-overwrites-worktree-edits": {
+      "sha256": "b013277748f35c62067617a2f8282ffcb7874db23a23e227bd0f1703f8caf3cc",
+      "gate_summary": "   - **主题**: value '`_carry_artifacts` 无条件覆盖 worktree 同名文件 ⇒ P2 重跑静默毁掉 worktree 内的编辑（**`.rddf/plans/<name>.md` 的 checkbox 必然被毁 ⇒ 完成度回退；delta/design/tasks 同样丢失**）' does not match any roadmap theme"
+    },
+    "fix-cli-all-subcommands-dynamic-sync": {
+      "sha256": "80906c963d7043ccabe612e611a4186b24541c2ceebd802ef94feb706e517f5c",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-cli-dispatcher-env-project-root": {
+      "sha256": "0b0561b2d7cf3e2e3a86f31707dd25b6031d9678e7e7c5134e4cb2496b06f9f3",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-cli-routing-cross-repo-commands": {
+      "sha256": "54f5226d0d2a1b7b5c0ed63ee0118e63511251182352a9dfd03f1befff5bf955",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-cli-skill-script-path-installed-root": {
+      "sha256": "5af71cd91d609ccefbb180b5300fc612a6ada069006a3324e8d01c6595441df3",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-cmd-help-handling": {
+      "sha256": "112da64b49b7a86d355b6656405a2eaca2fe2354587bf7ce90930cc9c76f3966",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-commit-gate-existing-vacuous-declarations": {
+      "sha256": "0de2c669140c6111e438972ca8ec394b07130a720173332d98ef3934f369d7f4",
+      "gate_summary": "   - **主题**: value '存量恒绿声明（生成器修好后仍留在仓里的那批）的可复核面' does not match any roadmap theme"
+    },
+    "fix-commit-gate-generator-fake-green": {
+      "sha256": "1bb940dc901626810682d42e9b5e0d71fc4bbea6979abf449aac7660aeb229ab",
+      "gate_summary": "   - **主题**: value '生成器把「入口存在」当成「验证会执行」—— 恒绿（假绿）声明必须不可生成' does not match any roadmap theme"
+    },
+    "fix-coverage-file-env-export-lost": {
+      "sha256": "567123682ea760733521aa97d0910021ed5f0472cd1741edbaa94c70d7888e44",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-deferral-census-project-scope": {
+      "sha256": "385d936108b87e1e9a8d986d8fa765c60c33c611b22a59602e14cd1ba189531c",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-deferral-registration-noise": {
+      "sha256": "d3b0e3d48b5013ba2d3ae946affc2a161558b4f3c654a0f1f7511ee333e55b52",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-delta-carrier-semantic-parse": {
+      "sha256": "42c5da5119f5b1510ff72c44bee30ad5e5bc100e7794c2edd749343191815cd5",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-deps-render-empty-candidates": {
+      "sha256": "54fcf9467e5b6e1b779cc48cc6dc934324a1bb6959b5df31bd84afd94062dc09",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-deps-render-report-multi-candidate": {
+      "sha256": "ff11b0211a3d60380478d50ee26bad09cca574fc956f55709cb1167ce358481d",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-design-done-gate-status-prefix-match": {
+      "sha256": "90be3681e1290cba3e1440f9c9cee95d701b187a7fbae10aaf307a33294c12a8",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-design-preflight-roadmap-format": {
+      "sha256": "4ea6855c533ba67ec1807b88670033d9cf29cc43af1413dd06189b232b2f0d46",
+      "gate_summary": "   - missing section: ## Acceptance"
+    },
+    "fix-design-proposal-review-approved-parsing": {
+      "sha256": "0a444fe02623a461758865e7ae9beb136beb35c5bf0d0e6ae2c1b29136032f32",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-discover-ship-changes-needs-planning-fallback": {
+      "sha256": "c79d0afc4c77b762019d36577a7dc821aabc531dff9e3e23d171471b4262ff08",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-disk-count-semantic-conflict": {
+      "sha256": "3df9860f8d256cf693737875267c19514336ca6c47dbe3c7bb203e8923fe9e3d",
+      "gate_summary": "   - missing section: ## Acceptance"
+    },
+    "fix-doc-drift-followup-3": {
+      "sha256": "c900e5ffcda6171ca97f3f978366d7345a05be02270db23b1ce8b122341d5c8e",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-doc-drift-residual": {
+      "sha256": "55bd7d8c5dcff3c2943b76d36393d1e565023fb56bf5c9788bb69eb4c975c4f5",
+      "gate_summary": "   - **主题**: value '文档即契约' does not match any roadmap theme"
+    },
+    "fix-doc-truth-sync": {
+      "sha256": "0bda46a8e57cb554805595e46c7e4d76ea5074ed83e236b1d9e7142cd5a76e60",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-doctor-baseline-freshness-spoke-script": {
+      "sha256": "fdb4f765de71fdf5e19ec7d42d2f5444a141d20a93aa85ed88f700499d58959a",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-doctor-review-debt-vendor-skip": {
+      "sha256": "c9a882e9fd8f9fc179124a3ef4ff3f598c24a8cbd02e9a8c90692260829e18e7",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-doctor-state-schema-root": {
+      "sha256": "43b2d7137f424cd85b0359d3f3c8545ee4a000ba804046f61f5ee4ebfa328320",
+      "gate_summary": "   - **主题**: value 'doctor 的 state 类把 schema 解析到 **spoke 仓**（应为**包根**）⇒ 3 条永久误报 + 校验静默不执行' does not match any roadmap theme"
+    },
+    "fix-events-log-blocking-lock": {
+      "sha256": "0cf884fb79c146760c7be5ddc01feb515a87f5583afedafc3b873c1a60bf3085",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-execute-change-name-persistence": {
+      "sha256": "2bec229e206990e7cfdbfaf0af479f274dced44e457c57dcf747a81062d062b1",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-execution-mode-decision": {
+      "sha256": "b2660fe07af1e0796f8b42c6391a2b3c8abb9fe799f7e7b4f0d3f3f0a3ec53a5",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-feature-decision-design-phase": {
+      "sha256": "c4b8052c8db187bffd9f78d4e457d5b9e1e5882b3d1ef9f10fcb11f5bf3672f6",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-feature-view-active-fragment-no-change": {
+      "sha256": "e4263c7e65f9db1722d3aa95294ca0e1127f22706b2e3f098f5a984214aa012a",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-flow-drift-batch-1": {
+      "sha256": "c72489a02764e9131cdfc112d5479975e743f82786d1e8a70622d8f7b3916da5",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-generator-scope-extraction": {
+      "sha256": "cae5d05fdedb3ec3029178507f0a0ebc2835f7401a53304944d2c9fd840a9d63",
+      "gate_summary": "   - **主题**: value '不适用' does not match any roadmap theme"
+    },
+    "fix-guide-close-owner-resolution": {
+      "sha256": "03aaf17f60bcae2403691798d502c3d77854ec31092df24ac71c94ecf43b4be1",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-guide-ship-archive-bats": {
+      "sha256": "3c58bcc19cab588faf367d2d49c42a42468567d0e7385866af1c1da60d9f8185",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-hook-provider-verdict-completeness": {
+      "sha256": "8cb5a7f656af5762c5822d373cbc1920129c10121c98ff607808eae93ea7bb2b",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-iteration-archive-sync": {
+      "sha256": "078e0c1958448b2a4e24aa0d40a7d608492ebb961c4047a0e004ed1c7d2e9439",
+      "gate_summary": "   - missing section: ## Acceptance"
+    },
+    "fix-iteration-tasks-done-stale-after-archive": {
+      "sha256": "e6e33e22a6dbccb4a4d9e0f1a770eb70533d666eaf6f9c22188022759d6751e4",
+      "gate_summary": "   - **主题**: value '归档后 iteration.json 的 `tasks_done` 仍是立项时的 0 ⇒ 已归档条目显示 0/N' does not match any roadmap theme"
+    },
+    "fix-iteration-tasks-snapshot-midflow": {
+      "sha256": "721b7f72a4afcc027c570727eb56c2ec722b2bfc78adb774d95d3d44b8238c79",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-iteration-tasks-total": {
+      "sha256": "c241943e531c3a7ff6c4e51e24f067fb641ea202d84950475ad974a9a4551858",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-layout-class-mismatch-missing-entry": {
+      "sha256": "1dfacc90865b9ef75bbdaebdca3171daba61e6c0ca2b81d3f99e2f823ef9dbd7",
+      "gate_summary": "   - **主题**: value 'layout.class-mismatch 对「本仓不存在的 layout 条目」仍做 `.gitignore` 比对 ⇒ 任何不照抄上游目录结构的 spoke 恒报' does not match any roadmap theme"
+    },
+    "fix-lightweight-branch-and-archive": {
+      "sha256": "339888872745fe1d1b4a5497c59f4da32e0dde986c5f1f757cc5a2d14b337a2f",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-lint-deferred-findings": {
+      "sha256": "7b79c50ee2d274fd5a68d282ce198255e8d40379931a01989f9ceb025fa45d31",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-live-spec-arch-handoff-cross-tree-then": {
+      "sha256": "6acb493b801c25b4f379ed6975f6c6d7ed783dc44ea8e0757bbc73ab8f62aab8",
+      "gate_summary": "   - **主题**: value '阶段步骤化执行 —— arch-handoff-cross-tree-diagnostics 活规范的「截断 THEN」残留修正' does not match any roadmap theme"
+    },
+    "fix-live-spec-deferral-registration-then": {
+      "sha256": "2631a78ea847e88f6a1e0635d35917dceb10df28c0d7452e73c5a04d2584714f",
+      "gate_summary": "   - **主题**: value '阶段步骤化执行 —— deferral-registration 活规范的「截断 THEN」残留修正' does not match any roadmap theme"
+    },
+    "fix-live-spec-truncated-then-residue": {
+      "sha256": "4cfc2998eda2161afdb554f56000034094f39d5c191e65e85b9543158b8ef64b",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-live-spec-worktree-build-hint-then": {
+      "sha256": "6dc2f883b98d49073740dad49406218567a169b6d5f42391bffe167ccc373861",
+      "gate_summary": "   - **主题**: value '阶段步骤化执行 —— worktree-build-hint 活规范的「截断 THEN」残留修正' does not match any roadmap theme"
+    },
+    "fix-lsp-dash-bridge": {
+      "sha256": "e489630d54607a7b2d3b4b0477fad8807d739da67493c5bec3ffb394718211ef",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-mark-approved-completed": {
+      "sha256": "f9b6eb16ac1a4c088615a483d58a36aeaeda3ca7b3a5bde638089a74f6cfdcba",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-mark-approved-completed-date-drift": {
+      "sha256": "0d4aa8c05cd142d295f135ff0ef7132233dabd9fd97b2970fd15468fd2cf028c",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-openspec-tracked-config-from-package-root": {
+      "sha256": "a252b3417c838c02a9d49059734a020bebf23159c897c86788680e1bc9c4ef37",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-orphan-hub-gates-wiring": {
+      "sha256": "ac586430e8bc0453d915cc4b2de268f00f2f96656a3d71ae3df8701eed8ea4bf",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-p0-delta-carrier-form-classifier": {
+      "sha256": "ba160fad044ef950037ba60222786954ea9bea9be036bdf385f6f5b4cf95c1b9",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-p0-improvement-change-name-coupling": {
+      "sha256": "4bc1e07b6881148d6fb6d54970664756dd07c650ca5a8c97ad7724a1258a0b64",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-p3-verifier-gate": {
+      "sha256": "2285adf80787525e8c6d65b81e5176693188143c85f18c96cd7509bfbba0b753",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-parametrize-planner-feedback-id-date": {
+      "sha256": "6ce3cf0fe772da177507ae4363775d55ab3c3c4c2195892fc844f58470e83167",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-phase2-5-review-noninteractive": {
+      "sha256": "0285e8112471894fe3b5df082017118d6ab1c2952d36b23cc8de705e051c3b36",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-phase2-scripts-pkg-root-global-install": {
+      "sha256": "1581c2d18fad0015268aafeb39281f3c9a0e2acdcb2b84b635d64b2c8c1e05f6",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-phase2-worktree-fallback-runs-in-main-repo": {
+      "sha256": "0741dbdd931dddd88dca2c8798149198516f308cb89d74638bab09e07e18eaa5",
+      "gate_summary": "   - **主题**: value 'P2 主 worktree 分支建树失败时回落主仓执行，handoff 仍声称 worktree 模式' does not match any roadmap theme"
+    },
+    "fix-phase3-cleanup-wiring": {
+      "sha256": "bf9b4129fac9f12e3944c08abef881cbd6de2d6c13326323e4214daa86a1ef51",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-plan-deps-candidates-import-guard": {
+      "sha256": "b56a5d842de134a543a915237dc2ec0c23d283c093fbc3c75fe9aa10fffe1a77",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-plan-done-gate-zero-stale-count": {
+      "sha256": "98f0fbbf83b279581f23808a488d4e7561df8d2e66d6cff0e3135e4a4767231f",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-plan-intake-stale-pre-created-changes": {
+      "sha256": "28b20c68cc941a9e8b8139ef81fbc282479b97877b5ba55b8f661caab8e47c76",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-plan-tdd-archive-name-and-recency": {
+      "sha256": "652c2d6b0ded2c10e94cdbb47d3b6744464cf7324d99e53e862f4cbb3872b6ee",
+      "gate_summary": "   - **主题**: value 'plan-tdd 的「已归档 ⇒ 出范围」只认日期**前缀**的归档名；recency 被治理提交重置' does not match any roadmap theme"
+    },
+    "fix-planner-handoff-awaiting-builder-prune": {
+      "sha256": "806f9d2177bf81e75294314f6ecbc5ee99c1b4d8696442525b263e5f2a9fe9e6",
+      "gate_summary": "   - **主题**: value '归档成功后不剪 `awaiting_builder` ⇒ 已归档的 change 仍显示「等待 builder」' does not match any roadmap theme"
+    },
+    "fix-planner-handoff-objective-drift": {
+      "sha256": "3dfbe8ce2a950508671420f0ab7befb6041c11f3670fabb97b81a60cee8a340e",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-post-flow-classifier-ordering": {
+      "sha256": "be882bb9ec9693e0f6fae15143c6619ddc9f089857d7d62e77f25cdca4537b41",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-proposal-ac-section-mapping": {
+      "sha256": "218ce3b3e7ee9201fd97191afd20e939bb79fca106d571c97b88c6d973bc616e",
+      "gate_summary": "   - missing section: ## Acceptance"
+    },
+    "fix-proposal-approved-missing-after-archive": {
+      "sha256": "f0d021d5c3d9a37e2e9ba8fba8c9149e9b3f96d47db7a195f65a69bf07cf4647",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-proposal-generator-acceptance-criteria-alias": {
+      "sha256": "1993021a6ac99ef92e32c1e1c1d82f9aeb781f900ea53acb5a12f74fc1c8b149",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-proposal-generator-output-fidelity": {
+      "sha256": "e80aa45b6710cd2d62a3988c7063a653fb0d383181793739a0a20055d12bf73c",
+      "gate_summary": "   - **主题**: value '生成器输出保真 —— proposal 范围节解析 + spec delta 的形态守卫与 MODIFIED 语义' does not match any roadmap theme"
+    },
+    "fix-proposal-generator-table-scope": {
+      "sha256": "072405790140598b10a690ab507fd4a509415a15477926dfb836b8325177f19f",
+      "gate_summary": "   - **主题**: value 'proposal 生成器的「范围节」解析 —— 纯表格形态被逗号兜底切碎 + Out 段整段重复' does not match any roadmap theme"
+    },
+    "fix-proposal-why-length-warning": {
+      "sha256": "f1bd8d4d7fd7f2af51b1132f2dd19de17cb9fb242553861628b120030685a940",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-rdd-doctor-hardcoded-paths-and-skills-md-drift": {
+      "sha256": "b2a0d5706098f9b444417df18865634cebbd19ad4efa55ff9d1f184cb4717938",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-rdd-planner-skill-external-docs-ref": {
+      "sha256": "98f3c5cfb5e132841b24a8d0cba5b1fe5544fc51663ff150e1e104f534ead18a",
+      "gate_summary": "   - **主题**: value 'rdd-planner 的 SKILL.md 引用仓库外部 docs/ ⇒ 违反 skill 层自包含，skill 单独安装到用户项目后链接失效' does not match any roadmap theme"
+    },
+    "fix-rdd-quick-ac-bridge": {
+      "sha256": "7fe47b23060bbbce9451607542f3265e6128375c9ef7075d4256b8241d5606bf",
+      "gate_summary": "   - **主题**: value 'rdd-quick 的 AC 桥接真正到达 verifier（判据必须消费端可观测）' does not match any roadmap theme"
+    },
+    "fix-rdd-quick-closeout-gaps": {
+      "sha256": "1a5cfc8521ccec3e8a2413484ff32a51326fa29660f32ae964bab646c7b999e8",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-rddf-init-broken-layout": {
+      "sha256": "2a24dd2eaa54feeb9a7dd11a96223b2ca75b0c07a975c2dbe459870e90f5d33a",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-rddf-schema-validation": {
+      "sha256": "f5d43cb6e04e354e8ad902f992300b81100424a7840fdea8f7cc5792ec91bf0c",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-rddf-session-lifecycle-binding": {
+      "sha256": "8144afd379300bbf203615dbb5c9848e8a219465716662f9fcae194bdc727608",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-rddf-session-owner-cross-call": {
+      "sha256": "c2183445b6d4396872db9baee3af2ae09e010870cd80d5986d7355e8bf41d697",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-rddf-session-owner-stability": {
+      "sha256": "5b69bf97d4edc7a21377c4e940bce15aee9257646278bb6dacb5a4f72c7799a5",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-rddf-status-corrupt-message": {
+      "sha256": "8d115bdf61ecd1b2df25c001d414e3ef5c5457397c777bac82fa374419888906",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-rddf-status-terminal-markers": {
+      "sha256": "6ff1954c788a42508d26237134435ce498d87ae7ac8ad0932674aceedf06e668",
+      "gate_summary": "   - **主题**: value 'rddf status 的终态词表与陈旧状态可见性' does not match any roadmap theme"
+    },
+    "fix-rebuild-adr-index-for-0049-0050": {
+      "sha256": "98f593ae0109fe9a799619b394848b80f07eb1560e9853408b7ef6e02a4e0d9f",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-regression-baseline-integrity": {
+      "sha256": "0cd336d597a225bddc3c8af409be8634729efb45a60354f562204217fa8ee7cf",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-remove-stale-filled-at-regression-test": {
+      "sha256": "5b4d22d780422bbad3decbf09d110a7fc6c237ca4c84bb0d510eb3009345629f",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-report-regression-sed-double-hash-strip": {
+      "sha256": "e7bf294528b354f14e586812bb76e2b580ffb1151cdeaa698d9a9c6306529187",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-review-debt-recorded-gate": {
+      "sha256": "3d248bc4c5f7a592d290b0ab73f9a1c7ab93e52d0ec94566c8532d1f634583b8",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-roadmap-reindex-fix-hint": {
+      "sha256": "c49b85da8e49ed777cc89afe8dc09f0dc6ba3d4fd177eb8dfd1f7bac97e75e22",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-role-gate-edit-target-parse-fail-closed": {
+      "sha256": "ccd81cd017ae456fbaadf43ffc3c69a0ca8f2b1ace023e07c5dbbdb26e1434b2",
+      "gate_summary": "   - **主题**: value 'role-gate 解析目标路径失败即 fail-closed 拒绝 —— ~~长 oldString/newString 时误拒合法写盘~~ **（根因已更正：见上方取代说明）**' does not match any roadmap theme"
+    },
+    "fix-scan-state-bats": {
+      "sha256": "6a63c2b696253f67fbb61117d7c93ad099a458cacbab3e2eaa4c35a9d94b7dea",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-scan-state-binding": {
+      "sha256": "58fd5d41d219d90a2cfbbad48189c7407e75f8203a6477e5413d9880cf722bd9",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-scan-state-integer-comparison": {
+      "sha256": "efb440221acfaeaed22b5f505052a6eb651914559fbe5c5499f439c735ea8ba8",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-scanner-fallback-and-orphan-archival": {
+      "sha256": "0824e3d969b1d8a80e0c37a12564f86c59e6547bd787daac0a257ace3c622d75",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-schema-version-field": {
+      "sha256": "ed7db29b01949f7c99f6de9f8fe2316a71040084cec8ea9da37491593e5f4f7e",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-schema-version-label-drift-in-theme-docs": {
+      "sha256": "3cc3f1269841233ec580d5db3b16489afcebd2584d20629947f205c39433fb8a",
+      "gate_summary": "   - **主题**: value '主题文档把 schema 文件的散文版本名当成载荷字段值（`schema v1.1`）' does not match any roadmap theme"
+    },
+    "fix-script-project-root-anchoring": {
+      "sha256": "6f3dae46ada93fe7efe8e26136a36bcbb984eb4f7db35fc7a77e2b1e555eab29",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-ship-archive-resolve-lib-path": {
+      "sha256": "63081d30d7e129ec6a3550004de8fd155499ab1268a22d4c7b9c2df59ee5ab47",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-ship-lightweight-wt-path-pollution": {
+      "sha256": "1bc557739e201eabed7ce4dbd992d328ee1d898bad01d334e39d64037a1529ec",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-ship-plan-skill-use-fallback": {
+      "sha256": "819465ab22e2ac7fa1f1caeac91dbfb99c3710d9d0db4eb59754dbf1530938a8",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-ship-plan-untracked-gate": {
+      "sha256": "6c8bd80bae12e853e846a78299761bff2f954c3395d5d2a39be300df13c1bcd7",
+      "gate_summary": "   - missing section: ## Acceptance"
+    },
+    "fix-silent-exception": {
+      "sha256": "222dedf0410e2b01630e21c9f1cfe1a6ebdfa8338d6fa48a4efb22f3595ceb77",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-skill-layer-project-root-anti-pattern": {
+      "sha256": "ea7cb166e795cb574ece01aaf1ee397683f62f1f2a6b0eed61807890cd69cc8d",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-skill-layer-resolution-bash": {
+      "sha256": "1c215876ca598bc0a85a53a9a7a51b4a1eb70420a2b02b6c6425b7ae2763c87e",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-skill-post-install-discoverability": {
+      "sha256": "7cd30154be88106c55590ce65793d14da9b30b1cf33f639c55a2ad097685e7fb",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-skill-tool-cache": {
+      "sha256": "5eefc7967107bcc4efae235d0c053e936919593868cc9a0c3246c6e68541ca81",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-spec-backup-dir-unbounded-growth": {
+      "sha256": "71669b2617f203a1cffe561f92618c878b18e24fe06ba9b335ede7cfec5e027c",
+      "gate_summary": "   - **主题**: value '归档前的目标 spec 备份目录无清理策略，只增不减' does not match any roadmap theme"
+    },
+    "fix-spec-delta-generator-shape-and-semantics": {
+      "sha256": "613fe0578fdceddb9dc6e3ec9c971221b35402493d7abf6537ff8f8b4b508fdb",
+      "gate_summary": "   - **主题**: value 'spec delta 生成器 —— 形态退化（`acceptance-N` / 恒真 WHEN）前移到生成时 + 语义轴（`ADDED` → `MODIFIED`）' does not match any roadmap theme"
+    },
+    "fix-spec-delta-modified-body-duplication": {
+      "sha256": "ae50e156c84312501e29e849f253208372abc6f70b324271423a4755b96730c1",
+      "gate_summary": "   - **主题**: value 'MODIFIED delta 把旧 requirement 正文与作者正文拼接 —— 归档后 requirement 自相矛盾而 validate 仍绿' does not match any roadmap theme"
+    },
+    "fix-spec-residue-guard": {
+      "sha256": "21207661f2ca4b9e31f31810828b51e6725d886443d7f155dd84969b7fa9fed3",
+      "gate_summary": "   - **主题**: value '让「已删除 stage 出现在规范里」从「只能靠人读」变成「机器可发现 + 可审计」' does not match any roadmap theme"
+    },
+    "fix-spec-v3-naming-sync": {
+      "sha256": "dd43c4a071b0d6f5885806e22f82e670dd997f001da20829cf9882792b883751",
+      "gate_summary": "   - **主题**: value '规范与现实一致' does not match any roadmap theme"
+    },
+    "fix-specs-auto-generate-in-design-precreated": {
+      "sha256": "bca8d9a65c2ccd6f26fc5d12fceb4d76b009002b135e3564969e602735b106a4",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-stage-entry-root-alignment": {
+      "sha256": "c29a06fbeb1253e4be117c3d79f3ea7c824fa2ff7dd578e0e9dfb2cf019089bb",
+      "gate_summary": "   - **主题**: value '段 1 = cwd 身份判定 + 有界分类表（机制，让下一次出现新根写法时**机制自己会红**）；段 2 = state-only 入口的 state 根归一（依赖两个待裁决点）' does not match any roadmap theme"
+    },
+    "fix-stale-suggestions-warning": {
+      "sha256": "5caacc5ac6dfc41f469cba2bec628d9ace8b92e9c612ba06df758b2ba760dae1",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-status-issue-list-truncation": {
+      "sha256": "c04637d8000b8f6a6d85a75a6437b7a6a6c653c56ccfce32d6496f1913dc3a80",
+      "gate_summary": "   - **主题**: value 'status 视图不得截断 issue 列表 —— 陈旧/破损信号必须逐条可见' does not match any roadmap theme"
+    },
+    "fix-tasks-md-archive-residue": {
+      "sha256": "586628a28b3d6fd96850a2be1bf90d0bd820cea148e97c8bfbf00c2a2c2b881c",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-test-infrastructure-and-skill-registration": {
+      "sha256": "ce73bd5bc4368478f2a2500cdf76662b93aeb9cc9256ba9cd670fc080a1330bb",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-theme-doc-p0-source-contract-drift": {
+      "sha256": "ca8bb497d49a878aa3b78858d216fca5f724ac6df889e1acc83257eeca569007",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-update-doctor-main-category-count": {
+      "sha256": "9ea8b7b258b8b9d3c9dafd9d233067965e53c9210e55d9ff98021a694ef07865",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-update-proposal-status-data-loss": {
+      "sha256": "8a8e965e9505a986b41640f4406a1adaa549fdafb911d9f7023b567a1c3de97d",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-v4-phase-status-handoff-read": {
+      "sha256": "2810a3ddcc1cf2d70da578baa8267d41899fa02ecadd9e9707c6efa4fcece5dc",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-v4-rdd-planner-scope-over-assignment": {
+      "sha256": "0c2cddfd6d91a9eea9279d7123121c66d05faa01aeed3f3dc79f9166e640d193",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-v4-recommender-ladder-routing": {
+      "sha256": "86943e643d0fd1c5f539cf5e47ae0ba1866e0464c479c4471ab5cef4b384ee06",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-verifier-ac-source-adr-gap": {
+      "sha256": "39df37635c33b50ce563e4c311558d08bf5ba7ada32f953a888d71594ae5d9f1",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-verifier-discovery-disk-derive": {
+      "sha256": "5934fef34959a07e58dcb29801f4beb57085a989073226bf27ec19bba6f0f65a",
+      "gate_summary": "   - **主题**: value 'verifier 批量分流队列改为 disk 推导 —— 不再依赖 iteration.json' does not match any roadmap theme"
+    },
+    "fix-verifier-discovery-stale-assertions": {
+      "sha256": "58de2f6d58d81666bd18cc87ba9c466e3dfff23dd81d71d8eda3e1d7a865d696",
+      "gate_summary": "   - **主题**: value 'verifier 队列发现的 8 条 bats 判据停留在「iteration.json 派生」时代，disk 派生后恒红' does not match any roadmap theme"
+    },
+    "fix-verifier-gate-cache-root": {
+      "sha256": "60f516cad489cffcc2ac78f4dc244f3da8a3c22515760c0268d0eb12944320b7",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-verifier-staged-context-anchor": {
+      "sha256": "aa1de996f32e3a2d1728158161dbbe3d0d43877554df30318962082fe640578d",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-wallclock-perf-assertion-residue": {
+      "sha256": "642d2e1101a9e80c0761c55ed99bf2431768b19fe90a4805e13dfd4628463c7c",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-worktree-archive-artifact-integrity": {
+      "sha256": "7b5da7992efc3c883513de69a56a05a357db6f28ed574eafac5c1631a2e72e75",
+      "gate_summary": "   - **主题**: value 'worktree 模式归档的两个死锁 —— 归档读陈旧 artifacts（面 B）+ 归档门读错根（面 C）' does not match any roadmap theme"
+    },
+    "fix-worktree-archive-branch-merge": {
+      "sha256": "ce2912b29fb8fc00c83493aae5dfe1bf27214650dfb55aab7e82a5dad0c68a8c",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-worktree-archive-path": {
+      "sha256": "c5fe22eb402ea91557a786d8c5e5363f179748a2a479b4f1a1a0199c2af5fc08",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-worktree-change-artifact-drift": {
+      "sha256": "efd2323e2f6cac9a4eeba8cf6867ce846a8b30fe717ce51bcc54aaa09e42765d",
+      "gate_summary": "   - **主题**: value 'worktree 内对 `openspec/changes/**` 的修改不会回主仓 ⇒ 归档用的是陈旧 delta（且 validate 不报）' does not match any roadmap theme"
+    },
+    "fix-worktree-commit-gate-deadlock": {
+      "sha256": "15cc5101c38661b588af4f3aa63b7da87d4bfb4e203cfe9b3715aaffb33a1618",
+      "gate_summary": "   - **主题**: value 'worktree 模式下 commit-gate 必红 —— 6 条 root-resolver 判据按已废止的「git toplevel」契约断言' does not match any roadmap theme"
+    },
+    "fix-worktree-coverage-baseline-false-red": {
+      "sha256": "3de34fd216bcce88f0ac39b842d89e82bd89cb3e6c8afdf960c3bcb4e53e25b5",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-worktree-merge-untracked-p0p1-artifacts": {
+      "sha256": "2ce3084b86014fa21386ce1528e5908214d5c38e5c369c595945ba19756846cb",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-worktree-mode-integrity": {
+      "sha256": "14cfebfb2651aa2b4d053dc7ec98d5759da2a6bf310c67b8506b63236eb836b8",
+      "gate_summary": "   - **主题**: value 'worktree 模式的三个不可用面 —— 提交门恒红 / 归档读陈旧 artifacts / 门根不一致' does not match any roadmap theme"
+    },
+    "fix-worktree-root-resolver-contract": {
+      "sha256": "e57d150b2454a1f558fca0f514e45869809e504077bb81b0c8bef074d9762139",
+      "gate_summary": "   - **主题**: value '消灭 root-resolver 的 dual-root —— 三个实现、六处断言面、两份副本一致，先解除 worktree 提交死锁' does not match any roadmap theme"
+    },
+    "fix-worktree-state-write-target": {
+      "sha256": "a4faca9b165b3af621c35d285f73ed62630cc785b7bfc69ec081dbf3fbc9acff",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "fix-worktree-task-authority-readside": {
+      "sha256": "268f17f5bc6c73063ef687220163f459c4efe656137d498a5014407799fa3360",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "fix-wt-scanner-strip-bug-and-untracked-coverage": {
+      "sha256": "f06465a3fedd78996489f3bd0601966b302bc613481b345f1c062fbdcfb9c67e",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "guide-cross-validate": {
+      "sha256": "95d1b01f01f8555eb1f98f689142d670d241443cf0dac57e3ac44987b7f69481",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "guide-plan-fallback-direct-create": {
+      "sha256": "612222100f580364463694e3a7e19767164aef199c8d871cd78ce9e613202455",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "guide-plan-noninteractive": {
+      "sha256": "442b22988cfc35bb448eba3587a021020b30236600b9af06ecc26868d0dd01f9",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "guide-ship-default-serial-execution": {
+      "sha256": "faf9ab7a3bdfb2fcd1611fa8c942777706085c187bf6eae03b36aeec273f1b2b",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "guide-ship-quick-finish": {
+      "sha256": "ba754acbdf650f7b5d9ebaf29a595a82c21c1c1d9c4d50412e63495efb647243",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "harden-archive-iteration-sync": {
+      "sha256": "febb56d63bbdfe57c4ba0bfcb1a4fdd8e4ed37f251337a9d18a4e0adcc020e06",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "harden-plan-intake-bootstrap-and-design-gate-tests": {
+      "sha256": "4c04498df474ca809a55e07d909e6973106d45e1392561f1d4d9b1943601ce67",
+      "gate_summary": "   - **主题**: value '不适用' does not match any roadmap theme"
+    },
+    "improve-change-splitting-strategy": {
+      "sha256": "6e89a9d02f815d034b6adc63f38f586a0327c886358bc3fed0a8a25624089b86",
+      "gate_summary": "   - missing section: ## Acceptance"
+    },
+    "improve-commit-scope-discipline": {
+      "sha256": "e867e148350f9cc1dca36b1605efb8e778422c2285c6c766564297eab432f32c",
+      "gate_summary": "   - missing section: ## Acceptance"
+    },
+    "improve-execution-mode-per-change": {
+      "sha256": "5a89dfc8468b8ee983a4f1c26aad3b366363fca652f7ac56f3921c4e8f77d71c",
+      "gate_summary": "   - missing section: ## Acceptance"
+    },
+    "improve-from-roadmap-naming-flexibility": {
+      "sha256": "0e68464a50a52937c9902d156b869913cfef6a2fa8c0a4b36ec086d8caa564fb",
+      "gate_summary": "   - **主题**: value '2026-08-27 Hybrid path reflection (流程改进)' does not match any roadmap theme"
+    },
+    "improve-openspec-test-change-support": {
+      "sha256": "ec85b5c4e7465fe9a73f18c0a2e45282865b43e94c1db607141f259150d1b16b",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "improve-roadmap-feature-discovery": {
+      "sha256": "1ef5a551429cacfd4352f0e52f6399c1f8fe3077946cccbf1532e237931dca5a",
+      "gate_summary": "   - **主题**: value '2026-08-27 Hybrid path reflection (流程改进)' does not match any roadmap theme"
+    },
+    "improve-ship-done-cleanup-orphan-sessions": {
+      "sha256": "4250193249e9f106ebde2de2294be0cba9c015a5cac27aa8273835cc9f0a89e9",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "improve-worktree-build-hint": {
+      "sha256": "c0ab638da7e50f1a5d5222d1906a3e3330ec4fc4ee0896908dd4d76294504693",
+      "gate_summary": "   - **主题**: value 'worktree 内的构建提示 —— 「build 目录缺失」时输出一行可机判的提示' does not match any roadmap theme"
+    },
+    "issue-driven-proposal-creation": {
+      "sha256": "7a54b6df31c90afdf51e3c7ab8e6e14701cf65edd0ad0ea6fc9d2c04f01aefb1",
+      "gate_summary": "   - **主题**: value '不适用（自由模式）' does not match any roadmap theme"
+    },
+    "make-adr-namespace-and-pointer-gate-configurable": {
+      "sha256": "3fb5597fd67bb768e3c69fe1883b6aaf02fccb8e30f7a20301055e6fd7ff65a3",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "migrate-improvements-to-rddf-namespace": {
+      "sha256": "ff245da5c06061ae08fed2e9c566f858d25946b87e08e0b9d0cfcc48c8164e37",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "move-populate-roadmap-into-guide-arch": {
+      "sha256": "3d24d5e9ed07a20127ecf7def1b6106afc45aef4e451629036b6504cbce7788b",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "move-proposal-creation-to-design": {
+      "sha256": "6b6d3f4e1a8c93ba75cb4c738ba55d6e514f158c695a98b459cd7c908e18ba2f",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "own-planner-handoff-archive-prune": {
+      "sha256": "89058d9255670396b952630edece4885243979fdea1b657691dbbc095e0d9c79",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "p3-archive-status-writeback-gap": {
+      "sha256": "b689db8a7eab04eb228e2a4c17f0a479aefe05470640e1b30a14b0e773b2934b",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "parallel-oracle-review": {
+      "sha256": "b4923cda2302d5bceddaf51aacfead4c09c79bddaec1648478b035be5493ff7b",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "parallel-wave-execution": {
+      "sha256": "c4f73cf39d98e9f80093fa93d97ddce608acb3db26301ebb2e0497d2e7f21058",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "phase-1-general-20260829063814": {
+      "sha256": "2188e8090327431aaa5009a2f14192222b720c7852b1cfdb70470daee19a3ccc",
+      "gate_summary": "   - **主题**: value '提案生成阶段 — 自动跨仓分析 (A1/A2/A3)' does not match any roadmap theme"
+    },
+    "phase-2-general-20260829063814": {
+      "sha256": "564ab871724ebd911a25e454508c0e0165c1bb2215d6ddf2e486a43de517de75",
+      "gate_summary": "   - **主题**: value '审批交互阶段 — 引导式 RFC 内容确认 (B1/B3/D2)' does not match any roadmap theme"
+    },
+    "phase-3-general-20260829063814": {
+      "sha256": "e086f9ff49edaeca465cb25ff87d9ef6c005ab0dd1a24145133f9f69b94ebcf4",
+      "gate_summary": "   - **主题**: value '审批后自动发 RFC (C1/C2)' does not match any roadmap theme"
+    },
+    "plan-batch-fill-tool": {
+      "sha256": "299783deea07cc58b717e0d9355a21cba059eb9792d12fe88996e7ec17c4b498",
+      "gate_summary": "   - **主题**: value '2026-08-27 文档与代码一致性审计后续修复' does not match any roadmap theme"
+    },
+    "plan-execute-commit-policy-consistency": {
+      "sha256": "f7ba3ad2a9b9485d0b3689ed4c7fd9b13aa624568c9a9199cd521724c940703e",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "plan-quality-and-validation": {
+      "sha256": "aaf8a208df54189f6d33576195216cd0b522212431c5885d301c7cf4e0ad19f6",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "post-archive-cleanup-hook": {
+      "sha256": "dc679e370259d95ff623aad5f13a720b7d5b56953e4150bf1ec76159c5b79c77",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "pre-checkout-warning": {
+      "sha256": "0e1474500320dd2146e2ad81b83857bb5ca72e6cea1ed1d950758c931dee9218",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "preserve-orchestrator-command-stdout": {
+      "sha256": "af1aa37ecded582053711af3cdd28d285377c91ab4db0bb6c8cb834c611b5056",
+      "gate_summary": "   - **主题**: value '不适用' does not match any roadmap theme"
+    },
+    "preship-dirty-check": {
+      "sha256": "6a9503fe9a55267c15b3784230fd9e35658eae55ec993bfa7c122ea719a9a29c",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "prompt-worktree-cleanup-before-stage": {
+      "sha256": "eb02f6a1a89ed6f2b49119ab4c32a3b18e537f756f402d3a8cb03919cf7b86c6",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "proposal-approval-pipeline": {
+      "sha256": "5107cb5470233613b04d08d7a51781939d4dab158b6e80b7876ed1cabbbc731e",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "propose-quality-autohook": {
+      "sha256": "b102b57d825f5ddb829638b050f397ab147e79c42adc20323ac2ad96ebb95d49",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "python-failures-baseline": {
+      "sha256": "92cc70d92e8845021309d0fca9e7f43e92c1198d58775d8bdeef7a7986c192e1",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "rdd-builder-auto-pick-mode": {
+      "sha256": "62a926fd192b766e21376636763d79e638e0d404b357afb429d30dc43033a426",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "rdd-builder-phase0-llm-integration": {
+      "sha256": "005eb9f50eb5c354f10d21e2e6b82ef130398b6f98579f7bd5207b590b4857c8",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "rdd-doctor-docs-consistency": {
+      "sha256": "edfadfcb1d729774b56a39bed5f0ee74a0378d83a6a5a91359c42e111cd1f24d",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "rddf-iteration-strict-schema": {
+      "sha256": "d15392e8d4905cd3b258c08fa230cb37b51cc45397c920090d9142cffac47b13",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "rddf-layout-manifest": {
+      "sha256": "4417a4cfed1a2a149f4259051b427b6435ac7a299ad1fa6ce0242e964d7ac404",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "rddf-sessions-gc": {
+      "sha256": "6cb3666316fc07f090d4bbe02951c3f300a1d89a3a0e4eb9bf9443d1c190b48b",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "reconcile-iteration-after-archive": {
+      "sha256": "883e5bc4931f14ba94775c28cf46bcde6db8a762ec604780a60a462bf175c1d8",
+      "gate_summary": "   - missing section: ## Acceptance"
+    },
+    "reduce-archive-commit-noise": {
+      "sha256": "f029e74d74a8b1e5bc38514c3413557ee15f0040e1ee5abbd76a568477b44ac8",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "refine-plan-openspec-integration": {
+      "sha256": "d00cd6c20214b995d5248b402fe4998ebe67b96d77aa5f8fa7fef6bba1fdb4ed",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "register-change-in-iteration": {
+      "sha256": "18338b59b2deb6f6d2d6316bc66e1d35fc64588c7fda9f8129c19f38dd222e60",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "relocate-loop-engine": {
+      "sha256": "acb8c80635f314ffd47bce805f6a8cd9fc0213d07d250de4feb0a03b669f46d0",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "remove-ci-redundant-bats": {
+      "sha256": "90a69196206653f069b833389e4c3ffa790e42f77f197319b59501fdeb82a0a8",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "retire-guide-orchestrator": {
+      "sha256": "fee07fef19355749f8da417c96e93df4d1c8eddd04bdd22ab1054e34ea3e0a52",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "rfc-rddf-project-yaml-config-i10": {
+      "sha256": "bc73d1555586f90018a5f7880a3dc0d12f009f1efc4fd8d37ba3c288e6731569",
+      "gate_summary": "   - **主题**: value '不适用（自由模式 — roadmap 新格式尚未启用主题约束）' does not match any roadmap theme"
+    },
+    "share-review-debt-exemption-policy": {
+      "sha256": "f0436d94caf26dc0b47d104ef3ecd5e2ce443116f8f624153d79cebd2229ddcc",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "ship-delete-branch-safety": {
+      "sha256": "6a533f51cea40e690ae4c274d9fbc371effcb2ca6682bb708749b6c307d83821",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "ship-incomplete-archive-change-fallback": {
+      "sha256": "bfbd7f94646b4f914802c8e04c339c976f3a245618c145b0d85863c35a1e10ab",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "skill-name-auto-resolve": {
+      "sha256": "a451e4da30b6a9ade5f80b1ca278b12afcbb80dabe6ec0ee5de285dc1c696b0b",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "split-iteration-module": {
+      "sha256": "3f656d1cb573ce02518e9bb3ada8c202e38d55fef657904a2e09fa75ef5779f9",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "split-missing-status-diagnostic": {
+      "sha256": "d409bc8e7453a18c6d35a40d0413cf54d6766355c7245e12e43aef4d381f6979",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "split-rddf-god-class": {
+      "sha256": "7ed49b565b0c7aadf2053ae4b215839bc4aaa25f778adaa9fd0a96a83c6906b0",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "subagent-orchestrator-execution-strategy": {
+      "sha256": "31dcbaf1e76ae9ec1d1a0c6fd9d340e68e60e54b47768b71dc15086ba4e7e7bd",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "submodule-aware-project-root": {
+      "sha256": "f0823bc97f62ac23ac9ab87523ff7338a857d6687c52732c56f898fef2088db5",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "sync-agents-md-five-stage": {
+      "sha256": "7a0c1ffe410c8c6bb0df9d94273b18fdf28d6310c532a6a974901328bc014f95",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "sync-approved-to-suggestions": {
+      "sha256": "2bc26eaee39c485299b92f8451b895895e0c43abd36fdccfc3a6ce16c2defd5a",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "sync-changelog-unreleased": {
+      "sha256": "44f9a5c396e4b7039219dfeb2fbd277b72df63bbffa876d5bf2933c75571e04b",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "sync-package-skills-to-disk": {
+      "sha256": "04d0d72e64fda9763fb2cb36a8037bcdbd31a93e41cdeab35d87d612c190ebce",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "sync-session-field-rename-propagation": {
+      "sha256": "7ef91669b365106ba368639a896981db892b83e50560c0eb920e24dba8c5bb48",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "task-parallel-throttle": {
+      "sha256": "bb984ad04c61d40a5a886006454b72460df8447282c1131ea4868eebce817dd4",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "test-isolation-from-repo-state": {
+      "sha256": "dd6cc5aca8c1afba34d7ccd418eae8cb021926a0266d575150a4a3ea34ad5acd",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "unify-session-kind-naming": {
+      "sha256": "35c446109563d1df64295a2ee7ea134842f397d54f2f94e8be88eac02ecc8175",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "unify-test-entry-points": {
+      "sha256": "cfc464bb7a24b23001eac655063e07b55ebf910112f0b1ed8c11f623de030aed",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "update-adr-index": {
+      "sha256": "410d94543e3954cd8bae3b96c57a0bfe244d1763368f6f2051a2c0b00e8c9813",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "update-agents-module-map": {
+      "sha256": "9cbf962302f1728164ab64b47e42c587484cd3c1e77c47be82815bf48d72d4db",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "update-guide-plan-format": {
+      "sha256": "cabb5d04995e9a86fd513eb84dfac99cfe1fc94b6d4091eeafed8ba9a9b15ac9",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "v2.1-fix-rdd-quick-archive-verifier-gaps": {
+      "sha256": "2be612fcb76799816cae73f83a77aa2103604bf81749a8b9ed05185b616b2d2c",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "v5-roadmap-auto-refresh-hook": {
+      "sha256": "fd48bd9fa3f0cfff9c5eacc142b29916718db567b3ff5d41aee04560a61fcb28",
+      "gate_summary": "   - **主题**: value 'Roadmap 自动刷新 hook（git post-commit 触发 sentinel 更新）' does not match any roadmap theme"
+    },
+    "validate-feature-name": {
+      "sha256": "301c9285371fad96b478275d0aeb98ab1dc1fec78d977592f7826db767d64d0b",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "verdict-cache-ac-text-fingerprint": {
+      "sha256": "cdfd860ad0f78c5c9b4479f2c8885a9d9d1207ecf4d64f3f3501d398e409adb5",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "verifier-archive-gate-clarification": {
+      "sha256": "c05171dd9be8cbab73f8064cc83c2cc4079d8d3b54d2098b77f181342ebffa16",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "verifier-re-verify-archived-flag": {
+      "sha256": "71916b169e65993a31ec3617c3c5a7251501ee5487db980a5c1d4f73c4913480",
+      "gate_summary": "   - missing section: ## What Changes"
+    },
+    "wave3-opencode-session-injection": {
+      "sha256": "82c7062c5a96ecb5987be34d550c2498d2e83c6f7899abba815a5ab4dad2e141",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "wave3-phase-heartbeat-progressing": {
+      "sha256": "7773ae16ede57b85b09adbe1a5a9f5d3c5134259edb48cd4054495beb5724080",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "wave3-rddf-session-show-events": {
+      "sha256": "5736b211b1568a3c7dcf4215783f2aebdbe98677966f0c663e0519d479400e20",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "wire-builder-acfail-routing-to-planner-feedback": {
+      "sha256": "39013cf66ef02a68d29c747c494539dccef5bb8e9d1985293a2e2a4e54656198",
+      "gate_summary": "   - **主题**: value '「builder 的 ac-fail 上报给 architect」是三处断链 + 两个未定的前置契约，接线前必须先裁决' does not match any roadmap theme"
+    },
+    "wire-design-content-review-gate": {
+      "sha256": "23fdc9f78d235dbe938c1ac6e74f15a896a9e06aa7002c7b428b5dd2da4e045c",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "wire-gate-mechanism-transitions": {
+      "sha256": "9de7d64408877e09572fa0c5009cfbc7930ce3639e5f92b94fcdc74880327388",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "wire-plan-done-quality-gates": {
+      "sha256": "2cffe5d0c6f175be78e115d9fa26a65700e4e31f146004668525a59809491592",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    },
+    "wire-review-debt-gate-phase25": {
+      "sha256": "562c47a0545d54d789d5d67502a49c4a0754b562944ca6c9cdaf018b667e7df1",
+      "gate_summary": "   - missing section: ## 关键场景"
+    },
+    "worktree-archive-workflow": {
+      "sha256": "86eb495c0a3141795757d866157e30df8f935af75d9284b7e2e7da5cc7cbc51a",
+      "gate_summary": "   - **主题**: value '<empty>' does not match any roadmap theme"
+    }
+  }
+}

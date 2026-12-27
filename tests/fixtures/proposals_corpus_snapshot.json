@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-27T18:58:16.396291+00:00",
+  "generated_at": "2026-12-27T19:15:37.198206+00:00",
   "corpus_count": 413,
   "shape_labels": {
     "table_row": 3444,
@@ -321,7 +321,7 @@
         "numbered": 8,
         "other": 116
       },
-      "sha256": "11b0ec42a0011cd5e79a99864d0a62041296cc9388899f965198beff149a4359"
+      "sha256": "fb0e4a824c8f8eeb21e1ce1479aad69fc7eacd88318904020874ea9804c3a94c"
     },
     "add-improvement-status-migration": {
       "labels": {

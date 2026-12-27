@@ -98,6 +98,8 @@ rdd-workflow-brainstorm 的设计获得批准后：
 
 校验失败则禁止注册到 `improvement-suggestions.md`,强制先完成 brainstorm。
 
+**存量基线（hard-gate legacy baseline）**: 历史存量默认不追溯（基线 `.rddf/config/improvement-hard-gate-baseline.json` + 门禁组合指纹，见 `python3 -m _lib.improvement_hard_gate_baseline`）；改动即须过门禁（基线内 sha 变化 ⇒ `modified_failure`）；新增失败只在显式 `--accept-new-entries <N>` 并留 PR diff 时才允许纳入基线；`--refresh` 为显式动作（默认模式只读）。活跃池（待审 / 已批准未实施）不得享豁免。
+
 1. 确定提案名称(kebab-case)— 如果用户未提前指定,从上一步的设计内容中提取
 2. 用批准的必需章节（含 `## 关键场景`）创建 `.rddf/improvements/<name>.md`(必须含 YAML frontmatter)
 3. 在 `improvement-suggestions.md` 表格末尾追加行
