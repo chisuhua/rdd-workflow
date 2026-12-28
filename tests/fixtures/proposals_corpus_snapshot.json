@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-27T21:53:45.003286+00:00",
-  "corpus_count": 413,
+  "generated_at": "2026-12-28T17:31:58.282344+00:00",
+  "corpus_count": 416,
   "shape_labels": {
-    "table_row": 3486,
-    "bullet": 14456,
-    "numbered": 1521,
-    "other": 20305
+    "table_row": 3560,
+    "bullet": 14662,
+    "numbered": 1557,
+    "other": 20555
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1078,6 +1078,15 @@
         "other": 31
       },
       "expected": "refused"
+    },
+    "close-hook-恒-no-op-issue_refs-无写入方-关联-issue-归档后永不被自动关闭-i16": {
+      "labels": {
+        "table_row": 16,
+        "bullet": 101,
+        "numbered": 30,
+        "other": 66
+      },
+      "sha256": "ad64224d5a2280e3217889d187826c7497e8e131c67f80976395710e3f76f015"
     },
     "collect-l2-violation-count-on-archive": {
       "labels": {
@@ -3004,6 +3013,24 @@
         "other": 45
       },
       "sha256": "e59b5e5134de985c9acc69400f5c3fa8b3dd60775717c790111672b7e6c110bc"
+    },
+    "lesson-mining-mine_lessons-的-self_correction-guard_selfhit-把-tool-输出当-assistant-自述-93-77-误报-i14": {
+      "labels": {
+        "table_row": 4,
+        "bullet": 15,
+        "numbered": 2,
+        "other": 34
+      },
+      "sha256": "c40cf87a9799c2232cf3a265b03de3ea10a8c883f4621d263b9916991db06975"
+    },
+    "lesson-mining-session_export-py-since-按会话-time_created-过滤-漏跨天会话消息-2026-12-26-实测-31-i15": {
+      "labels": {
+        "table_row": 54,
+        "bullet": 90,
+        "numbered": 4,
+        "other": 150
+      },
+      "sha256": "717e053abd8ac3a7cfab26ff64c04e460fb61052eb3acc6408009ef92608d91e"
     },
     "make-adr-namespace-and-pointer-gate-configurable": {
       "labels": {
