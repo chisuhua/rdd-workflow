@@ -259,7 +259,7 @@ def submit_issue_via_gh(issue_file: Path, category: str, gh_repo: str) -> Submit
         "gh", "issue", "create",
         "--repo", gh_repo,
         "--label", f"auto-reported,{category},needs-triage",
-        "--title", _extract_title(issue_file),
+        "--title", _extract_title(issue_file, category),
         "--body-file", str(issue_file),
     ]
     try:
@@ -280,10 +280,7 @@ def _read_dedup_hash_from_file(issue_file: Path) -> str:
         text = issue_file.read_text(encoding="utf-8")
     except OSError:
         return ""
-    for line in text.splitlines():
-        if line.startswith("dedup_hash:"):
-            return line.split(":", 1)[1].strip().strip('"')
-    return ""
+    return _parse_frontmatter(text).get("dedup_hash", "")
 
 
 def _find_existing_issue(dedup_hash: str, gh_repo: str) -> Optional[str]:
@@ -311,20 +308,117 @@ def _find_existing_issue(dedup_hash: str, gh_repo: str) -> Optional[str]:
     return items[0]["url"] if items else None
 
 
-def _extract_title(issue_file: Path) -> str:
-    """Extract the first non-frontmatter line as the issue title."""
-    text = issue_file.read_text(encoding="utf-8")
-    in_fm = False
-    for line in text.splitlines():
+# ── Title derivation (ADR-0027 §4 title template) ──────────────────────────
+
+# ADR-0027 §4: "[<category>] <description truncated 60 chars> (<dedup_hash>)"
+_TITLE_DESCRIPTION_LIMIT = 60
+_TITLE_FALLBACK_DESCRIPTION = "Issue from rdd-workflow reporter"
+# Sections holding machine metadata — never a source for the issue title.
+_METADATA_SECTIONS = frozenset({
+    "reporter",
+    "repro",
+    "reporter commit",
+    "stack trace",
+    "stack trace / details",
+})
+
+
+def _parse_frontmatter(text: str) -> dict[str, str]:
+    """Parse the leading YAML frontmatter into a flat ``str -> str`` map.
+
+    Only the flat scalar fields the reporter writes are of interest; values
+    are unquoted and coerced to ``str``.
+    """
+    fields: dict[str, str] = {}
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return fields
+    for line in lines[1:]:
         if line.strip() == "---":
-            in_fm = not in_fm
+            break
+        if ":" not in line or line[:1].isspace():
             continue
-        if in_fm:
+        key, _, value = line.partition(":")
+        fields[key.strip()] = value.strip().strip('"')
+    return fields
+
+
+def _body_lines(text: str) -> list[str]:
+    """Return the body lines that follow the leading frontmatter block."""
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return lines
+    for idx in range(1, len(lines)):
+        if lines[idx].strip() == "---":
+            return lines[idx + 1:]
+    return lines
+
+
+def _description_summary(body: list[str]) -> str:
+    """First content line of the ``## Description`` section.
+
+    The section heading itself must never become the title — reading the
+    heading yields the literal ``"Description"`` as the GitHub issue title.
+    """
+    section = ""
+    seen_heading = False
+    for line in body:
+        stripped = line.strip()
+        if stripped.startswith("#"):
+            if stripped.startswith("## "):
+                section = stripped[3:].strip().lower()
+                seen_heading = True
             continue
-        if line.strip():
-            stripped = line.strip().lstrip("# ").strip()
-            return stripped[:80]
-    return "Issue from rdd-workflow reporter"
+        if not stripped:
+            continue
+        if section in _METADATA_SECTIONS:
+            continue
+        if section == "description" or not seen_heading:
+            return stripped
+    return ""
+
+
+def _truncate_description(text: str, limit: int = _TITLE_DESCRIPTION_LIMIT) -> str:
+    """Truncate to ``limit`` chars, cutting at a word boundary when possible."""
+    if len(text) <= limit:
+        return text
+    cut = text[: limit - 3]
+    space = cut.rfind(" ")
+    if space > 0:
+        cut = cut[:space]
+    return cut.rstrip() + "..."
+
+
+def _compose_title(category: str, description: str, dedup_hash: str) -> str:
+    """Assemble the ADR-0027 §4 title template."""
+    prefix = f"[{category}] " if category else ""
+    suffix = f" ({dedup_hash})" if dedup_hash else ""
+    return f"{prefix}{_truncate_description(description)}{suffix}"
+
+
+def _extract_title(issue_file: Path, category: str = "") -> str:
+    """Derive the GitHub issue title per the ADR-0027 §4 template.
+
+    ``[<category>] <description truncated 60 chars> (<dedup_hash>)``
+
+    The description comes from the first content line of the ``## Description``
+    section — the section heading is never used as the title. ``category``
+    falls back to the file's own frontmatter when not supplied by the caller.
+    """
+    try:
+        text = issue_file.read_text(encoding="utf-8")
+    except OSError:
+        return _compose_title(category, _TITLE_FALLBACK_DESCRIPTION, "")
+
+    frontmatter = _parse_frontmatter(text)
+    resolved_category = category or frontmatter.get("category", "")
+    dedup_hash = frontmatter.get("dedup_hash", "")
+    summary = _description_summary(_body_lines(text))
+    return _compose_title(
+        resolved_category,
+        summary or _TITLE_FALLBACK_DESCRIPTION,
+        dedup_hash,
+    )
 
 
 # ── 4. is_ci_environment ────────────────────────────────────────────────

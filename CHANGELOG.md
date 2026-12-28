@@ -12,6 +12,28 @@ in 4 SKILL.md (rdd-arch/planner/builder/verifier/quick). Closes 5 P0 findings fr
 
 ## [Unreleased]
 
+### fix-issue-reporter-title（2026-12-28）
+
+修复自动上报 issue 的 GitHub 标题 —— 之前每条经 `rddf report-issue` / `rddf issue submit`
+提交的 issue，标题都是字面量 `Description`（上游 #2/#3/#4 即如此）。
+
+- **根因**：`_lib/issue_reporter.py::_extract_title()` 取 frontmatter 之后的第一行，那正是
+  `## Description` 小节标题本身；`lstrip("# ")` 剥掉 `##` 后返回 `"Description"`。
+- **修复**：按 ADR-0027 §4 的标题模板 `[<category>] <description truncated 60 chars> (<dedup_hash>)`
+  重写 —— 标题取 `## Description` 段的**首行正文**（跳过所有小节标题，跳过 Reporter / Repro 等
+  元数据段），描述截断至 60 字符，附 dedup_hash；`category` 缺省回落到文件自身 frontmatter。
+- **顺带**：`_read_dedup_hash_from_file()` 改为复用新的 frontmatter 解析（此前是全文件扫
+  `dedup_hash:` 行）。
+- **测试**：`tests/unit/test_issue_reporter.py` 补 8 例（标题模板 / 截断 / 多行描述 / 类别回落 /
+  无 Description 段 / 元数据段不泄漏 / `gh issue create --title` 实参）。
+
+### fix-event-log-perf-budget-noise（2026-12-28）
+
+`tests/unit/test_event_log.py::_assert_query_within_budget()` 改为 warmup 后取 3 次
+CPU 时间样本的最小值（best-of-N）—— 整库 pytest 在共享高负载机器上运行时，单次
+样本会被一次性噪声（冷缓存 / 缺页 / 其他 repo 编译）顶过 250ms 预算；预算数值与
+`test_perf_budget_still_catches_a_slow_query` 守卫均不变（真实退化在每个样本上都慢）。
+
 ### cleanup-rddf-session-residue（2026-12-16）
 
 收敛会话残留（四项）：

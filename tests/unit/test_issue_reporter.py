@@ -28,6 +28,7 @@ from issue_reporter import (  # type: ignore[import-not-found]
     can_close_in_repo,
     is_ci_environment,
     IssueResult,
+    _extract_title,
 )
 
 
@@ -121,6 +122,102 @@ def test_submit_issue_via_gh_failure(monkeypatch, tmp_path):
         result = submit_issue_via_gh(issue_file, "manual", "chisuhua/rdd-workflow")
     assert result.success is False
     assert "not authed" in result.error
+
+
+# ── Title derivation (ADR-0027 §4 title template) ──────────────────────────
+
+
+def test_extract_title_uses_description_text_not_section_heading(tmp_path):
+    """Regression: the ``## Description`` heading must never become the title.
+
+    The old implementation returned the literal ``"Description"`` for every
+    reporter-written issue (upstream issue #2/#3/#4 shipped with that title).
+    """
+    result = detect_issue("phase-crash", {"description": "RuntimeError: boom"})
+    file_path = write_issue_file(result, project_root=str(tmp_path))
+
+    title = _extract_title(file_path)
+    assert title == f"[phase-crash] RuntimeError: boom ({result.dedup_hash})"
+    assert "Description" not in title
+
+
+def test_extract_title_follows_adr_0027_template(tmp_path):
+    """Title = ``[<category>] <description truncated 60 chars> (<dedup_hash>)``."""
+    result = detect_issue("flow-bug", {"description": "state schema drift detected"})
+    file_path = write_issue_file(result, project_root=str(tmp_path))
+
+    title = _extract_title(file_path)
+    assert title.startswith("[flow-bug] state schema drift detected")
+    assert title.endswith(f"({result.dedup_hash})")
+
+
+def test_extract_title_truncates_long_description(tmp_path):
+    """A long description is truncated to 60 chars before the hash suffix."""
+    result = detect_issue("flow-bug", {"description": "word " * 40})
+    file_path = write_issue_file(result, project_root=str(tmp_path))
+
+    title = _extract_title(file_path)
+    assert title.endswith(f"({result.dedup_hash})")
+    assert len(title) <= len("[flow-bug] ") + 60 + len(" (12345678)")
+
+
+def test_extract_title_uses_first_description_line_only(tmp_path):
+    """Multi-line descriptions contribute only their first line to the title."""
+    result = detect_issue("manual", {"description": "first line\nsecond line"})
+    file_path = write_issue_file(result, project_root=str(tmp_path))
+
+    title = _extract_title(file_path)
+    assert "first line" in title
+    assert "second line" not in title
+
+
+def test_extract_title_uses_frontend_category_when_caller_omits_it(tmp_path):
+    """``category`` falls back to the file's own frontmatter."""
+    issue = tmp_path / "manual-aabbccdd.md"
+    issue.write_text(
+        '---\ncategory: "flow-bug"\ndedup_hash: "aabbccdd"\n---\n\n## Description\n\nboom\n',
+        encoding="utf-8",
+    )
+    assert _extract_title(issue) == "[flow-bug] boom (aabbccdd)"
+
+
+def test_extract_title_falls_back_when_no_description_section(tmp_path):
+    """Hand-written issue files without a Description section still get a title."""
+    issue = tmp_path / "manual-aabbccdd.md"
+    issue.write_text(
+        '---\ncategory: "manual"\ndedup_hash: "aabbccdd"\n---\nbody line\n',
+        encoding="utf-8",
+    )
+    assert _extract_title(issue) == "[manual] body line (aabbccdd)"
+
+
+def test_extract_title_never_uses_metadata_sections(tmp_path):
+    """Reporter / Repro metadata must not leak into the title."""
+    issue = tmp_path / "manual-aabbccdd.md"
+    issue.write_text(
+        '---\ncategory: "manual"\ndedup_hash: "aabbccdd"\n---\n\n'
+        "## Reporter\n\n- python_version: `3.12`\n\n"
+        "## Repro\n\nSkill: `manual`\n",
+        encoding="utf-8",
+    )
+    title = _extract_title(issue)
+    assert "python_version" not in title
+    assert "Reporter" not in title
+
+
+def test_submit_issue_via_gh_sends_derived_title(monkeypatch, tmp_path):
+    """The ``gh issue create --title`` arg carries the description, not the heading."""
+    result = detect_issue("flow-bug", {"description": "state schema drift detected"})
+    file_path = write_issue_file(result, project_root=str(tmp_path))
+
+    fake_proc = mock.Mock(returncode=0, stdout="https://github.com/x/y/issues/1", stderr="")
+    with mock.patch("subprocess.run", return_value=fake_proc) as m:
+        submit_issue_via_gh(file_path, "flow-bug", "x/y")
+
+    cmd = m.call_args_list[-1].args[0]
+    title = cmd[cmd.index("--title") + 1]
+    assert "state schema drift detected" in title
+    assert "Description" not in title
 
 
 # ── is_ci_environment (TDD 1.4, 1.5) ─────────────────────────────────────
