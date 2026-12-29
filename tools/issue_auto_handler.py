@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 from dataclasses import dataclass, field
@@ -40,7 +41,19 @@ from _lib.core import rddf_paths  # noqa: E402
 
 _STATE_SUBPATH = Path(".rddf") / "state" / ".issue-auto-handler.json"
 
-_DEFAULT_LABEL = "auto-reported"
+# 入队标签集合 = **代码侧单一真源**（AC-1：测试从本常量取值做断言，不硬编码字面量）。
+# - `needs-proposal` = 唯一对外入队票据（人工 / agent 接入）
+# - `auto-reported`  = 来源 / 历史标签 + legacy 兼容入队分支（ADR-0070 D1，永不移除）
+# - `triage-in-progress` 是**排除项**（D1：不得用作过滤排除条件）⇒ 刻意不在本集合内。
+_ENQUEUE_LABELS: tuple[str, ...] = ("needs-proposal", "auto-reported")
+
+# 取全上限（AC-2）：截断必须发生在 check_dedup **之后**才安全 ⇒ 取全在去重之前完成。
+# 取 1000 = GitHub REST 单页上限；当前 issue 量级 17（实测 2026-12-29）⇒ 约 58× 余量。
+_ENQUEUE_FETCH_LIMIT = 1000
+
+# 本轮可读诊断（AC-8：label 不存在 / gh 失败 ⇒ 空集 + 诊断，**不**炸整轮）。
+_DIAGNOSTICS: List[str] = []
+
 _DEFAULT_DAILY_MAX = 10
 _LABEL_TRIAGED = "triage-in-progress"
 _GH_TIMEOUT = 60
@@ -125,13 +138,29 @@ def _register_suggestion(project_root: Path, proposal_name: str, issue_num: int,
         fh.write(row)
 
 
-def _post_comment(issue_num: int, gh_repo: str, proposal_name: str) -> None:
+def _post_comment(
+    issue_num: int,
+    gh_repo: str,
+    proposal_name: str,
+    labels: Optional[List[Dict[str, Any]]] = None,
+) -> None:
+    """来源注记**中性**：不硬编码 `(auto-reported)`（AC-5 / ADR-0070 D6）。
+
+    实有 `auto-reported` 标签时额外注明来源标签（取自 `issue["labels"]`，非硬编码）
+    ⇒ 纯 `needs-proposal` 入队的人工 issue 不会在公开评论里被声明为「自动产生」。
+    """
+    source_labels = [
+        str(lbl.get("name", "")) for lbl in (labels or []) if lbl.get("name")
+    ]
+    provenance = f"_Source issue: {gh_repo}#{issue_num}"
+    if source_labels:
+        provenance += f" (source labels: {', '.join(source_labels)})"
     body = (
         "🤖 **Auto-handled by rdd-workflow issue-auto-handler**\n\n"
         f"- Proposal scaffold: `.rddf/improvements/{proposal_name}.md`\n"
         "- Status: `proposed` — requires human review before implementation\n"
         "- Next: run `rdd-planner` to review + approve, then `rdd-builder` to execute\n\n"
-        f"_Source issue: {gh_repo}#{issue_num} (auto-reported)_"
+        f"{provenance}"
     )
     _run_gh(["issue", "comment", str(issue_num), "--repo", gh_repo, "--body", body])
 
@@ -140,26 +169,59 @@ def _add_triage_label(issue_num: int, gh_repo: str) -> None:
     _run_gh(["issue", "edit", str(issue_num), "--repo", gh_repo, "--add-label", _LABEL_TRIAGED])
 
 
-def _fetch_open_reported(repo: str, label: str) -> List[Dict[str, Any]]:
-    """List open issues with the given label, oldest first."""
-    raw = _run_gh(
-        [
-            "issue",
-            "list",
-            "--repo",
-            repo,
-            "--label",
-            label,
-            "--state",
-            "open",
-            "--json",
-            "number,title,body,labels,url,createdAt",
-            "--limit",
-            "100",
-        ]
-    )
-    issues = json.loads(raw)
-    return sorted(issues, key=lambda i: i["number"])
+def _fetch_branch(repo: str, label: str) -> List[Dict[str, Any]]:
+    """查询单个入队标签分支；失败 ⇒ 空集 + 诊断（**不**炸整轮，AC-8）。
+
+    label 不存在（M-0 未做）或 gh 失败时，该分支降级为空集并记一条可读诊断，
+    **另一分支照常处理**（AC-8 ① / ②）。
+    """
+    try:
+        raw = _run_gh(
+            [
+                "issue",
+                "list",
+                "--repo",
+                repo,
+                "--label",
+                label,
+                "--state",
+                "open",
+                "--json",
+                "number,title,body,labels,url,createdAt",
+                "--limit",
+                str(_ENQUEUE_FETCH_LIMIT),
+            ]
+        )
+    except (RuntimeError, OSError, ValueError) as exc:
+        _DIAGNOSTICS.append(f"branch {label!r} unavailable: {exc}")
+        return []
+    try:
+        issues = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        _DIAGNOSTICS.append(f"branch {label!r} returned invalid JSON: {exc}")
+        return []
+    return list(issues)
+
+
+def _fetch_candidates(repo: str, labels: Optional[List[str]] = None) -> List[Dict[str, Any]]:
+    """候选集 = 各入队标签分支的**并集**，按 number 全局升序（AC-1 / AC-9）。
+
+    ⚠ 禁止把多标签用逗号串传给单个 `--label`（gh 的 --label 是 AND 语义 ⇒
+    会让存量与新 issue 全都不建稿且退出码 0）⇒ 必须两次独立查询后去重。
+
+    `labels` 缺省 = `_ENQUEUE_LABELS` 全集 ⇒ 本地手工跑与 CI 过滤集恒等（AC-9）。
+    """
+    use = list(labels) if labels else list(_ENQUEUE_LABELS)
+    merged: Dict[int, Dict[str, Any]] = {}
+    for label in use:
+        for issue in _fetch_branch(repo, label):
+            merged[int(issue["number"])] = issue
+    return [merged[n] for n in sorted(merged)]
+
+
+def handler_diagnostics() -> List[str]:
+    """本轮可读诊断（AC-8：label 不存在 ⇒ 空集 + 诊断，不炸整轮）。"""
+    return list(_DIAGNOSTICS)
 
 
 def _gate_allowlist(repo: str, allowlist: str) -> GateResult:
@@ -194,7 +256,7 @@ def _handle_issue(issue: Dict[str, Any], gh_repo: str, project_root: Path) -> Pa
     )
     proposal_name = proposal_file.stem
     _register_suggestion(project_root, proposal_name, issue_num, gh_repo)
-    _post_comment(issue_num, gh_repo, proposal_name)
+    _post_comment(issue_num, gh_repo, proposal_name, issue.get("labels") or [])
     _add_triage_label(issue_num, gh_repo)
     return proposal_file
 
@@ -203,7 +265,7 @@ def run(
     *,
     repo: str,
     project_root: Path,
-    label: str = _DEFAULT_LABEL,
+    labels: Optional[List[str]] = None,
     allowlist: str = "",
     daily_max: int = _DEFAULT_DAILY_MAX,
     dry_run: bool = False,
@@ -217,7 +279,8 @@ def run(
         result.failed.append({"issue": "*", "reason": f"G2-repo-allowlist: {gate2.reason}"})
         return result
 
-    issues = _fetch_open_reported(repo, label)
+    _DIAGNOSTICS.clear()
+    issues = _fetch_candidates(repo, labels)
     for issue in issues:
         num = int(issue["number"])
 
@@ -245,7 +308,9 @@ def run(
             result.processed.append(num)
             state["processed"].append(num)
             print(f"✅ #{num} → {proposal_file.relative_to(project_root)}")
-        except (RuntimeError, OSError, ValueError) as exc:
+        except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired) as exc:
+            # ⚠ `subprocess.TimeoutExpired` 继承 `SubprocessError`（**不是** `OSError`）
+            # ⇒ 必须显式列入，否则单点失败会炸穿整批（ADR-0070 D4 / AC-4 ③）。
             result.failed.append({"issue": num, "reason": str(exc)})
             print(f"❌ #{num} failed: {exc}", file=sys.stderr)
             continue
@@ -253,6 +318,63 @@ def run(
     result.daily_remaining = max(0, daily_max - len(state["processed"]))
     if not dry_run:
         _save_state(project_root, state)
+    return result
+
+
+@dataclass
+class ConsumeResult:
+    removed: List[int] = field(default_factory=list)
+    skipped: List[Dict[str, Any]] = field(default_factory=list)
+    failed: List[Dict[str, Any]] = field(default_factory=list)
+
+
+def _landed_issue_refs(project_root: Path) -> set[int]:
+    """仓库中**已落地**的 issue 号集合（按 frontmatter `issue_ref` 反查）。
+
+    这是消费步骤的**输入面**（AC-3 ④）：不依赖内存 / `.rddf/state/`（CI 跨 run 无状态）
+    ⇒ 摘票失败后下一轮仍能补摘（幂等自愈），且覆盖被 `check_dedup` 跳过的 issue。
+    """
+    refs: set[int] = set()
+    improvements_dir = project_root / ".rddf" / "improvements"
+    if not improvements_dir.is_dir():
+        return refs
+    for path in improvements_dir.glob("*.md"):
+        try:
+            for line in path.read_text(encoding="utf-8", errors="ignore").splitlines()[:12]:
+                m = re.match(r"^issue_ref:\s*(\d+)\s*$", line)
+                if m:
+                    refs.add(int(m.group(1)))
+                    break
+        except OSError:
+            continue
+    return refs
+
+
+def consume_tickets(*, repo: str, project_root: Path) -> ConsumeResult:
+    """消费入队票据（摘 `needs-proposal`）—— **仅**在 push 成功后由 workflow 调用。
+
+    - 摘票对象 = 「仍带 needs-proposal 的 open issue」∩「仓库中已有 issue_ref 稿」
+      （覆盖上轮摘票失败 / dedup 跳过的 issue ⇒ 不挂队列反复被扫）；
+    - **永不**移除 `auto-reported`（来源标签，ADR-0070 D1）；
+    - 自身失败（`gh issue edit` 非 0）⇒ 记失败、**不崩 job**、不写 state["processed"]。
+    """
+    result = ConsumeResult()
+    landed = _landed_issue_refs(project_root)
+    issues = _fetch_candidates(repo, ["needs-proposal"])
+    for issue in issues:
+        num = int(issue["number"])
+        if num not in landed:
+            result.skipped.append({"issue": num, "reason": "no landed scaffold"})
+            continue
+        try:
+            _run_gh([
+                "issue", "edit", str(num),
+                "--repo", repo,
+                "--remove-label", "needs-proposal",
+            ])
+            result.removed.append(num)
+        except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired) as exc:
+            result.failed.append({"issue": num, "reason": str(exc)})
     return result
 
 
@@ -276,7 +398,16 @@ def main(argv: Optional[List[str]] = None) -> int:
         default=str(_REPO_ROOT),
         help="rdd-workflow checkout root (default: repo root)",
     )
-    parser.add_argument("--label", default=_DEFAULT_LABEL, help="label filter (default: auto-reported)")
+    parser.add_argument(
+        "--label",
+        action="append",
+        dest="labels",
+        default=None,
+        help=(
+            "入队标签过滤（可重复；缺省 = 全部入队标签 "
+            f"{','.join(_ENQUEUE_LABELS)}）"
+        ),
+    )
     parser.add_argument(
         "--allowlist",
         default=os.environ.get("ISSUE_HANDLER_ALLOWLIST", ""),
@@ -290,12 +421,37 @@ def main(argv: Optional[List[str]] = None) -> int:
     )
     parser.add_argument("--dry-run", action="store_true", help="discover + gate only, no writes")
     parser.add_argument("--json", dest="json_out", action="store_true", help="emit JSON summary")
+    parser.add_argument(
+        "--consume-tickets",
+        action="store_true",
+        help="消费入队票据（摘 needs-proposal）—— 由 workflow 在 push 之后调用",
+    )
     args = parser.parse_args(argv)
+
+    if args.consume_tickets:
+        consume_result = consume_tickets(
+            repo=args.repo,
+            project_root=Path(args.project_root),
+        )
+        if args.json_out:
+            print(json.dumps({
+                "removed": consume_result.removed,
+                "skipped": consume_result.skipped,
+                "failed": consume_result.failed,
+            }, ensure_ascii=False, indent=2))
+        else:
+            print(
+                f"removed={len(consume_result.removed)} "
+                f"skipped={len(consume_result.skipped)} "
+                f"failed={len(consume_result.failed)}"
+            )
+        # 消费失败**不**让 job 崩（票保留 ⇒ 下一轮补摘）
+        return 0
 
     result = run(
         repo=args.repo,
         project_root=Path(args.project_root),
-        label=args.label,
+        labels=args.labels,
         allowlist=args.allowlist,
         daily_max=args.daily_max,
         dry_run=args.dry_run,

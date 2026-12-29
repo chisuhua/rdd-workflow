@@ -13,7 +13,10 @@ permissions:
 
 concurrency:
   group: issue-auto-handler-${{ github.ref }}
-  cancel-in-progress: true
+  # 不抢占在途 run（ADR-0070 D4）：`labeled` 事件会触发新 run，
+  # `cancel-in-progress: true` 会取消在途写实例 ⇒ 其稿可能未 push 即丢失。
+  # push 前的防重改由「串行 + 下一轮 fresh checkout 上的 check_dedup」承担。
+  cancel-in-progress: false
 
 jobs:
   auto-handle:
@@ -38,6 +41,10 @@ jobs:
             --json
 
       - name: Commit auto-generated proposals
+        # 单点失败（_post_comment 抛 RuntimeError / subprocess.TimeoutExpired）
+        # **不得**阻断本批已生成 scaffold 的 commit/push ⇒ 条件 ∈ 可求值白名单，
+        # **不是** `success()`（那正是丢整批的根因）。
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -49,3 +56,15 @@ jobs:
           else
             echo "no proposal changes to commit"
           fi
+
+      - name: Consume needs-proposal tickets (post-push)
+        # 消费（摘 needs-proposal）**必须在 push 之后**（ADR-0070 D4）：
+        # push 前摘票 ⇒ 已摘票但稿未 push ⇒ 稿永久丢失。
+        # 输入面 = 仓库中**已落地**的 issue_ref frontmatter 反查（幂等自愈，
+        # 不依赖跨 run 丢失的 .rddf/state/）⇒ 上轮摘票失败的 issue 本轮也能补摘。
+        # ⚠ 本步骤**不得**移除 auto-reported（来源标签，永不移除）。
+        if: always()
+        run: |
+          python3 tools/issue_auto_handler.py \
+            --repo "${{ github.repository }}" \
+            --consume-tickets
