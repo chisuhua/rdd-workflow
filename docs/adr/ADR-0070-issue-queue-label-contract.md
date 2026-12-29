@@ -1,10 +1,10 @@
 # ADR-0070: issue 入队标签契约 —— 入队票据与来源标签分离
 
-> **状态**: Draft（待评审）
+> **状态**: Proposed（2026-12-29；oracle/critic 审查链与处置见审稿报告；用户已批准实施载体立项）
 > **日期**: 2026-12-29
 > **决策者**: architect
-> **关联 change**: `backlog: close-issue-label-consumption-contract`（待立项；立项后回填 change 路径）
-> **AC 映射**: 暂缺 —— change 未立项，AC 编号由立项后回填（本篇 V-* 是决策前瞻判据）
+> **关联 change**: `openspec/changes/close-issue-label-consumption-contract/`（已批准的实施载体：`.rddf/improvements/close-issue-label-consumption-contract.md`；metis 1 轮 13 条建议全落地）
+> **AC 映射**: 本篇 V-* → 实施载体 AC-* —— V-1 → AC-1、V-2 → AC-2、V-3 → AC-3、V-4 → AC-4、V-5 → AC-5、V-6 → AC-6（**本仓可判部分**；`roadmap-meta.yaml` 顶层两键属 i16 写侧、bot 评论回链需真实 `gh`）、V-7 → AC-6（frontmatter 部分）、V-8 → AC-10 / AC-11 / AC-12（M-0/M-1 → AC-10；M-2 → AC-11；M-3 → AC-12）、V-9 → AC-13。⚠ 实施载体在 metis 轮中把 AC 重排为 AC-1..AC-14（新增 AC-8 零命中/异常态、AC-9 `--label` 去留、AC-12 存量判据；原 AC-8/9/10 → 现 AC-10/11/12、原 AC-11 → 现 AC-13、原 AC-12 → 现 AC-14）⇒ 以实施载体的 AC 编号为准。**实施载体另增 AC-3 ④（消费输入面存在）、AC-9（`--label` 去留）两条本篇未单列的判据**。
 > **审稿报告**: `.rddf/reviews/adr-0070-issue-queue-label-contract.md`（审查链与逐条处置见该报告）
 > **关联**: ADR-0027 §3 L2（三重 label 规则）、§5（triage 查询）、§6（close 契约）；本篇**不改** ADR-0027 正文，只在其边界外补充「人工/agent 接入」侧的标签契约
 
