@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-29T03:23:37.557144+00:00",
-  "corpus_count": 417,
+  "generated_at": "2026-12-29T06:18:39.845625+00:00",
+  "corpus_count": 418,
   "shape_labels": {
-    "table_row": 3571,
-    "bullet": 14691,
-    "numbered": 1559,
-    "other": 20594
+    "table_row": 3585,
+    "bullet": 14800,
+    "numbered": 1597,
+    "other": 20651
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1087,6 +1087,15 @@
         "other": 75
       },
       "sha256": "162b96d219f00de3fab469ae2424ddf48a2afea116e0ff148a788c44c263b6ee"
+    },
+    "close-issue-label-consumption-contract": {
+      "labels": {
+        "table_row": 14,
+        "bullet": 109,
+        "numbered": 38,
+        "other": 57
+      },
+      "sha256": "e4760dd50adaa74649e290bc04da11348fd3464bbab57bc84abfaf5beb683ca6"
     },
     "collect-l2-violation-count-on-archive": {
       "labels": {
