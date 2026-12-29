@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29T06:18:39.845625+00:00",
+  "generated_at": "2026-12-29T07:50:47.053056+00:00",
   "corpus_count": 418,
   "shape_labels": {
     "table_row": 3585,
@@ -1095,7 +1095,7 @@
         "numbered": 38,
         "other": 57
       },
-      "sha256": "e4760dd50adaa74649e290bc04da11348fd3464bbab57bc84abfaf5beb683ca6"
+      "sha256": "7a6cc2797954268fcaa6965c11dbf40084acab239ec7e1246872662d404bee9d"
     },
     "collect-l2-violation-count-on-archive": {
       "labels": {

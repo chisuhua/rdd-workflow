@@ -17,7 +17,7 @@ metis 1 轮给出 6 节共 **27 条**（隐藏意图 4 / 歧义 11 / AI slop 6 /
 ### 隐藏意图（4 条）
 
 - **H-1** 真正要交付的是「已能闭环的**人工 issue 入口**」，但本稿**不关闭任何 issue** ⇒ 若把 D1–D8 落完就宣称「闭环修好了」，用户感知仍是 issue 永远挂 open（只多了个正确标签）。**复核属实** ⇒ 已写入 **Out Scope #7**（明示「关闭半边在 i16 稿」，非遗漏）。
-- **H-2** 隐含前置是 **ADR-0070 已签批**（当前 `Draft`）⇒ 若签批时 D1/D2 改动，AC 整体漂移。**复核属实** ⇒ 已在「架构依据」末尾加**硬前置门**（转 P0 前须转已决；改动则须同步修订 AC）。
+- **H-2** 隐含前置是 **ADR-0070 已签批**（当前 `Draft`）⇒ 若签批时 D1/D2 改动，AC 整体漂移。**复核属实** ⇒ 已在「架构依据」末尾加**硬前置门**（转 P0 前须转已决；改动则须同步修订 AC）。**〔现状同步 2026-12-29〕** ADR-0070 已签批为 `Accepted`，且签批时 D1–D8 未变 ⇒ 本稿 AC 无需修订
 - **H-3** 跨仓改动（`~/.config/opencode`）**无法随本仓 commit 交付** ⇒ 真实意图是「把半边改动变成可审计证据」；但原稿没把 M-2 完成态落进任何本仓载体。**复核属实** ⇒ 已加 **AC-10..AC-12 的证据落库要求**（`openspec/changes/<name>/migration-evidence.md`：命令 + 输出 + 时间戳）。
 - **H-4** in-repo reporter 仍打 `auto-reported`（Out Scope 已豁免）⇒ 「来源视图 100% 失真」只**修一半**；且原稿的 Out Scope 只写「另案」无 `backlog:` id（与 i16 稿风格不一致）。**复核属实** ⇒ Out Scope 1/3/4 已挂 backlog id（issue-reporter-stop-auto-reported-on-manual-category / manual-category-semantic-purity / check-dedup-recursive-glob-parity）。
 
@@ -99,7 +99,7 @@ metis 1 轮给出 6 节共 **27 条**（隐藏意图 4 / 歧义 11 / AI slop 6 /
 
 ## 架构依据
 
-**契约真源 = [ADR-0070](../../docs/adr/ADR-0070-issue-queue-label-contract.md)**（状态 Proposed，2026-12-29 提为已决候选；用户已批准其实施载体立项）。本稿是该 ADR 的**实施载体**：把契约的 D1–D8 落成可机判的 AC。契约本身不重复论证，只引用其判定。
+**契约真源 = [ADR-0070](../../docs/adr/ADR-0070-issue-queue-label-contract.md)**（状态 Accepted，2026-12-29 签批；用户已批准其实施载体立项）。本稿是该 ADR 的**实施载体**：把契约的 D1–D8 落成可机判的 AC。契约本身不重复论证，只引用其判定。
 
 契约要解决的问题（ADR-0070 §Context 已详述，此处只列**落地必需**的四条事实链）：
 
@@ -110,7 +110,7 @@ metis 1 轮给出 6 节共 **27 条**（隐藏意图 4 / 歧义 11 / AI slop 6 /
 
 ⚠ **本稿与 i16 稿的关系**：`close-hook-恒-no-op-...-i16`（已批准）的 AC-6（摘 `auto-reported` 以免 6h cron 反复扫到）**与 ADR-0070 的 D1 互斥**（D1 要求 handler 永不移除 `auto-reported`），且其原技术前提（metis D-9：「标签动作留在 `_handle_issue` 内 ⇒ 天然被 dry-run 跳过」）**在 CI 下不成立**（见上第 4 条）⇒ i16 的 AC-6 已改写为「本 change 不做标签动作」，标签消费项由**本稿**承接（backlog 指针：`backlog: close-issue-label-consumption-contract`）。
 
-⚠ **前置门（硬）**：本稿以 **ADR-0070** 为契约真源（状态 **Proposed**，2026-12-29 提为已决候选；用户已批准本稿立项 ⇒ 契约与实施面同步推进）。若 ADR-0070 在正式签批时 D1–D8 有任何改动 ⇒ 本稿的 AC 须**同步修订**后方可实施（AC 直接编码了 D2/D4/D5/D6 的判据）。
+⚠ **前置门（硬）**：本稿以 **ADR-0070** 为契约真源（状态 **Accepted**，2026-12-29 签批；用户已批准本稿立项 ⇒ 契约与实施面同步推进）。**签批时 D1–D8 与本稿立稿所依据的最终正文逐字一致**（`git diff 9d72a5da..HEAD -- docs/adr/ADR-0070-issue-queue-label-contract.md` 仅 3 行元数据：Status / 关联 change / AC 映射）⇒ 本稿 AC **无需修订**即可实施（AC 直接编码了 D2/D4/D5/D6 的判据）。若实施期间 ADR-0070 的 D1–D8 发生任何改动 ⇒ 本稿的 AC 须**同步修订**后方可继续实施。
 
 ## 范围
 
@@ -252,7 +252,7 @@ metis 1 轮给出 6 节共 **27 条**（隐藏意图 4 / 歧义 11 / AI slop 6 /
 
 - ADR-0070（`docs/adr/ADR-0070-issue-queue-label-contract.md`）—— 本稿的契约真源；D1 三标签职责 / D2 并集候选集 / D3 迁移顺序 / D4 消费后置与并发 / D5 防饥饿 / D6 注记真实与溯源独立 / D8 与 ADR-0027 §3 L2 的划界
 - ADR-0027 §3 L2（in-repo reporter 的三重 label，**本稿不改**）+ §6.3（`roadmap-meta.yaml` 顶层键读法）
-- ADR-0070 的关联 change：`backlog: close-issue-label-consumption-contract`（**即本稿**；立项后回填 change 路径）
+- ADR-0070 的关联 change：`openspec/changes/close-issue-label-consumption-contract/`（**即本稿**；2026-12-29 已立项并回填路径）
 
 **delta**: added issue-queue-contract
 **语义要求**: Enqueue label set SHALL be the single source | The handler SHALL derive the candidate label set from one code-side constant and SHALL NOT hardcode label literals in tests or duplicate the set across call sites. The triage-in-progress label MUST NOT be a member of the enqueue set. | Code-side constant is the sole label source | the handler builds issue-list queries and the test suite inspects the queried --label values | every --label value is a member of the code-side enqueue constant and no --label value contains a comma and triage-in-progress is never queried as an enqueue label

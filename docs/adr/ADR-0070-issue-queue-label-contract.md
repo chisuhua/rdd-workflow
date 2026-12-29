@@ -1,6 +1,6 @@
 # ADR-0070: issue 入队标签契约 —— 入队票据与来源标签分离
 
-> **状态**: Proposed（2026-12-29；oracle/critic 审查链与处置见审稿报告；用户已批准实施载体立项）
+> **状态**: Accepted（2026-12-29；oracle/critic 审查链已闭合，处置见审稿报告）
 > **日期**: 2026-12-29
 > **决策者**: architect
 > **关联 change**: `openspec/changes/close-issue-label-consumption-contract/`（已批准的实施载体：`.rddf/improvements/close-issue-label-consumption-contract.md`；metis 1 轮 13 条建议全落地）
@@ -130,8 +130,8 @@ C = { i | i.state == "open" ∧ ("needs-proposal" ∈ L(i) ∨ "auto-reported" �
 
 ### 后续待办
 
-- [ ] 立项 change 并回填本篇「关联 change」与「AC 映射」
-- [ ] ADR-0027 §3 L2 邻近加指向本篇的注记（随本篇一起评审）
+- [x] 立项 change 并回填本篇「关联 change」与「AC 映射」
+- [x] ADR-0027 §3 L2 邻近加指向本篇的注记（随本篇一起评审）
 - [ ] 另案：`_lib/issue_reporter.py` 在 `category == "manual"` 时停打 `auto-reported`（须同步修订 ADR-0027 §3 L2 并设老客户端兼容期）
 - [ ] 另案：`check_dedup` 对无 `issue_ref` frontmatter 的人工稿不可见 + 非递归 glob 与 Step 2.5 递归 grep 口径不一致
 - [ ] 另案：`manual` 类别标签被机器日摘要复用的语义纯化

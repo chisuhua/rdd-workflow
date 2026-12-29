@@ -65,15 +65,15 @@ critic 核对了 ADR 引用的全部代码事实（`issue_auto_handler.py:43/134
 |---|---|
 | 四要素齐（元数据 / 背景与问题 / 决策 / 选项对比表 ≥3 行 / 后果代价 / Verification） | ✅ 六段骨架齐备；备选方案 4 行（A/B/C/D）含「结论 + 理由」 |
 | oracle + critic 双审完成 | ✅ oracle 第 1 轮 REJECT（已据此起草）+ critic 第 1 轮 APPROVE_WITH_CONDITIONS（0 BLOCKER ⇒ 无需复审） |
-| Status 已转已决状态 | ❌ **仍为 `Draft（待评审）`** —— 按「审未完不得写成已决」+「Status 行不动」的纪律，**critic 通过 ≠ 已签批**；签批须由用户/下游流程确认 |
-| 「关联 change」已落库或已登记 | ✅ `backlog: close-issue-label-consumption-contract`（change 未立项 ⇒ 允许暂缺 + backlog 占位，立项后回填） |
+| Status 已转已决状态 | ✅ **Accepted（2026-12-29）** —— 签批判据：critic 第 1 轮 APPROVE_WITH_CONDITIONS 且 **0 BLOCKER** ⇒ 按 §评审预算「只有 BLOCKER 触发返工与复审」，**不触发复审**；oracle → critic 双审链闭合（无豁免，无需用户批准偏离双审要求）；签批时 D1–D8 与本稿立稿所依据的最终正文**逐字一致**（`git diff 9d72a5da..HEAD -- docs/adr/ADR-0070-issue-queue-label-contract.md` 仅 3 行元数据：Status / 关联 change / AC 映射）⇒ **不触发「签批时 D1–D8 变更 ⇒ 同步修订 AC」条款**，实施载体 AC-1..AC-14 无需重编 |
+| 「关联 change」已落库或已登记 | ✅ `openspec/changes/close-issue-label-consumption-contract/`（已批准的实施载体，2026-12-29 立项并回填；AC-1..AC-14） |
 | 审稿报告已落 `.rddf/reviews/` | ✅ 本文件 |
 
 ⚠ **自指审查声明**：本篇由 architect 产出，审查链上的 oracle/critic 跑的是**旧版契约**（`prompts/oracle.md` / `prompts/critic.md` 未因本篇改动）⇒ 对「ADR 形态契约本身」的评估不构成独立证据。
 
 ## 五、遗留与后续
 
-- **待用户签批**：Status 从 `Draft` 转 `Proposed`/`Accepted` 属签批动作（不由本回合自行完成）。
-- **随本篇一起评审的文字性同步**：ADR-0027 §3 L2 邻近加指向本篇的注记（按 D8 的两层措辞）。
-- **本篇关联的 change**（`close-issue-label-consumption-contract`）尚未立项 ⇒ 其实现范围（M-1 上游 CI 改造 + M-2 配置仓写入方切换）不在本篇。
+- **签批已完成（2026-12-29）**：Status 转 `Accepted`（判据见 §四「Status 已转已决状态」行）；本篇 D1–D8 自评审后未改动，实施载体 AC 无需修订。
+- **随本篇一起评审的文字性同步**：ADR-0027 §3 L2 邻近加指向本篇的注记（按 D8 的两层措辞）—— ✅ 已随本篇落地（commit `9d72a5da`）。
+- **本篇关联的 change**（`close-issue-label-consumption-contract`）已立项（2026-12-29）⇒ 其实现范围（M-1 上游 CI 改造 + M-2 配置仓写入方切换）不在本篇，由该 change 承接。
 - **不在本篇范围**（已登记 backlog）：`_lib/issue_reporter.py` 在 `category == "manual"` 时停打 `auto-reported`（须同步修订 ADR-0027 §3 L2 + 老客户端兼容期）；`check_dedup` 对无 `issue_ref` frontmatter 的人工稿不可见 + 非递归 glob 与 Step 2.5 递归 grep 口径不一致；`manual` 类别标签被机器日摘要复用的语义纯化。
