@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-29T07:50:47.053056+00:00",
-  "corpus_count": 418,
+  "generated_at": "2026-12-29T23:46:06.733582+00:00",
+  "corpus_count": 419,
   "shape_labels": {
-    "table_row": 3585,
-    "bullet": 14800,
+    "table_row": 3593,
+    "bullet": 14817,
     "numbered": 1597,
-    "other": 20651
+    "other": 20687
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1093,7 +1093,7 @@
         "table_row": 14,
         "bullet": 109,
         "numbered": 38,
-        "other": 57
+        "other": 63
       },
       "sha256": "7a6cc2797954268fcaa6965c11dbf40084acab239ec7e1246872662d404bee9d"
     },
@@ -3031,6 +3031,15 @@
         "other": 30
       },
       "sha256": "4e6e097ef0e5cf9e2ee822befc73da5f3770f89a9f4a97d8dea2ff3d74605459"
+    },
+    "lesson-mining-2026-12-30-每日会话教训候选-181-类-i18": {
+      "labels": {
+        "table_row": 8,
+        "bullet": 17,
+        "numbered": 0,
+        "other": 30
+      },
+      "sha256": "30d641f1809ceb58e99883ddc78259480bd3c10ad44d7bfa30f642ae1b7d1a89"
     },
     "lesson-mining-mine_lessons-的-self_correction-guard_selfhit-把-tool-输出当-assistant-自述-93-77-误报-i14": {
       "labels": {

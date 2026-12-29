@@ -1,4 +1,10 @@
 ---
+优先级: P1
+来源: backlog (ADR-0070 关联 change)
+阶段: 反馈闭环
+分类: feature
+类型: feature
+状态: "✅ **已完成并归档**（2026-12-30 归档） · 原记录：已批准（2026-12-29 · 用户指令「批 close-issue-label-consumption-contract 立项」· planner 起草 + metis 1 轮）"
 ---
 # close-issue-label-consumption-contract
 

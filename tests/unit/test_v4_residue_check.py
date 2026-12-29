@@ -651,7 +651,10 @@ def test_r4_repo_residue_constant():
     # `worktree-context-parity` ⇒ 181 → 182（hits/blocks/hitfiles **不变**，新 spec 不含 stage token）。
     # 2026-12-28：`make-adr-namespace-and-pointer-gate-configurable` 归档新建 capability
     # `adr-pointer-resolution` ⇒ 182 → 183（hits/blocks/hitfiles **不变**，新 spec 不含 stage token）。
-    assert result.files_scanned == 183, result.files_scanned
+    # 2026-12-30：`close-issue-label-consumption-contract` 归档新建 capability
+    # `issue-queue-contract` ⇒ 183 → 184（hits/blocks/hitfiles **不变**，新 spec 不含 stage token；
+    # 其 6 条 Requirement 均为语义名，非 `acceptance-N` 退化形态）。
+    assert result.files_scanned == 184, result.files_scanned
 
     unexempted = [h for h in result.hits if not h.category]
     assert len(unexempted) == 0, len(unexempted)
