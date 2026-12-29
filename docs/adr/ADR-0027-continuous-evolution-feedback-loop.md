@@ -158,6 +158,8 @@ fine-grained 映射：`F1`（traceback in `_lib/`）→ `phase-crash`；`F4-gate
 | **L2: gh CLI 提交** | `gh` 在 PATH + `gh auth status` OK + `RDDF_REPORT_AUTO_SUBMIT=yes` + `submit_categories[<cat>]: true` + **非 CI 环境** (`CI != true`) | `gh issue create --repo chisuhua/rdd-workflow --label auto-reported,<category>,needs-triage --title "<title>" --body-file <path>`（三重 label: 自动来源 + 类别 + 待 triage，与 §5 查询的 AND 语义对齐） |
 | **L3: 仅本地 + 提示** | 默认（`gh` 缺失或未认证） | 输出"已写本地文件，运行 `rddf issue submit <file>` 或手动粘贴到 https://github.com/chisuhua/rdd-workflow/issues/new" |
 
+> **接入票据补充（ADR-0070）**：本节 L2 管辖的是 **in-repo reporter**（`_lib/issue_reporter.py`），它**仍打** `auto-reported`（+ 类别 + `needs-triage`）—— 本节不改。**仓外写入方**（配置仓 `~/.config/opencode` 的 `scripts/lesson-mining-submit-issue.py` / `commands/issue-to-improvement.md`，以及**人工撰写** issue 想被自动建稿时）走 **ADR-0070** 的接入契约：打 **`needs-proposal`**（不含 `auto-reported`）；`auto-reported` 在该契约下是**来源/历史标签 + legacy 兼容入队分支**（CI 仍认它 ⇒ 老客户端零破坏）。完整定义见 `docs/adr/ADR-0070-issue-queue-label-contract.md`。
+
 **默认配置**（在 `.rddf.json` 的 `reporting` namespace 下可覆盖，或通过 `RDDF_REPORT_*` env var 覆盖；不存在时使用以下默认值 — 与 §8 复用 `_lib/config.py` 的决策一致）：
 
 ```yaml

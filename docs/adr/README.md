@@ -96,6 +96,7 @@
 | [ADR-0067](ADR-0067-quick-mode-a-closeout.md) | ADR-0067: rdd-quick mode (a) 的归档收口语义 —— 归档侧入口、账实一致与半完成态 | Accepted（2026-12-09） | 2026-12-09 |
 | [ADR-0068](ADR-0068-gate-aggregator-single-source.md) | ADR-0068: 门控聚合层单一真源收敛 + 架构判据的验收边界 | 已采纳 | 2026-12-20 |
 | [ADR-0069](ADR-0069-spec-delta-carrier-parse-contract.md) | ADR-0069: spec-delta 语义要求载体解析契约 —— 多行收集、逐条 fail-loud 与体检面补齐 | 已采纳（2026-12-25；oracle 3 轮收敛至 APPROVE，metis 1 轮已采纳） | 2026-12-25 |
+| [ADR-0070](ADR-0070-issue-queue-label-contract.md) | ADR-0070: issue 入队标签契约 —— 入队票据与来源标签分离 | Draft（待评审） | 2026-12-29 |
 <!-- ADR_INDEX_END -->
 
 ## 架构演进

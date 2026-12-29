@@ -216,10 +216,9 @@ ADR-0027 §6「Close — archive 时自动关闭 issue」定义的契约是：`o
 | **队列过滤**（机器语义） | `tools/issue_auto_handler.py:43 _DEFAULT_LABEL` + `:143 _fetch_open_reported`（`--label auto-reported`）；上游 CI（`.github/workflows/issue-auto-handler.yml`，`on: issues: [opened, reopened, labeled]` + 6h cron）据此建占位稿 | 已消化的 issue 仍被 6h cron 反复扫到 |
 | **来源注记**（人类语义） | `tools/issue_auto_handler.py:134` 的 issue 评论正文 `_Source issue: … (auto-reported)_`；ADR-0027 §3 L2 的 `gh issue create --label auto-reported,<category>,needs-triage` | 溯源信息丢失（读者无法从 issue 标签看出它是自动建稿的） |
 
-**oracle 审查裁定（2026-12-29，治理/契约决策口径）**：**否决**「`auto-reported` 继续作为人工 issue 的长期接入契约」，推荐**三标签分层 + 兼容窗口**的收敛形态 —— `needs-proposal` = 唯一对外入队票据；`auto-reported` = 来源/历史标签 + legacy 兼容入队分支（**handler 永不移除**）；`triage-in-progress` = 现状，且**不得**被 CI 用作过滤排除条件。
+**oracle 审查裁定（2026-12-29，治理/契约决策口径）**：**否决**「`auto-reported` 继续作为人工 issue 的长期接入契约」，推荐**三标签分层 + 兼容窗口**的收敛形态 —— `needs-proposal` = 唯一对外入队票据；`auto-reported` = 来源/历史标签 + legacy 兼容入队分支（**handler 永不移除**）；`triage-in-progress` = 现状，且**不得**被 CI 用作过滤排除条件。裁定已固化为 **ADR-0070**（`docs/adr/ADR-0070-issue-queue-label-contract.md`，状态 Draft）⇒ 本稿的标签消费项实现须对齐该 ADR 的 D2 / D4 / D5 / D6。
 
 **据此，标签收敛项（摘 `auto-reported`）从本 change 拆出**，另案立项（backlog：close-issue-label-consumption-contract）。拆分理由（**技术前提被推翻**，非范围偏好）：
-
 - 本 change 原先据 metis D-9 写的「标签动作必须留在 `_handle_issue` 内 ⇒ 天然被 dry-run 跳过」**只在本地跑脚本时成立，在 CI 下不成立** —— CI 的 `.rddf/state/` 被 `.gitignore:10` 忽略 ⇒ 跨 run 无 state；workflow 的 commit/push 在 Python **退出之后**的独立步骤（`.github/workflows/issue-auto-handler.yml:40-48`）；而 `_handle_issue` 内加 `triage-in-progress` 会触发 `on: issues: [labeled]` ⇒ 同 concurrency group 且 `cancel-in-progress: true`（`:16`）⇒ **新 run 取消仍在跑的旧 run**。⇒ 在 push 前摘掉入队标签 = 「已摘票但稿未 push 就被取消」⇒ **稿永久丢失**（issue 上留着建稿评论与 `triage-in-progress`，master 上无稿）。
 - 摘 `auto-reported` 的判据在 mock 单测下**测不出**该竞态（`tests/unit/test_issue_auto_handler.py:213-215` 对非 `issue list` 调用静默返回 `"{}"`）⇒ 单测会绿而线上丢稿 ⇒ 「标签动作留在 `_handle_issue` 内 + 补 3 条单测」这条路线本身不成立。
 - 同类半失败放大器（同源、不在本 change 范围）：workflow 的 commit 步骤**无 `if: always()`** ⇒ 单个 issue 失败（`_handle_issue` 的 `except` 只捕 `RuntimeError`/`OSError`/`ValueError`（`:248`）⇒ `subprocess.TimeoutExpired` 会炸穿整批）⇒ **本批已建的全部稿不提交**，下一轮 fresh checkout 上 `check_dedup` 查无此稿 ⇒ 全部重跑并重复发 bot 评论。
