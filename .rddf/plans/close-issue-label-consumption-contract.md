@@ -70,7 +70,7 @@ Expected: 输出含 `needs-proposal`
 - Modify: `tools/issue_auto_handler.py:41-46`（常量区）、`:143-162`（`_fetch_open_reported`）、`:202-256`（`run`）
 - Test: `tests/unit/test_issue_auto_handler.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 在 `tests/unit/test_issue_auto_handler.py` 的 `TestRunGates` 之后追加：
 
@@ -129,12 +129,12 @@ class TestEnqueueLabelSet:
         assert set(handler._ENQUEUE_LABELS) <= table_labels
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_issue_auto_handler.py::TestEnqueueLabelSet -q`
 Expected: FAIL —— `AttributeError: module 'tools.issue_auto_handler' has no attribute '_ENQUEUE_LABELS'`
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 改 `tools/issue_auto_handler.py` 常量区（替换 `:43` 的 `_DEFAULT_LABEL`）：
 
@@ -202,12 +202,12 @@ _DIAGNOSTICS: List[str] = []  # 本轮可读诊断（AC-8：label 不存在 ⇒ 
 
 并把 `label` 参数保留但**不再**用于过滤（见 Task 5 的 CLI 改造；本步先保持签名不变，只是不再用它构造查询）。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_issue_auto_handler.py::TestEnqueueLabelSet -q`
 Expected: PASS（3 passed）
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit；所有变更将在 archive 阶段统一提交。
 如需在 execute 阶段逐任务 commit（不推荐），可设置 `COMMIT_IN_EXECUTE=yes`。
@@ -220,7 +220,7 @@ Expected: PASS（3 passed）
 - Modify: `tools/issue_auto_handler.py:220-236`（`run` 的候选集→G3 顺序）
 - Test: `tests/unit/test_issue_auto_handler.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 class TestFetchFullBeforeDedup:
@@ -290,12 +290,12 @@ class TestFetchFullBeforeDedup:
         assert all(lim > 105 for lim in limit_seen)
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_issue_auto_handler.py::TestFetchFullBeforeDedup -q`
 Expected: FAIL —— `assert 102 in result.processed` 不成立（旧实现的 `--limit 100` 把 #102/#103 截掉了；单分支 case 下 `all(lim > 105 ...)` 亦不成立）
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 Task 1 已把 `--limit` 改为 `_ENQUEUE_FETCH_LIMIT`（1000）⇒ 本步只需确认 `run()` 的**顺序**正确：`check_dedup` 必须在**已取全**的候选集上跑（当前 `run()` 里 `_is_issue_already_handled` 在循环体内、候选集已由 `_fetch_candidates` 一次性取全 ⇒ 顺序已对）。
 
@@ -312,12 +312,12 @@ Task 1 已把 `--limit` 改为 `_ENQUEUE_FETCH_LIMIT`（1000）⇒ 本步只需�
 
 ⚠ 注意：`state["processed"]` 是**跨 run** 的去重集合（今日已处理），而每日上限按**本轮**计（CI 无 `.rddf/state/` ⇒ 跨 run 无状态 ⇒ 上限实为**每 run**上限；AC-2 前置说明已注明该口径）。本步只改上限计数变量，`state["processed"]` 的跨 run 去重判定保持不变。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_issue_auto_handler.py::TestFetchFullBeforeDedup -q`
 Expected: PASS（2 passed）
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit。
 
@@ -329,7 +329,7 @@ Expected: PASS（2 passed）
 - Modify: `tools/issue_auto_handler.py`（`_fetch_branch` 已含容错；本步补 CLI 可见诊断 + 两分支皆空退 0）
 - Test: `tests/unit/test_issue_auto_handler.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 class TestZeroResultAndMissingLabel:
@@ -384,12 +384,12 @@ class TestZeroResultAndMissingLabel:
         assert rc == 0
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_issue_auto_handler.py::TestZeroResultAndMissingLabel -q`
 Expected: FAIL —— `handler._DIAGNOSTICS` 不存在（`AttributeError`）
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 Task 1 已引入 `_DIAGNOSTICS` 与 `_fetch_branch` 的容错分支。本步补**诊断的可见性**（CLI 输出）与**两分支皆空退 0**：
 
@@ -410,12 +410,12 @@ def handler_diagnostics() -> List[str]:
 
 `main()` 返回值已是 `1 if result.failed else 0` ⇒ 两分支皆空 ⇒ `result.failed == []` ⇒ 退 0（无需改动）。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_issue_auto_handler.py::TestZeroResultAndMissingLabel -q`
 Expected: PASS（3 passed）
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit。
 
@@ -427,7 +427,7 @@ Expected: PASS（3 passed）
 - Modify: `tools/issue_auto_handler.py:128-136`（`_post_comment`）、`:248`（`except` 范围）、`:182-199`（`_handle_issue` 传 issue 上下文）
 - Test: `tests/unit/test_issue_auto_handler.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 class TestNeutralProvenance:
@@ -519,12 +519,12 @@ class TestFailureIsolation:
 import subprocess
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_issue_auto_handler.py::TestNeutralProvenance tests/unit/test_issue_auto_handler.py::TestFailureIsolation -q`
 Expected: FAIL —— 中性注记用例因评论正文含 `(auto-reported)` 而红；`TimeoutExpired` 参数化用例因异常逃逸（`subprocess.TimeoutExpired` 不在捕获范围）而红
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 改 `_post_comment`（`:128-136`）为中性来源 + 按实有标签渲染：
 
@@ -565,12 +565,12 @@ def _post_comment(issue_num: int, gh_repo: str, proposal_name: str, labels: List
 
 ⚠ `subprocess.TimeoutExpired` 继承 `SubprocessError`（**不是** `OSError`）⇒ 必须显式列入，否则炸穿整批。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_issue_auto_handler.py::TestNeutralProvenance tests/unit/test_issue_auto_handler.py::TestFailureIsolation -q`
 Expected: PASS（3 passed：1 + 2 参数化）
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit。
 
@@ -582,7 +582,7 @@ Expected: PASS（3 passed：1 + 2 参数化）
 - Modify: `tools/issue_auto_handler.py:268-303`（`main` 的 argparse 与 `run` 调用）
 - Test: `tests/unit/test_issue_auto_handler.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 class TestLabelCliContract:
@@ -620,12 +620,12 @@ class TestLabelCliContract:
         assert not hasattr(handler, "_DEFAULT_LABEL")
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_issue_auto_handler.py::TestLabelCliContract -q`
 Expected: FAIL —— `hasattr(handler, "_DEFAULT_LABEL")` 为 True（未退役）/ `--label` 仍是单值
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 改 `main()` 的 argparse（`:279`）：
 
@@ -690,12 +690,12 @@ def _fetch_candidates(repo: str, labels: Optional[List[str]] = None) -> List[Dic
 
 ⚠ **兼容性**：既有单测直接调 `run(...)` 而不传 `label`/`labels` ⇒ 缺省走 `_ENQUEUE_LABELS` 全集 ⇒ 旧用例里 `fake_gh` 对 `issue list` 返回固定列表仍成立（两个分支都返回同一批 ⇒ 去重后仍按 number 升序）⇒ 旧用例应仍绿；若某旧用例依赖「只查一个分支」，按新语义调整该用例的 fake（**不**改断言语义）。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_issue_auto_handler.py -q`
 Expected: PASS（全文件绿）
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit。
 
@@ -706,7 +706,7 @@ Expected: PASS（全文件绿）
 **Files:**
 - Modify: `tests/unit/test_issue_auto_handler.py`（夹具层）
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 class TestStrictMock:
@@ -752,12 +752,12 @@ class TestStrictMock:
         assert not (fake_project / ".rddf" / "state" / ".issue-auto-handler.json").exists()
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_issue_auto_handler.py::TestStrictMock -q`
 Expected: 第二个用例 FAIL —— 旧实现的 `fake_gh` 对非 `issue list` 调用静默返回 `"{}"`（不 raise），且 dry-run 路径下 `state` 落盘行为未隔离（若实现改动不完整会红）
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 本步是**测试基线收紧**，不是生产代码改动：
 
@@ -797,12 +797,12 @@ def fake_gh(args: list[str]) -> str:
 
 ⚠ **跨用例泄漏是本步的核心收益**：旧的直接赋值写法让某个用例的 fake 泄漏到后续用例 ⇒ 假绿。全部改 `monkeypatch.setattr` 后，pytest 会在用例结束后自动还原。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_issue_auto_handler.py -q`
 Expected: PASS（全文件绿）
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit。
 
@@ -813,7 +813,7 @@ Expected: PASS（全文件绿）
 **Files:**
 - Test: `tests/unit/test_issue_auto_handler.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 class TestProvenanceIndependence:
@@ -855,12 +855,12 @@ class TestProvenanceIndependence:
 
 补 import：`import re`。
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_issue_auto_handler.py::TestProvenanceIndependence -q`
 Expected: PASS（当前实现已满足 ⇒ 该用例**立即绿**；它锁定的是**不回归**——后续 Task 8/9 若误引入「摘标签即丢溯源」会红）
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 无需生产代码改动（本用例是回归锁）。若 `re` 未导入则补：
 
@@ -868,12 +868,12 @@ Expected: PASS（当前实现已满足 ⇒ 该用例**立即绿**；它锁定的
 import re
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_issue_auto_handler.py::TestProvenanceIndependence -q`
 Expected: PASS（1 passed）
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit。
 
@@ -885,7 +885,7 @@ Expected: PASS（1 passed）
 - Modify: `.github/workflows/issue-auto-handler.yml:14-16`（concurrency）、`:40-51`（commit 步骤）
 - Test: `tests/unit/test_issue_auto_handler.py`（YAML 静态断言）
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 class TestWorkflowContract:
@@ -931,12 +931,12 @@ class TestWorkflowContract:
         assert "cancel-in-progress: false" in text
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_issue_auto_handler.py::TestWorkflowContract -q`
 Expected: FAIL —— `cancel-in-progress` 仍为 `true`；`Consume needs-proposal` 步骤不存在
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 改 `.github/workflows/issue-auto-handler.yml`：
 
@@ -984,12 +984,12 @@ commit 步骤（`:40-51`）改名为「Commit auto-generated proposals」并加�
             --consume-tickets
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_issue_auto_handler.py::TestWorkflowContract -q`
 Expected: PASS（3 passed）
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit。
 
@@ -1001,7 +1001,7 @@ Expected: PASS（3 passed）
 - Modify: `tools/issue_auto_handler.py`（新增 `_consume_tickets` + CLI 分支）
 - Test: `tests/unit/test_issue_auto_handler.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 class TestConsumeTickets:
@@ -1069,12 +1069,12 @@ class TestConsumeTickets:
         assert 200 not in removes
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest tests/unit/test_issue_auto_handler.py::TestConsumeTickets -q`
 Expected: FAIL —— `AttributeError: module 'tools.issue_auto_handler' has no attribute 'consume_tickets'`
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 在 `tools/issue_auto_handler.py` 新增消费实现（放在 `run()` 之后）：
 
@@ -1171,12 +1171,12 @@ CLI 分支（`main()` 内，`--consume-tickets` 为独立模式）：
         return 0
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m pytest tests/unit/test_issue_auto_handler.py::TestConsumeTickets -q`
 Expected: PASS（2 passed）
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit。
 
