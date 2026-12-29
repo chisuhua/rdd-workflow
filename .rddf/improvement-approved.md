@@ -306,6 +306,8 @@
 
 
 
+| [close-hook-恒-no-op-issue_refs-无写入方-关联-issue-归档后永不被自动关闭-i16](improvements/close-hook-恒-no-op-issue_refs-无写入方-关联-issue-归档后永不被自动关闭-i16.md) | P1 | 2026-12-29 | 已批准（2026-12-29 · planner 评审收口）—— capability = `issue-close-loop`（issue → 改进提案 → 立项 → 归档 → 自动关闭 issue 闭环，ADR-0027 §6）。**metis 1 轮 15 条建议 + 6 条 slop 风险全部逐条处置**：D-1 / D-2 经用户裁定**纳入本 change**（canonical P0 产出 `roadmap-meta.yaml`；lightweight inline 分支补 close hook 调用）；D-3..D-5 事实性错误已在正文改正（AC 换非缺省仓 `acme/fork-repo`、dedup 结论不再夸大、行号改 `:168`）；D-6..D-15 一次性补入正文（新增 AC-10/11/12；AC-1/4/5/6 扩判据；技术约束增 2 条 MUST；新增「标签语义取舍」段；Impact 增已知不一致 + 2 条风险）。AC 共 12 条（AC-1..AC-12），AC-7 = `./test.sh --full --regression` 无新增失败。⚠ **边界**：`auto-reported` 标签的**契约裁定属治理/契约决策，不在本 change 范围**（AC-6 的机判判据已写成对标签名不敏感 ⇒ 裁定落地后 AC-6 不失效）；已知不一致登记 backlog：close-issue-env-var-parity / adr-0027-skeleton-path-refresh |
+
 ## 已实施
 | [fix-phase2-worktree-fallback-runs-in-main-repo](improvements/fix-phase2-worktree-fallback-runs-in-main-repo.md) | P1 | 2026-11-30 | 已实施 |
 | [fix-planner-handoff-awaiting-builder-prune](improvements/fix-planner-handoff-awaiting-builder-prune.md) | P2 | 2026-11-30 | 已实施 |

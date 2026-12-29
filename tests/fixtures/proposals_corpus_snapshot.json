@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-28T17:31:58.282344+00:00",
-  "corpus_count": 416,
+  "generated_at": "2026-12-29T01:48:01.464738+00:00",
+  "corpus_count": 417,
   "shape_labels": {
-    "table_row": 3560,
-    "bullet": 14662,
-    "numbered": 1557,
-    "other": 20555
+    "table_row": 3571,
+    "bullet": 14691,
+    "numbered": 1559,
+    "other": 20594
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1081,12 +1081,12 @@
     },
     "close-hook-恒-no-op-issue_refs-无写入方-关联-issue-归档后永不被自动关闭-i16": {
       "labels": {
-        "table_row": 16,
-        "bullet": 101,
-        "numbered": 30,
-        "other": 66
+        "table_row": 19,
+        "bullet": 113,
+        "numbered": 32,
+        "other": 75
       },
-      "sha256": "ad64224d5a2280e3217889d187826c7497e8e131c67f80976395710e3f76f015"
+      "sha256": "162b96d219f00de3fab469ae2424ddf48a2afea116e0ff148a788c44c263b6ee"
     },
     "collect-l2-violation-count-on-archive": {
       "labels": {
@@ -3013,6 +3013,15 @@
         "other": 45
       },
       "sha256": "e59b5e5134de985c9acc69400f5c3fa8b3dd60775717c790111672b7e6c110bc"
+    },
+    "lesson-mining-2026-12-29-每日会话教训候选-180-类-i17": {
+      "labels": {
+        "table_row": 8,
+        "bullet": 17,
+        "numbered": 0,
+        "other": 30
+      },
+      "sha256": "4e6e097ef0e5cf9e2ee822befc73da5f3770f89a9f4a97d8dea2ff3d74605459"
     },
     "lesson-mining-mine_lessons-的-self_correction-guard_selfhit-把-tool-输出当-assistant-自述-93-77-误报-i14": {
       "labels": {
