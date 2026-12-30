@@ -230,6 +230,44 @@ class TestCreateSkeletonChange:
         assert "schema:" in metadata
         assert "skip_specs: true" in metadata
 
+    def test_writes_top_level_issue_refs_keys(self, tmp_path):
+        """AC-1: 骨架分支写出**顶层** issue_refs / gh_repo（AC-1 判据：恰好命中 2 行）。"""
+        impr = tmp_path / ".rddf" / "improvements"
+        impr.mkdir(parents=True)
+        (impr / "c1.md").write_text(
+            "---\nissue_ref: 16\ngh_repo: acme/fork-repo\n---\n# c1\n", encoding="utf-8"
+        )
+        pc.create_skeleton_change(str(tmp_path), "c1", "phase-1", "general", "P2")
+        content = (tmp_path / "openspec" / "changes" / "c1" / "roadmap-meta.yaml").read_text()
+        top = [ln for ln in content.splitlines() if ln.startswith(("issue_refs:", "gh_repo:"))]
+        assert top == ["issue_refs: [16]", "gh_repo: acme/fork-repo"]
+        # 缩进键（roadmap: 块内）命中 0 ⇒ 两个键确在顶层
+        assert not [ln for ln in content.splitlines()
+                    if ln.startswith((" ", "\t")) and ln.strip().startswith(("issue_refs:", "gh_repo:"))]
+
+    def test_no_issue_keys_without_issue_ref(self, tmp_path):
+        """AC-3: 无 issue 关联 ⇒ 两个键都不写（也不写空列表）。"""
+        impr = tmp_path / ".rddf" / "improvements"
+        impr.mkdir(parents=True)
+        (impr / "c1.md").write_text("---\n---\n# c1\n", encoding="utf-8")
+        pc.create_skeleton_change(str(tmp_path), "c1", "phase-1", "general", "P2")
+        content = (tmp_path / "openspec" / "changes" / "c1" / "roadmap-meta.yaml").read_text()
+        assert "issue_refs" not in content
+        assert "gh_repo" not in content
+
+    def test_no_issue_keys_for_invalid_forms(self, tmp_path):
+        """AC-3 / AC-10: 非法来源（引用 / 为 0 / 非法仓形态）⇒ 两个键都不写。"""
+        for front in ('issue_ref: "16"\ngh_repo: acme/fork-repo\n',
+                      "issue_ref: 0\ngh_repo: acme/fork-repo\n",
+                      "issue_ref: 16\ngh_repo: a/b/c\n"):
+            impr = tmp_path / ".rddf" / "improvements"
+            impr.mkdir(parents=True, exist_ok=True)
+            (impr / "c1.md").write_text(f"---\n{front}---\n# c1\n", encoding="utf-8")
+            pc.create_skeleton_change(str(tmp_path), "c1", "phase-1", "general", "P2")
+            content = (tmp_path / "openspec" / "changes" / "c1" / "roadmap-meta.yaml").read_text()
+            assert "issue_refs" not in content
+            assert "gh_repo" not in content
+
 
 class TestUpdateRoadmapMeta:
     """update_roadmap_meta encapsulates lines 617-686 of propose.md:
@@ -354,6 +392,53 @@ class TestUpdateRoadmapMeta:
         yaml_path = tmp_path / "openspec" / "changes" / "c1" / "roadmap-meta.yaml"
         content = yaml_path.read_text()
         assert "parent_feature: null" in content
+
+    def test_writes_top_level_issue_refs_keys(self, tmp_path):
+        """AC-1: 完整分支同样写出**顶层**两键。"""
+        (tmp_path / "openspec" / "changes" / "c1").mkdir(parents=True)
+        impr = tmp_path / ".rddf" / "improvements"
+        impr.mkdir(parents=True)
+        (impr / "c1.md").write_text(
+            "---\nissue_ref: 16\ngh_repo: acme/fork-repo\n---\n# c1\n", encoding="utf-8"
+        )
+        pc.update_roadmap_meta(
+            str(tmp_path), "c1",
+            current_phase="phase-1",
+            change_category="arch-design",
+            priority="P2",
+            valid_categories="arch-design:Architecture Design\n",
+        )
+        content = (tmp_path / "openspec" / "changes" / "c1" / "roadmap-meta.yaml").read_text()
+        assert [ln for ln in content.splitlines() if ln.startswith(("issue_refs:", "gh_repo:"))] == [
+            "issue_refs: [16]", "gh_repo: acme/fork-repo",
+        ]
+
+    def test_skeleton_and_full_branch_produce_same_issue_keys(self, tmp_path):
+        """AC-5: 两分支写出的顶层两键形态**等同**（同一份 helper 产物 ⇒ 键序/缩进/类型一致）。"""
+        impr = tmp_path / ".rddf" / "improvements"
+        impr.mkdir(parents=True)
+        (impr / "c1.md").write_text(
+            "---\nissue_ref: 16\ngh_repo: acme/fork-repo\n---\n# c1\n", encoding="utf-8"
+        )
+        # 骨架分支
+        pc.create_skeleton_change(str(tmp_path), "c1", "phase-1", "general", "P2")
+        skel = (tmp_path / "openspec" / "changes" / "c1" / "roadmap-meta.yaml").read_text()
+        # 完整分支（换 change 名，避免互相覆盖）
+        (tmp_path / "openspec" / "changes" / "c2").mkdir(parents=True)
+        (impr / "c2.md").write_text(
+            "---\nissue_ref: 16\ngh_repo: acme/fork-repo\n---\n# c2\n", encoding="utf-8"
+        )
+        pc.update_roadmap_meta(
+            str(tmp_path), "c2",
+            current_phase="phase-1",
+            change_category="arch-design",
+            priority="P2",
+            valid_categories="arch-design:Architecture Design\n",
+        )
+        full = (tmp_path / "openspec" / "changes" / "c2" / "roadmap-meta.yaml").read_text()
+        assert [ln for ln in skel.splitlines() if ln.startswith(("issue_refs:", "gh_repo:"))] == [
+            ln for ln in full.splitlines() if ln.startswith(("issue_refs:", "gh_repo:"))
+        ]
 
 
 class TestUpdateRoadmapState:

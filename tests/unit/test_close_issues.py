@@ -210,3 +210,26 @@ def test_close_issues_for_change_records_error_on_state_check_failure(tmp_path, 
         result = close_issues_for_change("my-change", project_root=str(tmp_path))
     assert result.closed == []
     assert any("state check #123" in e for e in result.errors)
+
+
+# ── i16: 写侧 → 读侧贯通（AC-2）──────────────────────────────────────────
+
+
+def test_load_issue_refs_reads_top_level_keys_from_real_propose_output(tmp_path):
+    """AC-2: 用 propose **真实写出**的 roadmap-meta.yaml 驱动读侧 ⇒ 读到非空 refs + 正确仓。
+
+    读侧（_lib/close_issues.py）**不改** —— 本用例锁的是「写侧产物 → 读侧取到」这条贯通链。
+    """
+    from skills.propose.scripts import propose_change as pc
+
+    impr = tmp_path / ".rddf" / "improvements"
+    impr.mkdir(parents=True)
+    (impr / "c1.md").write_text(
+        "---\nissue_ref: 16\ngh_repo: acme/fork-repo\n---\n# c1\n", encoding="utf-8"
+    )
+    pc.create_skeleton_change(str(tmp_path), "c1", "phase-1", "general", "P2")
+
+    from close_issues import _load_issue_refs
+    refs, repo = _load_issue_refs("c1", str(tmp_path))
+    assert refs == [16]
+    assert repo == "acme/fork-repo"

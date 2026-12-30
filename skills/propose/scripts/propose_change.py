@@ -15,6 +15,11 @@ from typing import Optional
 
 from skills._lib.core import rddf_paths
 
+# 仓根自举：`_lib.issue_refs` 在仓根下（direct `python3 <this file>` 运行时仓根不在 sys.path）
+if str(Path(__file__).resolve().parents[3]) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from _lib.issue_refs import issue_refs_fragment  # noqa: E402
+
 
 def set_suggestion_status(
     project_root: str, name: str, new_status: str
@@ -307,7 +312,12 @@ def create_skeleton_change(
             if m:
                 ct = m.group(1).strip()
 
+        # 顶层 issue 关联键（ADR-0027 §6.3）—— 同一份 helper 产物（design D-C）
+        issue_keys = issue_refs_fragment(improvements_path) if os.path.exists(improvements_path) else ""
+
         with open(yaml_path, "w") as f:
+            if issue_keys:
+                f.write(issue_keys)          # ← 顶层（未缩进）
             f.write('roadmap:\n')
             f.write(f'  phase: "{current_phase}"\n')
             f.write(f'  category: "{category}"\n')
@@ -434,8 +444,13 @@ def update_roadmap_meta(
     # Write roadmap-meta.yaml (matches lines 675-685)
     yaml_path = os.path.join(change_dir, "roadmap-meta.yaml")
     ct = change_type if change_type else "feature"
+    # 顶层 issue 关联键（ADR-0027 §6.3）—— 与骨架分支共用同一份 helper 产物（design D-C）
+    improvements_path = os.path.join(project_root, ".rddf", "improvements", f"{name}.md")
+    issue_keys = issue_refs_fragment(improvements_path) if os.path.exists(improvements_path) else ""
     try:
         with open(yaml_path, "w") as f:
+            if issue_keys:
+                f.write(issue_keys)          # ← 顶层（未缩进）
             f.write('roadmap:\n')
             f.write(f'  phase: "{lookup_phase}"\n')
             f.write(f'  category: "{lookup_category}"\n')

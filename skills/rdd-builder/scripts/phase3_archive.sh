@@ -278,6 +278,11 @@ print(read_builder_handoff(os.environ['PROJECT_ROOT'], os.environ['CHANGE_NAME']
         echo "openspec archive FAIL for $CHANGE_NAME" >&2
         exit 7
     }
+    # close hook —— 与 worktree 模式 _lib/archive.sh:1589 **同一函数**（ADR-0027 §6.1 双模式覆盖）。
+    # ⚠ 必须在 openspec archive **之后**（读侧有 pre-move + post-move 两段候选路径 ⇒
+    #   此刻 roadmap-meta.yaml 已随 change 目录移入 archive/<date>-<name>/）；
+    # ⚠ `|| true` —— hook 失败不得阻断归档主流程（与 worktree 模式同形）。
+    close_issues_for_change_hook "$CHANGE_NAME" "$PROJECT_ROOT" || true
 
     # (f) Branch cleanup. wt_path is EMPTY on purpose: there is no worktree,
     #     and the main repo must never be treated as one (`git worktree
