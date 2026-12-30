@@ -9,6 +9,7 @@ gh_repo: chisuhua/rdd-workflow
 **gh_repo**: chisuhua/rdd-workflow
 **类型**: bugfix
 **主题**: 编排能力完善
+**状态**: 已批准（2026-12-30 · planner 审查：metis 1 轮已并入，AC/范围/组合语义可执行；待按 rdd-builder 立项/实施）
 
 ## metis 结论（planner 阶段固定审查者 · 1 轮 · 2026-12-28）
 
