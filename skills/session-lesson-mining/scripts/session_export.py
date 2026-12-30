@@ -46,11 +46,19 @@ def connect(db: str) -> sqlite3.Connection:
     return con
 
 
+_TABLE_CACHE: dict[tuple[str, int], bool] = {}
+
+
 def has_table(con: sqlite3.Connection, name: str) -> bool:
-    row = con.execute(
-        "select 1 from sqlite_master where type='table' and name=?", (name,)
-    ).fetchone()
-    return row is not None
+    """表存在性探测（按连接缓存 —— 逐消息调用时 sqlite_master 查询曾是导出热点）。"""
+    key = (name, id(con))
+    cached = _TABLE_CACHE.get(key)
+    if cached is None:
+        row = con.execute(
+            "select 1 from sqlite_master where type='table' and name=?", (name,)
+        ).fetchone()
+        cached = _TABLE_CACHE[key] = row is not None
+    return cached
 
 
 def _session_has_rows(con: sqlite3.Connection, table: str, sid: str) -> bool:
@@ -336,21 +344,30 @@ def _clip_tool(s: str, n: int, tail: int = 800) -> str:
     return s[:n] + f"\n…(截断 {len(s) - n - kept_tail} 字)…\n" + (s[-kept_tail:] if kept_tail else "")
 
 
-def _message_parts(con: sqlite3.Connection, sid: str, msg_id: str, data: dict) -> list[tuple[int, dict]]:
+def _session_parts_by_msg(con: sqlite3.Connection, sid: str) -> dict[str, dict[int, dict[str, object]]]:
+    """一个会话的 session_part 行一次性载入（按 message_id → ordinal）。
+
+    逐消息查一次 session_part 是导出热点（实测 3.6GB 库 ~2000 行导出要 40-90s）。
+    """
+    if not has_table(con, "session_part"):
+        return {}
+    out: dict[str, dict[int, dict[str, object]]] = {}
+    for r in con.execute(
+        "select message_id, ordinal, data from session_part "
+        "where session_id=? order by message_id, ordinal",
+        (sid,),
+    ).fetchall():
+        out.setdefault(r["message_id"], {})[r["ordinal"]] = json.loads(r["data"] or "{}")
+    return out
+
+
+def _message_parts(data: dict, parts: dict[int, dict[str, object]] | None) -> list[tuple[int, dict]]:
     """V2 正文来源 = 内联 content[] ∪ session_part 行（键 = ordinal，去重）。"""
     inline = data.get("content") or []
-    if not has_table(con, "session_part"):
-        return list(enumerate(inline))
-    rows = con.execute(
-        "select ordinal, data from session_part "
-        "where session_id=? and message_id=? order by ordinal",
-        (sid, msg_id),
-    ).fetchall()
-    if not rows:
+    if not parts:
         return list(enumerate(inline))
     merged = {i: part for i, part in enumerate(inline)}
-    for r in rows:
-        merged[r["ordinal"]] = json.loads(r["data"] or "{}")
+    merged.update(parts)
     return [(k, merged[k]) for k in sorted(merged)]
 
 
@@ -361,6 +378,7 @@ def export_v2(con, sessions: list[str], max_text: int, include_reasoning: bool):
                 where session_id=? order by seq""",
             (sid,),
         ).fetchall()
+        parts_by_msg = _session_parts_by_msg(con, sid)
         for r in rows:
             data = json.loads(r["data"] or "{}")
             role = r["type"]
@@ -387,7 +405,7 @@ def export_v2(con, sessions: list[str], max_text: int, include_reasoning: bool):
                     }
                 continue
 
-            for _ord, part in _message_parts(con, sid, r["id"], data):
+            for _ord, part in _message_parts(data, parts_by_msg.get(r["id"])):
                 kind = part.get("type")
                 if kind == "reasoning" and not include_reasoning:
                     continue

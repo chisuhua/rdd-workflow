@@ -594,15 +594,24 @@ import datetime, json, sqlite3, subprocess, sys
 db, script, out = sys.argv[1], sys.argv[2], sys.argv[3]
 
 def active_set(con, w):
-    rows = con.execute(
-        """select s.id from session_v2 s
-            where (select count(*) from session_message m
-                    where m.session_id = s.id and m.type='user') > 0
-              and exists (select 1 from session_message m
-                           where m.session_id = s.id and m.time_created >= ?)""",
-        (w,),
-    ).fetchall()
-    return {r[0] for r in rows}
+    # 两步：先走 time_created 索引取窗口内会话 id，再逐会话判 turns>0
+    # （`select distinct` 会退化成扫整个覆盖索引 60s/次；相关子查询 40s/次 ⇒ 都超 BATS_TIMEOUT）。
+    ids = {
+        r[0]
+        for r in con.execute(
+            "select session_id from session_message where time_created >= ?", (w,)
+        )
+        if r[0]
+    }
+    out = set()
+    for sid in ids:
+        n = con.execute(
+            "select count(*) from session_message where session_id = ? and type = 'user'",
+            (sid,),
+        ).fetchone()[0]
+        if n > 0:
+            out.add(sid)
+    return out
 
 con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
 row = con.execute("select max(time_created) from session_message").fetchone()
