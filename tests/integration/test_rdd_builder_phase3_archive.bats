@@ -178,3 +178,27 @@ PY
     ! grep -q "VERIFIER_EXIT" "$REPO_ROOT/skills/rdd-builder/scripts/phase3_archive.sh"
     grep -q "archive_gate_check" "$REPO_ROOT/skills/rdd-builder/scripts/phase3_archive.sh"
 }
+
+@test "phase3: lightweight inline branch closes the linked issue after openspec archive (AC-9)" {
+    # 写侧产物：顶层 issue_refs / gh_repo（ADR-0027 §6.3 —— 读侧只认顶层键）
+    printf 'issue_refs: [16]\ngh_repo: acme/fork-repo\n' \
+        > openspec/changes/demo/roadmap-meta.yaml
+    # gh stub：权限探测 / 查状态 / 关 issue（关的那条记进日志）
+    GH_LOG="$TEST_TMP/gh.log"
+    : > "$GH_LOG"
+    cat > bin/gh <<EOF
+#!/bin/sh
+case "\$1 \$2" in
+  "api repos"*) echo "true"; exit 0 ;;
+  "issue view") echo "OPEN"; exit 0 ;;
+  "issue close") echo "\$3" >> "$GH_LOG"; exit 0 ;;
+esac
+exit 0
+EOF
+    chmod +x bin/gh
+    _write_cache "$(git -C "$TEST_TMP" rev-parse openspec/demo)" pass
+    _phase3
+    [ "$status" -eq 0 ]
+    # close hook 被调用 ⇒ 目标 issue 被 CLOSED
+    [ "$(cat "$GH_LOG")" = "16" ]
+}

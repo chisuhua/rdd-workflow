@@ -418,6 +418,15 @@ print(",".join(out))
             mkdir -p "$CHANGE_DIR"
             mv "$PROPOSAL_TMP" "$PROPOSAL_FILE"
             echo "✅ proposal.md populated from improvement 5-段 content"
+
+            # canonical P0 路径也产出 roadmap-meta.yaml（ADR-0027 §6.3 的写侧 —— design D-D）
+            # ⚠ 只在存在**有效** issue 关联时落盘；无关联 ⇒ 不写该文件（与改动前一致 ⇒ 零影响，AC-3）
+            META_FRAG="$(OUTPUT_MODE=roadmap-meta IMPROVEMENTS_PATH="$IMPROVEMENT_FILE" \
+                        python3 "$SCRIPT_DIR/generate_full_proposal.py" 2>/dev/null || true)"
+            if [ -n "$META_FRAG" ]; then
+                printf '%s' "$META_FRAG" > "$CHANGE_DIR/roadmap-meta.yaml"
+                echo "✅ roadmap-meta.yaml populated (top-level issue_refs / gh_repo)"
+            fi
         else
             echo "⚠️  improvement 源缺失（解析结果: $RESOLUTION_SOURCE），保留既有 proposal.md 内容；这不是骨架重建"
         fi

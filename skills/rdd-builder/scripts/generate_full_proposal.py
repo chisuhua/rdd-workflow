@@ -33,6 +33,7 @@ from _lib.improvement_section_contract import (  # noqa: E402
     GENERATOR_INPUT_CANDIDATES,
     generator_input_problems,
 )
+from _lib.issue_refs import issue_refs_fragment  # noqa: E402
 from _lib.openspec_version import native_scenario_conservation_available  # noqa: E402
 from _lib.spec_requirement_form import describe_degradation  # noqa: E402
 
@@ -932,6 +933,11 @@ if __name__ == "__main__":
     elif os.environ.get("OUTPUT_MODE") == "target-capability":
         # 只打印 delta 的目标 capability（`specs/<capability>/` 的落点决策用；空 = 未声明）。
         print(delta_target_capability(text) or "")
+    elif os.environ.get("OUTPUT_MODE") == "roadmap-meta":
+        # 只打印 roadmap-meta.yaml 的**顶层 issue 关联键**（空 = 无 issue 关联）。
+        # canonical P0 路径据此产出该文件（ADR-0027 §6.3 的写侧 —— design D-D）。
+        # ⚠ 传播源 = IMPROVEMENTS_PATH（调用方按 **improvement 名**解析 ⇒ 派生名场景也正确）。
+        sys.stdout.write(issue_refs_fragment(improvements_path))
     else:
         # ADR-0065 Decision 5 / ADR-0025：源 improvement 名 = `SOURCE_IMPROVEMENT` 优先，
         # 回退 improvements 文件 basename —— **在生成 proposal 之前**算好：
