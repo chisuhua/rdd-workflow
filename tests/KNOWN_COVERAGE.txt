@@ -185,7 +185,7 @@ _lib/tasks_count.py	86.9
 _lib/trigger_engine.py	90.9
 _lib/trigger_registry.py	85.7
 _lib/triggers.py	100.0
-_lib/validate_delta_targets.py	0.0
+_lib/validate_delta_targets.py	83.7
 _lib/validate_report.py	94.4
 _lib/verifier/__init__.py	100.0
 _lib/verifier/archive_gate.py	74.8

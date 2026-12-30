@@ -178,7 +178,27 @@ setup() {
 # rdd-quick is untouched: rdd-quick never calls this library directly, and its
 # mode (a) equivalent passes the reason + the `quick-mode-a` scope so the
 # doctor does not count it as a user bypass.
-LOCKED_ARCHIVE_SH="e098775257348d49256d51696c08edb6edf5d064179f6fa3191c4f7c587a2c50"
+# Note (2026-12-30, fix-archive-delta-target-guard): LOCKED_ARCHIVE_SH recaptured.
+# The change adds ONE new function (`archive_delta_target_check`) plus TWO call
+# sites, both placed before `openspec archive` (tracked=false and tracked=true
+# branches of archive_change). It closes the leftover #4 of
+# `fix-proposal-generator-output-fidelity`: the delta-target guard had no live
+# caller, and its target resolution contradicted openspec's own rule.
+# The gate decision logic is untouched — `archive_gate_check` is byte-identical,
+# which is what this lock protects (rdd-quick must not alter the gate it
+# bypasses). rdd-quick's zero-pollution invariant is preserved: this is not
+# rdd-quick's work, and rdd-quick still never writes to openspec/changes/ or
+# .rddf/wt/ and only reads the locked files. One behaviour change worth
+# stating plainly: rdd-quick mode (a) archives through `_lib/quick_closeout.sh`,
+# which now runs the same guard — it refuses a delta whose target capability
+# does not exist, exactly as openspec itself would. rdd-quick's AC-verification
+# bypass (SKIP_VERIFIER_CONTRACT / SKIP_AC_VERIFICATION, ADR-0067 D9) is
+# untouched.
+# The guard is IDEMPOTENT: a re-run after the change was archived finds no
+# change dir (openspec archive MOVES it) and passes — without that, every
+# "re-run converges" path in test_quick_closeout.bats would break (this was
+# caught by that suite, not by this lock).
+LOCKED_ARCHIVE_SH="fa0300ae38870d1a9c80877f26c57ceda355c651d660fb63a8ced831288edf04"
 # Note (2026-11-18, fix-path-anchoring-residue): recaptured (10th time). The only
 # change to _lib/archive.sh is the SKIP_RDD_VERIFIER bypass audit: it now pins
 # RDDF_PROJECT_ROOT to the canonical project root (${state_root:-$tasks_root})

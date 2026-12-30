@@ -12,6 +12,40 @@ in 4 SKILL.md (rdd-arch/planner/builder/verifier/quick). Closes 5 P0 findings fr
 
 ## [Unreleased]
 
+### fix-archive-delta-target-guard（2026-12-30）
+
+收口 `fix-proposal-generator-output-fidelity` 验收报告登记的遗留 #4（D-8「P3 archive 前复用同一实现」
+未接线）—— 归档前**没有**任何守卫判「delta 的目标 capability 是否存在」，且守卫本身的目标解析规则
+与 openspec 相反 ⇒ 守卫既没接线、接线了也会误判。
+
+- **根因（两层）**：
+  1. **没接线**：`validate_delta_targets.py` 在 v4 stage-merge（`1095cec7` 删 `guide-ship`）时丢了
+     最后一个调用方 ⇒ 仓内**零可执行调用方**；CI 里的引用 `skills/_lib/validate_delta_targets.py`
+     指向的文件不存在（flatten 后真实路径是 `_lib/validate_delta_targets.py`）⇒ 该 CI step 是**空转**
+     （且 `openspec/changes/` 被 gitignore ⇒ 循环体在本仓永远不执行）。
+  2. **规则相反**：v1 按「正文里的 `modifies:` 标记，否则 change 自己的 capability 名」解析目标。
+     但 openspec 的规则是**delta 在 `specs/` 下的相对路径 = 目标 capability 路径**
+     （`@fission-ai/openspec` 1.14.3 `dist/core/specs-apply.js::findSpecUpdates`）⇒ 标记根本不被识别
+     ⇒ v1 会**放行**一个 openspec 必然中止的 delta（假阴性），也会**误报**一个合法的新语义 delta。
+- **修复**：
+  - 目标解析改为与 openspec 逐条对齐（相对路径即目标 / 嵌套布局保留整段路径 / `specs/spec.md` 不参与合并 /
+    不跟随符号链接目录）；`modifies:` 标记不再能改写目标 —— 与目录名不一致时判为**冲突**并指名。
+  - MODIFIED 与 RENAMED 要求目标 spec 存在（RENAMED 改的是 capability 内的 **requirement**，不是 capability）；
+    ADDED 豁免（新增 capability 本就不存在）。
+  - 新增 `archive_delta_target_check`（`_lib/archive.sh`）并在**四条**归档路径上于 `openspec archive`
+    之前调用：tracked=false / tracked=true / lightweight / **rdd-quick mode (a)**
+    （`_lib/quick_closeout.sh` 有自己的归档入口 —— 漏掉它就多了一条绕过守卫的路径）。
+  - 守卫**幂等**：change 目录不存在（`openspec archive` 已把它移进 `archive/`）⇒ 放行 ——
+    否则「重跑收口」路径会被误拒（既有 `test_quick_closeout.bats` 的 3 条「re-run 收敛」用例抓出来的）。
+- **测试**：`tests/unit/test_validate_delta_targets.py` 重写（24 例，含「标记不得改写目标」这一判别力用例；
+  CLI 走 subprocess（真实契约）+ in-process 用例（coverage 可见））；
+  新增 `tests/integration/test_archive_delta_target_guard.bats`（8 例：共享守卫 4 + lightweight 真跑 e2e 2 + 四路接线 2）。
+- **顺带**：`_lib/validate_delta_targets.py` 的覆盖率基线原为 **0.0**（测试全走 subprocess ⇒ coverage 看不见）
+  ⇒ 补 in-process 用例后**全量实测 83.7%**，基线按仓内惯例更新为实测值（棘轮从此真正保护这个文件）。
+- **真实语料回归**：本仓**全部** 255 份归档 delta（84 个 MODIFIED/RENAMED 块）在新规则下
+  **0 误拒 / 0 标记冲突**；旧规则会把其中 **45/45 个块全部误拒**（假失败率 100%）
+  ⇒ 旧规则与 openspec 是方向性错误，照它接线会大面积误拒归档。
+
 ### fix-issue-reporter-title（2026-12-28）
 
 修复自动上报 issue 的 GitHub 标题 —— 之前每条经 `rddf report-issue` / `rddf issue submit`

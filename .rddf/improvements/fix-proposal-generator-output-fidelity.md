@@ -4,7 +4,7 @@
 阶段: phase-3
 分类: cli-tooling
 类型: improvement
-状态: 已归档（2026-11-27 · change `2026-11-27-fix-proposal-generator-output-fidelity` · 15/15 AC pass · 验收报告 `.rddf/reviews/fix-proposal-generator-output-fidelity-verify.md`）
+状态: 已归档（2026-11-27 · change `2026-11-27-fix-proposal-generator-output-fidelity` · 15/15 AC pass · 验收报告 `.rddf/reviews/fix-proposal-generator-output-fidelity-verify.md`）· 验收报告登记的遗留 #4（D-8「P3 archive 前复用同一实现」未接线）已于 2026-12-30 闭合，见 `.rddf/reviews/fix-archive-delta-target-guard-verify.md`
 主题: 生成器输出保真 —— proposal 范围节解析（纯表格 / 带注解标题 / 去逗号兜底）+ spec delta 的形态守卫与 MODIFIED 语义
 ---
 

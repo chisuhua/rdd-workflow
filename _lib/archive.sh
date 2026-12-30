@@ -1414,6 +1414,42 @@ for rel_path in to_delete:
 PY
 }
 
+# archive_delta_target_check <main_root> <change_name>
+# MODIFIED / RENAMED 的 delta 目标 capability 必须**已经存在** —— 否则 openspec
+# archive 会以 "target spec does not exist; only ADDED requirements are allowed
+# for new specs" 中止（delta 已被 merge 进主 spec，改不回来了）。
+#
+# 目标解析与 openspec 完全一致（delta 在 `specs/` 下的相对路径 = 目标 capability
+# 路径）⇒ 守卫判的就是 openspec 真会写的那一个文件。实现复用
+# `_lib/validate_delta_targets.py`（单一真源；P0 生成侧与 P3 归档侧共用）。
+#
+# ⚠ 与 archive_spec_preflight 的分工：preflight 守「delta 形态」（场景名重名 /
+#   ADDED 同名 requirement）与「备份目标 spec」；本守卫守「目标 capability 存不存在」。
+#   两者都必须跑在 `openspec archive` 之前（archive 之后就无法 revert）。
+archive_delta_target_check() {
+  local main_root="${1:-}" change_name="${2:-}"
+  [ -n "$main_root" ] && [ -n "$change_name" ] || {
+    echo "❌ archive_delta_target_check: 参数不足" >&2; return 1; }
+  # Idempotency: a re-run after the change was archived finds no change dir
+  # (openspec archive MOVES it into openspec/changes/archive/) ⇒ there is no
+  # delta left to guard ⇒ pass. The CLI below is strict on purpose (a NAMED
+  # change that does not exist is an error for its own callers, e.g. CI).
+  if [ ! -d "$main_root/openspec/changes/$change_name" ]; then
+    return 0
+  fi
+  local validator="$_LIB_DIR/validate_delta_targets.py"
+  if [ ! -f "$validator" ]; then
+    echo "❌ archive_delta_target_check: 找不到 $validator（无法校验 delta 目标）" >&2
+    return 1
+  fi
+  if ! python3 "$validator" "$change_name" --root "$main_root" 2>/dev/null; then
+    echo "❌ 归档中止：delta 目标 capability 不存在（openspec archive 会以 'target spec does not exist' 中止）" >&2
+    python3 "$validator" "$change_name" --root "$main_root" || true
+    return 1
+  fi
+  return 0
+}
+
 # archive_spec_preflight <main_root> <change_name>
 # 1) delta 内每个 requirement 的**场景名唯一性**（同名替代是合法形态；重复才是静默矛盾）；
 # 2) 应用 delta 前把目标 spec 备份到 .rddf/state/spec-backup/（openspec/ 未入库 ⇒ 无 revert 兜底）。
@@ -1532,6 +1568,7 @@ archive_change() {
     if [ -n "$wt_path" ] && [ "$wt_path" != "$main_root" ] && [ -d "$wt_path" ]; then
         sync_worktree_artifacts "$main_root" "$wt_path" "$name" || return 1
     fi
+    archive_delta_target_check "$main_root" "$name" || return 1
     archive_spec_preflight "$main_root" "$name" || return 1
     archive_gate_check "$name" "$main_root" || return 3
     if ! openspec archive "$name" --yes; then
@@ -1581,6 +1618,7 @@ archive_change() {
   # 5-6. Verify merge + openspec archive (CLI call kept inline)
   # delta 守卫 + 目标 spec 备份：与 tracked=false 分支同一入口（失败形态与路径无关）⇒
   # 必须在每条 `openspec archive` 之前跑（design D-5）。
+  archive_delta_target_check "$main_root" "$name" || return 1
   archive_spec_preflight "$main_root" "$name" || return 1
   verify_merge_result "$before_merge" "$after_merge" "$name" || return 1
   if ! openspec archive "$name" --yes; then

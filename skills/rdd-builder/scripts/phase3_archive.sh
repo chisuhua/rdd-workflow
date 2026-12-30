@@ -269,8 +269,13 @@ print(read_builder_handoff(os.environ['PROJECT_ROOT'], os.environ['CHANGE_NAME']
     if [ -f "$PKG_ROOT/_lib/archive.sh" ]; then
         # shellcheck disable=SC1090
         ( . "$PKG_ROOT/_lib/archive.sh" 2>/dev/null || true
+          # ⚠ `|| exit 1` is load-bearing: the subshell sits on the left of a
+          # `||` list ⇒ `set -e` is suspended inside it ⇒ without the explicit
+          # exit a failing guard would be swallowed by the next command's
+          # success and the archive would proceed with a bad delta.
+          archive_delta_target_check "$PROJECT_ROOT" "$CHANGE_NAME" || exit 1
           archive_spec_preflight "$PROJECT_ROOT" "$CHANGE_NAME" ) || {
-            echo "❌ delta 预检失败（场景名重复 / ADDED 冲突）⇒ 归档中止" >&2
+            echo "❌ delta 预检失败（目标 capability 不存在 / 场景名重复 / ADDED 冲突）⇒ 归档中止" >&2
             exit 7
           }
     fi

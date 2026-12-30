@@ -291,7 +291,13 @@ _quick_closeout_run() {
     fi
 
     # 5. delta 预检（AC-14 的 delta 部分）
+    #    ⚠ 「目标 capability 存在性」与「delta 形态预检」同属 delta 预检 ⇒ 共用
+    #    同一个 skip 语义（_qc_skip_step ... preflight），不另开旁路口。
+    #    （守卫本身住在 _lib/archive.sh，本文件已在 :281 source 它。）
     if ! _qc_skip_step "$root" "$change" preflight; then
+        if declare -f archive_delta_target_check >/dev/null 2>&1; then
+            ( cd "$root" && archive_delta_target_check "$root" "$change" ) || return 2
+        fi
         if declare -f archive_spec_preflight >/dev/null 2>&1; then
             ( cd "$root" && archive_spec_preflight "$root" "$change" ) || return 2
         fi
