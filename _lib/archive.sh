@@ -1538,6 +1538,9 @@ archive_change() {
       echo "❌ openspec archive 失败"
       return 1
     fi
+    # 6.5 Close linked GitHub issues (ADR-0027 §6.1 双模式覆盖；与 tracked 分支 :1589 同一函数）。
+    # openspec_tracked=false 分支此前漏了这一跳 ⇒ 归档后 issue 永不关闭（i16 补漏）。
+    close_issues_for_change_hook "$name" "$main_root" || true
     # NOTE: Per complete-project-yaml-config-gaps spec
     # §archive-openspec-tracked-skip-git L254, the false branch SHALL NOT
     # call commit_archive_moves. Defense-in-depth: commit_archive_moves
