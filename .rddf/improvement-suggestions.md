@@ -16,3 +16,4 @@
 | [lesson-mining-session_export-py-since-按会话-time_created-过滤-漏跨天会话消息-2026-12-26-实测-31-i15](improvements/lesson-mining-session_export-py-since-按会话-time_created-过滤-漏跨天会话消息-2026-12-26-实测-31-i15.md) | P1 | auto-handler from-issue (chisuhua/rdd-workflow#15) | 2026-12-28 | 待审 |
 | [lesson-mining-2026-12-29-每日会话教训候选-180-类-i17](improvements/lesson-mining-2026-12-29-每日会话教训候选-180-类-i17.md) | P1 | auto-handler from-issue (chisuhua/rdd-workflow#17) | 2026-12-28 | proposed (auto-handler) |
 | [lesson-mining-2026-12-30-每日会话教训候选-181-类-i18](improvements/lesson-mining-2026-12-30-每日会话教训候选-181-类-i18.md) | P1 | auto-handler from-issue (chisuhua/rdd-workflow#18) | 2026-12-29 | proposed (auto-handler) |
+| [lesson-mining-2026-12-31-每日会话教训候选-175-类-i19](improvements/lesson-mining-2026-12-31-每日会话教训候选-175-类-i19.md) | P1 | auto-handler from-issue (chisuhua/rdd-workflow#19) | 2026-12-30 | proposed (auto-handler) |
