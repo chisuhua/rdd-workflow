@@ -1,7 +1,7 @@
 """Append-only feedback writer for .rddf/improvements/*.md files.
 
 This is the SINGLE WRITER for the ## Feedback section per ADR-0037.
-All downstream skills (guide-design, guide-plan, guide-ship, rdd-verifier)
+All downstream skills (rdd-arch/rdd-planner/rdd-builder/rdd-verifier; legacy guide-* source names still accepted)
 MUST route through this module via the `rddf feedback add` CLI.
 
 Writes are atomic via `_lib.core.atomic_write` and serialized via

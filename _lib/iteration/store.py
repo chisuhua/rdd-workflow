@@ -473,7 +473,7 @@ def list_ready_for_fill(data: dict) -> list[dict]:
 def list_ready_for_ship(data: dict) -> list[dict]:
     """[Queue 4] Return proposed changes whose blocker is cleared.
 
-    Used by guide-plan-done gate 0. A change is shippable when:
+    Used by rdd-builder plan-done gate 0 (v4). A change is shippable when:
     - status is `proposed`, AND
     - blocker is None, OR
     - blocker is set but the blocker entry does not exist, OR

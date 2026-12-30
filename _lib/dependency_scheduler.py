@@ -1,6 +1,6 @@
 """DependencyScheduler — build dependency graphs, topological sort (Kahn), gate execution.
 
-Used by guide-plan / guide-ship to sequence OpenSpec changes. A change can only
+Used by rdd-builder to sequence OpenSpec changes. A change can only
 execute when every change it depends on is in the `completed` set.
 
 Graph representation

@@ -720,7 +720,7 @@ def _check_adr_clarity(ctx: dict) -> tuple[bool, Optional[str]]:
 
 
 def _check_handoff_actionable(ctx: dict) -> tuple[bool, Optional[str]]:
-    """Pass if .arch-handoff.json carries actionable fields for guide-plan (ADR-0018 §3.4).
+    """Pass if .arch-handoff.json carries actionable fields for rdd-builder P0 (ADR-0018 §3.4).
 
     Actionable means:
       - file exists and is valid JSON

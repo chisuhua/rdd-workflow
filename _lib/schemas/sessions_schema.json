@@ -92,7 +92,7 @@
         "attached_changes": {
           "type": "array",
           "items": { "type": "string" },
-          "description": "Changes attached to this rddf-session (set by guide-plan/guide-ship)."
+          "description": "Changes attached to this rddf-session (set by rdd-builder; legacy guide-plan/guide-ship sessions may also carry this field)."
         },
         "context_pointer": {
           "type": ["string", "null"],

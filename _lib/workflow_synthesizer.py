@@ -603,7 +603,7 @@ def _build_all_options(
     # empty journeys (filter-guide-ship-when-no-changes).
     #
     # NOTE: there is deliberately NO separate "变更生成" stage entry here.
-    # That stage was `guide-plan`; ADR-0043 D2b merged design/plan/ship into
+    # That stage was the former `guide-plan`; ADR-0043 D2b merged design/plan/ship into
     # rdd-builder, and ADR-0048 later split the planner stage out into
     # `rdd-planner`. The entry survived the renames and ended up duplicating
     # the ship option below (both with id="rdd-builder" and

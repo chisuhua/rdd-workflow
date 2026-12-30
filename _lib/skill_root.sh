@@ -14,7 +14,7 @@
 # Usage (from SKILL.md code blocks or shell scripts):
 #   source "${PROJECT_ROOT:-/nonexistent}/.opencode/skills/_lib/skill_root.sh" \
 #       2>/dev/null || source "$HOME/.agents/skills/_lib/skill_root.sh"
-#   GUIDE_PLAN_DIR="$(resolve_rdd_skill_dir guide-plan)"
+#   RDD_BUILDER_DIR="$(resolve_rdd_skill_dir rdd-builder)"
 #   source "$GUIDE_PLAN_DIR/scripts/plan_intake.sh"
 #
 # Note: the bootstrap source line above prefers the project-local copy of THIS

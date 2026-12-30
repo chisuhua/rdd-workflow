@@ -1,6 +1,6 @@
 """Phase 1.5 deps + execution_mode decision (per spec §3.4, Oracle C2).
 
-Reuses ADR-0024 execution_mode matrix; absorbs guide-plan's deps responsibilities.
+Reuses ADR-0024 execution_mode matrix; absorbs v3 guide-plan's deps responsibilities (historical origin).
 
 ADR-0048 (2026-09-09) addition: `read_planner_recommended_route` reads
 .planner-handoff.json::recommended_route for rdd-builder P0 dispatch-quick

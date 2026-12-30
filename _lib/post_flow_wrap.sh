@@ -7,7 +7,7 @@
 # Usage:
 #   # Source this file in a phase entry script and set RDDF_PHASE:
 #       source skills/_lib/post_flow_wrap.sh
-#       export RDDF_PHASE="guide-plan"
+#       export RDDF_PHASE="rdd-builder"
 #       export RDDF_ERR_LOG="$(mktemp)"
 #       trap 'post_flow_on_err $RDDF_PHASE' ERR
 #

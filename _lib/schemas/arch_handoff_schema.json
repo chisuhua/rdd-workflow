@@ -6,7 +6,7 @@
   },
   "$id": "https://rdd-workflow.local/schemas/arch_handoff_schema.json",
   "title": "Arch Handoff (ADR-0016 + ADR-0042, contract v2.1 additive)",
-  "description": "Schema for .rddf/state/.arch-handoff.json emitted by rdd-arch Phase 6 arch-done. Consumed by guide-plan, propose, roadmap, gate.py, detectors.py, actions.py, scan-state.sh. Per ADR-0042 (Stage 3): contract v2 = base + v2_additive(roadmap_fragments_dir + adr_regex) + v2_additive_routing(planner_feedback lives in independent file .rddf/state/.planner-feedback.json owned by rdd-planner, NOT embedded here to preserve ADR-0028 role boundary). contract v2.1 (Wave 4) adds arch_complete_revision: int (optional, monotonic per-write) used by planner_feedback 2-revision stale detection alongside state_revision.",
+  "description": "Schema for .rddf/state/.arch-handoff.json emitted by rdd-arch Phase 6 arch-done. Consumed by rdd-builder P0, propose, roadmap, gate.py, detectors.py, actions.py, scan-state.sh. Per ADR-0042 (Stage 3): contract v2 = base + v2_additive(roadmap_fragments_dir + adr_regex) + v2_additive_routing(planner_feedback lives in independent file .rddf/state/.planner-feedback.json owned by rdd-planner, NOT embedded here to preserve ADR-0028 role boundary). contract v2.1 (Wave 4) adds arch_complete_revision: int (optional, monotonic per-write) used by planner_feedback 2-revision stale detection alongside state_revision.",
   "type": "object",
   "additionalProperties": true,
   "required": [

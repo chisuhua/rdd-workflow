@@ -26,7 +26,7 @@ def classify_failure(verdict_item: dict) -> str:
 
     Notes:
         - Conservative default (ambiguous → `implementation_gap`) because
-          guide-ship re-run cost < guide-plan proposal rewrite cost.
+          rdd-builder P2 re-run cost < rdd-builder P1 (proposal rewrite) cost.
         - Pure function. No I/O, no LLM.
     """
     reasoning = (verdict_item.get("reasoning") or "").lower()

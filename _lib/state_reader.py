@@ -32,7 +32,7 @@ Consumed by
 - ``guide`` recommender (scan-state)
 - ``status`` CLI subcommands (all modes)
 - ``feature`` CLI subcommands
-- ``guide-arch`` / ``guide-plan`` / ``guide-ship`` intake phases
+- ``rdd-arch`` / ``rdd-builder`` intake phases (legacy ``guide-*`` kind names still recognized)
 
 Return contract per function::
     read_arch_handoff         -> dict | None

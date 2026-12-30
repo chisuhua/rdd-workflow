@@ -4,9 +4,9 @@ Consumes iteration.json (v4 schema) and optional deps-analysis.json (v1),
 returns Recommendation list for changes whose blockers have resolved to
 archived/completed status. Designed to be called from:
   - guide-ship Phase 3 post-archive hook
-  - guide-plan / guide-ship entry hooks
+  - rdd-builder entry hooks
 
-Does NOT auto-invoke guide-plan/guide-ship - only emits recommendations
+Does NOT auto-invoke rdd-builder - only emits recommendations
 for the user to confirm.
 """
 from __future__ import annotations
