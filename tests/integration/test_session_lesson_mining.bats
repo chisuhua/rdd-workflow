@@ -379,3 +379,272 @@ PY
     grep -qE "^###? P6" "$REPO_ROOT/skills/session-lesson-mining/SKILL.md"
     grep -q "可机判的测试" "$REPO_ROOT/skills/session-lesson-mining/SKILL.md"
 }
+
+# ---- 活动时间窗导出（lesson-mining i15 · session_export --since-activity）----
+
+_slm_activity_fixture() {
+    local db="$1"
+    rm -f "$db"
+    python3 - "$db" <<'PY'
+import sqlite3, sys, datetime
+
+def ms(y, m, d, h=0):
+    return int(datetime.datetime(y, m, d, h).timestamp() * 1000)
+
+W = ms(2026, 12, 26)
+con = sqlite3.connect(sys.argv[1])
+con.executescript("""
+create table session_v2 (id text primary key, title text, directory text, time_created integer, time_updated integer);
+create table session_message (id text primary key, session_id text, type text, seq integer, time_created integer, time_updated integer, data text);
+create table session (id text primary key, title text, directory text, time_created integer);
+create table message (id text primary key, session_id text, time_created integer, data text);
+create table part (id text primary key, message_id text, session_id text, time_created integer, data text);
+""")
+
+def v2(sid, created, updated, body, t):
+    con.execute("insert into session_v2 values (?,?,?,?,?)", (sid, sid, "/tmp", created, updated))
+    con.execute("insert into session_message values (?,?,'user',1,?,?,'{\"text\":\"hi\"}')", (sid + "-u", sid, t, t))
+    con.execute("insert into session_message values (?,?,'assistant',2,?,?,?)",
+                (sid + "-a", sid, t + 1, t + 1,
+                 '{"agent":"build","content":[{"type":"text","text":"' + body + '"}]}'))
+
+# A: 创建于窗口前，窗口内有消息；time_updated 为人为值（≠消息时间）
+v2("ses_A", ms(2026, 12, 15), W + 3600000, "A-BODY", W + 1000)
+# B: 窗口内创建 + 窗口内消息
+v2("ses_B", ms(2026, 12, 26, 1), W + 7200000, "B-BODY", W + 5000)
+# E: 窗口前创建、窗口内有消息；activity_ts 最高（排序键应是 activity_ts 而非创建时间）
+v2("ses_E", ms(2026, 12, 20), W + 9000000, "E-BODY", W + 8000)
+# C: time_updated 落在窗口内，但窗口内没有任何消息（改名/归档类 bump）⇒ 不得入选
+v2("ses_C", ms(2026, 12, 20), W + 1000, "C-BODY", ms(2026, 12, 20) + 10)
+# V: V1-only（只有 session/message/part），创建于窗口前，窗口内有消息
+con.execute("insert into session values ('ses_V','V','/tmp',?)", (ms(2026, 12, 15),))
+con.execute("insert into message values ('vm1','ses_V',?,'{\"role\":\"user\"}')", (W + 3000,))
+con.execute("insert into part values ('vp1','vm1','ses_V',?,'{\"type\":\"text\",\"text\":\"V-BODY\"}')", (W + 4000,))
+con.commit()
+con.close()
+PY
+}
+
+@test "session-lesson-mining: --since-activity 按活动窗口选会话（跨天/V1-only/非消息活动/排序键）" {
+    DB="$BATS_TMPDIR/act.db"
+    _slm_activity_fixture "$DB"
+    out="$BATS_TMPDIR/act.jsonl"
+    run python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/session_export.py" \
+        --db "$DB" --since-activity 2026-12-26 --max-text 0 --out "$out"
+    [ "$status" -eq 0 ]
+    grep -q 'A-BODY' "$out"
+    grep -q 'B-BODY' "$out"
+    grep -q 'E-BODY' "$out"
+    grep -q 'V-BODY' "$out"
+    ! grep -q 'C-BODY' "$out"
+
+    # --since 仍按创建时间 ⇒ 只含 B（跨天会话 A/E/V 被筛掉）
+    out_s="$BATS_TMPDIR/since.jsonl"
+    run python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/session_export.py" \
+        --db "$DB" --since 2026-12-26 --max-text 0 --out "$out_s"
+    [ "$status" -eq 0 ]
+    grep -q 'B-BODY' "$out_s"
+    ! grep -q 'A-BODY' "$out_s"
+    ! grep -q 'E-BODY' "$out_s"
+    ! grep -q 'V-BODY' "$out_s"
+
+    # 排序键 = activity_ts（不是创建时间）：E 的 activity_ts 最高 ⇒ --last 1 选 E
+    out_l="$BATS_TMPDIR/act_last.jsonl"
+    run python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/session_export.py" \
+        --db "$DB" --last 1 --since-activity 2026-12-26 --max-text 0 --out "$out_l"
+    [ "$status" -eq 0 ]
+    grep -q 'E-BODY' "$out_l"
+    ! grep -q 'B-BODY' "$out_l"
+}
+
+@test "session-lesson-mining: --since-activity 缺 time_updated 列不崩并回落 + stderr 提示" {
+    DB="$BATS_TMPDIR/act_notu.db"
+    rm -f "$DB"
+    python3 - "$DB" <<'PY'
+import sqlite3, sys, datetime
+
+def ms(y, m, d):
+    return int(datetime.datetime(y, m, d).timestamp() * 1000)
+
+W = ms(2026, 12, 26)
+con = sqlite3.connect(sys.argv[1])
+con.executescript("""
+create table session_v2 (id text primary key, title text, directory text, time_created integer);
+create table session_message (id text primary key, session_id text, type text, seq integer, time_created integer, time_updated integer, data text);
+""")
+con.execute("insert into session_v2 values ('ses_A','A','/tmp',?)", (ms(2026, 12, 15),))
+con.execute("insert into session_message values ('a1','ses_A','user',1,?,?,'{\"text\":\"hi\"}')", (W + 1000, W + 1000))
+con.execute("insert into session_message values ('a2','ses_A','assistant',2,?,?,'{\"agent\":\"build\",\"content\":[{\"type\":\"text\",\"text\":\"A-BODY\"}]}')", (W + 2000, W + 2000))
+con.commit()
+con.close()
+PY
+    out="$BATS_TMPDIR/act_notu.jsonl"
+    run python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/session_export.py" \
+        --db "$DB" --since-activity 2026-12-26 --max-text 0 --out "$out"
+    [ "$status" -eq 0 ]
+    grep -q 'A-BODY' "$out"
+    [[ "$output" == *"回落"* ]]
+}
+
+@test "session-lesson-mining: --since-activity 组合语义 + 截断告警 + 坏输入 + 漏数据提示" {
+    DB="$BATS_TMPDIR/act_combo.db"
+    _slm_activity_fixture "$DB"
+    SCRIPT="$REPO_ROOT/skills/session-lesson-mining/scripts/session_export.py"
+
+    # ① --session 显式指定不过窗
+    out="$BATS_TMPDIR/combo_explicit.jsonl"
+    run python3 "$SCRIPT" --db "$DB" --session ses_C --since-activity 2026-12-26 --max-text 0 --out "$out"
+    [ "$status" -eq 0 ]
+    grep -q 'C-BODY' "$out"
+
+    # ② --since W1 + --since-activity W2 取交集 ⇒ 只剩 B
+    out="$BATS_TMPDIR/combo_and.jsonl"
+    run python3 "$SCRIPT" --db "$DB" --since 2026-12-26 --since-activity 2026-12-26 --max-text 0 --out "$out"
+    [ "$status" -eq 0 ]
+    grep -q 'B-BODY' "$out"
+    ! grep -q 'A-BODY' "$out"
+    ! grep -q 'E-BODY' "$out"
+
+    # ③ --last N + --max-sessions M 同给 ⇒ 上限 = min(N, M)
+    out="$BATS_TMPDIR/combo_min.jsonl"
+    run python3 "$SCRIPT" --db "$DB" --last 3 --max-sessions 1 --max-text 0 --out "$out"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"按上限 1 截断"* ]]
+    [ "$(wc -l < "$out")" -le 4 ]
+
+    # ④ --last N --since-activity W ⇒ 先按活动口径筛、再取 activity_ts 最大的 N 个
+    out="$BATS_TMPDIR/combo_last.jsonl"
+    run python3 "$SCRIPT" --db "$DB" --last 2 --since-activity 2026-12-26 --max-text 0 --out "$out"
+    [ "$status" -eq 0 ]
+    grep -q 'E-BODY' "$out"
+    grep -q 'B-BODY' "$out"
+    ! grep -q 'A-BODY' "$out"
+    [[ "$output" == *"候选 4 个，按上限 2 截断，丢弃 2 个"* ]]
+
+    # ⑤ --max-sessions 0 ≡ 不截断（4 个活动会话全导出）
+    out="$BATS_TMPDIR/combo_unlimited.jsonl"
+    run python3 "$SCRIPT" --db "$DB" --since-activity 2026-12-26 --max-sessions 0 --max-text 0 --out "$out"
+    [ "$status" -eq 0 ]
+    ! grep -q '截断' <<<"$output"
+    for b in A-BODY B-BODY E-BODY V-BODY; do grep -q "$b" "$out"; done
+
+    # ⑥ --since-activity 1970-01-01 ≡ 不限窗口（C 也被选中）
+    out="$BATS_TMPDIR/combo_1970.jsonl"
+    run python3 "$SCRIPT" --db "$DB" --since-activity 1970-01-01 --max-text 0 --out "$out"
+    [ "$status" -eq 0 ]
+    grep -q 'C-BODY' "$out"
+
+    # ⑦ 截断告警可机判（候选 > 上限）；候选 ≤ 上限时不含该句式
+    out="$BATS_TMPDIR/combo_trunc.jsonl"
+    run python3 "$SCRIPT" --db "$DB" --since-activity 2026-12-26 --max-sessions 2 --max-text 0 --out "$out"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"候选 4 个，按上限 2 截断，丢弃 2 个"* ]]
+    out="$BATS_TMPDIR/combo_notrunc.jsonl"
+    run python3 "$SCRIPT" --db "$DB" --since-activity 2026-12-26 --max-sessions 10 --max-text 0 --out "$out"
+    [ "$status" -eq 0 ]
+    ! grep -q '截断' <<<"$output"
+
+    # ⑧ 非法日期 + 空窗口 ⇒ 非零退出（空窗口文案含 --since-activity）
+    for bad in 2026-13-99 2026/12/26 ""; do
+        run python3 "$SCRIPT" --db "$DB" --since-activity "$bad" --out "$BATS_TMPDIR/bad.jsonl"
+        [ "$status" -ne 0 ]
+    done
+    run python3 "$SCRIPT" --db "$DB" --since-activity 2030-01-01 --out "$BATS_TMPDIR/empty.jsonl"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"--since-activity"* ]]
+
+    # ⑨ --since 路径漏数据提示（不改输出 / 退出码）：A/E/V 3 个会话，窗口内 5 条消息
+    out="$BATS_TMPDIR/leak.jsonl"
+    run python3 "$SCRIPT" --db "$DB" --since 2026-12-26 --max-text 0 --out "$out"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"漏掉 3 个"* ]]
+    [[ "$output" == *"5 条消息"* ]]
+    grep -q 'B-BODY' "$out"
+    ! grep -q 'A-BODY' "$out"
+}
+
+@test "session-lesson-mining: --since/--list/--last 与基线脚本逐字节一致 + 只读 + 幂等" {
+    DB="$BATS_TMPDIR/act_base.db"
+    _slm_activity_fixture "$DB"
+    BASE_SHA=$(git -C "$REPO_ROOT" merge-base HEAD master 2>/dev/null || git -C "$REPO_ROOT" rev-parse HEAD)
+    git -C "$REPO_ROOT" show "$BASE_SHA:skills/session-lesson-mining/scripts/session_export.py" > "$BATS_TMPDIR/base_export.py"
+    NEW="$REPO_ROOT/skills/session-lesson-mining/scripts/session_export.py"
+    for args in "--list" "--last 10 --max-text 0" "--since 2026-12-26 --max-text 0" "--last 1 --max-text 0"; do
+        python3 "$BATS_TMPDIR/base_export.py" --db "$DB" $args > "$BATS_TMPDIR/base.out" 2>"$BATS_TMPDIR/base.err"
+        rc1=$?
+        python3 "$NEW" --db "$DB" $args > "$BATS_TMPDIR/new.out" 2>"$BATS_TMPDIR/new.err"
+        rc2=$?
+        [ "$rc1" -eq "$rc2" ]
+        cmp "$BATS_TMPDIR/base.out" "$BATS_TMPDIR/new.out"
+    done
+    before=$(sha256sum "$DB" | cut -d' ' -f1)
+    python3 "$NEW" --db "$DB" --since-activity 2026-12-26 --max-text 0 > "$BATS_TMPDIR/idem1.jsonl" 2>/dev/null
+    python3 "$NEW" --db "$DB" --since-activity 2026-12-26 --max-text 0 > "$BATS_TMPDIR/idem2.jsonl" 2>/dev/null
+    cmp "$BATS_TMPDIR/idem1.jsonl" "$BATS_TMPDIR/idem2.jsonl"
+    after=$(sha256sum "$DB" | cut -d' ' -f1)
+    [ "$before" = "$after" ]
+}
+
+@test "session-lesson-mining: --since-activity 真库复现（关系式；无真库 skip）" {
+    DB="${OPENCODE_DB:-${XDG_DATA_HOME:-$HOME/.local/share}/opencode/opencode.db}"
+    [ -f "$DB" ] || skip "真库不存在：$DB（skip ≠ pass）"
+    run python3 - "$DB" "$REPO_ROOT/skills/session-lesson-mining/scripts/session_export.py" "$BATS_TMPDIR/real_activity.jsonl" <<'PY'
+import datetime, json, sqlite3, subprocess, sys
+
+db, script, out = sys.argv[1], sys.argv[2], sys.argv[3]
+
+def active_set(con, w):
+    rows = con.execute(
+        """select s.id from session_v2 s
+            where (select count(*) from session_message m
+                    where m.session_id = s.id and m.type='user') > 0
+              and exists (select 1 from session_message m
+                           where m.session_id = s.id and m.time_created >= ?)""",
+        (w,),
+    ).fetchall()
+    return {r[0] for r in rows}
+
+con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+row = con.execute("select max(time_created) from session_message").fetchone()
+if not row or not row[0]:
+    con.close()
+    sys.exit(77)
+day = datetime.datetime.fromtimestamp(row[0] / 1000).strftime("%Y-%m-%d")
+w = int(datetime.datetime.strptime(day, "%Y-%m-%d").timestamp() * 1000)
+before = active_set(con, w)
+con.close()
+if not before:
+    sys.exit(77)
+if len(before) > 15:
+    # 大库上整窗导出很重（每条消息一次 session_part 查询）⇒ 不把 CI/全量测试拖成分钟级。
+    print(f"真库窗口内活动会话 {len(before)} 个（>15），跳过重型导出")
+    sys.exit(77)
+
+r = subprocess.run([sys.executable, script, "--db", db, "--since-activity", day,
+                    "--max-sessions", "0", "--max-text", "200", "--out", out],
+                   capture_output=True, text=True)
+if r.returncode != 0:
+    print(r.stderr)
+    sys.exit(1)
+selected = {json.loads(l)["session"] for l in open(out) if l.strip()}
+
+con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+after = active_set(con, w)
+con.close()
+inter = before & after
+assert selected >= inter, f"导出漏了窗口内活动会话：{sorted(inter - selected)}"
+print(f"OK day={day} S={len(inter)} selected={len(selected)}")
+PY
+    if [ "$status" -eq 77 ]; then
+        skip "真库窗口内活动会话过多 / 无数据，跳过重型导出（skip ≠ pass）：$output"
+    fi
+    [ "$status" -eq 0 ]
+}
+
+@test "session-lesson-mining: 文档写明 --since-activity 口径 / 组合语义 / --list 仍按创建时间" {
+    grep -q -- "--since-activity" "$REPO_ROOT/skills/session-lesson-mining/SKILL.md"
+    grep -q -- "--since-activity" "$REPO_ROOT/skills/session-lesson-mining/README.md"
+    grep -q -- "--max-sessions" "$REPO_ROOT/skills/session-lesson-mining/SKILL.md"
+    grep -q "创建时间" "$REPO_ROOT/skills/session-lesson-mining/SKILL.md"
+    grep -q "组合语义" "$REPO_ROOT/skills/session-lesson-mining/SKILL.md"
+}

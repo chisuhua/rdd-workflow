@@ -8,7 +8,7 @@
 
 | 文件 | 作用 |
 |---|---|
-| `scripts/session_export.py` | opencode 会话库（sqlite）→ 归一化 JSONL。**按会话**探测形状：V2（`session_v2`/`session_message` + `session_part` 分离表）与 V1（`session`/`message`/`part`）可混用；`--list` / `--session` / `--last` / `--since` / `--max-text` |
+| `scripts/session_export.py` | opencode 会话库（sqlite）→ 归一化 JSONL。**按会话**探测形状：V2（`session_v2`/`session_message` + `session_part` 分离表）与 V1（`session`/`message`/`part`）可混用；`--list` / `--session` / `--last` / `--since` / `--since-activity` / `--max-sessions` / `--max-text` |
 | `scripts/mine_lessons.py` | JSONL → 候选教训清单（7 个检测器，按「同类证据」聚合，`--top` / `--min-count` / `--detector` / `--format md\|json`） |
 | `scripts/mine_workflow_signals.py` | `.rddf/state/` + 会话库 `session_part` tool 行 → **流程信号候选**（4 个检测器：`stage_dangling` / `verifier_without_builder` / `phase_retry` / `handoff_churn`；`--state-dir` / `--db` / `--window-hours`（默认 24）/ `--detector` / `--format md\|json`）；只读、幂等、缺/空/畸形输入按 skip 写原因 |
 | `scripts/selftest.sh` | 判别力自测：7 个文本检测器 + 4 个流程信号检测器各须被夹具触发；干净会话不误报；导出器保留 user 正文 / exit 码 / 中段内容 |
@@ -21,6 +21,25 @@
   - `session_message.type` = `user` / `assistant`；assistant 正文 = 内联 `data.content[]` ∪ `session_part` 行（`session_part(message_id, session_id, ordinal, type, call_id, time_created, time_updated, data)`，按 `(message_id, ordinal)` 去重）；**2026-11-24 起内联 `content[]` 为空**，正文都在 `session_part`；**user 的正文在 `data.text`**（没有 content 数组）。
   - 工具结果：`data.content[]` / `session_part.data` 的 `state` = `{status, input, content[], metadata{exit,…}}`。
 - **V1** 表：`message` / `part`（更早的会话），工具状态在 `state.output` / `state.metadata.exit`。
+
+## 活动时间窗导出（`--since-activity`）
+
+`--since` 按**会话创建时间**筛（保持原语义，`--list` 也仍按创建时间）；`--since-activity YYYY-MM-DD`
+按「窗口内仍有消息」选会话（跨天会话不再漏），窗口下界 = 本地时区当日 00:00:00：
+
+```bash
+python3 scripts/session_export.py --since-activity 2026-12-26 --max-text 0 --out /tmp/opencode/s.jsonl
+```
+
+- 入选判据 = 该会话存在 `session_message.time_created >= 窗口下界` 的消息（V1 用 `message.time_created`）；
+  `session_v2.time_updated` 只作排序键（`activity_ts = max(time_updated, max(msg.time_created))`），
+  非消息活动（改名 / 归档 bump）不会把窗口内无消息的会话选进来；缺 `time_updated` 列或值为 0/NULL ⇒ 回落消息时间 + stderr 提示。
+- 先筛后截：`--max-sessions M`（默认 500；`0` = 不截断）；截断时 stderr 打印
+  「候选 N 个，按上限 M 截断，丢弃 K 个」，退出码 0。
+- `--since` 路径在存在「窗口内有消息但被创建时间筛掉」的会话时打 stderr 提示（含会话数 / 消息数），不改输出与退出码。
+- 组合语义：`--session` 显式指定不过窗；`--since` + `--since-activity` 取交集；`--last N --since-activity W`
+  先按活动口径筛再取 `activity_ts` 最大的 N 个；`--last N --max-sessions M` 上限 = `min(N, M)`；
+  `--since-activity 1970-01-01` ≡ 不限窗口。
 
 ## 流程信号（`mine_workflow_signals.py`）
 
