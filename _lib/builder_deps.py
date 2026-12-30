@@ -214,8 +214,13 @@ def compute_conflict(project_root: str, change_name: str) -> list:
     wt_dir = root / ".rddf" / "wt"
     if wt_dir.is_dir():
         for entry in sorted(wt_dir.iterdir()):
-            if entry.is_dir() and entry.name != change_name:
-                conflicts.append(f"active worktree for change '{entry.name}'")
+            if not entry.is_dir() or entry.name == change_name:
+                continue
+            # 真实 git worktree 一定带 `.git` 文件/目录；只剩 role-claims.json 的残留空壳不算。
+            # （避免假阳性把执行模式锁死成 worktree；见 i16 归档后的现场）
+            if not (entry / ".git").exists():
+                continue
+            conflicts.append(f"active worktree for change '{entry.name}'")
     return conflicts
 
 

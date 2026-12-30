@@ -427,6 +427,31 @@ print(",".join(out))
                 printf '%s' "$META_FRAG" > "$CHANGE_DIR/roadmap-meta.yaml"
                 echo "✅ roadmap-meta.yaml populated (top-level issue_refs / gh_repo)"
             fi
+
+            # .openspec.yaml：canonical P0 路径此前不写它 ⇒ 无 delta 的 change 被 openspec validate
+            # 判 "No deltas found"（本仓既存缺陷）。这里按 CLI 契约写最小 metadata：
+            #   schema 取 openspec/config.yaml 的 defaultSchema（缺省 spec-driven）
+            #   skip_specs: true 仅当该 change **没有任何 spec delta 文件**（有 delta ⇒ 不跳过）
+            # 已存在则不覆盖（幂等/重跑）。
+            if [ ! -f "$CHANGE_DIR/.openspec.yaml" ]; then
+                HAS_DELTA=0
+                if [ -d "$CHANGE_DIR/specs" ] && find "$CHANGE_DIR/specs" -name '*.md' -print -quit | grep -q .; then
+                    HAS_DELTA=1
+                fi
+                DEFAULT_SCHEMA="spec-driven"
+                if [ -f "$PROJECT_ROOT/openspec/config.yaml" ]; then
+                    _s=$(grep -E '^[[:space:]]*defaultSchema:' "$PROJECT_ROOT/openspec/config.yaml" | head -1 | awk '{print $2}' | tr -d "\"'" || true)
+                    [ -n "${_s:-}" ] && DEFAULT_SCHEMA="$_s"
+                fi
+                {
+                    printf 'schema: %s\n' "$DEFAULT_SCHEMA"
+                    printf 'created: %s\n' "$(date +%Y-%m-%d)"
+                    if [ "$HAS_DELTA" -eq 0 ]; then
+                        printf 'skip_specs: true\n'
+                    fi
+                } > "$CHANGE_DIR/.openspec.yaml"
+                echo "✅ .openspec.yaml written (schema=$DEFAULT_SCHEMA skip_specs=$((1-HAS_DELTA)))"
+            fi
         else
             echo "⚠️  improvement 源缺失（解析结果: $RESOLUTION_SOURCE），保留既有 proposal.md 内容；这不是骨架重建"
         fi

@@ -206,9 +206,19 @@ class TestComputeConflict:
 
     def test_an_active_worktree_is_a_conflict(self, tmp_path):
         _change(tmp_path, "c1", "- [x] a\n")
-        (tmp_path / ".rddf" / "wt" / "other-change").mkdir(parents=True)
+        wt = tmp_path / ".rddf" / "wt" / "other-change"
+        wt.mkdir(parents=True)
+        (wt / ".git").write_text("gitdir: /x\n")  # 真实 worktree 才有 .git
         conflicts = compute_conflict(str(tmp_path), "c1")
         assert any("other-change" in c for c in conflicts)
+
+    def test_stale_worktree_shell_without_git_marker_is_not_a_conflict(self, tmp_path):
+        # 残留空壳（只有 role-claims.json、无 .git）不是活跃 worktree
+        _change(tmp_path, "c1", "- [x] a\n")
+        stale = tmp_path / ".rddf" / "wt" / "stale-leftover"
+        (stale / ".rddf" / "state").mkdir(parents=True)
+        (stale / ".rddf" / "state" / "role-claims.json").write_text("{}")
+        assert compute_conflict(str(tmp_path), "c1") == []
 
     def test_own_worktree_is_not_a_conflict(self, tmp_path):
         _change(tmp_path, "c1", "- [x] a\n")
