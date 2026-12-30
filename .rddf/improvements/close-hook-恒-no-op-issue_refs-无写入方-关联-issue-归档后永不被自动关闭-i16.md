@@ -1,7 +1,7 @@
 ---
 issue_ref: 16
 gh_repo: chisuhua/rdd-workflow
-状态: "已批准（2026-12-29 · planner 评审收口：metis 1 轮 15 条建议 + 6 条 slop 风险全部逐条处置；D-1/D-2 经用户裁定纳入本 change；标签收敛项因 CI 竞态前提不成立而拆出 backlog:close-issue-label-consumption-contract）"
+状态: "✅ **已完成并归档**（2026-12-30 归档） · 原记录：已批准（2026-12-29 · planner 评审收口：metis 1 轮 15 条建议 + 6 条 slop 风险全部逐条处置；D-1/D-2 经用户裁定纳入本 change；标签收敛项因 CI 竞态前提不成立而拆出 backlog:close-issue-label-consumption-contract）"
 ---
 # close-hook-恒-no-op-issue_refs-无写入方-关联-issue-归档后永不被自动关闭-i16
 
