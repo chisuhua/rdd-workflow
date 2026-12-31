@@ -1,6 +1,7 @@
 ---
 issue_ref: 15
 gh_repo: chisuhua/rdd-workflow
+状态: "✅ **已完成并归档**（2026-12-31 归档）"
 ---
 # lesson-mining-session_export-py-since-按会话-time_created-过滤-漏跨天会话消息-2026-12-26-实测-31-i15
 
