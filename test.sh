@@ -349,11 +349,25 @@ _reset_coverage_state() {
   rm -f .rddf/state/.coverage .rddf/state/coverage.json .coverage
 }
 
+# pytest 并发（ADR-build-concurrency-budget D1）：并发数**不写死** ⇒ 走 build-budget token。
+# 预算脚本缺席（CI / 无 opencode 配置）或 xdist 未装 ⇒ 不加 -n（串行，与之前行为一致）；
+# 预算返回 1（本机 busy）⇒ 也不加 -n（-n 1 仍会多起一个 worker 进程，纯开销）。
+_pytest_parallel_args() {
+  local budget="$HOME/.config/opencode/scripts/build-budget.sh" jobs
+  [ -f "$budget" ] || return 0
+  python3 -c "import xdist" >/dev/null 2>&1 || return 0
+  jobs="$(bash "$budget" 2>/dev/null || echo 1)"
+  case "$jobs" in ''|*[!0-9]*) return 0 ;; esac
+  [ "$jobs" -gt 1 ] || return 0
+  printf '%s\n' "-n" "$jobs"
+}
+
 run_pytest_unit() {
-  local cov=()
+  local cov=() par=()
   mapfile -t cov < <(_coverage_args)
+  mapfile -t par < <(_pytest_parallel_args)
   run_step "pytest unit" python3 -m pytest tests/unit/ -q --tb=line \
-    "${cov[@]}" "$@"
+    "${cov[@]}" "${par[@]}" "$@"
 }
 
 run_pytest_integration() {
