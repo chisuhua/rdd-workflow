@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-31T06:33:53.083242+00:00",
+  "generated_at": "2026-12-31T17:25:44.452998+00:00",
   "corpus_count": 420,
   "shape_labels": {
-    "table_row": 3637,
-    "bullet": 14881,
-    "numbered": 1601,
-    "other": 20833
+    "table_row": 3691,
+    "bullet": 15001,
+    "numbered": 1612,
+    "other": 21073
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -3043,12 +3043,12 @@
     },
     "lesson-mining-2026-12-31-每日会话教训候选-175-类-i19": {
       "labels": {
-        "table_row": 8,
-        "bullet": 17,
-        "numbered": 0,
-        "other": 30
+        "table_row": 62,
+        "bullet": 137,
+        "numbered": 11,
+        "other": 270
       },
-      "sha256": "c7a22461c1c516f1bda18169644f1033376d1fe725a5c106f769157d0d8975d7"
+      "sha256": "ef5a28a92d03e4d08b4848fb803af4ecbcad753813294afe4d643c614ddddf54"
     },
     "lesson-mining-mine_lessons-的-self_correction-guard_selfhit-把-tool-输出当-assistant-自述-93-77-误报-i14": {
       "labels": {

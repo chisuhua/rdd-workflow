@@ -787,3 +787,258 @@ PY
     grep -q "判定口径" "$REPO_ROOT/skills/session-lesson-mining/SKILL.md"
     grep -q "reasoning" "$REPO_ROOT/skills/session-lesson-mining/SKILL.md"
 }
+
+# ---- i19: tool 侧 3 个检测器判定精度 + evidence + 截断可见化 ----
+
+@test "session-lesson-mining i19: bun 0 fail 不误报 + 真红命中且 evidence 含命中行（AC-1/AC-5）" {
+    F="$BATS_TMPDIR/i19_bun.jsonl"
+    cat > "$F" <<'EOF'
+{"session":"s19","seq":1,"msg":"m1","ts":1,"role":"assistant","agent":"build","kind":"tool","tool":"shell","input":"bun test","exit":0,"status":"completed","text":"bun test v1.3.14 (0d9b296a)\n 2277 pass  62 skip\n 0 fail  9880 expect() calls\nRan 2339 tests across 73 files."}
+{"session":"s19","seq":2,"msg":"m2","ts":2,"role":"assistant","agent":"build","kind":"tool","tool":"shell","input":"bun test","exit":1,"status":"completed","text":"bun test v1.3.14 (0d9b296a)\n 2275 pass  62 skip\n 2 fail  9738 expect() calls\nRan 2339 tests across 73 files."}
+EOF
+    run python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/mine_lessons.py" --in "$F" --format json --min-count 1 --top 1000
+    [ "$status" -eq 0 ]
+    python3 - "$output" <<'PY'
+import json, sys
+hits = json.loads(sys.argv[1])
+tf = hits.get("test_failure") or []
+assert not any("0 fail" in (c.get("evidence") or "") for c in tf), tf
+assert any("2 fail" in (c.get("evidence") or "") for c in tf), tf
+PY
+}
+
+@test "session-lesson-mining i19: 源码文本不误报语法/类型错误 + 真 traceback/异常行仍命中（AC-2）" {
+    F="$BATS_TMPDIR/i19_syntax.jsonl"
+    cat > "$F" <<'EOF'
+{"session":"s","seq":1,"msg":"m1","ts":1,"role":"assistant","agent":"build","kind":"tool","tool":"read","input":"/tmp/x.py","exit":0,"status":"completed","text":"patch = json.loads(patch_text)\n229: except (ValueError, TypeError):\n230:     return _reject(\"unparseable_response\", None)"}
+{"session":"s","seq":2,"msg":"m2","ts":2,"role":"assistant","agent":"build","kind":"tool","tool":"shell","input":"python3 x.py","exit":1,"status":"completed","text":"Traceback (most recent call last):\n  File \"x.py\", line 1, in <module>\n    boom\nNameError: name 'boom' is not defined"}
+{"session":"s","seq":3,"msg":"m3","ts":3,"role":"assistant","agent":"build","kind":"tool","tool":"shell","input":"node y.js","exit":1,"status":"completed","text":"TypeError: boom"}
+EOF
+    run python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/mine_lessons.py" --in "$F" --format json --min-count 1 --top 1000
+    [ "$status" -eq 0 ]
+    python3 - "$output" <<'PY'
+import json, sys
+hits = json.loads(sys.argv[1])
+fs = hits.get("failure_signature") or []
+assert not any(c.get("why") == "脚本语法/类型错误" and c.get("first") == "s#seq1" for c in fs), fs
+assert any(c.get("first") == "s#seq2" for c in fs), fs
+assert any(c.get("why") == "脚本语法/类型错误" and c.get("first") == "s#seq3" for c in fs), fs
+PY
+}
+
+@test "session-lesson-mining i19: 治理边界分型+真故障优先+未识别形态宁多报（AC-3/AC-4）" {
+    F="$BATS_TMPDIR/i19_perm.jsonl"
+    cat > "$F" <<'EOF'
+{"session":"s","seq":1,"msg":"m1","ts":1,"role":"assistant","agent":"build","kind":"tool","tool":"shell","input":"ls /root","exit":1,"status":"error","text":"Permission denied: shell"}
+{"session":"s","seq":2,"msg":"m2","ts":2,"role":"assistant","agent":"build","kind":"tool","tool":"read","input":"/secret","exit":1,"status":"error","text":"external_directory: /secret is outside project"}
+{"session":"s","seq":3,"msg":"m3","ts":3,"role":"assistant","agent":"build","kind":"tool","tool":"shell","input":"cat /nope","exit":1,"status":"completed","text":"cat: /nope: EACCES: permission denied"}
+{"session":"s","seq":4,"msg":"m4","ts":4,"role":"assistant","agent":"build","kind":"tool","tool":"shell","input":"chmod +x x","exit":1,"status":"completed","text":"chmod: cannot access 'x': No such file or directory"}
+{"session":"s","seq":5,"msg":"m5","ts":5,"role":"assistant","agent":"build","kind":"tool","tool":"shell","input":"cat /weird","exit":1,"status":"completed","text":"Permission denied: weird"}
+{"session":"s","seq":6,"msg":"m6","ts":6,"role":"assistant","agent":"build","kind":"tool","tool":"shell","input":"bash -lc 'x'","exit":1,"status":"completed","text":"Permission denied: shell\nEACCES: permission denied"}
+{"session":"s","seq":7,"msg":"m7","ts":7,"role":"assistant","agent":"build","kind":"tool","tool":"shell","input":"python3 x.py","exit":1,"status":"completed","text":"Permission denied: shell\nTraceback (most recent call last):\n  File \"x.py\", line 1\nTypeError: boom"}
+EOF
+    run python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/mine_lessons.py" --in "$F" --format json --min-count 1 --top 1000
+    [ "$status" -eq 0 ]
+    python3 - "$output" <<'PY'
+import json, sys
+hits = json.loads(sys.argv[1])
+fs = hits.get("failure_signature") or []
+te = hits.get("tool_error") or []
+real = [c for c in fs if c["why"] == "权限拒绝"]
+assert any(c["why"] == "治理边界拒绝" for c in fs), fs
+assert not any("Permission denied: shell" in c["evidence"] and "EACCES" not in c["evidence"] for c in real), real
+assert any("weird" in c["evidence"] for c in real), real
+assert any("chmod:" in c["evidence"] and c["why"] == "权限拒绝" for c in fs), fs
+assert any("EACCES" in c["evidence"] and c["why"] == "权限拒绝" for c in fs), fs
+assert any("治理边界拒绝" in (c.get("why") or "") for c in te), te
+assert any(c["why"] == "脚本语法/类型错误" for c in fs), fs
+PY
+    run python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/mine_lessons.py" --in "$F" --format md --min-count 1 --top 1000
+    [ "$status" -eq 0 ]
+    python3 - "$output" <<'PY'
+import re, sys
+md = sys.argv[1]
+rows = re.findall(r"^\|\s*`([a-z_]+)`\s*\|\s*(\d+)\s*\|\s*$", md, re.M)
+assert len(rows) == 7, rows
+PY
+}
+
+@test "session-lesson-mining i19: tool_error evidence 取失败输出且空输出回退输入（AC-5）" {
+    F="$BATS_TMPDIR/i19_toolerr.jsonl"
+    cat > "$F" <<'EOF'
+{"session":"s","seq":1,"msg":"m1","ts":1,"role":"assistant","agent":"build","kind":"tool","tool":"shell","input":"cat /no/such/file","exit":2,"status":"completed","text":"cat: /no/such/file: No such file or directory"}
+{"session":"s","seq":2,"msg":"m2","ts":2,"role":"assistant","agent":"build","kind":"tool","tool":"shell","input":"bash -lc 'secret-cmd --flag'","exit":null,"status":"error","text":""}
+EOF
+    run python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/mine_lessons.py" --in "$F" --format json --min-count 1 --top 1000
+    [ "$status" -eq 0 ]
+    python3 - "$output" <<'PY'
+import json, sys
+te = (json.loads(sys.argv[1]).get("tool_error") or [])
+hit1 = [c for c in te if "No such file" in c.get("evidence", "")]
+assert hit1 and all(c["evidence"].strip() != "cat /no/such/file" for c in hit1), te
+hit2 = [c for c in te if "secret-cmd --flag" in c.get("evidence", "")]
+assert hit2 and any("回退输入" in c.get("why", "") for c in hit2), te
+PY
+}
+
+@test "session-lesson-mining i19: md 截断说明行 + DET_ROW 契约 + _meta + 候选总数只出现一次（AC-6/AC-8/AC-10）" {
+    F="$BATS_TMPDIR/i19_many.jsonl"
+    python3 - "$F" <<'PY'
+import json, sys
+rows = []
+for i in range(45):
+    rows.append({"session": "st", "seq": i + 1, "msg": f"m{i}", "ts": i + 1,
+                 "role": "assistant", "agent": "build", "kind": "tool", "tool": "shell",
+                 "input": f"python3 x{i}.py", "exit": 1, "status": "completed",
+                 "text": f"Traceback (most recent call last):\n  File \"x{i}.py\", line 1\nValueError: boom-{i}"})
+open(sys.argv[1], "w").write("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n")
+PY
+    run python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/mine_lessons.py" --in "$F" --format md --min-count 1 --top 40
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"> 截断说明：\`failure_signature\` 真实 45 类，已截断为 40 类（\`--top 40\`）。"* ]]
+    python3 - "$output" <<'PY'
+import re, sys
+md = sys.argv[1]
+rows = re.findall(r"^\|\s*`([a-z_]+)`\s*\|\s*(\d+)\s*\|\s*$", md, re.M)
+assert len(rows) == 7, rows
+assert md.count("候选总数：") == 1
+for line in md.splitlines():
+    if line.startswith("> 截断说明"):
+        assert not line.lstrip().startswith("|")
+        assert "候选总数：" not in line
+PY
+    run python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/mine_lessons.py" --in "$F" --format json --min-count 1 --top 40
+    [ "$status" -eq 0 ]
+    python3 - "$output" <<'PY'
+import json, sys
+obj = json.loads(sys.argv[1])
+meta = obj["_meta"]
+assert meta["top"] == 40 and meta["min_count"] == 1
+assert meta["pre_truncation_classes"]["failure_signature"] == 45
+assert meta["truncated"]["failure_signature"] is True
+want = {"tool_error", "failure_signature", "test_failure", "retry_loop",
+        "user_correction", "self_correction", "guard_selfhit"}
+assert set(meta["pre_truncation_classes"].keys()) == want
+assert set(meta["truncated"].keys()) == want
+assert len(obj["failure_signature"]) == 40
+PY
+    run python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/mine_lessons.py" --in "$F" --format json --min-count 1 --top 45
+    [ "$status" -eq 0 ]
+    python3 - "$output" <<'PY'
+import json, sys
+obj = json.loads(sys.argv[1])
+assert obj["_meta"]["truncated"]["failure_signature"] is False
+assert len(obj["failure_signature"]) == 45
+PY
+    run python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/mine_lessons.py" --in "$F" --format json --min-count 1 --top 0
+    [ "$status" -eq 0 ]
+    python3 - "$output" <<'PY'
+import json, sys
+obj = json.loads(sys.argv[1])
+assert obj["_meta"]["pre_truncation_classes"]["failure_signature"] == 45
+assert obj["_meta"]["truncated"]["failure_signature"] is True
+assert len(obj["failure_signature"]) == 0
+PY
+}
+
+@test "session-lesson-mining i19: --min-count 2 口径为过滤后/截断前类数（AC-8）" {
+    F="$BATS_TMPDIR/i19_mincount.jsonl"
+    python3 - "$F" <<'PY'
+import json, sys
+rows = []
+for i in range(3):
+    for _ in range(2):
+        rows.append({"session": "s", "seq": len(rows) + 1, "msg": "m", "ts": len(rows) + 1,
+                     "role": "assistant", "agent": "build", "kind": "tool", "tool": "shell",
+                     "input": f"python3 a{i}.py", "exit": 1, "status": "completed",
+                     "text": f"Traceback (most recent call last):\n  File \"a{i}.py\", line 1\nValueError: a{i}"})
+for i in range(2):
+    rows.append({"session": "s", "seq": len(rows) + 1, "msg": "m", "ts": len(rows) + 1,
+                 "role": "assistant", "agent": "build", "kind": "tool", "tool": "shell",
+                 "input": f"python3 b{i}.py", "exit": 1, "status": "completed",
+                 "text": f"Traceback (most recent call last):\n  File \"b{i}.py\", line 1\nValueError: b{i}"})
+open(sys.argv[1], "w").write("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n")
+PY
+    run python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/mine_lessons.py" --in "$F" --format json --min-count 2 --top 1000
+    [ "$status" -eq 0 ]
+    python3 - "$output" <<'PY'
+import json, sys
+obj = json.loads(sys.argv[1])
+# 过滤后剩 3 类（各 count=2），被 min_count 过滤的 2 类不计入 pre_truncation_classes
+assert obj["_meta"]["pre_truncation_classes"]["failure_signature"] == 3, obj["_meta"]
+assert len(obj["failure_signature"]) == 3
+PY
+}
+
+@test "session-lesson-mining i19: 未改动面守卫（AC-9）" {
+    grep -q "def _is_text_kind" "$REPO_ROOT/skills/session-lesson-mining/scripts/mine_lessons.py"
+    grep -q "def _is_subagent_user" "$REPO_ROOT/skills/session-lesson-mining/scripts/mine_lessons.py"
+    grep -qF 'return (rec.get("kind") or "text") in ("text", "reasoning")' \
+        "$REPO_ROOT/skills/session-lesson-mining/scripts/mine_lessons.py"
+    grep -qF 'return bool(rec.get("parent_session_id"))' \
+        "$REPO_ROOT/skills/session-lesson-mining/scripts/mine_lessons.py"
+    grep -qF 'return (rec.get("text") or "").lstrip().startswith(SUBAGENT_PREFIX)' \
+        "$REPO_ROOT/skills/session-lesson-mining/scripts/mine_lessons.py"
+    if git -C "$REPO_ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+        CHANGED=$(git -C "$REPO_ROOT" diff --name-only -- \
+            skills/session-lesson-mining/scripts/session_export.py \
+            skills/session-lesson-mining/scripts/mine_workflow_signals.py)
+        [ -z "$CHANGED" ]
+    fi
+}
+
+@test "session-lesson-mining i19: 只读+幂等+既有候选键不变+只追加 _meta（AC-10）" {
+    F="$BATS_TMPDIR/i19_pure.jsonl"
+    cat > "$F" <<'EOF'
+{"session":"s","seq":1,"msg":"m1","ts":1,"role":"assistant","agent":"build","kind":"tool","tool":"shell","input":"python3 x.py","exit":1,"status":"completed","text":"Traceback (most recent call last):\n  File \"x.py\", line 1\nTypeError: boom"}
+EOF
+    before=$(sha256sum "$F" | awk '{print $1}')
+    o1="$BATS_TMPDIR/i19_o1.json"; o2="$BATS_TMPDIR/i19_o2.json"
+    run python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/mine_lessons.py" --in "$F" --format json --min-count 1 --top 1000 --out "$o1"
+    [ "$status" -eq 0 ]
+    run python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/mine_lessons.py" --in "$F" --format json --min-count 1 --top 1000 --out "$o2"
+    [ "$status" -eq 0 ]
+    after=$(sha256sum "$F" | awk '{print $1}')
+    [ "$before" = "$after" ]
+    cmp -s "$o1" "$o2"
+    python3 - "$o1" <<'PY'
+import json, sys
+obj = json.load(open(sys.argv[1]))
+assert "_meta" in obj
+for k, rows in obj.items():
+    if k == "_meta" or not isinstance(rows, list):
+        continue
+    for r in rows:
+        assert {"detector", "count", "first", "last", "why", "evidence"} <= set(r.keys()), r
+PY
+}
+
+@test "session-lesson-mining i19: 文档写明判定口径常量/字段名/标签（AC-11）" {
+    for f in SKILL.md README.md; do
+        p="$REPO_ROOT/skills/session-lesson-mining/$f"
+        grep -q "GOVERNANCE_BOUNDARY_MARKERS" "$p"
+        grep -q "Permission denied: shell" "$p"
+        grep -q "external_directory" "$p"
+        grep -q "治理边界拒绝" "$p"
+        grep -q "_meta" "$p"
+        grep -q "pre_truncation_classes" "$p"
+        grep -q "truncated" "$p"
+        grep -q "fail > 0" "$p"
+    done
+    grep -q "候选总数：" "$REPO_ROOT/skills/session-lesson-mining/SKILL.md"
+}
+
+@test "session-lesson-mining i19: 同文含 0 fail 与 not ok 仍命中 test_failure（AC-4①）" {
+    F="$BATS_TMPDIR/i19_mixed.jsonl"
+    cat > "$F" <<'EOF'
+{"session":"s","seq":1,"msg":"m1","ts":1,"role":"assistant","agent":"build","kind":"tool","tool":"shell","input":"bats t.bats","exit":1,"status":"completed","text":"1..1\nnot ok 1 x\n 0 fail  12 expect() calls"}
+EOF
+    run python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/mine_lessons.py" --in "$F" --format json --min-count 1 --top 1000
+    [ "$status" -eq 0 ]
+    python3 - "$output" <<'PY'
+import json, sys
+tf = json.loads(sys.argv[1]).get("test_failure") or []
+assert tf, tf
+assert tf[0]["why"] == "bats 用例失败", tf
+PY
+}
