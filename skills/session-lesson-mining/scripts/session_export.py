@@ -11,12 +11,13 @@
     python3 session_export.py --since 2026-11-19 --out /tmp/x.jsonl
 
 行格式（每行一个 part，按 (session, seq) 排序）：
-    {"session","seq","msg","ts","role","agent","kind","tool","input","exit","status","text"}
+    {"session","seq","msg","ts","role","agent","kind","tool","input","exit","status","text","parent_session_id"}
       kind   : text | reasoning | tool
       tool   : bash/shell/read/edit/write/...（kind=tool 时）
       input  : 命令或文件路径等（截断到 --max-text）
       exit   : shell 退出码（有则给）
       text   : 文本 / 推理 / 工具输出（截断到 --max-text）
+      parent_session_id : 会话级 parent_id（子代理会话非空；根会话 / 缺列 ⇒ ""）
 
 只用标准库；不修改会话库。
 """
@@ -99,6 +100,17 @@ def _has_column(con: sqlite3.Connection, table: str, column: str) -> bool:
     except sqlite3.Error:
         return False
     return any(r[1] == column for r in rows)
+
+
+def _session_parent_id(con: sqlite3.Connection, table: str, sid: str) -> str:
+    """会话级 parent_id（子代理会话非空）；缺列 / NULL / 空串 ⇒ ""。"""
+    if not _has_column(con, table, "parent_id"):
+        return ""
+    try:
+        row = con.execute(f"select parent_id from {table} where id=?", (sid,)).fetchone()
+    except sqlite3.Error:
+        return ""
+    return str(row[0] or "") if row else ""
 
 
 def _collect_sessions(con: sqlite3.Connection) -> list[dict]:
@@ -379,6 +391,7 @@ def export_v2(con, sessions: list[str], max_text: int, include_reasoning: bool):
             (sid,),
         ).fetchall()
         parts_by_msg = _session_parts_by_msg(con, sid)
+        parent_session_id = _session_parent_id(con, "session_v2", sid)
         for r in rows:
             data = json.loads(r["data"] or "{}")
             role = r["type"]
@@ -402,6 +415,7 @@ def export_v2(con, sessions: list[str], max_text: int, include_reasoning: bool):
                         "exit": None,
                         "status": "",
                         "text": _clip(text, max_text),
+                        "parent_session_id": parent_session_id,
                     }
                 continue
 
@@ -422,6 +436,7 @@ def export_v2(con, sessions: list[str], max_text: int, include_reasoning: bool):
                     "exit": None,
                     "status": "",
                     "text": "",
+                    "parent_session_id": parent_session_id,
                 }
                 if kind == "text":
                     rec["text"] = _clip(part.get("text", ""), max_text)
@@ -469,6 +484,7 @@ def export_v1(con, sessions: list[str], max_text: int, include_reasoning: bool):
                 where p.session_id=? order by p.time_created, p.id""",
             (sid,),
         ).fetchall()
+        parent_session_id = _session_parent_id(con, "session", sid)
         for i, r in enumerate(rows):
             part = json.loads(r["data"] or "{}")
             mdata = json.loads(r["mdata"] or "{}")
@@ -490,6 +506,7 @@ def export_v1(con, sessions: list[str], max_text: int, include_reasoning: bool):
                 "exit": None,
                 "status": "",
                 "text": "",
+                "parent_session_id": parent_session_id,
             }
             if kind == "tool":
                 st = part.get("state") or {}

@@ -61,6 +61,30 @@ GUARD_SELFHIT = re.compile(
     r"自匹配|空转|假绿|恒绿|命中自身|匹配到自身|被当成|被求值|无效豁免|误报"
 )
 
+# 子代理任务 prompt 的固定前缀（旧导出无 parent_session_id 字段时的兜底）
+SUBAGENT_PREFIX = "You are a subagent spawned"
+
+
+def _is_text_kind(rec) -> bool:
+    """assistant 自述面：只认 text / reasoning（kind 缺键按 text 处理）。
+
+    tool 结果行的 role 也是 assistant（kind=tool）⇒ 不按 kind 收窄会把
+    读到的文件内容 / 命令输出当成模型自述。
+    """
+    return (rec.get("kind") or "text") in ("text", "reasoning")
+
+
+def _is_subagent_user(rec) -> bool:
+    """子代理会话的 user 消息（机器生成的 prompt），不算用户纠正。
+
+    有 parent_session_id 字段 ⇒ 看非空（null / "" ⇒ 根会话）；
+    无该字段的旧导出 ⇒ 按文本前缀兜底。
+    """
+    if "parent_session_id" in rec:
+        return bool(rec.get("parent_session_id"))
+    return (rec.get("text") or "").lstrip().startswith(SUBAGENT_PREFIX)
+
+
 DETECTORS = [
     "tool_error",
     "failure_signature",
@@ -132,7 +156,7 @@ def scan(recs):
                     )
                     break
 
-        if rec.get("role") == "user" and text:
+        if rec.get("role") == "user" and text and not _is_subagent_user(rec):
             m = USER_CORRECTION.search(text)
             if m:
                 hits["user_correction"].append(
@@ -140,7 +164,7 @@ def scan(recs):
                          why=f"纠正语「{m.group(0)}」", evidence=one_line(text))
                 )
 
-        if rec.get("role") == "assistant" and text:
+        if rec.get("role") == "assistant" and _is_text_kind(rec) and text:
             m = SELF_CORRECTION.search(text)
             if m:
                 hits["self_correction"].append(
