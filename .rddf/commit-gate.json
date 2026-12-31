@@ -5,8 +5,8 @@
       "--gates"
     ],
     [
-      "./test.sh",
-      "--quick"
+      "bats",
+      "tests/smoke.bats"
     ]
   ],
   "timeout_ms": 900000
