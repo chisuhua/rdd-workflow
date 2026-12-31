@@ -83,7 +83,7 @@ amend:                 HEAD 被重写（SHA 变化），提交里只有删除、
   - 不改 openspec CLI 自身的行为（它用 `fs.rename` 移动目录，行为正确）。
   - 不改 `archive(<name>): archive completed` 的 message 约定（`reduce-archive-commit-noise` 立项稿的 MUST NOT 约束）。
   - 不改 `git.openspec_tracked=false` 的短路语义，也不改 `SKIP_ARCHIVE_AUTO_COMMIT=yes` / `SKIP_POST_ARCHIVE_CLEANUP=yes` 两个逃生阀的语义。
-  - **不追溯修复**用户仓里已被 amend 改写过的历史提交（不可逆）；另案：doctor 增加「`openspec/changes/archive/` 下存在未跟踪内容」的检测，供用户自查残留。
+  - **不追溯修复**用户仓里已被 amend 改写过的历史提交（不可逆）；另案（backlog：doctor 增加「归档目录存在未跟踪内容」的检测）—— 供用户自查残留。
   - 不动 `post_archive_cleanup` 的白名单语义（`??` 不 stage 是正确行为，不是缺陷）。
   - 不做「把 3 条 pathspec 放宽成 `openspec/` 父目录级 add」的改法（见 §What Changes 的 Rejected alternative）。
 
@@ -165,4 +165,4 @@ $ git status --porcelain
 - **兼容性**：`archive-auto-commit` spec 的「helper 调用 MUST 容错（`|| true`）」**保留不变** —— 本提案新增的是「**容错 ≠ 静默**」：helper 仍不阻断 ship 流程，但失败必须可见，且失败时不得改写历史。
 - **风险 1（amend 守卫的行为变化）**：守卫生效后，部分「本来靠 amend 静默兜底」的场景会改为**独立提交** cleanup ⇒ 归档产生的 commit 数可能从 2 变 3（merge + archive + cleanup-residue）。这是有意的：宁可多一个语义清晰的提交，也不要改写历史。**实施时须同步核对** `reduce-archive-commit-noise` 的 commit 数相关断言与 `test_commit_archive_moves.bats` 的 commit 数断言。
 - **风险 2（quick_closeout 的 rc 语义）**：`quick_closeout.sh:348` 现在用 `|| rc=3` 承接 helper 失败（会写非 completed 的 outcome 收据）；本提案要求 helper 失败**可见**，但**不**要求它阻断收尾 ⇒ 保持 `rc=3` 现状还是改为「可见但不失败」需在实施时定案（建议：保留 `rc=3`，因为归档提交缺失本身就是未完成态）。
-- **不做的事**：不追溯修复用户仓已被改写的历史（不可逆）；doctor 的「归档目录未跟踪」检测另案立项，避免一条提案承载两个决策点。
+- **不做的事**：不追溯修复用户仓已被改写的历史（不可逆）；doctor 的「归档目录未跟踪」检测另案（backlog：doctor 增加「归档目录存在未跟踪内容」的检测），避免一条提案承载两个决策点。
