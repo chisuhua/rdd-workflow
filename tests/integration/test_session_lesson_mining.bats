@@ -563,19 +563,34 @@ PY
     ! grep -q 'A-BODY' "$out"
 }
 
-@test "session-lesson-mining: --since/--list/--last 与基线脚本逐字节一致 + 只读 + 幂等" {
+@test "session-lesson-mining: --since/--list/--last 与基线脚本一致（--list 逐字节；其余 pop parent_session_id 后逐行 dict）+ 只读 + 幂等" {
     DB="$BATS_TMPDIR/act_base.db"
     _slm_activity_fixture "$DB"
-    BASE_SHA=$(git -C "$REPO_ROOT" merge-base HEAD master 2>/dev/null || git -C "$REPO_ROOT" rev-parse HEAD)
+    # 固定基线 sha（i14 立项前，session_export.py 未被本 change 改动）——
+    # 不得用 `merge-base HEAD master`：合入 master 后它退化成 HEAD（自己比自己）⇒ 判据自我满足。
+    BASE_SHA="6ae8f3cb"
     git -C "$REPO_ROOT" show "$BASE_SHA:skills/session-lesson-mining/scripts/session_export.py" > "$BATS_TMPDIR/base_export.py"
     NEW="$REPO_ROOT/skills/session-lesson-mining/scripts/session_export.py"
-    for args in "--list" "--last 10 --max-text 0" "--since 2026-12-26 --max-text 0" "--last 1 --max-text 0"; do
+    python3 "$BATS_TMPDIR/base_export.py" --db "$DB" --list > "$BATS_TMPDIR/base.list" 2>"$BATS_TMPDIR/base.err"
+    rc1=$?
+    python3 "$NEW" --db "$DB" --list > "$BATS_TMPDIR/new.list" 2>"$BATS_TMPDIR/new.err"
+    rc2=$?
+    [ "$rc1" -eq "$rc2" ]
+    cmp "$BATS_TMPDIR/base.list" "$BATS_TMPDIR/new.list"
+    for args in "--last 10 --max-text 0" "--since 2026-12-26 --max-text 0" "--last 1 --max-text 0"; do
         python3 "$BATS_TMPDIR/base_export.py" --db "$DB" $args > "$BATS_TMPDIR/base.out" 2>"$BATS_TMPDIR/base.err"
         rc1=$?
         python3 "$NEW" --db "$DB" $args > "$BATS_TMPDIR/new.out" 2>"$BATS_TMPDIR/new.err"
         rc2=$?
         [ "$rc1" -eq "$rc2" ]
-        cmp "$BATS_TMPDIR/base.out" "$BATS_TMPDIR/new.out"
+        python3 - "$BATS_TMPDIR/base.out" "$BATS_TMPDIR/new.out" <<'PY'
+import json, sys
+a = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
+b = [json.loads(l) for l in open(sys.argv[2]) if l.strip()]
+for d in b:
+    d.pop("parent_session_id", None)
+assert a == b, "与基线输出不一致（pop parent_session_id 后）"
+PY
     done
     before=$(sha256sum "$DB" | cut -d' ' -f1)
     python3 "$NEW" --db "$DB" --since-activity 2026-12-26 --max-text 0 > "$BATS_TMPDIR/idem1.jsonl" 2>/dev/null
@@ -656,4 +671,119 @@ PY
     grep -q -- "--max-sessions" "$REPO_ROOT/skills/session-lesson-mining/SKILL.md"
     grep -q "创建时间" "$REPO_ROOT/skills/session-lesson-mining/SKILL.md"
     grep -q "组合语义" "$REPO_ROOT/skills/session-lesson-mining/SKILL.md"
+}
+
+# ---- i14: mine_lessons 扫描面（kind 收窄 / 子代理会话排除 / parent_session_id 导出）----
+
+@test "session-lesson-mining: mine_lessons kind 收窄（tool 不产生 self_correction/guard_selfhit；text/reasoning/缺 kind 仍命中）" {
+    F="$BATS_TMPDIR/i14_kind.jsonl"
+    cat > "$F" <<'EOF'
+{"session":"s1","seq":1,"msg":"m1","ts":1,"role":"assistant","agent":"build","kind":"tool","tool":"read","input":"/tmp/x","exit":0,"status":"completed","text":"读到审查：误报、假绿、我漏了"}
+{"session":"s1","seq":2,"msg":"m2","ts":2,"role":"assistant","agent":"build","kind":"text","tool":"","input":"","exit":null,"status":"","text":"我搞错了"}
+{"session":"s1","seq":3,"msg":"m3","ts":3,"role":"assistant","agent":"build","kind":"reasoning","tool":"","input":"","exit":null,"status":"","text":"这个判据自匹配了"}
+{"session":"s1","seq":4,"msg":"m4","ts":4,"role":"assistant","agent":"build","tool":"","input":"","exit":null,"status":"","text":"旧行还是我错了"}
+EOF
+    run python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/mine_lessons.py" --in "$F" --format json --min-count 1 --top 1000
+    [ "$status" -eq 0 ]
+    python3 - "$output" <<'PY'
+import json, sys
+hits = json.loads(sys.argv[1])
+sc = sorted((c["why"], c["count"]) for c in hits.get("self_correction", []))
+gh = [(c["why"], c["count"]) for c in hits.get("guard_selfhit", [])]
+assert sc == sorted([("自我纠正「搞错了」", 1), ("自我纠正「我错」", 1)]), sc
+assert gh == [("判据自身形态「自匹配」", 1)], gh
+PY
+    run python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/mine_lessons.py" --in "$F" --format md
+    [ "$status" -eq 0 ]
+    for d in tool_error failure_signature test_failure retry_loop user_correction self_correction guard_selfhit; do
+        [[ "$output" == *"| \`$d\` |"* ]] || { echo "md 表缺检测器 $d" >&2; return 1; }
+    done
+}
+
+@test "session-lesson-mining: user_correction 排除子代理会话（parent_session_id / 前缀兜底 / 混合格式）" {
+    F="$BATS_TMPDIR/i14_user.jsonl"
+    cat > "$F" <<'EOF'
+{"session":"s1","seq":1,"msg":"m1","ts":1,"role":"user","agent":"","kind":"text","tool":"","input":"","exit":null,"status":"","text":"不对，重新来","parent_session_id":"ses_parent"}
+{"session":"s1","seq":2,"msg":"m2","ts":2,"role":"user","agent":"","kind":"text","tool":"","input":"","exit":null,"status":"","text":"这里不对","parent_session_id":""}
+{"session":"s1","seq":3,"msg":"m3","ts":3,"role":"user","agent":"","kind":"text","tool":"","input":"","exit":null,"status":"","text":"这里也错了","parent_session_id":null}
+{"session":"s1","seq":4,"msg":"m4","ts":4,"role":"user","agent":"","kind":"text","tool":"","input":"","exit":null,"status":"","text":"  You are a subagent spawned by another session. 我说过"}
+{"session":"s1","seq":5,"msg":"m5","ts":5,"role":"user","agent":"","kind":"text","tool":"","input":"","exit":null,"status":"","text":"这里又错了"}
+{"session":"s1","seq":6,"msg":"m6","ts":6,"role":"user","agent":"","kind":"text","tool":"","input":"","exit":null,"status":"","text":"别再这样","parent_session_id":123}
+EOF
+    run python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/mine_lessons.py" --in "$F" --format json --min-count 1 --top 1000
+    [ "$status" -eq 0 ]
+    python3 - "$output" <<'PY'
+import json, sys
+hits = json.loads(sys.argv[1])
+uc = sorted((c["why"], c["count"]) for c in hits.get("user_correction", []))
+assert uc == sorted([("纠正语「不对」", 1), ("纠正语「错了」", 1), ("纠正语「又错」", 1)]), uc
+PY
+}
+
+@test "session-lesson-mining: session_export 追加 parent_session_id（V2/V1 + 缺列降级为空串）" {
+    DB="$BATS_TMPDIR/i14_parent.db"
+    rm -f "$DB"
+    python3 - "$DB" <<'PY'
+import sqlite3, sys
+con = sqlite3.connect(sys.argv[1])
+con.executescript("""
+create table session_v2 (id text primary key, title text, directory text, time_created integer, parent_id text);
+create table session_message (id text primary key, session_id text, type text, seq integer, time_created integer, time_updated integer, data text);
+create table session_part (message_id text, session_id text, ordinal integer, type text, call_id text, time_created integer, time_updated integer, data text);
+create table session (id text primary key, title text, directory text, time_created integer, parent_id text);
+create table message (id text primary key, session_id text, time_created integer, data text);
+create table part (id text primary key, message_id text, session_id text, time_created integer, data text);
+""")
+con.execute("insert into session_v2 values ('ses_p1','p1','/tmp',1,'ses_parent')")
+con.execute("insert into session_message values ('mp1','ses_p1','user',1,1,1,'{\"text\":\"子代理任务\"}')")
+con.execute("insert into session_message values ('mp1a','ses_p1','assistant',2,2,2,'{\"agent\":\"build\",\"content\":[{\"type\":\"text\",\"text\":\"子代理助手\"}]}')")
+con.execute("insert into session_v2 values ('ses_r1','r1','/tmp',2,null)")
+con.execute("insert into session_message values ('mr1','ses_r1','user',1,1,1,'{\"text\":\"根会话\"}')")
+con.execute("insert into session_message values ('mr1a','ses_r1','assistant',2,2,2,'{\"agent\":\"build\",\"content\":[{\"type\":\"text\",\"text\":\"根会话助手\"}]}')")
+con.execute("insert into session_v2 values ('ses_e1','e1','/tmp',3,'')")
+con.execute("insert into session_message values ('me1','ses_e1','user',1,1,1,'{\"text\":\"空串\"}')")
+con.execute("insert into session_message values ('me1a','ses_e1','assistant',2,2,2,'{\"agent\":\"build\",\"content\":[{\"type\":\"text\",\"text\":\"空串助手\"}]}')")
+con.execute("insert into session values ('ses_v1','v1','/tmp',4,'ses_parent_v1')")
+con.execute("insert into message values ('mv1','ses_v1',1,'{\"role\":\"user\"}')")
+con.execute("insert into part values ('pv1','mv1','ses_v1',1,'{\"type\":\"text\",\"text\":\"V1 子代理\"}')")
+con.commit(); con.close()
+PY
+    out="$BATS_TMPDIR/i14_parent.jsonl"
+    run python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/session_export.py" --db "$DB" \
+        --session ses_p1 --session ses_r1 --session ses_e1 --session ses_v1 --max-text 0 --out "$out"
+    [ "$status" -eq 0 ]
+    python3 - "$out" <<'PY'
+import json, sys
+rows = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
+by = {}
+for r in rows:
+    assert "parent_session_id" in r, set(r)
+    assert {"session", "seq", "msg", "ts", "role", "agent", "kind", "tool", "input", "exit", "status", "text"} <= set(r)
+    by.setdefault(r["session"], set()).add(r["parent_session_id"])
+assert by["ses_p1"] == {"ses_parent"}, by["ses_p1"]
+assert by["ses_r1"] == {""}, by["ses_r1"]
+assert by["ses_e1"] == {""}, by["ses_e1"]
+assert by["ses_v1"] == {"ses_parent_v1"}, by["ses_v1"]
+PY
+    # 既有夹具形态（无 parent_id 列）⇒ 退出码 0 且每行 ""
+    DB2="$BATS_TMPDIR/i14_nocol.db"
+    _slm_activity_fixture "$DB2"
+    out2="$BATS_TMPDIR/i14_nocol.jsonl"
+    run python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/session_export.py" --db "$DB2" \
+        --session ses_A --max-text 0 --out "$out2"
+    [ "$status" -eq 0 ]
+    python3 - "$out2" <<'PY'
+import json, sys
+rows = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
+assert rows and all(r.get("parent_session_id") == "" for r in rows), [r.get("parent_session_id") for r in rows]
+PY
+    grep -q "parent_session_id" "$REPO_ROOT/skills/session-lesson-mining/scripts/session_export.py"
+}
+
+@test "session-lesson-mining: 文档写明 kind 收窄 / parent_session_id / 子代理前缀判定口径" {
+    grep -q "parent_session_id" "$REPO_ROOT/skills/session-lesson-mining/SKILL.md"
+    grep -q "parent_session_id" "$REPO_ROOT/skills/session-lesson-mining/README.md"
+    grep -q "You are a subagent spawned" "$REPO_ROOT/skills/session-lesson-mining/SKILL.md"
+    grep -q "判定口径" "$REPO_ROOT/skills/session-lesson-mining/SKILL.md"
+    grep -q "reasoning" "$REPO_ROOT/skills/session-lesson-mining/SKILL.md"
 }

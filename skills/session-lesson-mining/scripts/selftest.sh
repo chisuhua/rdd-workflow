@@ -206,6 +206,34 @@ if len(h["handoff_churn"]) != 1 or h["handoff_churn"][0]["count"] < 3:
 print("✓ handoff_churn: 1（会话库 session_part tool 行 3 次往返）")
 PY
 
+# ── 6) miner 扫描面：kind 收窄 + 子代理会话排除（i14）────────────
+cat > "$TMP/kind_fixture.jsonl" <<'EOF'
+{"session":"s3","seq":1,"msg":"m1","ts":1,"role":"assistant","agent":"build","kind":"tool","tool":"read","input":"/tmp/x","exit":0,"status":"completed","text":"读到审查：误报、假绿、我漏了"}
+{"session":"s3","seq":2,"msg":"m2","ts":2,"role":"assistant","agent":"build","kind":"text","tool":"","input":"","exit":null,"status":"","text":"我搞错了"}
+{"session":"s3","seq":3,"msg":"m3","ts":3,"role":"assistant","agent":"build","kind":"reasoning","tool":"","input":"","exit":null,"status":"","text":"这个判据自匹配了"}
+{"session":"s3","seq":4,"msg":"m4","ts":4,"role":"assistant","agent":"build","tool":"","input":"","exit":null,"status":"","text":"旧行还是我错了"}
+{"session":"s3","seq":5,"msg":"m5","ts":5,"role":"user","agent":"","kind":"text","tool":"","input":"","exit":null,"status":"","text":"不对，重新来","parent_session_id":"ses_parent"}
+{"session":"s3","seq":6,"msg":"m6","ts":6,"role":"user","agent":"","kind":"text","tool":"","input":"","exit":null,"status":"","text":"这里不对","parent_session_id":""}
+{"session":"s3","seq":7,"msg":"m7","ts":7,"role":"user","agent":"","kind":"text","tool":"","input":"","exit":null,"status":"","text":"  You are a subagent spawned by another session. 我说过"}
+{"session":"s3","seq":8,"msg":"m8","ts":8,"role":"user","agent":"","kind":"text","tool":"","input":"","exit":null,"status":"","text":"别再这样","parent_session_id":123}
+EOF
+python3 "$HERE/mine_lessons.py" --in "$TMP/kind_fixture.jsonl" --out "$TMP/kind_hits.json" --format json --min-count 1 --top 1000 >/dev/null 2>&1 \
+    || bad "mine_lessons.py 扫描面夹具运行失败"
+python3 - "$TMP/kind_hits.json" <<'PY' || FAIL=$((FAIL + 1))
+import json, sys
+hits = json.load(open(sys.argv[1]))
+sc = sorted((c["why"], c["count"]) for c in hits.get("self_correction", []))
+gh = [(c["why"], c["count"]) for c in hits.get("guard_selfhit", [])]
+uc = sorted(c["why"] for c in hits.get("user_correction", []))
+ok = (sc == sorted([("自我纠正「搞错了」", 1), ("自我纠正「我错」", 1)])
+      and gh == [("判据自身形态「自匹配」", 1)]
+      and uc == ["纠正语「不对」"])
+if not ok:
+    print(f"✗ kind/parent 扫描面断言失败：sc={sc} gh={gh} uc={uc}", file=sys.stderr)
+    raise SystemExit(1)
+print("✓ 扫描面：kind=tool 不产生 self_correction/guard_selfhit；text/reasoning/缺 kind 仍命中；子代理 user 不产生 user_correction")
+PY
+
 if (( FAIL > 0 )); then
     printf '\n自测失败：%d 项\n' "$FAIL" >&2
     exit 1

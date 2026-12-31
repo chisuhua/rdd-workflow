@@ -79,3 +79,7 @@ python3 scripts/mine_workflow_signals.py --state-dir .rddf/state --db /path/open
 - 只看**产物/现象**，不判"agent 是否真的会这样想"；行为层要真实模型 + 额度。
 - `--max-text` 默认 2000 时保留"头 + 尾"；挖掘请用 `0`。
 - 导出的 JSONL 含绝对路径与完整命令：只写 `/tmp/opencode/`，**不要入库**。
+- 挖掘侧判定口径（i14）：`self_correction` / `guard_selfhit` 只扫 `kind ∈ {"text", "reasoning"}`
+  （`kind=tool` 的输出不计入）；`user_correction` 不采信 `parent_session_id` 非空的子代理会话
+  user 消息（导出记录含 `parent_session_id` 字段；旧导出无该字段时用文本前缀
+  `You are a subagent spawned` 兜底）。

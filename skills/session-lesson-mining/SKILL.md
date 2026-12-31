@@ -108,6 +108,15 @@ python3 $S/mine_lessons.py --in /tmp/opencode/s.jsonl --out /tmp/opencode/lesson
 | `self_correction` | assistant 自述"我错了/我漏了/又踩了" | 已自知的错误 ⇒ 直接可转判据 |
 | `guard_selfhit` | 自匹配 / 空转 / 假绿 / 被求值 / 误报 | 判据自身的缺陷 ⇒ 与主教训同型 |
 
+**判定口径**（i14）：
+
+- `self_correction` / `guard_selfhit` 只扫 `role == "assistant"` 且 `kind ∈ {"text", "reasoning"}` 的行
+  （`kind` 缺键按 `text` 处理）；`kind=tool` 的行（读到的文件内容 / 命令输出）**不计入**。
+- `user_correction` 排除**子代理会话**的 user 消息：记录带 `parent_session_id` 且非空时不命中；
+  无该字段的旧导出按文本前缀 `You are a subagent spawned` 兜底（`lstrip()` 后比较）。
+- 导出 JSONL 每条记录含 `parent_session_id` 字段（V2 `session_v2.parent_id` / V1 `session.parent_id`；
+  根会话 / 缺列 / NULL ⇒ `""`）。
+
 ### P3 候选 → 判据（**复核在这里**）
 
 对每条候选问四问（答不上来就丢弃，不许硬凑）：
