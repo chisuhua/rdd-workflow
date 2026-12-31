@@ -14,7 +14,7 @@
 
 | 语义 | 承担者 | 现实后果 |
 |------|--------|---------|
-| **队列过滤**（机器语义） | `tools/issue_auto_handler.py:43 _DEFAULT_LABEL` + `:143 _fetch_open_reported`（`gh issue list --label auto-reported`）；上游 CI（`.github/workflows/issue-auto-handler.yml`，`on: issues: [opened, reopened, labeled]` + 6h cron）据此建占位稿 | 决定「谁进队列」 |
+| **队列过滤**（机器语义） | `tools/issue_auto_handler.py:48 _ENQUEUE_LABELS` + `:206 _fetch_candidates`（`gh issue list --label auto-reported`）；立稿时（2026-12-29）的上游 CI（`.github/workflows/issue-auto-handler.yml`，`on: issues: [opened, reopened, labeled]` + 6h cron）据此建占位稿（2026-12-31 起的运行载体见下方修订注记） | 决定「谁进队列」 |
 | **来源注记**（人类语义） | `tools/issue_auto_handler.py:134` 的 issue 评论正文 `_Source issue: {gh_repo}#{issue_num} (auto-reported)_`（**写死字面量**，不读 `issue["labels"]`）；ADR-0027 §3 L2 的 `gh issue create --label auto-reported,<category>,needs-triage`（明写「三重 label: 自动来源 + 类别 + 待 triage」） | 决定「这条 issue 从哪来」 |
 
 **矛盾已实际发生**（实测 `gh issue list --repo chisuhua/rdd-workflow --state all --limit 50`，17 个 issue）：
@@ -33,15 +33,25 @@
 
 **已签批 ADR-0027 §3 L2 的边界**：它规定的是**自动上报通道**（`rdff report-issue` / lesson-mining 脚本）该打什么 label，**未规定**「人工撰写 issue 想被自动建稿时该打什么 label」⇒ 补这一条**不与 ADR-0027 冲突**，但需显式点明二者关系（否则后人会拿 §3 L2 判新写入方「违反契约」）。
 
+**2026-12-31 修订（用户决议 A：停 GitHub 自动触发，改本地 automation；决策 D1–D8 不变）**：
+
+- **触发**：`.github/workflows/issue-auto-handler.yml` 的 `issues` 事件（opened/reopened/labeled）与 `schedule`（`cron 0 */6 * * *`）自动触发已停，仅保留 `workflow_dispatch`（手动触发仍走 workflow 的 commit/push 与后置消费步骤，`:44-71`）。
+- **调度**：本机 OpenCode automation `issue-auto-handler-local`（`cron 0 */6 * * *`，`tz: Asia/Shanghai`；注册态为本机运行态、未版本化），shell 命令（在仓库根目录下）为 `ISSUE_HANDLER_ALLOWLIST=chisuhua/rdd-workflow python3 tools/issue_auto_handler.py --repo chisuhua/rdd-workflow --json`（`ISSUE_HANDLER_ALLOWLIST` 缺省时 G2 拒绝 ⇒ 零处理、退出码 1，`tools/issue_auto_handler.py:229-231`）；未传 `--label` ⇒ 走 D2 默认并集。
+- **停用理由**：① lesson-mining 的完整候选只在本机会话库（CI 拿到的只是 issue 摘要）；② CI 无 `.rddf/state/` 去重状态（本地有持久 `.rddf/state/`，当日跨 run 去重与配额计数在本地生效）；③ **周期自动** commit/push 到 master 与本地开发抢分支（手动 `workflow_dispatch` 仍会 commit/push，该问题未消除，只是不再周期触发）。
+- **D4 口径（本地路径）**：当前本地 automation **只执行 handler 建稿阶段，不自动 commit/push、不自动消费票据**。D4「远端 push 成功后才摘 `needs-proposal`」规范不变；本地路径须由人工/外层脚本作为「等效后置点」执行：确认本地在 master 且与 `origin/master` 同步 → 提交并 push 成功 → 再跑 `python3 tools/issue_auto_handler.py --repo chisuhua/rdd-workflow --consume-tickets`（该命令只反查本地工作树的 `issue_ref` frontmatter，`tools/issue_auto_handler.py:331-368` ⇒ 严禁在确认 push 前执行）。在此之前 issue 保留票据，bot 评论所指 scaffold 可能尚未上远端 master。
+- **判据范围**：V-1/V-2/V-5/V-6/V-7 与运行载体无关；V-3/V-4 及 V-8 M-1 的 workflow 断言仍有效且通过，但只约束手动 `workflow_dispatch` 路径，不证明本地 automation 路径已自动完成 push/消费或跨运行串行；V-8 M-2 的调度器人工审计自 2026-12-31 起包含 `issue-auto-handler-local`（已审计：未传 `--label`）。
+- **历史时态**：D4 理由段（「理由（实测可核）」及随后两条）所述 `on: issues: [labeled]` 自触发 + `cancel-in-progress: true` 取消在途、`if: always()` 缺失与 `TimeoutExpired` 未捕获，均为**立稿时旧机制**的问题链（已在 `575acd7e` 及本次停用中消除），保留用于说明 D4 为何如此设计。
+- **风险（已知并接受）**：GH 6h cron 兜底已撤 ⇒ 本机离线 / OpenCode 未运行 / automation 被删时队列**静默停止**；本地 automation 直接写开发者主工作区（仓库根目录）的 `.rddf/improvements/` 与索引文件（未提交），且命令无分支/同步守卫 ⇒ 开发者在非 master 分支时 scaffold 会写入该工作区（**手动运行**前应确认 checkout 在 master 且与 `origin/master` 同步；cron 路径下这是已知并接受的风险）。
+
 ## Decision
 
 **D1 — 三标签各司其职。**
 
 | 标签 | 语义 | 写入方 | 消费方 | handler 可否移除 |
 |------|------|--------|--------|------------------|
-| `needs-proposal` | **唯一对外入队票据**（「请自动建提案」） | 人工 UI / `/issue-to-improvement --candidates` / 配置仓建 issue 脚本 | CI 建稿过滤 | **可**（且**必须**在 scaffold 成功持久化之后，见 D4） |
-| `auto-reported` | **来源/历史标签 + legacy 兼容入队分支** | ADR-0027 §3 L2 的自动上报通道（**不改**） | CI 建稿过滤（兼容分支） | **永不移除** |
-| `triage-in-progress` | 「已进人工/自动处理流程」 | handler 现状（`:198`） | 人工 triage（ADR-0027 §5） | **不得**被 CI 用作过滤**排除**条件 |
+| `needs-proposal` | **唯一对外入队票据**（「请自动建提案」） | 人工 UI / `/issue-to-improvement --candidates` / 配置仓建 issue 脚本 | handler 建稿过滤 | **可**（且**必须**在 scaffold 成功持久化之后，见 D4） |
+| `auto-reported` | **来源/历史标签 + legacy 兼容入队分支** | ADR-0027 §3 L2 的自动上报通道（**不改**） | handler 建稿过滤（兼容分支） | **永不移除** |
+| `triage-in-progress` | 「已进人工/自动处理流程」 | handler 现状（`:169`） | 人工 triage（ADR-0027 §5） | **不得**被 handler 用作过滤**排除**条件 |
 
 ⇒ 人工撰写 issue 只需打 `needs-proposal`，**不必**再声称「自动产生」⇒ 消除 `#16` 的语义矛盾。
 
@@ -52,7 +62,7 @@ C = { i | i.state == "open" ∧ ("needs-proposal" ∈ L(i) ∨ "auto-reported" �
 ```
 
 实现约束：
-- **禁止**把 `"auto-reported,needs-proposal"` 传给单个 `--label` —— GitHub/gh 的 `--label` 是 **AND** 语义（gh CLI 事实：多值逗号串 = 同时具备全部标签）⇒ 会让存量与新 issue **全都不建稿**且 CI 退出码 0（纯假象）。必须**两次查询后按 number 去重并全局升序**。
+- **禁止**把 `"auto-reported,needs-proposal"` 传给单个 `--label` —— GitHub/gh 的 `--label` 是 **AND** 语义（gh CLI 事实：多值逗号串 = 同时具备全部标签）⇒ 会让存量与新 issue **全都不建稿**且 handler 退出码 0（纯假象）。必须**两次查询后按 number 去重并全局升序**。
 - `auto-reported` 分支**保留**给 ADR-0027 §3 L2 的自动上报通道与未升级的老本地客户端（`_lib/issue_reporter.py:261` 本次**不改**）⇒ 老客户端零破坏。
 - 「人工/agent 新接入只打 `needs-proposal`」与「`auto-reported` 仅作来源及老 reporter 兼容」**同时**写进契约。
 
@@ -154,7 +164,7 @@ C = { i | i.state == "open" ∧ ("needs-proposal" ∈ L(i) ∨ "auto-reported" �
 - ADR-0027 §5（Triage 查询 `auto-reported,needs-triage`）—— ⚠ **已 superseded by ADR-0029（2026-08-24）**，仅作设计史保留；本篇引用其 `--label` AND 语义时以 gh CLI 事实为准，**不**以该条为现行依据
 - ADR-0029（Issue-Driven Proposal Creation，**现行** triage 路径 —— 人触发 `add-improve --from-issue`，不走 label 过滤；故现行正文中无与本篇打架的活条文）
 - `tools/issue_auto_handler.py`（`:43` `_DEFAULT_LABEL`、`:134` 硬编码注记、`:143` `_fetch_open_reported`、`:188`/`:197`/`:198` 写序、`:233` `check_dedup`、`:238-241` dry-run、`:248` 捕获范围）
-- `.github/workflows/issue-auto-handler.yml`（`:5` `labeled` 触发、`:14-16` concurrency、`:40-48` commit/push）
+- `.github/workflows/issue-auto-handler.yml`（`workflow_dispatch` 手动触发；`:15-20` concurrency（`cancel-in-progress: false` 在 `:20`）、`:44-59` commit/push（push 在 `:56`）、`:61-71` push 后消费 —— 自动触发已于 2026-12-31 停，见 Context 修订注记）；本机 OpenCode automation `issue-auto-handler-local`（cron `0 */6 * * *` / tz `Asia/Shanghai`；注册态未版本化、纳入 V-8 M-2 人工审计）
 - `_lib/issue_reporter.py:261`（`--label auto-reported,{category},needs-triage`）
 - `_lib/cli/report_issue_cmd.py:30,40-41`（人工/agent 显式触发仍打 `auto-reported`）
 - `skills/add-improve/scripts/from_issue.py:99,128-160,196-197`（dedup 扫描 / frontmatter 写入）
