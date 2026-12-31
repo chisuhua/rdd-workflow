@@ -1,10 +1,11 @@
 name: issue-auto-handler
 
 on:
-  issues:
-    types: [opened, reopened, labeled]
-  schedule:
-    - cron: '0 */6 * * *'  # every 6h catch-up (label not set at open → event-based handle missed)
+  # 2026-12-31 用户决议（方案 A）：停掉 GitHub 自动触发 —— lesson-mining 的完整候选
+  # 只在本机会话库里，CI 拿到的只是 issue 摘要；且 CI 无 .rddf/state/ 去重状态，
+  # 自动 commit/push 到 master 还会与本地开发抢分支。
+  # 改由本地跑：python3 tools/issue_auto_handler.py --repo chisuhua/rdd-workflow --json
+  # 手动触发（workflow_dispatch）保留。
   workflow_dispatch:
 
 permissions:
