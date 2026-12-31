@@ -11,6 +11,7 @@
 
 | 提案 | 优先级 | 批准时间 | 批准者 |
 |------|--------|----------|--------|
+| [lesson-mining-mine_lessons-的-self_correction-guard_selfhit-把-tool-输出当-assistant-自述-93-77-误报-i14](improvements/lesson-mining-mine_lessons-的-self_correction-guard_selfhit-把-tool-输出当-assistant-自述-93-77-误报-i14.md) | P1 | 2026-12-31 | planner (本会话) |
 
 > **批次说明 (2026-12-28 rdd-planner, 第十一批)**: 本批 3 项来自 `dd7ec410`（另一会话 2026-12-28 起草的 CppTLM spoke 设施可达性审查后续）：`add-commit-gate-cmake-ctest-candidate` / `add-worktree-context-parity-check` / `make-adr-namespace-and-pointer-gate-configurable`。三份均先补齐 `## 关键场景` 过 brainstorm HARD-GATE，再经 metis 1 轮真审查（每份 1 轮，在预算内）并逐条应答（P0/P1 全采纳：cmake 提案 Requirement 名对齐 main spec 标题 + 候选优先级/混合仓 + `add_test(` 证据口径 + 面 ⑤ 互斥；worktree parity 提案 3×3 真值表 + carry 语义纠正 + `_carry_artifacts` 单一入口 + 路径校验/schema/symlink 政策；ADR 命名空间提案 事实更正（≥10 处硬编码）+ 配置落点收敛 `adr.namespaces` + canonical id/跨树兼容 + 失明探针独立 + 基线三 guard）。三份相互独立，均改公共契约/多模块 ⇒ 走 rdd-builder 完整流程；证据基线见 `.rddf/reviews/rdd-workflow-feasibility-review-2026-12-28.md`（别仓实测数只作立项期证据，非 AC）。
 

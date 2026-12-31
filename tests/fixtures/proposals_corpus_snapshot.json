@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-31T01:38:48.854755+00:00",
+  "generated_at": "2026-12-31T03:46:42.938363+00:00",
   "corpus_count": 419,
   "shape_labels": {
-    "table_row": 3593,
-    "bullet": 14817,
-    "numbered": 1597,
-    "other": 20689
+    "table_row": 3629,
+    "bullet": 14864,
+    "numbered": 1601,
+    "other": 20800
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -3043,12 +3043,12 @@
     },
     "lesson-mining-mine_lessons-的-self_correction-guard_selfhit-把-tool-输出当-assistant-自述-93-77-误报-i14": {
       "labels": {
-        "table_row": 4,
-        "bullet": 15,
-        "numbered": 2,
-        "other": 34
+        "table_row": 40,
+        "bullet": 62,
+        "numbered": 6,
+        "other": 145
       },
-      "sha256": "c40cf87a9799c2232cf3a265b03de3ea10a8c883f4621d263b9916991db06975"
+      "sha256": "54d01ce9bdb14749ae0f73546d7673c782f78c081f3162e36a36090e09f23d56"
     },
     "lesson-mining-session_export-py-since-按会话-time_created-过滤-漏跨天会话消息-2026-12-26-实测-31-i15": {
       "labels": {
