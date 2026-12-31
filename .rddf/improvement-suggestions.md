@@ -14,4 +14,3 @@
 | [v5-roadmap-auto-refresh-hook](improvements/v5-roadmap-auto-refresh-hook.md) | P3 | 2026-09-29 fix-roadmap-phase-objective-parser 修复后续（update_objectives_sentinel 已就位但需手动触发） | 2026-09-29 | 已推迟 |
 | [lesson-mining-2026-12-29-每日会话教训候选-180-类-i17](improvements/lesson-mining-2026-12-29-每日会话教训候选-180-类-i17.md) | P1 | auto-handler from-issue (chisuhua/rdd-workflow#17)；**2026-12-31 用户决议**：不立项（占位稿未 brainstorm、候选未复核）⇒ 已推迟 | 2026-12-28 | 已推迟 |
 | [lesson-mining-2026-12-30-每日会话教训候选-181-类-i18](improvements/lesson-mining-2026-12-30-每日会话教训候选-181-类-i18.md) | P1 | auto-handler from-issue (chisuhua/rdd-workflow#18)；**2026-12-31 用户决议**：不立项（占位稿未 brainstorm、候选未复核）⇒ 已推迟 | 2026-12-29 | 已推迟 |
-| [lesson-mining-2026-12-31-每日会话教训候选-175-类-i19](improvements/lesson-mining-2026-12-31-每日会话教训候选-175-类-i19.md) | P1 | auto-handler from-issue (chisuhua/rdd-workflow#19) | 2026-12-30 | proposed (auto-handler) |

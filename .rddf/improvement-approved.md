@@ -12,6 +12,7 @@
 | 提案 | 优先级 | 批准时间 | 批准者 |
 |------|--------|----------|--------|
 
+> **批次说明 (2026-12-31 rdd-planner, 第十二批)**: 本批 1 项 `lesson-mining-2026-12-31-每日会话教训候选-175-类-i19`（P1）来自 issue `chisuhua/rdd-workflow#19` 的 P3 复核（`lesson-mining-daily` 2026-12-31 日报，175 类候选 ⇒ 收敛为 **1 条意图已定的单候选**；证据 = 稿内「复核数据 / 假阳性」两表的 issue 同窗口只读重跑，**绝对值只作背景，AC 一律用关系式 / 夹具判据**）。审稿：metis 1 轮真审查 24 条逐条应答落地（P0 全采纳：判定闭集化 / 治理边界**不新增 detector** 而用独立 `why` 标签 + 独立聚合键 / 证据口径统一 / 截断可见化 / 跨仓 `DET_ROW` 契约守护 / `count`·`first`·`last` 变化属预期）—— ⚠ **该轮 metis 在 issue 补全阶段已跑**，planner 评审**复用**该轮，**不重复消耗预算**。本轮 planner 另补 **5 处 deferral 登记**（`rddf doctor --category deferral-registration` 5 WARNING → 0；登记形式 `另案（已登记：subagent-shell-prompt-permission-alignment）` / `另案（backlog：…）`）。门禁：brainstorm HARD-GATE exit 0、占位符 0、`## Acceptance` 11 条机判 AC、doctor `improvement-frontmatter-consistency` / `improvement-status` / `improvement-delta-carrier` 全绿；主题取 `.rddf/roadmap/phases/phase-1.md:6` 行首 `主题:` 值。依赖与边界：治理门 fail-closed 拒绝的**根因**在治理仓专稿 `subagent-shell-prompt-permission-alignment`（**跨仓，不在本仓实施**，本稿只做分型与可观测）⇒ 仓内无前置依赖，可独立实施。实施建议：走 rdd-builder 完整流程（P0 生成 openspec proposal + design/tasks）；改动面 = `skills/session-lesson-mining/` 1 个脚本 + 夹具 + 文档 + bats，**不改**检测器清单 / md 表行数 / 跨仓解析面；因 JSON 输出新增 `_meta` 键且既有 bats 精确断言可能同批翻转 ⇒ 不宜走 rdd-quick。
 > **批次说明 (2026-12-28 rdd-planner, 第十一批)**: 本批 3 项来自 `dd7ec410`（另一会话 2026-12-28 起草的 CppTLM spoke 设施可达性审查后续）：`add-commit-gate-cmake-ctest-candidate` / `add-worktree-context-parity-check` / `make-adr-namespace-and-pointer-gate-configurable`。三份均先补齐 `## 关键场景` 过 brainstorm HARD-GATE，再经 metis 1 轮真审查（每份 1 轮，在预算内）并逐条应答（P0/P1 全采纳：cmake 提案 Requirement 名对齐 main spec 标题 + 候选优先级/混合仓 + `add_test(` 证据口径 + 面 ⑤ 互斥；worktree parity 提案 3×3 真值表 + carry 语义纠正 + `_carry_artifacts` 单一入口 + 路径校验/schema/symlink 政策；ADR 命名空间提案 事实更正（≥10 处硬编码）+ 配置落点收敛 `adr.namespaces` + canonical id/跨树兼容 + 失明探针独立 + 基线三 guard）。三份相互独立，均改公共契约/多模块 ⇒ 走 rdd-builder 完整流程；证据基线见 `.rddf/reviews/rdd-workflow-feasibility-review-2026-12-28.md`（别仓实测数只作立项期证据，非 AC）。
 
 > **批次说明 (2026-12-27 rdd-planner, 第十批)**: 本批 1 项 `add-improvement-hardgate-legacy-baseline` 承接第九批 `fix-improvement-generator-input-completeness` 明确「不批量改写存量」后留下的问题：存量 409 份中 326 份不过 brainstorm HARD-GATE（终态 323）、145 份缺 `## 关键场景`（终态 144）；门禁 pre-create only ⇒ 落差不可见、无「历史存量豁免 vs 新增违规」基线。方案：不追溯 + 冻结基线 + 真棘轮（`--refresh` 增长须显式 `--accept-new-entries <N>`）+ 活跃池例外（复用 `collect_pending`）。审稿：metis 1 轮 14 条全采纳（数字口径更正：checkbox<3 门禁自报 3 份而实际 0-checkbox 154 份因 `count_checkboxes` bug 漏判；主题不匹配 312 = 无主题行 233 + 有主题不匹配 79；终态口径用 `classify_improvement_status` 得 323/144）。依赖：必须在 `fix-improvement-generator-input-completeness` 之后实施（门禁增补 `关键场景` 后 fail ≈390/410 即初始基线）。门禁 bug 登记 `另案（backlog：brainstorm-hgate-checkbox-count-bug）`。
@@ -307,6 +308,8 @@
 
 
 
+
+| [lesson-mining-2026-12-31-每日会话教训候选-175-类-i19](improvements/lesson-mining-2026-12-31-每日会话教训候选-175-类-i19.md) | P1 | 2026-12-31 | 已批准（2026-12-31 · planner 审查通过 + 修订（metis 1 轮全采纳 24 条）· metis 真审查 1 轮）—— tool 侧 3 个检测器判定精度（`0 fail` 不判失败 / 源码文本不判语法错误 / 治理边界拒绝分型且**不新增 detector**）+ evidence 口径统一（命中行 ±60；空输出回退输入）+ 截断可见化（md 表外说明行 + JSON 追加 `_meta`；跨仓 `DET_ROW` 契约不变）；11 条机判 AC（含跨仓契约断言）；不含 spec delta |
 
 ## 已实施
 | [fix-phase2-worktree-fallback-runs-in-main-repo](improvements/fix-phase2-worktree-fallback-runs-in-main-repo.md) | P1 | 2026-11-30 | 已实施 |
