@@ -1,6 +1,7 @@
 ---
 issue_ref: 14
 gh_repo: chisuhua/rdd-workflow
+状态: "✅ **已完成并归档**（2026-12-31 归档）"
 ---
 # lesson-mining-mine_lessons-的-self_correction-guard_selfhit-把-tool-输出当-assistant-自述-93-77-误报-i14
 
