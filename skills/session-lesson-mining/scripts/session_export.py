@@ -46,11 +46,19 @@ def connect(db: str) -> sqlite3.Connection:
     return con
 
 
+_TABLE_CACHE: dict[tuple[str, int], bool] = {}
+
+
 def has_table(con: sqlite3.Connection, name: str) -> bool:
-    row = con.execute(
-        "select 1 from sqlite_master where type='table' and name=?", (name,)
-    ).fetchone()
-    return row is not None
+    """表存在性探测（按连接缓存 —— 逐消息调用时 sqlite_master 查询曾是导出热点）。"""
+    key = (name, id(con))
+    cached = _TABLE_CACHE.get(key)
+    if cached is None:
+        row = con.execute(
+            "select 1 from sqlite_master where type='table' and name=?", (name,)
+        ).fetchone()
+        cached = _TABLE_CACHE[key] = row is not None
+    return cached
 
 
 def _session_has_rows(con: sqlite3.Connection, table: str, sid: str) -> bool:
@@ -76,7 +84,25 @@ def iso(ms: int | None) -> str:
     return datetime.fromtimestamp(ms / 1000).strftime("%Y-%m-%d %H:%M:%S")
 
 
-def list_sessions(con: sqlite3.Connection, last: int | None) -> list[dict]:
+def _parse_day_start_ms(value: str) -> int:
+    """YYYY-MM-DD → 本地时区当日 00:00:00 的 epoch ms（与 iso() 同口径）。"""
+    try:
+        day = datetime.strptime(value, "%Y-%m-%d")
+    except (TypeError, ValueError):
+        raise argparse.ArgumentTypeError(f"无效日期 {value!r}：需 YYYY-MM-DD")
+    return int(day.timestamp() * 1000)
+
+
+def _has_column(con: sqlite3.Connection, table: str, column: str) -> bool:
+    try:
+        rows = con.execute(f"PRAGMA table_info({table})").fetchall()
+    except sqlite3.Error:
+        return False
+    return any(r[1] == column for r in rows)
+
+
+def _collect_sessions(con: sqlite3.Connection) -> list[dict]:
+    """全量会话（turns>0），按创建时间倒序。"""
     out: dict[str, dict] = {}
     if has_table(con, "session_v2") and has_table(con, "session_message"):
         rows = con.execute(
@@ -108,8 +134,178 @@ def list_sessions(con: sqlite3.Connection, last: int | None) -> list[dict]:
                 "directory": r["directory"] or "", "time": iso(r["time_created"]),
                 "turns": r["turns"], "schema": "v1",
             }
-    res = sorted(out.values(), key=lambda s: s["time"], reverse=True)
+    return sorted(out.values(), key=lambda s: s["time"], reverse=True)
+
+
+def list_sessions(con: sqlite3.Connection, last: int | None) -> list[dict]:
+    res = _collect_sessions(con)
     return res[: (last or 50)]
+
+
+def _chunks(seq, n: int = 500):
+    seq = list(seq)
+    for i in range(0, len(seq), n):
+        yield seq[i:i + n]
+
+
+def _window_message_max(con: sqlite3.Connection, table: str, since_ms: int) -> dict[str, int]:
+    """窗口内（time_created >= since_ms）有消息的会话 → 其最大消息时间。
+
+    窗口无上界 ⇒ 该最大值就是会话的 max(message.time_created)。
+    两步查询（窗口内会话 id → 每会话 max）：单条 `group by session_id` 在大库上会退化成
+    扫整个 `(session_id, time_created, id)` 覆盖索引（实测 3.6GB 库 65s vs 两步 ~10s）。
+    """
+    if not has_table(con, table):
+        return {}
+    try:
+        ids = {
+            r[0]
+            for r in con.execute(
+                f"select session_id from {table} where time_created >= ?", (since_ms,)
+            )
+            if r[0]
+        }
+        out: dict[str, int] = {}
+        for sid in ids:
+            row = con.execute(
+                f"select max(time_created) from {table} where session_id=? and time_created >= ?",
+                (sid, since_ms),
+            ).fetchone()
+            if row and row[0] is not None:
+                out[sid] = row[0]
+        return out
+    except sqlite3.Error:
+        return {}
+
+
+def _sessions_for_ids(con: sqlite3.Connection, ids: set[str]) -> list[dict]:
+    """按 id 集合取会话元信息（turns>0），按创建时间倒序。"""
+    if not ids:
+        return []
+    if len(ids) > 500:
+        return [s for s in _collect_sessions(con) if s["id"] in ids]
+    out: dict[str, dict] = {}
+    q = ",".join("?" * len(ids))
+    if has_table(con, "session_v2") and has_table(con, "session_message"):
+        rows = con.execute(
+            f"""select s.id, s.title, s.directory, s.time_created,
+                       (select count(*) from session_message m
+                         where m.session_id = s.id and m.type='user') as turns
+                  from session_v2 s where s.id in ({q})""",
+            tuple(ids),
+        ).fetchall()
+        for r in rows:
+            if r["turns"] == 0:
+                continue
+            out[r["id"]] = {
+                "id": r["id"], "title": r["title"] or "",
+                "directory": r["directory"] or "", "time": iso(r["time_created"]),
+                "turns": r["turns"], "schema": "v2",
+            }
+    if has_table(con, "session") and has_table(con, "message"):
+        rows = con.execute(
+            f"""select s.id, s.title, s.directory, s.time_created,
+                       (select count(*) from message m
+                         where m.session_id = s.id and json_extract(m.data,'$.role')='user') as turns
+                  from session s where s.id in ({q})""",
+            tuple(ids),
+        ).fetchall()
+        for r in rows:
+            if r["turns"] == 0 or r["id"] in out:
+                continue
+            out[r["id"]] = {
+                "id": r["id"], "title": r["title"] or "",
+                "directory": r["directory"] or "", "time": iso(r["time_created"]),
+                "turns": r["turns"], "schema": "v1",
+            }
+    return sorted(out.values(), key=lambda s: s["time"], reverse=True)
+
+
+def select_activity_sessions(
+    con: sqlite3.Connection, since_ms: int, last: int, max_sessions: int | None
+):
+    """按「窗口内存在消息」选会话 → 按 activity_ts 倒序 → 截断。
+
+    返回 (sessions, fell_back, truncation_note)；truncation_note = (N, M, K) 或 None。
+    """
+    msg_max_v2 = _window_message_max(con, "session_message", since_ms)
+    msg_max_v1 = _window_message_max(con, "message", since_ms)
+    sessions = _sessions_for_ids(con, set(msg_max_v2) | set(msg_max_v1))
+    has_tu = _has_column(con, "session_v2", "time_updated")
+    tu: dict[str, int | None] = {}
+    if has_tu:
+        v2_ids = [s["id"] for s in sessions if s.get("schema") == "v2"]
+        for part in _chunks(v2_ids):
+            q = ",".join("?" * len(part))
+            for r in con.execute(
+                f"select id, time_updated from session_v2 where id in ({q})", tuple(part)
+            ).fetchall():
+                tu[r[0]] = r[1]
+    activity: dict[str, int] = {}
+    fell_back = False
+    for s in sessions:
+        sid = s["id"]
+        if s.get("schema") == "v2":
+            msg_max = msg_max_v2.get(sid) or 0
+            t = tu.get(sid)
+            if not t:
+                fell_back = True
+                activity[sid] = msg_max
+            else:
+                activity[sid] = max(t, msg_max)
+        else:
+            activity[sid] = msg_max_v1.get(sid) or 0
+    selected = sorted(sessions, key=lambda s: activity.get(s["id"], 0), reverse=True)
+    cap = max_sessions if max_sessions is not None else 500
+    if last:
+        cap = last if max_sessions is None else min(last, max_sessions)
+    note = None
+    if cap and cap > 0 and len(selected) > cap:
+        note = (len(selected), cap, len(selected) - cap)
+        selected = selected[:cap]
+    return selected, fell_back, note
+
+
+def _warn_truncation(note: tuple[int, int, int] | None) -> None:
+    if note:
+        n, m, k = note
+        print(f"候选 {n} 个，按上限 {m} 截断，丢弃 {k} 个", file=sys.stderr)
+
+
+def _warn_since_leaks(con: sqlite3.Connection, since: str) -> None:
+    """--since 按创建时间筛选时，提示「窗口内有消息但被创建时间筛掉」的会话（不改输出/退出码）。"""
+    try:
+        since_ms = _parse_day_start_ms(since)
+    except argparse.ArgumentTypeError:
+        return
+    msg_max_v2 = _window_message_max(con, "session_message", since_ms)
+    msg_max_v1 = _window_message_max(con, "message", since_ms)
+    sessions = _sessions_for_ids(con, set(msg_max_v2) | set(msg_max_v1))
+    leaked = [s for s in sessions if s["time"][:10] < since]
+    if not leaked:
+        return
+    leaked_v2 = [s["id"] for s in leaked if s["schema"] == "v2"]
+    leaked_v1 = [s["id"] for s in leaked if s["schema"] == "v1"]
+    nmsg = 0
+    if leaked_v2:
+        for part in _chunks(leaked_v2):
+            q = ",".join("?" * len(part))
+            nmsg += con.execute(
+                f"select count(*) from session_message where session_id in ({q}) and time_created >= ?",
+                (*part, since_ms),
+            ).fetchone()[0]
+    if leaked_v1:
+        for part in _chunks(leaked_v1):
+            q = ",".join("?" * len(part))
+            nmsg += con.execute(
+                f"select count(*) from message where session_id in ({q}) and time_created >= ?",
+                (*part, since_ms),
+            ).fetchone()[0]
+    print(
+        f"⚠️  --since {since} 按会话创建时间筛选，漏掉 {len(leaked)} 个窗口内仍活动的会话"
+        f"（窗口内 {nmsg} 条消息）；可用 --since-activity {since} 覆盖",
+        file=sys.stderr,
+    )
 
 
 def _out_text(content) -> str:
@@ -148,21 +344,30 @@ def _clip_tool(s: str, n: int, tail: int = 800) -> str:
     return s[:n] + f"\n…(截断 {len(s) - n - kept_tail} 字)…\n" + (s[-kept_tail:] if kept_tail else "")
 
 
-def _message_parts(con: sqlite3.Connection, sid: str, msg_id: str, data: dict) -> list[tuple[int, dict]]:
+def _session_parts_by_msg(con: sqlite3.Connection, sid: str) -> dict[str, dict[int, dict[str, object]]]:
+    """一个会话的 session_part 行一次性载入（按 message_id → ordinal）。
+
+    逐消息查一次 session_part 是导出热点（实测 3.6GB 库 ~2000 行导出要 40-90s）。
+    """
+    if not has_table(con, "session_part"):
+        return {}
+    out: dict[str, dict[int, dict[str, object]]] = {}
+    for r in con.execute(
+        "select message_id, ordinal, data from session_part "
+        "where session_id=? order by message_id, ordinal",
+        (sid,),
+    ).fetchall():
+        out.setdefault(r["message_id"], {})[r["ordinal"]] = json.loads(r["data"] or "{}")
+    return out
+
+
+def _message_parts(data: dict, parts: dict[int, dict[str, object]] | None) -> list[tuple[int, dict]]:
     """V2 正文来源 = 内联 content[] ∪ session_part 行（键 = ordinal，去重）。"""
     inline = data.get("content") or []
-    if not has_table(con, "session_part"):
-        return list(enumerate(inline))
-    rows = con.execute(
-        "select ordinal, data from session_part "
-        "where session_id=? and message_id=? order by ordinal",
-        (sid, msg_id),
-    ).fetchall()
-    if not rows:
+    if not parts:
         return list(enumerate(inline))
     merged = {i: part for i, part in enumerate(inline)}
-    for r in rows:
-        merged[r["ordinal"]] = json.loads(r["data"] or "{}")
+    merged.update(parts)
     return [(k, merged[k]) for k in sorted(merged)]
 
 
@@ -173,6 +378,7 @@ def export_v2(con, sessions: list[str], max_text: int, include_reasoning: bool):
                 where session_id=? order by seq""",
             (sid,),
         ).fetchall()
+        parts_by_msg = _session_parts_by_msg(con, sid)
         for r in rows:
             data = json.loads(r["data"] or "{}")
             role = r["type"]
@@ -199,7 +405,7 @@ def export_v2(con, sessions: list[str], max_text: int, include_reasoning: bool):
                     }
                 continue
 
-            for _ord, part in _message_parts(con, sid, r["id"], data):
+            for _ord, part in _message_parts(data, parts_by_msg.get(r["id"])):
                 kind = part.get("type")
                 if kind == "reasoning" and not include_reasoning:
                     continue
@@ -312,7 +518,20 @@ def main() -> int:
     ap.add_argument("--list", action="store_true", help="列出会话后退出")
     ap.add_argument("--session", action="append", default=[], help="会话 id（可重复）")
     ap.add_argument("--last", type=int, default=0, help="最近 N 个会话")
-    ap.add_argument("--since", default="", help="只导出该日期之后的会话（YYYY-MM-DD）")
+    ap.add_argument("--since", default="", help="只导出该日期之后创建的会话（YYYY-MM-DD）")
+    ap.add_argument(
+        "--since-activity",
+        type=_parse_day_start_ms,
+        default=None,
+        metavar="YYYY-MM-DD",
+        help="只导出窗口内仍有消息（活动）的会话（本地时区当日 00:00 起）",
+    )
+    ap.add_argument(
+        "--max-sessions",
+        type=int,
+        default=None,
+        help="候选会话上限（默认 500；0 = 不截断）",
+    )
     ap.add_argument("--out", default="-", help="输出文件（- = stdout）")
     ap.add_argument("--max-text", type=int, default=2000)
     ap.add_argument("--include-reasoning", action="store_true")
@@ -326,14 +545,47 @@ def main() -> int:
             return 0
 
         sessions = list(args.session)
-        if args.since or args.last:
-            cand = list_sessions(con, args.last or 500)
-            if args.since:
-                cand = [s for s in cand if s["time"][:10] >= args.since]
+        if (
+            args.since_activity is not None
+            or args.since
+            or args.last
+            or args.max_sessions is not None
+        ):
+            if args.since_activity is not None:
+                cand, fell_back, trunc = select_activity_sessions(
+                    con, args.since_activity, args.last, args.max_sessions
+                )
+                if fell_back:
+                    print(
+                        "⚠️  session_v2 缺 time_updated 列（或值为 0/NULL）⇒ 活动时间回落到 max(message.time_created)",
+                        file=sys.stderr,
+                    )
+                _warn_truncation(trunc)
+                if args.since:
+                    cand = [s for s in cand if s["time"][:10] >= args.since]
+            elif args.max_sessions is not None:
+                all_s = _collect_sessions(con)
+                cap = args.max_sessions
+                if args.last:
+                    cap = min(args.last, cap) if cap > 0 else cap
+                if cap and cap > 0 and len(all_s) > cap:
+                    _warn_truncation((len(all_s), cap, len(all_s) - cap))
+                    all_s = all_s[:cap]
+                cand = all_s
+                if args.since:
+                    cand = [s for s in cand if s["time"][:10] >= args.since]
+                    _warn_since_leaks(con, args.since)
+            else:
+                cand = list_sessions(con, args.last or 500)
+                if args.since:
+                    cand = [s for s in cand if s["time"][:10] >= args.since]
+                    _warn_since_leaks(con, args.since)
             for s in cand:
                 if s["id"] not in sessions:
                     sessions.append(s["id"])
         if not sessions:
+            if args.since_activity is not None:
+                sys.exit("没有选中会话：--since-activity 窗口内无活动会话（或先 --list 看看）")
             sys.exit("没有选中会话：用 --session / --last / --since 指定（或先 --list 看看）")
 
         buf = []

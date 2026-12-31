@@ -53,17 +53,38 @@ python3 $S/session_export.py --list | head -20          # id / 时间 / 轮数 /
 ```
 
 按 **目录 + 时间窗 + 标题**选，不要"最近一个"就上 —— 复盘对象是**出过错的那次**。
+`--list` 仍按**创建时间**倒序取最近 30 个 —— **不要用 `--list` 找活动候选**（跨天会话不在前面），用下面的 `--since-activity`。
 
 ### P1 导出为归一化 JSONL
 
 ```bash
 python3 $S/session_export.py --since 2026-11-19 --max-text 0 --out /tmp/opencode/s.jsonl
+python3 $S/session_export.py --since-activity 2026-11-19 --max-text 0 --out /tmp/opencode/s.jsonl
 # 或指定会话：--session ses_xxx（可重复）
 ```
 
 - **`--max-text 0`（不截断）用于挖掘**：失败行常出现在长输出的中段；截断会漏。
 - 默认 `--max-text 2000` 保留"头 + 尾"，适合给人看。
 - 导出的 JSONL 含绝对路径与命令 ⇒ 写到 `/tmp/opencode/`，**不要入库**。
+- **`--since`（按会话创建时间）** vs **`--since-activity`（按活动时间）**：`--since` 筛「该日期之后**创建**的会话」；
+  `--since-activity` 筛「窗口内**仍有消息**的会话」（`session_message.time_created >= 窗口下界`，V1 用 `message.time_created`），
+  跨天会话不再漏。窗口下界 = **本地时区**当日 00:00:00（与导出器 `iso()` 同口径）。
+- `--since-activity` 的排序 / 截断键是 `activity_ts = max(session_v2.time_updated, max(message.time_created))`；
+  `time_updated` 只作排序键（非消息活动 bump 不会把窗口内无消息的会话选进来）；缺 `time_updated` 列或值为 0/NULL 时回落到消息时间（stderr 提示）。
+- **`--max-sessions M`**：候选会话上限（默认 500；`0` = 不截断）；截断发生时 stderr 打印
+  「候选 N 个，按上限 M 截断，丢弃 K 个」且退出码 0。
+- **`--since` 路径漏数据提示**：窗口内有消息但被创建时间筛掉的会话存在时，stderr 提示漏掉会话数 / 消息数（不改输出、不改退出码）。
+- **组合语义**：
+
+| 组合 | 语义 |
+|---|---|
+| `--session <id>`（显式指定） | 不过任何窗口 |
+| `--since W1` + `--since-activity W2` | 取交集（AND） |
+| `--last N` 单独给 | 按创建时间倒序取最近 N 个 |
+| `--last N` + `--since-activity W` | 先按活动口径筛，再取 `activity_ts` 最大的 N 个 |
+| `--max-sessions M` | 候选上限（截断）；`M = 0` ≡ 不截断 |
+| `--last N` + `--max-sessions M` | 上限 = `min(N, M)` |
+| `--since-activity 1970-01-01` | 不限窗口（全量等价） |
 
 ### P2 挖候选
 
