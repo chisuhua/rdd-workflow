@@ -163,7 +163,7 @@ C = { i | i.state == "open" ∧ ("needs-proposal" ∈ L(i) ∨ "auto-reported" �
 - ADR-0027 §3 L2（三重 label 规则，**现行**）、§6.3（`roadmap-meta.yaml` 顶层键读法，**现行**）、§7（双向追溯矩阵，**现行**）
 - ADR-0027 §5（Triage 查询 `auto-reported,needs-triage`）—— ⚠ **已 superseded by ADR-0029（2026-08-24）**，仅作设计史保留；本篇引用其 `--label` AND 语义时以 gh CLI 事实为准，**不**以该条为现行依据
 - ADR-0029（Issue-Driven Proposal Creation，**现行** triage 路径 —— 人触发 `add-improve --from-issue`，不走 label 过滤；故现行正文中无与本篇打架的活条文）
-- `tools/issue_auto_handler.py`（`:43` `_DEFAULT_LABEL`、`:134` 硬编码注记、`:143` `_fetch_open_reported`、`:188`/`:197`/`:198` 写序、`:233` `check_dedup`、`:238-241` dry-run、`:248` 捕获范围）
+- `tools/issue_auto_handler.py`（`:48` `_ENQUEUE_LABELS`、`:141` `_post_comment` 来源注记、`:206` `_fetch_candidates`、`:250`/`:259`/`:260` 写序（write_scaffold → 评论 → 加 triage 标签）、`:120`/`:122` `check_dedup`、`:301-304` dry-run、`:311` 捕获范围）
 - `.github/workflows/issue-auto-handler.yml`（`workflow_dispatch` 手动触发；`:15-20` concurrency（`cancel-in-progress: false` 在 `:20`）、`:44-59` commit/push（push 在 `:56`）、`:61-71` push 后消费 —— 自动触发已于 2026-12-31 停，见 Context 修订注记）；本机 OpenCode automation `issue-auto-handler-local`（cron `0 */6 * * *` / tz `Asia/Shanghai`；注册态未版本化、纳入 V-8 M-2 人工审计）
 - `_lib/issue_reporter.py:261`（`--label auto-reported,{category},needs-triage`）
 - `_lib/cli/report_issue_cmd.py:30,40-41`（人工/agent 显式触发仍打 `auto-reported`）
