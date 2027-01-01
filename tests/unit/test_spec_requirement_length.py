@@ -92,7 +92,10 @@ SPECS_DIR = REPO_ROOT / "openspec" / "specs"
 FROZEN_VERY_LONG: dict[str, list[str]] = {
     'add-plan-done-reflect-hook': ['requirements[0]'],
     'agent-interface-contracts': ['requirements[5]'],
-    'archive-auto-commit': ['requirements[0]'],
+    # 2027-01-01（fix-archive-moves-commit-and-amend-guard 归档）：MODIFIED delta 把
+    # `archive-auto-commit` 的 requirements[1]（rollback 语义）/ requirements[3]
+    # （`archive_change` MUST call helper）正文按 delta 扩写 ⇒ 两条跨过 500 字符。
+    'archive-auto-commit': ['requirements[0]', 'requirements[1]', 'requirements[3]'],
     'archive-gate-verification': ['requirements[3]'],
     'archive-iteration-sync': ['requirements[0]', 'requirements[3]'],
     'c-layer-4-skills': ['requirements[0]'],
@@ -183,7 +186,12 @@ FROZEN_INJECTED_VL: dict[str, list[str]] = {
 #: requirements[1] 均 >500 字符）⇒ 63 → **65**（spec 数仍 39）。**可接受**：增长来源是
 #: 该 change 的规范 delta 正文（ctest 候选 / --timeout-ms / 键集合 / 五面），不是新的
 #: 注记形态（无注入成分，断言 B 的增量仍 25）⇒ `_strip_injected` 无需扩展。
-FROZEN_TOTAL = 65
+#: 2027-01-01：`fix-archive-moves-commit-and-amend-guard` 归档，MODIFIED delta 把
+#: `archive-auto-commit` 的 requirements[1] / requirements[3] 正文扩写（rollback 语义
+#: 与 `archive_change` MUST call helper 的逐路径容错 / amend 守卫口径）⇒ 65 → **67**
+#: （spec 数仍 39）。**可接受**：增长来自该 change 的规范 delta 正文，不是新的注记形态
+#: （无注入成分，断言 B 的增量仍 25）⇒ `_strip_injected` 无需扩展。
+FROZEN_TOTAL = 67
 FROZEN_INJECTED_TOTAL = 25
 
 _ANNOT_RE = re.compile(r"^<!-- v4-residue:allow=[a-z-]+ -->\s*$")
