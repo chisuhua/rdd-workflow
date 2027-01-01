@@ -437,6 +437,23 @@ print(c['status'], c.get('archive_commit_sha') or '')
     [ "$sha" = "$(git rev-parse master)" ]
 }
 
+@test "P3 lightweight: cleanup residue is committed — no staged residue left (AC-12)" {
+    _handoff_lightweight
+    _commit_impl_on_branch
+    _write_cache "$(git rev-parse openspec/demo)"
+    # 归档前 plan 文件在磁盘上且被跟踪 — post_archive_cleanup 会删它
+    [ -f .rddf/plans/demo.md ]
+    git ls-files --error-unmatch .rddf/plans/demo.md >/dev/null
+
+    _phase3
+    [ "$status" -eq 0 ]
+    # AC-12：cleanup 的删除必须已被提交（该路径此前在 cleanup 之后无任何 commit
+    # ⇒ 删除长期滞留为 staged 残留）
+    [ -z "$(git diff --cached --name-only)" ]
+    # 且该删除确实进了提交（不是「没删」）
+    git log -1 --format=%s | grep -q "archive(demo)"
+}
+
 @test "P3 lightweight: removes the change's plan file (post_archive_cleanup)" {
     _handoff_lightweight
     _commit_impl_on_branch

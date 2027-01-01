@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-31T06:33:53.083242+00:00",
-  "corpus_count": 420,
+  "generated_at": "2027-01-01T02:19:58.885250+00:00",
+  "corpus_count": 421,
   "shape_labels": {
-    "table_row": 3637,
-    "bullet": 14881,
-    "numbered": 1601,
-    "other": 20833
+    "table_row": 3716,
+    "bullet": 15071,
+    "numbered": 1622,
+    "other": 21150
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1456,6 +1456,15 @@
         "other": 29
       },
       "sha256": "912a43335de6c220986e7184b6bd142c07599baefe34f8e9b165f48f9a6e1ed8"
+    },
+    "fix-archive-moves-commit-and-amend-guard": {
+      "labels": {
+        "table_row": 25,
+        "bullet": 70,
+        "numbered": 10,
+        "other": 77
+      },
+      "sha256": "142aed17d7b6cf82cb8e37229867139ababd88a5d72198ec0949311b708c8ae6"
     },
     "fix-archive-on-main-flow": {
       "labels": {
@@ -3043,12 +3052,12 @@
     },
     "lesson-mining-2026-12-31-每日会话教训候选-175-类-i19": {
       "labels": {
-        "table_row": 8,
-        "bullet": 17,
-        "numbered": 0,
-        "other": 30
+        "table_row": 62,
+        "bullet": 137,
+        "numbered": 11,
+        "other": 270
       },
-      "sha256": "c7a22461c1c516f1bda18169644f1033376d1fe725a5c106f769157d0d8975d7"
+      "sha256": "ef5a28a92d03e4d08b4848fb803af4ecbcad753813294afe4d643c614ddddf54"
     },
     "lesson-mining-mine_lessons-的-self_correction-guard_selfhit-把-tool-输出当-assistant-自述-93-77-误报-i14": {
       "labels": {

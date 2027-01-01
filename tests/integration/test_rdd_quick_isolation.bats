@@ -198,7 +198,21 @@ setup() {
 # change dir (openspec archive MOVES it) and passes — without that, every
 # "re-run converges" path in test_quick_closeout.bats would break (this was
 # caught by that suite, not by this lock).
-LOCKED_ARCHIVE_SH="fa0300ae38870d1a9c80877f26c57ceda355c651d660fb63a8ced831288edf04"
+# Note (2027-01-01, fix-archive-moves-commit-and-amend-guard): LOCKED_ARCHIVE_SH
+# recaptured. The change makes `commit_archive_moves` stage its 3 paths
+# per-path (a single `git add` with 3 pathspecs fails atomically whenever one
+# pathspec has no stageable content), reports the failing pathspec instead of
+# swallowing it, and guards the post-cleanup amend: only HEAD == the archive
+# commit may be amended, otherwise the residue is committed separately — no
+# existing commit is rewritten. It also backfills `archive_commit_sha` after
+# the amend and points the iteration import at this tree's package root.
+# Gate decision logic is untouched: `archive_gate_check` is byte-identical
+# (that is what this lock protects — rdd-quick must not alter the gate it
+# bypasses). rdd-quick's zero-pollution invariant still holds: rdd-quick never
+# calls this library directly, never writes to openspec/changes/ or .rddf/wt/,
+# and its mode (a) path goes through `_lib/quick_closeout.sh` — which received
+# the same amend guard (same rule, no new gate decision).
+LOCKED_ARCHIVE_SH="afe7a94cb971ec07230c6a30ca3abe1ab92b7c1bbc5b23736ed7b4d6b2552432"
 # Note (2026-11-18, fix-path-anchoring-residue): recaptured (10th time). The only
 # change to _lib/archive.sh is the SKIP_RDD_VERIFIER bypass audit: it now pins
 # RDDF_PROJECT_ROOT to the canonical project root (${state_root:-$tasks_root})

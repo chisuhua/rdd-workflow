@@ -92,16 +92,25 @@ except Exception:
 # `mark_iteration_archived` 的 shell 包装只传 sha（`_lib/archive.sh:1553-1554`），
 # 而 mode (a) 需要 plan_path ⇒ 直调其底层。**不复制**任何实现（Decision 1）。
 _qc_iteration_closeout() {
-    local root="$1" change="$2" plan_path="$3" sha="${4:-}"
-    QC_ROOT="$root" QC_CHANGE="$change" QC_PLAN="$plan_path" QC_SHA="$sha" python3 -c 'import os,sys
+    local root="$1" change="$2" plan_path="$3" sha="${4:-}" overwrite="${5:-}"
+    # ⚠ 包根（含 `skills/` 的那一层 = 本库所在树的根）也要进 sys.path，且排在
+    #   `$root` 之前：否则 linked worktree 下会回落到 .pth 指向的主仓副本
+    #   （同一模块两个版本 ⇒ 新增参数对不上，实测 TypeError）。
+    local pkg_root
+    pkg_root="$(cd "$_QC_LIB_DIR/.." 2>/dev/null && pwd)"
+    QC_ROOT="$root" QC_PKG_ROOT="$pkg_root" QC_CHANGE="$change" QC_PLAN="$plan_path" QC_SHA="$sha" \
+    QC_OVERWRITE="$overwrite" python3 -c 'import os,sys
 root = os.environ["QC_ROOT"]
-sys.path.insert(0, root)
+for _p in (os.environ.get("QC_PKG_ROOT") or "", root):
+    if _p and _p not in sys.path:
+        sys.path.insert(0, _p)
 from skills._lib.iteration.post_archive import sync_iteration_after_archive
 warning = sync_iteration_after_archive(
     root,
     os.environ["QC_CHANGE"],
     archive_commit_sha=(os.environ.get("QC_SHA") or None),
     plan_path=os.environ["QC_PLAN"],
+    overwrite_archive_commit_sha=(os.environ.get("QC_OVERWRITE") or "") == "overwrite",
 )
 if warning:
     print(warning, file=sys.stderr)
@@ -341,11 +350,15 @@ _quick_closeout_run() {
 
     # 7. tracked=true ⇒ 先落归档提交（archive_commit_sha 必须取**归档**提交，
     #    与 _lib/archive.sh:1380-1381 同序）。tracked=false ⇒ 从不 commit。
-    local rc=0 archive_sha=""
+    local rc=0 archive_sha="" QC_ARCHIVE_SHA=""
     if [ "$tracked" = "true" ] && ! _qc_skip_step "$root" "$change" commit; then
         if declare -f commit_archive_moves >/dev/null 2>&1; then
             # AC-19：不继承 SKIP_ARCHIVE_AUTO_COMMIT
-            ( cd "$root" && SKIP_ARCHIVE_AUTO_COMMIT=no commit_archive_moves "$change" "$root" ) || rc=3
+            # ⚠ 捕获 stdout 以取回 ARCHIVE_COMMIT_SHA（命令替换的 stdout 回到本 shell
+            #   ⇒ 跨 subshell 有效；shell 变量赋值在子 shell 内不可见，故不能靠变量回传）。
+            _qc_out="$( cd "$root" && SKIP_ARCHIVE_AUTO_COMMIT=no commit_archive_moves "$change" "$root" )" || rc=3
+            printf '%s\n' "$_qc_out" | grep -v '^ARCHIVE_COMMIT_SHA=' || true
+            QC_ARCHIVE_SHA="$(printf '%s\n' "$_qc_out" | sed -n 's/^ARCHIVE_COMMIT_SHA=//p' | tail -n1)"
             archive_sha="$(git -C "$root" rev-parse HEAD 2>/dev/null || true)"
         fi
     fi
@@ -396,8 +409,21 @@ _quick_closeout_run() {
             _qc_fail_partial "$root" "$change" "$ac_count"
             return 3 ;;
     esac
-    if [ "$tracked" = "true" ] && [ -n "$(git -C "$root" status --porcelain 2>/dev/null)" ]; then
-        git -C "$root" commit --amend --no-edit -q || rc=3
+    # cleanup 残留落库 —— 守卫（fix-archive-moves-commit-and-amend-guard AC-4/AC-5）：
+    # 只有 HEAD 确实是本次归档提交（QC_ARCHIVE_SHA）才允许 amend；否则独立提交，
+    # **绝不改写既有提交**；索引为空则什么都不做（空索引 amend 也会重写提交 SHA）。
+    if [ "$tracked" = "true" ] && declare -f _archive_amend_guard >/dev/null 2>&1; then
+        _archive_amend_guard "$root" "$change" "${QC_ARCHIVE_SHA:-}"
+    fi
+
+    # 9.5 amend 之后回填 SHA（archive_sha 会因 amend 悬空）
+    if [ "$tracked" = "true" ]; then
+        _qc_final_sha="$(git -C "$root" rev-parse HEAD 2>/dev/null || true)"
+        if [ -n "$_qc_final_sha" ] && [ "$_qc_final_sha" != "$archive_sha" ]; then
+            if declare -f _qc_iteration_closeout >/dev/null 2>&1; then
+                _qc_iteration_closeout "$root" "$change" "$plan_path" "$_qc_final_sha" "overwrite" || true
+            fi
+        fi
     fi
 
     # 10. outcome 回执（AC-3）：completed 的前提是记账全成功

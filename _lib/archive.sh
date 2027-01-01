@@ -1639,7 +1639,13 @@ archive_change() {
 
   # 7.5 Auto-commit archive file moves (added by add-archive-auto-commit).
   # Tolerate failure (file moves remain in working tree for human review).
-  commit_archive_moves "$name" "$main_root" || true
+  # ⚠ 捕获 stdout 以取回 `ARCHIVE_COMMIT_SHA=` 标记（step 9 的 amend 守卫要判
+  #   「HEAD 是不是本次归档提交」）。命令替换的 stdout 回到本 shell ⇒ 变量可见；
+  #   helper 的用户可见输出必须回显，否则被吞。
+  local _cam_out ARCHIVE_COMMIT_SHA=""
+  _cam_out="$(commit_archive_moves "$name" "$main_root")" || true
+  printf '%s\n' "$_cam_out" | grep -v '^ARCHIVE_COMMIT_SHA=' || true
+  ARCHIVE_COMMIT_SHA="$(printf '%s\n' "$_cam_out" | sed -n 's/^ARCHIVE_COMMIT_SHA=//p' | tail -n1)"
 
   # 8. Update iteration.json (current sprint tracker). Best-effort.
   local archive_commit_sha=""
@@ -1712,10 +1718,21 @@ except Exception:
   # left by the dispersed cleanup chain. Run after all archive git mutations.
   post_archive_cleanup "$main_root" "$name" || true
 
-  # (reduce-archive-commit-noise v2.2.4+): amend cleanup stage into archive commit.
-  # Idempotent: if working tree is clean, --amend is a no-op.
-  if [ -n "$(git -C "$main_root" status --porcelain 2>/dev/null)" ]; then
-      git -C "$main_root" commit --amend --no-edit -q || true
+  # (reduce-archive-commit-noise v2.2.4+): cleanup 残留并入归档提交。
+  # ⚠ fix-archive-moves-commit-and-amend-guard：旧实现无条件 amend ⇒ 当归档提交
+  #   **缺席**（helper 失败 / SKIP 跳过）时，amend 会把清理删除折进**上一个无关提交**
+  #   并重写其 SHA。⇒ 改为守卫：只有 HEAD 确实是本次归档提交才允许 amend，
+  #   否则残留以独立提交落库（绝不改写既有提交）。
+  _archive_amend_guard "$main_root" "$name" "${ARCHIVE_COMMIT_SHA:-}"
+
+  # amend 之后回填 SHA（fix-archive-moves-commit-and-amend-guard AC-6）：
+  # step 8（mark_iteration_archived）**保留原位** —— tasks.md sidecar 的注释明写
+  # 「Must run AFTER step 8 … so the [x] count is taken from the original file」；
+  # 但 amend 会重写提交 ⇒ step 8 写的 sha 悬空 ⇒ 此处用 overwrite 回填当前 HEAD。
+  local _final_sha
+  _final_sha="$(git -C "$main_root" rev-parse HEAD 2>/dev/null || echo "")"
+  if [ -n "$_final_sha" ] && [ "$_final_sha" != "$archive_commit_sha" ]; then
+    mark_iteration_archived "$name" "$main_root" "$_final_sha" "overwrite"
   fi
 
   # worktree-context-persistence: always land back in main repo so the
@@ -1785,7 +1802,7 @@ if pruned:
 }
 
 mark_iteration_archived() {
-  local name="${1:-}" main_root="${2:-}" archive_commit_sha="${3:-}"
+  local name="${1:-}" main_root="${2:-}" archive_commit_sha="${3:-}" overwrite="${4:-}"
   [[ -z "$name" || -z "$main_root" ]] && return 0
 
   local iter_file="$main_root/.rddf/state/iteration.json"
@@ -1797,16 +1814,26 @@ mark_iteration_archived() {
 
   local skills_parent
   skills_parent="$(cd "$_LIB_DIR/../.." 2>/dev/null && pwd)"
+  # ⚠ `_LIB_DIR/../..` 不是包含 `skills/` 的那一层（`_LIB_DIR/..` 才是）—— 主仓里
+  # 靠 .pth 恰好命中同一棵树才没暴露；**linked worktree** 下它会回落到主仓副本
+  # （同一模块两个版本 ⇒ 新增参数对不上，实测 TypeError）。⇒ 把包根也插入 sys.path，
+  # 且排在前面（同一棵树 = 与本 shell 脚本一致）。
+  local pkg_root
+  pkg_root="$(cd "$_LIB_DIR/.." 2>/dev/null && pwd)"
 
   # v2.0.2 安全修复: bash 变量通过环境变量传递 (os.environ),
   # 不用 '$VAR' 直接拼到 Python 源码. 避免单引号路径/注入风险.
   if ! SKILLS_PARENT="$skills_parent" \
+        RDD_PKG_ROOT="$pkg_root" \
         MAIN_ROOT="$main_root" \
         CHANGE_NAME="$name" \
         ARCHIVE_COMMIT_SHA="$archive_commit_sha" \
+        OVERWRITE_SHA="$overwrite" \
         python3 -c '
 import os, sys
-sys.path.insert(0, os.environ["SKILLS_PARENT"])
+for _p in (os.environ.get("RDD_PKG_ROOT") or "", os.environ["SKILLS_PARENT"]):
+    if _p and _p not in sys.path:
+        sys.path.insert(0, _p)
 try:
     from skills._lib import iteration as it_mod
 except ImportError as e:
@@ -1816,8 +1843,10 @@ try:
     main_root = os.environ["MAIN_ROOT"]
     change_name = os.environ["CHANGE_NAME"]
     sha = os.environ.get("ARCHIVE_COMMIT_SHA") or None
+    overwrite = (os.environ.get("OVERWRITE_SHA") or "") == "overwrite"
     warning = it_mod.post_archive.sync_iteration_after_archive(
-        main_root, change_name, archive_commit_sha=sha)
+        main_root, change_name, archive_commit_sha=sha,
+        overwrite_archive_commit_sha=overwrite)
     if warning:
         print(f"⚠️  iteration.json update partial: {warning}", file=sys.stderr)
     else:
@@ -1905,23 +1934,82 @@ commit_archive_moves() {
     fi
   fi
 
-  if [ -z "$(git status --porcelain 2>/dev/null)" ]; then
+  # 归档目的地（**本次 change 的归档副本** = essential artifact）被 .gitignore 覆盖
+  # ⇒ git 不可能把它提交 ⇒ 可见地失败。
+  # ⚠ 必须在下面的「工作区干净 ⇒ 早返回」**之前**判定：被 ignore 的内容不出现在
+  # `git status --porcelain` 里 ⇒ 不查就会当成「无事可做」而静默跳过（失效链 A 的一种形态）。
+  local _dest _ig
+  for _dest in "$main_root"/openspec/changes/archive/*-"${name}"/; do
+    [ -d "$_dest" ] || continue
+    _ig="$(git -C "$main_root" status --porcelain -uall --ignored -- "${_dest#"$main_root"/}" 2>/dev/null | grep '^!!' || true)"
+    if [ -n "$_ig" ]; then
+      echo "❌ commit_archive_moves: 归档目的地 ${_dest#"$main_root"/} 被 .gitignore 覆盖 ⇒ 归档副本无法提交" >&2
+      printf '%s\n' "$_ig" >&2
+      return 1
+    fi
+  done
+
+  # 脏检查必须针对 main_root（调用方 CWD 可能是别的仓库/worktree 的子目录）。
+  # ⚠ 与下面的 `cd "$main_root"` **成对修改**：后续 `git add` 用相对路径，删掉 cd 会让 pathspec 失效。
+  if [ -z "$(git -C "$main_root" status --porcelain 2>/dev/null)" ]; then
     return 0
   fi
 
   cd "$main_root" || { echo "❌ commit_archive_moves: cannot cd to $main_root"; return 1; }
 
   # Stage the 3 path trio: deleted active change dir, new archive dir, new spec dir.
-  # git add on the deleted path stages the deletions; git rm -r is NOT needed
-  # (and would cause git add to fail since the path no longer exists in the
-  # working tree after rm). The `|| true` handles the case where the path
-  # doesn't exist (e.g. already cleaned up by openspec archive).
-  if ! git add \
-        "openspec/changes/${name}/" \
-        "openspec/changes/archive/" \
-        "openspec/specs/" 2>/dev/null; then
+  #
+  # 逐路径 staging（fix-archive-moves-commit-and-amend-guard AC-1/AC-2/AC-3）：
+  # git 的 pathspec 匹配是**全有或全无** —— 任一 pathspec 匹配不到**可 stage 内容**，
+  # 整条 `git add` 就失败且**一个文件都不 stage**（实测 exit 128「did not match any
+  # files」/ exit 1「The following paths are ignored」）。⇒ 逐路径判定 + 逐路径 add，
+  # 失败时点名是哪条路径（旧的 `2>/dev/null` 把 git 的报错吞掉了，用户无从定位）。
+  #
+  # 判据 = **有可 stage 内容**（`git status --porcelain -uall -- <path>` 非空），
+  # 不是「路径存在」：git 只索引文件 —— 空目录 add 返回 0 但零内容；被 .gitignore
+  # 覆盖的目录 add 直接失败。
+  #
+  # ⚠ 旧注释曾声称「the `|| true` handles the case where the path doesn't exist」——
+  #   那个 `|| true` 实际挂在 `git reset HEAD` 上，`git add` 失败就是整体失败（承诺不存在）。
+  local _rel _err _st
+  local _removed="openspec/changes/${name}/"
+  local -a _add_paths=() _failed=()
+
+  # ① 原 change 目录：仍在磁盘上 ⇒ 只 add；已被 openspec archive 移走**且仍被跟踪**
+  #    ⇒ 用 `git rm -r --ignore-unmatch` 暂存其删除。⚠ 仅在目录**已不在磁盘上**时
+  #    才用 git rm —— 目录还在时 git rm 会连工作区文件一起删（新增数据删除）。
+  if [ -e "$_removed" ]; then
+    if [ -n "$(git status --porcelain -uall -- "$_removed" 2>/dev/null)" ]; then
+      _add_paths+=("$_removed")
+    fi
+  elif [ -n "$(git ls-files -- "$_removed" 2>/dev/null)" ]; then
+    git rm -r --ignore-unmatch -- "$_removed" >/dev/null 2>&1 || true
+  fi
+
+  # ② archive 目录 + specs 目录
+  for _rel in "openspec/changes/archive/" "openspec/specs/"; do
+    _st="$(git status --porcelain -uall -- "$_rel" 2>/dev/null)"
+    if [ -n "$_st" ]; then
+      _add_paths+=("$_rel")
+    elif [ -n "$(git status --porcelain -uall --ignored -- "$_rel" 2>/dev/null | grep '^!!' || true)" ]; then
+      # 有内容但被 .gitignore 覆盖 ⇒ git add 不可能提交它 ⇒ **可见地告警**（点名路径），
+      # 而不是静默跳过。⚠ 非致命：本次 change 的归档副本目的地被 ignore 的情形已在
+      # 上面单独判定为致命（那里才是 essential artifact）。
+      echo "⚠️  commit_archive_moves: ${_rel} 有被 .gitignore 覆盖的内容（不提交）" >&2
+    fi
+  done
+
+  # ③ 逐路径 add（失败点名，git 的 stderr 透出）
+  for _rel in "${_add_paths[@]}"; do
+    if ! _err="$(git add -- "$_rel" 2>&1)"; then
+      _failed+=("$_rel")
+      printf '%s\n' "$_err" >&2
+    fi
+  done
+
+  if [ "${#_failed[@]}" -gt 0 ]; then
     git reset HEAD >/dev/null 2>&1 || true
-    echo "❌ commit_archive_moves: git add failed"
+    echo "❌ commit_archive_moves: git add failed for: ${_failed[*]}" >&2
     return 1
   fi
 
@@ -1932,6 +2020,42 @@ commit_archive_moves() {
   fi
 
   echo "✅ commit_archive_moves: archive(${name}) committed"
+  # 供调用方做 amend 守卫（只有 HEAD == 本次归档提交才允许 amend）。
+  # ⚠ 必须走 stdout（不能靠 shell 变量回传）：调用点可能是 subshell
+  #   （quick_closeout.sh:348 的 `( cd "$root" && … )`）⇒ 变量赋值在子 shell 不可见，
+  #   而命令替换的 stdout 会回到父 shell。
+  echo "ARCHIVE_COMMIT_SHA=$(git rev-parse HEAD)"
+  return 0
+}
+
+# _archive_amend_guard <main_root> <name> <archive_sha>
+#   把 post_archive_cleanup 留下的 staged 残留落库（fix-archive-moves-commit-and-amend-guard）：
+#   · archive_sha 非空且 == 当前 HEAD ⇒ 折进归档提交（amend，保持 archive 主体 message）
+#   · 否则（归档提交缺席 / SKIP 跳过）⇒ 独立提交 `chore(archive-residue): <name>`
+#     —— **绝不改写既有提交**（旧实现无条件 amend，会把删除折进上一个无关提交）
+#   · 索引为空 ⇒ 什么都不做（⚠ 空索引 amend 也会重写提交 SHA ⇒ 必须先判）
+#
+#   返回 0 恒定（best-effort：残留落库失败不应把归档判成失败）。
+_archive_amend_guard() {
+  local main_root="${1:-}" name="${2:-}" archive_sha="${3:-}"
+  [ -n "$main_root" ] || return 0
+
+  # 退出码语义：0=无 staged 改动；1=有 staged 改动；其它=判定错误
+  local _idx=0 _head
+  git -C "$main_root" diff --cached --quiet >/dev/null 2>&1 || _idx=$?
+  if [ "$_idx" -ne 1 ]; then
+    if [ "$_idx" -ne 0 ]; then
+      echo "⚠️  归档残留：无法判定索引状态（git diff --cached --quiet exit=$_idx）⇒ 不改写任何提交" >&2
+    fi
+    return 0
+  fi
+
+  _head="$(git -C "$main_root" rev-parse HEAD 2>/dev/null || echo "")"
+  if [ -n "$archive_sha" ] && [ "$archive_sha" = "$_head" ]; then
+    git -C "$main_root" commit --amend --no-edit -q || true
+  else
+    git -C "$main_root" commit -m "chore(archive-residue): ${name}" -q || true
+  fi
   return 0
 }
 
