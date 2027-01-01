@@ -311,7 +311,6 @@
 
 
 
-| [lesson-mining-2026-12-31-每日会话教训候选-175-类-i19](improvements/lesson-mining-2026-12-31-每日会话教训候选-175-类-i19.md) | P1 | 2026-12-31 | 已批准（2026-12-31 · planner 审查通过 + 修订（metis 1 轮全采纳 24 条）· metis 真审查 1 轮）—— tool 侧 3 个检测器判定精度（`0 fail` 不判失败 / 源码文本不判语法错误 / 治理边界拒绝分型且**不新增 detector**）+ evidence 口径统一（命中行 ±60；空输出回退输入）+ 截断可见化（md 表外说明行 + JSON 追加 `_meta`；跨仓 `DET_ROW` 契约不变）；11 条机判 AC（含跨仓契约断言）；不含 spec delta |
 
 ## 已实施
 | [fix-phase2-worktree-fallback-runs-in-main-repo](improvements/fix-phase2-worktree-fallback-runs-in-main-repo.md) | P1 | 2026-11-30 | 已实施 |
@@ -353,6 +352,7 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [lesson-mining-2026-12-31-每日会话教训候选-175-类-i19](improvements/lesson-mining-2026-12-31-每日会话教训候选-175-类-i19.md) | P1 | 2027-01-01 | 已实施 |
 | [fix-archive-moves-commit-and-amend-guard](improvements/fix-archive-moves-commit-and-amend-guard.md) | P0 | 2027-01-01 | 已实施 |
 | [lesson-mining-mine_lessons-的-self_correction-guard_selfhit-把-tool-输出当-assistant-自述-93-77-误报-i14](improvements/lesson-mining-mine_lessons-的-self_correction-guard_selfhit-把-tool-输出当-assistant-自述-93-77-误报-i14.md) | P1 | 2026-12-31 | 已实施 |
 | [lesson-mining-session_export-py-since-按会话-time_created-过滤-漏跨天会话消息-2026-12-26-实测-31-i15](improvements/lesson-mining-session_export-py-since-按会话-time_created-过滤-漏跨天会话消息-2026-12-26-实测-31-i15.md) | P1 | 2026-12-31 | 已实施 |
