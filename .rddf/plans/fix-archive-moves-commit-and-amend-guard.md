@@ -40,7 +40,7 @@
 - Modify: `_lib/archive.sh:1908`（脏检查改 `git -C`）、`_lib/archive.sh:1912`（**保留** `cd`）、`_lib/archive.sh:1914-1926`（staging 段）
 - Test: `tests/integration/test_commit_archive_moves.bats`
 
-- [ ] **Step 1: 写失败测试**（追加到 `test_commit_archive_moves.bats`）
+- [x] **Step 1: 写失败测试**（追加到 `test_commit_archive_moves.bats`）
 
 ```bash
 @test "commit_archive_moves: change dir never tracked → archive commit still produced" {
@@ -98,12 +98,12 @@
 }
 ```
 
-- [ ] **Step 2: 跑测试确认失败**
+- [x] **Step 2: 跑测试确认失败**
 
 Run: `bats tests/integration/test_commit_archive_moves.bats`
 Expected: 前两例 FAIL（`fatal: pathspec 'openspec/changes/my-change/' did not match any files` ⇒ status=1）；第三例 FAIL（输出不含路径名）
 
-- [ ] **Step 3: 最小实现**（改 `_lib/archive.sh`）
+- [x] **Step 3: 最小实现**（改 `_lib/archive.sh`）
 
 ① 脏检查改用 main_root（**成对**：保留下一行的 `cd`）：
 
@@ -152,12 +152,12 @@ Expected: 前两例 FAIL（`fatal: pathspec 'openspec/changes/my-change/' did no
 
 > ⚠ 实现注意：`_has=$(git status ... "$1")` 那行是草稿残留，**不要写进代码**（`_1` 未定义）；只保留上面的循环。
 
-- [ ] **Step 4: 跑测试确认通过**
+- [x] **Step 4: 跑测试确认通过**
 
 Run: `bats tests/integration/test_commit_archive_moves.bats`
 Expected: 5 例旧用例 + 3 例新用例全 PASS
 
-- [ ] **Step 5: 推迟 commit**
+- [x] **Step 5: 推迟 commit**
 
 按仓库约定，execute 阶段不逐任务 commit；所有变更在 archive 阶段统一提交。
 
@@ -169,7 +169,7 @@ Expected: 5 例旧用例 + 3 例新用例全 PASS
 - Modify: `_lib/archive.sh:1928-1935`（commit 成功后）
 - Test: `tests/integration/test_commit_archive_moves.bats`
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 ```bash
 @test "commit_archive_moves: emits ARCHIVE_COMMIT_SHA on success" {
@@ -203,9 +203,9 @@ Expected: 5 例旧用例 + 3 例新用例全 PASS
 }
 ```
 
-- [ ] **Step 2: 跑测试确认失败** — Expected: 第 1 例 FAIL（输出无标记）
+- [x] **Step 2: 跑测试确认失败** — Expected: 第 1 例 FAIL（输出无标记）
 
-- [ ] **Step 3: 最小实现**（`_lib/archive.sh`，commit 成功后）
+- [x] **Step 3: 最小实现**（`_lib/archive.sh`，commit 成功后）
 
 ```bash
   echo "✅ commit_archive_moves: archive(${name}) committed"
@@ -214,9 +214,9 @@ Expected: 5 例旧用例 + 3 例新用例全 PASS
   return 0
 ```
 
-- [ ] **Step 4: 跑测试确认通过** — Expected: 全 PASS（含「跳过时无标记」）
+- [x] **Step 4: 跑测试确认通过** — Expected: 全 PASS（含「跳过时无标记」）
 
-- [ ] **Step 5: 推迟 commit**
+- [x] **Step 5: 推迟 commit**
 
 ---
 
@@ -226,7 +226,7 @@ Expected: 5 例旧用例 + 3 例新用例全 PASS
 - Modify: `_lib/archive.sh:1640-1642`（捕获 helper 输出）、`_lib/archive.sh:1710-1719`（amend 段）
 - Test: `tests/integration/test_archive_amend_guard.bats`（新建）
 
-- [ ] **Step 1: 写失败测试**（新建 `tests/integration/test_archive_amend_guard.bats`）
+- [x] **Step 1: 写失败测试**（新建 `tests/integration/test_archive_amend_guard.bats`）
 
 ```bash
 #!/usr/bin/env bats
@@ -270,9 +270,9 @@ setup() {
 }
 ```
 
-- [ ] **Step 2: 跑测试确认失败** — Expected: `_archive_amend_guard` 不存在 ⇒ 报错
+- [x] **Step 2: 跑测试确认失败** — Expected: `_archive_amend_guard` 不存在 ⇒ 报错
 
-- [ ] **Step 3: 最小实现**（`_lib/archive.sh`：新增可测函数 + 调用点改造）
+- [x] **Step 3: 最小实现**（`_lib/archive.sh`：新增可测函数 + 调用点改造）
 
 新增函数（放在 `commit_archive_moves` 之后）：
 
@@ -322,9 +322,9 @@ _archive_amend_guard() {
 
 > ⚠ `ARCHIVE_COMMIT_SHA` 必须在 `archive_change` 内声明为 local，且在 step 9 的守卫调用之前已赋值。
 
-- [ ] **Step 4: 跑测试确认通过** — Expected: 全 PASS
+- [x] **Step 4: 跑测试确认通过** — Expected: 全 PASS
 
-- [ ] **Step 5: 推迟 commit**
+- [x] **Step 5: 推迟 commit**
 
 ---
 
@@ -334,7 +334,7 @@ _archive_amend_guard() {
 - Modify: `_lib/iteration/post_archive.py:189`（`sync_iteration_after_archive` 增加覆盖开关）、`_lib/archive.sh`（`mark_iteration_archived` 调用点 + 回填调用）
 - Test: `tests/integration/test_archive_amend_guard.bats`
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 ```bash
 @test "archive_commit_sha: reflects HEAD after amend (no dangling sha)" {
@@ -370,9 +370,9 @@ print([c for c in d['changes'] if c['name']=='my-change'][0].get('archive_commit
 }
 ```
 
-- [ ] **Step 2: 跑测试确认失败** — Expected: `TypeError: unexpected keyword argument 'overwrite_archive_commit_sha'`
+- [x] **Step 2: 跑测试确认失败** — Expected: `TypeError: unexpected keyword argument 'overwrite_archive_commit_sha'`
 
-- [ ] **Step 3: 最小实现**
+- [x] **Step 3: 最小实现**
 
 `_lib/iteration/post_archive.py`：
 
@@ -406,9 +406,9 @@ def sync_iteration_after_archive(
   fi
 ```
 
-- [ ] **Step 4: 跑测试确认通过** — Expected: 全 PASS
+- [x] **Step 4: 跑测试确认通过** — Expected: 全 PASS
 
-- [ ] **Step 5: 推迟 commit**
+- [x] **Step 5: 推迟 commit**
 
 ---
 
@@ -418,7 +418,7 @@ def sync_iteration_after_archive(
 - Modify: `_lib/archive.sh:1908`（已在 Task 1 改，本任务补专门用例）
 - Test: `tests/integration/test_commit_archive_moves.bats`
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 ```bash
 @test "commit_archive_moves: dirty check uses main_root, not caller CWD" {
@@ -437,13 +437,13 @@ def sync_iteration_after_archive(
 }
 ```
 
-- [ ] **Step 2: 跑测试确认失败** — Expected: 用旧实现（裸 `git status` 看 CWD=sub）会误判为脏 ⇒ 可能产生提交
+- [x] **Step 2: 跑测试确认失败** — Expected: 用旧实现（裸 `git status` 看 CWD=sub）会误判为脏 ⇒ 可能产生提交
 
-- [ ] **Step 3: 最小实现** — 已在 Task 1 落地；若该用例仍红，检查 `:1908` 是否用了 `git -C "$main_root" status --porcelain`
+- [x] **Step 3: 最小实现** — 已在 Task 1 落地；若该用例仍红，检查 `:1908` 是否用了 `git -C "$main_root" status --porcelain`
 
-- [ ] **Step 4: 跑测试确认通过** — Expected: 全 PASS
+- [x] **Step 4: 跑测试确认通过** — Expected: 全 PASS
 
-- [ ] **Step 5: 推迟 commit**
+- [x] **Step 5: 推迟 commit**
 
 ---
 
@@ -453,7 +453,7 @@ def sync_iteration_after_archive(
 - Modify: `skills/rdd-builder/scripts/phase3_archive.sh:304`（捕获 helper 输出）、`:316-318`（cleanup 之后落库）
 - Test: `tests/integration/test_archive_amend_guard.bats`
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 ```bash
 @test "lightweight archive: no staged residue after cleanup" {
@@ -471,9 +471,9 @@ def sync_iteration_after_archive(
 }
 ```
 
-- [ ] **Step 2: 跑测试确认失败** — Expected: 索引非空（staged 残留滞留）
+- [x] **Step 2: 跑测试确认失败** — Expected: 索引非空（staged 残留滞留）
 
-- [ ] **Step 3: 最小实现**（`skills/rdd-builder/scripts/phase3_archive.sh`）
+- [x] **Step 3: 最小实现**（`skills/rdd-builder/scripts/phase3_archive.sh`）
 
 `:304` 改为捕获输出：
 
@@ -496,9 +496,9 @@ def sync_iteration_after_archive(
 
 > ⚠ `_p3_sha` 需在 `if` 外初始化为空（`local`/默认赋值），避免 `set -u` 报错。
 
-- [ ] **Step 4: 跑测试确认通过** — Expected: 全 PASS
+- [x] **Step 4: 跑测试确认通过** — Expected: 全 PASS
 
-- [ ] **Step 5: 推迟 commit**
+- [x] **Step 5: 推迟 commit**
 
 ---
 
@@ -508,7 +508,7 @@ def sync_iteration_after_archive(
 - Modify: `_lib/quick_closeout.sh:346-349`（捕获 stdout）、`:399-400`（amend 守卫）
 - Test: `tests/integration/test_archive_amend_guard.bats`
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 ```bash
 @test "quick_closeout: helper sha captured across subshell" {
@@ -528,9 +528,9 @@ def sync_iteration_after_archive(
 }
 ```
 
-- [ ] **Step 2: 跑测试确认失败** — Expected: 旧调用点不捕获 ⇒ `sha` 为空
+- [x] **Step 2: 跑测试确认失败** — Expected: 旧调用点不捕获 ⇒ `sha` 为空
 
-- [ ] **Step 3: 最小实现**（`_lib/quick_closeout.sh:346-349`）
+- [x] **Step 3: 最小实现**（`_lib/quick_closeout.sh:346-349`）
 
 ```bash
         if declare -f commit_archive_moves >/dev/null 2>&1; then
@@ -553,9 +553,9 @@ def sync_iteration_after_archive(
 
 > ⚠ `QC_ARCHIVE_SHA` 需在函数开头初始化为 `""`（避免 `set -u`）。
 
-- [ ] **Step 4: 跑测试确认通过** — Expected: 全 PASS
+- [x] **Step 4: 跑测试确认通过** — Expected: 全 PASS
 
-- [ ] **Step 5: 推迟 commit**
+- [x] **Step 5: 推迟 commit**
 
 ---
 
@@ -565,7 +565,7 @@ def sync_iteration_after_archive(
 - Modify（仅在需要时）: `tests/integration/test_archive_sibling_commit_semantics.bats:118-125`
 - Test: 全量
 
-- [ ] **Step 1: 跑既有断言，定位被本次改动打破的用例**
+- [x] **Step 1: 跑既有断言，定位被本次改动打破的用例**
 
 Run:
 ```bash
@@ -578,12 +578,12 @@ bats tests/integration/test_archive_sibling_commit_semantics.bats \
 ```
 Expected: 若 `test_archive_sibling_commit_semantics.bats:118-125` 失败（它硬编码 `archive_commit_sha=$(git -C "$main_root" rev-parse HEAD` 字面量，而本实现改写了取值时机）⇒ 更新该断言为**行为断言**（断言 iteration.json 的 sha == HEAD），不要保留字面量断言。
 
-- [ ] **Step 2: 逐条核对 10 处 `chore(post-archive)` 断言未被触碰**
+- [x] **Step 2: 逐条核对 10 处 `chore(post-archive)` 断言未被触碰**
 
 Run: `grep -rn "chore(post-archive)" tests/ | wc -l`
 Expected: 仍是 10（本实现用的是 `chore(archive-residue)`，不得命中这些断言）
 
-- [ ] **Step 3: 跑 AC 对应的定向验证**
+- [x] **Step 3: 跑 AC 对应的定向验证**
 
 ```bash
 # AC-13：归档提交成功后不得再有 ?? openspec/changes/archive/
@@ -592,12 +592,12 @@ bats tests/integration/test_commit_archive_moves.bats
 bats tests/integration/test_archive_amend_guard.bats
 ```
 
-- [ ] **Step 4: 跑全量门**
+- [x] **Step 4: 跑全量门**
 
 Run: `./test.sh --gates && bats tests/smoke.bats`
 Expected: 全绿（若出现并行会话导致的 `kind=slow`，用 `BATS_TIMEOUT=120 BATS_TIMEOUT_RETRY=240` 重跑）
 
-- [ ] **Step 5: 推迟 commit**（archive 阶段统一提交）
+- [x] **Step 5: 推迟 commit**（archive 阶段统一提交）
 
 ---
 

@@ -300,8 +300,13 @@ print(read_builder_handoff(os.environ['PROJECT_ROOT'], os.environ['CHANGE_NAME']
     # (g) Commit the archive moves — ONLY when openspec/ is tracked. The
     #     helper short-circuits on openspec_tracked=false as well; not calling
     #     it at all is the caller-side half of that contract (2x2 matrix).
+    _p3_archive_sha=""
     if [ "$OPENSPEC_TRACKED" != "false" ] && [ "$OPENSPEC_TRACKED" != "False" ]; then
-        commit_archive_moves "$CHANGE_NAME" "$PROJECT_ROOT" || true
+        # 捕获 stdout 以取回 ARCHIVE_COMMIT_SHA 标记（cleanup 残留落库的守卫要判
+        # 「HEAD 是不是本次归档提交」）；helper 的用户可见输出必须回显。
+        _p3_out="$(commit_archive_moves "$CHANGE_NAME" "$PROJECT_ROOT")" || true
+        printf '%s\n' "$_p3_out" | grep -v '^ARCHIVE_COMMIT_SHA=' || true
+        _p3_archive_sha="$(printf '%s\n' "$_p3_out" | sed -n 's/^ARCHIVE_COMMIT_SHA=//p' | tail -n1)"
     fi
 
     # (h) Iteration sync with the REAL sha (the default branch tip after the
@@ -316,6 +321,21 @@ print(read_builder_handoff(os.environ['PROJECT_ROOT'], os.environ['CHANGE_NAME']
     # (i) Post-archive cleanup (residual deleted tracked files + the
     #     improvement-approved.md sync). Best effort.
     post_archive_cleanup "$PROJECT_ROOT" "$CHANGE_NAME" || true
+
+    # (j) cleanup 残留落库（fix-archive-moves-commit-and-amend-guard AC-12）：
+    #     本路径此前在 post_archive_cleanup 之后**没有任何 commit** ⇒ cleanup 的
+    #     staged 删除长期滞留（会被混进用户的下一次提交）。守卫与 tracked 路径同形：
+    #     HEAD == 本次归档提交 ⇒ amend；否则独立提交（绝不改写既有提交）。
+    if [ "$OPENSPEC_TRACKED" != "false" ] && [ "$OPENSPEC_TRACKED" != "False" ] \
+       && declare -f _archive_amend_guard >/dev/null 2>&1; then
+        _archive_amend_guard "$PROJECT_ROOT" "$CHANGE_NAME" "${_p3_archive_sha:-}"
+    fi
+
+    # (k) amend 之后回填 SHA（step (h) 写的 sha 会因 amend 悬空）。
+    _p3_final_sha=$(git -C "$PROJECT_ROOT" rev-parse HEAD 2>/dev/null || echo "")
+    if [ -n "$_p3_final_sha" ] && [ "$_p3_final_sha" != "${_archive_sha:-}" ]; then
+        mark_iteration_archived "$CHANGE_NAME" "$PROJECT_ROOT" "$_p3_final_sha" "overwrite"
+    fi
 fi
 
 python3 <<PYEOF

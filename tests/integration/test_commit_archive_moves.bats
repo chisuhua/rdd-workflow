@@ -173,3 +173,153 @@ EOF
     # No new commit created
     [ "$(git log --oneline | wc -l)" -eq 1 ]
 }
+
+@test "commit_archive_moves: change dir never tracked -> archive commit still produced" {
+    cd "$BATS_TEST_TMPDIR"
+    git init -q
+    git config user.email "t@t.t"
+    git config user.name "t"
+    mkdir -p openspec/changes/my-change openspec/specs openspec/changes/archive
+    echo "tracked" > openspec/specs/my-cap.md
+    echo "untracked" > openspec/changes/my-change/tasks.md
+    git add openspec/specs
+    git commit -q -m "init"
+    # simulate openspec archive: change dir moved away (never tracked)
+    mkdir -p openspec/changes/archive/2026-07-15-my-change
+    mv openspec/changes/my-change/tasks.md openspec/changes/archive/2026-07-15-my-change/
+    rmdir openspec/changes/my-change
+
+    source "$REPO_ROOT/_lib/archive.sh"
+    run commit_archive_moves "my-change" "$(pwd)"
+    [ "$status" -eq 0 ]
+    [ "$(git log -1 --format=%s)" = "archive(my-change): archive completed" ]
+    git ls-files --error-unmatch openspec/changes/archive/2026-07-15-my-change/tasks.md
+    [ -z "$(git status --porcelain)" ]
+}
+
+@test "commit_archive_moves: no openspec/specs dir -> still commits" {
+    cd "$BATS_TEST_TMPDIR"
+    git init -q
+    git config user.email "t@t.t"
+    git config user.name "t"
+    mkdir -p openspec/changes/my-change openspec/changes/archive
+    echo "x" > openspec/changes/my-change/tasks.md
+    git add openspec/
+    git commit -q -m "init"
+    mkdir -p openspec/changes/archive/2026-07-15-my-change
+    mv openspec/changes/my-change/tasks.md openspec/changes/archive/2026-07-15-my-change/
+    rmdir openspec/changes/my-change
+
+    source "$REPO_ROOT/_lib/archive.sh"
+    run commit_archive_moves "my-change" "$(pwd)"
+    [ "$status" -eq 0 ]
+    [ "$(git log -1 --format=%s)" = "archive(my-change): archive completed" ]
+    [ -z "$(git status --porcelain)" ]
+}
+
+@test "commit_archive_moves: gitignored archive path -> failure names the path" {
+    cd "$BATS_TEST_TMPDIR"
+    git init -q
+    git config user.email "t@t.t"
+    git config user.name "t"
+    printf 'openspec/changes/\n' > .gitignore
+    mkdir -p openspec/changes/my-change openspec/changes/archive
+    echo "x" > openspec/changes/my-change/tasks.md
+    git add .gitignore
+    git commit -q -m "init"
+    mkdir -p openspec/changes/archive/2026-07-15-my-change
+    mv openspec/changes/my-change/tasks.md openspec/changes/archive/2026-07-15-my-change/
+    rmdir openspec/changes/my-change
+
+    source "$REPO_ROOT/_lib/archive.sh"
+    run commit_archive_moves "my-change" "$(pwd)"
+    # failure must be visible: the offending pathspec is named
+    [[ "$output" == *"openspec/changes/archive/"* ]]
+    # failure must not leave a commit behind
+    [ "$(git log --oneline | wc -l)" -eq 1 ]
+}
+
+@test "commit_archive_moves: emits ARCHIVE_COMMIT_SHA on success" {
+    cd "$BATS_TEST_TMPDIR"
+    git init -q
+    git config user.email "t@t.t"
+    git config user.name "t"
+    mkdir -p openspec/changes/archive openspec/specs
+    echo "x" > openspec/specs/my-cap.md
+    git add openspec/
+    git commit -q -m "init"
+    echo "y" > openspec/specs/other.md
+
+    source "$REPO_ROOT/_lib/archive.sh"
+    run commit_archive_moves "my-change" "$(pwd)"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"ARCHIVE_COMMIT_SHA="* ]]
+    local sha
+    sha="$(printf '%s\n' "$output" | sed -n 's/^ARCHIVE_COMMIT_SHA=//p' | tail -n1)"
+    [ "$sha" = "$(git rev-parse HEAD)" ]
+}
+
+@test "commit_archive_moves: no ARCHIVE_COMMIT_SHA when skipped" {
+    cd "$BATS_TEST_TMPDIR"
+    git init -q
+    git config user.email "t@t.t"
+    git config user.name "t"
+    mkdir -p openspec/changes/my-change
+    echo "x" > openspec/changes/my-change/.openspec.yaml
+    git add openspec/
+    git commit -q -m "init"
+    export SKIP_ARCHIVE_AUTO_COMMIT=yes
+    source "$REPO_ROOT/_lib/archive.sh"
+    run commit_archive_moves "my-change" "$(pwd)"
+    [[ "$output" != *"ARCHIVE_COMMIT_SHA="* ]]
+}
+
+@test "commit_archive_moves: dirty check uses main_root (caller CWD is a subdir)" {
+    cd "$BATS_TEST_TMPDIR"
+    git init -q
+    git config user.email "t@t.t"
+    git config user.name "t"
+    mkdir -p openspec/changes/archive openspec/specs sub
+    echo "x" > openspec/specs/my-cap.md
+    git add openspec/
+    git commit -q -m "init"
+    # 调用方 CWD 是子目录，且子目录脏（main 仓干净 ⇒ 无事可做）
+    echo "dirty" > sub/local.txt
+    cd sub
+    source "$REPO_ROOT/_lib/archive.sh"
+    run commit_archive_moves "my-change" "$BATS_TEST_TMPDIR"
+    [ "$(git -C "$BATS_TEST_TMPDIR" log --oneline | wc -l)" -eq 1 ]
+}
+
+@test "source guard: the single git-add with 3 pathspecs is gone (per-path staging)" {
+    # 旧退化形态：一条 `git add` 带 3 个 pathspec（pathspec 全有或全无 ⇒ 整条失败）
+    ! grep -qE 'git add \\$' "$REPO_ROOT/_lib/archive.sh"
+    # 逐路径 add 的形态必须在场
+    grep -q 'git add -- "$_rel"' "$REPO_ROOT/_lib/archive.sh"
+}
+
+@test "commit_archive_moves: an unrelated active change's dirty file is NOT in the archive commit" {
+    cd "$BATS_TEST_TMPDIR"
+    git init -q
+    git config user.email "t@t.t"
+    git config user.name "t"
+    mkdir -p openspec/changes/other-change openspec/specs openspec/changes/archive
+    echo "tracked" > openspec/specs/my-cap.md
+    echo "other" > openspec/changes/other-change/tasks.md
+    git add openspec/
+    git commit -q -m "init"
+    # 另一个 active change 的脏改动（未跟踪 + 已修改各一）
+    echo "dirty-untracked" > openspec/changes/other-change/new-dirty.md
+    echo "dirty-modified" >> openspec/changes/other-change/tasks.md
+    # 模拟 openspec archive：本次 change 的归档副本就位
+    mkdir -p openspec/changes/archive/2026-07-15-my-change
+    echo "archived" > openspec/changes/archive/2026-07-15-my-change/tasks.md
+
+    source "$REPO_ROOT/_lib/archive.sh"
+    run commit_archive_moves "my-change" "$(pwd)"
+    [ "$status" -eq 0 ]
+
+    # 归档提交只含本次归档产物：无关 change 的脏文件不在其中
+    git show --name-only --format="" HEAD | grep -q "openspec/changes/archive/2026-07-15-my-change/tasks.md"
+    ! git show --name-only --format="" HEAD | grep -q "other-change"
+}

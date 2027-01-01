@@ -191,6 +191,7 @@ def sync_iteration_after_archive(
     change_name: str,
     archive_commit_sha: Optional[str] = None,
     plan_path: Optional[str] = None,
+    overwrite_archive_commit_sha: bool = False,
 ) -> Optional[str]:
     """Transition a change to 'archived' in iteration.json (idempotent).
 
@@ -278,8 +279,12 @@ def sync_iteration_after_archive(
         from datetime import datetime, timezone
         fields["archived_at"] = datetime.now(timezone.utc).isoformat()
 
-    # archive_commit_sha: only set if not already present AND caller provided one
-    if archive_commit_sha and "archive_commit_sha" not in existing:
+    # archive_commit_sha: 默认「仅在缺失时写入」（幂等）；overwrite=True 时覆盖。
+    # fix-archive-moves-commit-and-amend-guard AC-6：amend 会重写提交 SHA ⇒ step 8
+    # 写入的 sha 会悬空 ⇒ 归档流程末尾需用 overwrite 回填「当前 HEAD」。
+    if archive_commit_sha and (
+        overwrite_archive_commit_sha or "archive_commit_sha" not in existing
+    ):
         fields["archive_commit_sha"] = archive_commit_sha
 
     # implementation_commit_sha: the change's **implementation** commit —
