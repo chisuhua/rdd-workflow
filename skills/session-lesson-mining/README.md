@@ -83,3 +83,19 @@ python3 scripts/mine_workflow_signals.py --state-dir .rddf/state --db /path/open
   （`kind=tool` 的输出不计入）；`user_correction` 不采信 `parent_session_id` 非空的子代理会话
   user 消息（导出记录含 `parent_session_id` 字段；旧导出无该字段时用文本前缀
   `You are a subagent spawned` 兜底）。
+
+## 判定口径（i19，`mine_lessons.py`）
+
+- `test_failure` bun 计数看数值：`^\s*(\d+)\s+fail\b` 取最大计数，须 `fail > 0` 才命中
+  （`0 fail` 是绿跑，不命中）。
+- `failure_signature` 的「脚本语法/类型错误」须带闭集错误上下文：`Traceback (most recent call last):`
+  行，或行首异常行 `^\s*(?:[A-Za-z_][\w.+-]*:\s*)?[A-Za-z_][\w.]*(Error|Exception)\b`。
+- 治理边界分型（`failure_signature` 与 `tool_error` 共用）：闭集常量
+  `GOVERNANCE_BOUNDARY_MARKERS = ("Permission denied: shell", "external_directory")` ⇒ 标签
+  `治理边界拒绝`；真权限故障（`EACCES` / `chmod:` / 闭集外的 `Permission denied`）优先判「权限拒绝」。
+  不新增 detector（仍 7 个）。
+- `evidence` 取命中行 ±60 字窗口；`tool_error` 取失败输出命中行，空输出回退 `one_line(inp)` 并在
+  `why` 标注「无输出，回退输入」。
+- 截断可见化：md 表外说明行 `> 截断说明：\`<det>\` 真实 N 类，已截断为 M 类（\`--top M\`）。`；
+  json 只追加 `_meta`（`top` / `min_count` / `pre_truncation_classes` / `truncated`，7 检测器全列，
+  恒为 `--detector` 过滤前全量）。

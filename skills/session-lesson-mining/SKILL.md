@@ -102,7 +102,7 @@ python3 $S/mine_lessons.py --in /tmp/opencode/s.jsonl --out /tmp/opencode/lesson
 |---|---|---|
 | `tool_error` | 工具 error / 退出码非 0 | 路径假设、权限假设、命令形态 |
 | `failure_signature` | 输出含 `command not found` / `No such file` / `invalid format character` / `Traceback` … | 脚本/夹具本身的 bug（尤其"判据自己的 bug"） |
-| `test_failure` | `not ok` / `FAILED` / `AssertionError` / `N fail` | 实现缺口 或 **判据过宽/过窄** |
+| `test_failure` | `not ok` / `FAILED` / `AssertionError` / `N fail`（须 `fail > 0`） | 实现缺口 或 **判据过宽/过窄** |
 | `retry_loop` | 同一命令重复 ≥3 次 | "改了没生效"（patch 没打上 / 路径不对 / 判据假绿） |
 | `user_correction` | 用户纠正语 | **最有价值**：说明前面的结论站不住 |
 | `self_correction` | assistant 自述"我错了/我漏了/又踩了" | 已自知的错误 ⇒ 直接可转判据 |
@@ -116,6 +116,29 @@ python3 $S/mine_lessons.py --in /tmp/opencode/s.jsonl --out /tmp/opencode/lesson
   无该字段的旧导出按文本前缀 `You are a subagent spawned` 兜底（`lstrip()` 后比较）。
 - 导出 JSONL 每条记录含 `parent_session_id` 字段（V2 `session_v2.parent_id` / V1 `session.parent_id`；
   根会话 / 缺列 / NULL ⇒ `""`）。
+
+**判定口径**（i19，`mine_lessons.py`）：
+
+- `test_failure` 的 bun 计数**看数值**：`^\s*(\d+)\s+fail\b`（行首锚定，取最大计数），须
+  `fail > 0` 才算命中 —— `0 fail` 是绿跑，不命中。
+- `failure_signature` 的「脚本语法/类型错误」须带**闭集错误上下文**：
+  `Traceback (most recent call last):` 行，或行首异常行（`^\s*(?:[A-Za-z_][\w.+-]*:\s*)?[A-Za-z_][\w.]*(Error|Exception)\b`）。
+  纯源码文本里的类型名（`except (ValueError, TypeError):`）不判。
+- 治理边界分型（`failure_signature` 与 `tool_error` 共用）：闭集常量
+  `GOVERNANCE_BOUNDARY_MARKERS = ("Permission denied: shell", "external_directory")`。
+  - **真权限故障优先**：`EACCES` / `chmod:` / 闭集外的 `Permission denied` ⇒ 判「权限拒绝」；
+  - 闭集内且非真故障 ⇒ 打标签 `治理边界拒绝`（**不新增 detector**：`DETECTORS` 仍 7 个、
+    md 检测器表仍 7 行、`--detector` 合法值不变）；治理边界候选的聚合键含该标签；
+  - 未识别的新 `Permission denied` 变体 ⇒ 仍走「权限拒绝」（宁可多报，不静默吞）。
+- evidence 口径：取**命中行** ±60 字窗口（折叠空白 + `one_line(180)`）；`tool_error` 取**失败输出**
+  的命中行，`text` 为空时回退 `one_line(inp)` 并在 `why` 标注「无输出，回退输入」。
+- 截断可见化：`--top` 截断时
+  - md 检测器表**外**每个被截断的检测器一行说明：
+    `> 截断说明：\`<det>\` 真实 N 类，已截断为 M 类（\`--top M\`）。`
+    （不以 `|` 开头 ⇒ 不进 DET_ROW；不含 `候选总数：` ⇒ 该串仍只出现 1 次）；
+  - json 只**追加** `_meta` 键（保留既有候选键）：
+    `{"top": <int>, "min_count": <int>, "pre_truncation_classes": {7 检测器全列}, "truncated": {7 检测器全列, bool}}`；
+    `pre_truncation_classes` 取 `min_count` 过滤后 / `top` 截断前的类数，`_meta` 恒为 `--detector` 过滤前全量统计。
 
 ### P3 候选 → 判据（**复核在这里**）
 

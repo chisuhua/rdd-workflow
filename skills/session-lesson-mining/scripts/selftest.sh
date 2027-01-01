@@ -66,6 +66,161 @@ if noisy:
 print("✓ 干净会话不误报（tool_error/failure_signature/test_failure/retry_loop 均空）")
 PY
 
+# ── 1b) i19 AC-1/AC-5：bun 0 fail 不算失败；test_failure evidence 含命中行 ──
+cat > "$TMP/i19_bun.jsonl" <<'EOF'
+{"session":"s19","seq":1,"msg":"m1","ts":1,"role":"assistant","agent":"build","kind":"tool","tool":"shell","input":"bun test","exit":0,"status":"completed","text":"bun test v1.3.14 (0d9b296a)\n 2277 pass  62 skip\n 0 fail  9880 expect() calls\nRan 2339 tests across 73 files."}
+{"session":"s19","seq":2,"msg":"m2","ts":2,"role":"assistant","agent":"build","kind":"tool","tool":"shell","input":"bun test","exit":1,"status":"completed","text":"bun test v1.3.14 (0d9b296a)\n 2275 pass  62 skip\n 2 fail  9738 expect() calls\nRan 2339 tests across 73 files.\n(fail) some case\nAssertionError: expected 1 to be 2"}
+EOF
+python3 "$HERE/mine_lessons.py" --in "$TMP/i19_bun.jsonl" --out "$TMP/i19_bun.json" --format json --min-count 1 --top 1000 >/dev/null 2>&1 \
+    || bad "mine_lessons.py i19_bun 夹具运行失败"
+python3 - "$TMP/i19_bun.json" <<'PY' || FAIL=$((FAIL + 1))
+import json, sys
+hits = json.load(open(sys.argv[1]))
+tf = hits.get("test_failure") or []
+# 绿跑（0 fail）不得产出；红跑（2 fail）必须产出且 evidence 含命中行（fail 计数所在片段）
+if any("0 fail" in (c.get("evidence") or "") for c in tf):
+    print("✗ AC-1: 绿跑 0 fail 被误报为 test_failure", file=sys.stderr); raise SystemExit(1)
+if not any("2 fail" in (c.get("evidence") or "") for c in tf):
+    print("✗ AC-1/AC-5: 真红 2 fail 未命中或 evidence 不含命中行: %s" % tf, file=sys.stderr); raise SystemExit(1)
+print("✓ AC-1/AC-5(test_failure): 0 fail 不误报；2 fail 命中且 evidence 含命中行")
+PY
+
+# ── 1c) i19 AC-2：源码文本不误报；真 traceback / 异常行仍命中 ──
+cat > "$TMP/i19_syntax.jsonl" <<'EOF'
+{"session":"s19b","seq":1,"msg":"m1","ts":1,"role":"assistant","agent":"build","kind":"tool","tool":"read","input":"/tmp/x.py","exit":0,"status":"completed","text":"patch = json.loads(patch_text)\n229: except (ValueError, TypeError):\n230:     return _reject(\"unparseable_response\", None)"}
+{"session":"s19b","seq":2,"msg":"m2","ts":2,"role":"assistant","agent":"build","kind":"tool","tool":"shell","input":"python3 x.py","exit":1,"status":"completed","text":"Traceback (most recent call last):\n  File \"x.py\", line 1, in <module>\n    boom\nNameError: name 'boom' is not defined"}
+{"session":"s19b","seq":3,"msg":"m3","ts":3,"role":"assistant","agent":"build","kind":"tool","tool":"shell","input":"node y.js","exit":1,"status":"completed","text":"TypeError: boom"}
+EOF
+python3 "$HERE/mine_lessons.py" --in "$TMP/i19_syntax.jsonl" --out "$TMP/i19_syntax.json" --format json --min-count 1 --top 1000 >/dev/null 2>&1 \
+    || bad "mine_lessons.py i19_syntax 夹具运行失败"
+python3 - "$TMP/i19_syntax.json" <<'PY' || FAIL=$((FAIL + 1))
+import json, sys
+hits = json.load(open(sys.argv[1]))
+fs = hits.get("failure_signature") or []
+# seq1（源码片段）不得产出任何 failure_signature（尤其不得判「脚本语法/类型错误」）
+src_rows = [c for c in fs if c.get("first") == "s19b#seq1" or "s19b#seq1" == (c.get("last") or "")]
+if any(c.get("why") == "脚本语法/类型错误" for c in src_rows):
+    print("✗ AC-2: 源码文本被误报为 脚本语法/类型错误: %s" % src_rows, file=sys.stderr); raise SystemExit(1)
+# seq2（真 traceback）仍须命中 failure_signature（正例不误伤）
+tb_rows = [c for c in fs if c.get("first") == "s19b#seq2"]
+if not tb_rows:
+    print("✗ AC-2: 真 traceback 未命中 failure_signature: %s" % fs, file=sys.stderr); raise SystemExit(1)
+# seq3（裸异常行 TypeError: boom，无 traceback）⇒ 闭集错误上下文 ⇒ 判「脚本语法/类型错误」
+syn_rows = [c for c in fs if c.get("why") == "脚本语法/类型错误"]
+if not any(c.get("first") == "s19b#seq3" for c in syn_rows):
+    print("✗ AC-2: 异常行 TypeError 未判 脚本语法/类型错误: %s" % fs, file=sys.stderr); raise SystemExit(1)
+print("✓ AC-2: 源码文本不误报；真 traceback 仍命中；异常行判 脚本语法/类型错误")
+PY
+
+# ── 1d) i19 AC-3/AC-4：治理边界分型 + 真故障优先 + 未识别形态宁多报 ──
+cat > "$TMP/i19_perm.jsonl" <<'EOF'
+{"session":"s19p","seq":1,"msg":"m1","ts":1,"role":"assistant","agent":"build","kind":"tool","tool":"shell","input":"ls /root","exit":1,"status":"error","text":"Permission denied: shell"}
+{"session":"s19p","seq":2,"msg":"m2","ts":2,"role":"assistant","agent":"build","kind":"tool","tool":"read","input":"/secret","exit":1,"status":"error","text":"external_directory: /secret is outside project"}
+{"session":"s19p","seq":3,"msg":"m3","ts":3,"role":"assistant","agent":"build","kind":"tool","tool":"shell","input":"cat /nope","exit":1,"status":"completed","text":"cat: /nope: EACCES: permission denied"}
+{"session":"s19p","seq":4,"msg":"m4","ts":4,"role":"assistant","agent":"build","kind":"tool","tool":"shell","input":"chmod +x x","exit":1,"status":"completed","text":"chmod: cannot access 'x': No such file or directory"}
+{"session":"s19p","seq":5,"msg":"m5","ts":5,"role":"assistant","agent":"build","kind":"tool","tool":"shell","input":"cat /weird","exit":1,"status":"completed","text":"Permission denied: weird"}
+{"session":"s19p","seq":6,"msg":"m6","ts":6,"role":"assistant","agent":"build","kind":"tool","tool":"shell","input":"bash -lc 'x'","exit":1,"status":"completed","text":"Permission denied: shell\nEACCES: permission denied"}
+{"session":"s19p","seq":7,"msg":"m7","ts":7,"role":"assistant","agent":"build","kind":"tool","tool":"shell","input":"python3 x.py","exit":1,"status":"completed","text":"Permission denied: shell\nTraceback (most recent call last):\n  File \"x.py\", line 1\nTypeError: boom"}
+EOF
+python3 "$HERE/mine_lessons.py" --in "$TMP/i19_perm.jsonl" --out "$TMP/i19_perm.json" --format json --min-count 1 --top 1000 >/dev/null 2>&1 \
+    || bad "mine_lessons.py i19_perm 夹具运行失败"
+python3 - "$TMP/i19_perm.json" <<'PY' || FAIL=$((FAIL + 1))
+import json, sys
+hits = json.load(open(sys.argv[1]))
+fs = hits.get("failure_signature") or []
+te = hits.get("tool_error") or []
+fs_whys = {c["why"] for c in fs}
+# AC-3：治理边界打独立标签，不出现在“权限拒绝”失败签名里
+if "治理边界拒绝" not in fs_whys:
+    print("✗ AC-3: failure_signature 未产出 治理边界拒绝 标签: %s" % fs, file=sys.stderr); raise SystemExit(1)
+real_fs = [c for c in fs if c["why"] == "权限拒绝"]
+bad_real = [c for c in real_fs if "Permission denied: shell" in c["evidence"] and "EACCES" not in c["evidence"]]
+if bad_real:
+    print("✗ AC-3: 纯治理边界被归入 权限拒绝: %s" % bad_real, file=sys.stderr); raise SystemExit(1)
+# seq5 未识别变体 => 仍走“权限拒绝”（宁多报）
+if not any("weird" in c["evidence"] for c in real_fs):
+    print("✗ AC-3: 未识别 Permission denied 变体未走 权限拒绝: %s" % real_fs, file=sys.stderr); raise SystemExit(1)
+# seq4 chmod: => 真权限故障
+if not any("chmod:" in c["evidence"] for c in real_fs):
+    print("✗ AC-3: chmod: 真权限故障未判 权限拒绝: %s" % real_fs, file=sys.stderr); raise SystemExit(1)
+# AC-4: seq6 混合(治理边界+真故障) => 真故障优先
+if not any("EACCES" in c["evidence"] and c["why"] == "权限拒绝" for c in fs):
+    print("✗ AC-4: 混合(治理边界+真故障)未判真故障优先: %s" % fs, file=sys.stderr); raise SystemExit(1)
+# AC-3 tool_error 侧共用分型
+if not any("治理边界拒绝" in (c.get("why") or "") for c in te):
+    print("✗ AC-3: tool_error 未产出 治理边界拒绝 标签: %s" % te, file=sys.stderr); raise SystemExit(1)
+# AC-4: seq7 同文含治理边界+TypeError => 两类各自成类
+if "脚本语法/类型错误" not in fs_whys:
+    print("✗ AC-4: 同文治理边界+TypeError 时 脚本语法/类型错误 丢失: %s" % fs, file=sys.stderr); raise SystemExit(1)
+print("✓ AC-3/AC-4: 治理边界分型+真故障优先+未识别形态宁多报+同文两类并存")
+PY
+
+# ── 1e) i19 AC-5：tool_error evidence 取失败输出；空输出回退输入且非空 ──
+cat > "$TMP/i19_toolerr.jsonl" <<'EOF'
+{"session":"s19t","seq":1,"msg":"m1","ts":1,"role":"assistant","agent":"build","kind":"tool","tool":"shell","input":"cat /no/such/file","exit":2,"status":"completed","text":"cat: /no/such/file: No such file or directory"}
+{"session":"s19t","seq":2,"msg":"m2","ts":2,"role":"assistant","agent":"build","kind":"tool","tool":"shell","input":"bash -lc 'secret-cmd --flag'","exit":null,"status":"error","text":""}
+EOF
+python3 "$HERE/mine_lessons.py" --in "$TMP/i19_toolerr.jsonl" --out "$TMP/i19_toolerr.json" --format json --min-count 1 --top 1000 >/dev/null 2>&1 \
+    || bad "mine_lessons.py i19_toolerr 夹具运行失败"
+python3 - "$TMP/i19_toolerr.json" <<'PY' || FAIL=$((FAIL + 1))
+import json, sys
+hits = json.load(open(sys.argv[1]))
+te = hits.get("tool_error") or []
+hit1 = [c for c in te if "No such file" in (c.get("evidence") or "")]
+if not hit1:
+    print("✗ AC-5: tool_error evidence 未包含失败输出片段: %s" % te, file=sys.stderr); raise SystemExit(1)
+if any((c.get("evidence") or "").strip() == "cat /no/such/file" for c in hit1):
+    print("✗ AC-5: tool_error evidence 仍是仅输入命令: %s" % hit1, file=sys.stderr); raise SystemExit(1)
+hit2 = [c for c in te if "secret-cmd --flag" in (c.get("evidence") or "")]
+if not hit2:
+    print("✗ AC-5: 空输出未回退到输入: %s" % te, file=sys.stderr); raise SystemExit(1)
+if not any("回退输入" in (c.get("why") or "") for c in hit2):
+    print("✗ AC-5: 空输出回退未在 why 标注: %s" % hit2, file=sys.stderr); raise SystemExit(1)
+print("✓ AC-5(tool_error): evidence 含失败输出；空输出回退输入且非空")
+PY
+
+# ── 1f) i19 AC-6/AC-8 smoke：截断可见 + --top 边界 + _meta 形状 ──
+python3 - "$HERE" "$TMP" <<'PY' || FAIL=$((FAIL + 1))
+import json, os, subprocess, sys
+here, tmp = sys.argv[1], sys.argv[2]
+rows = []
+for i in range(45):
+    rows.append({"session": "st", "seq": i + 1, "msg": f"m{i}", "ts": i + 1,
+                 "role": "assistant", "agent": "build", "kind": "tool", "tool": "shell",
+                 "input": f"python3 x{i}.py", "exit": 1, "status": "completed",
+                 "text": f"Traceback (most recent call last):\n  File \"x{i}.py\", line 1\nValueError: boom-{i}"})
+p = os.path.join(tmp, "many.jsonl")
+open(p, "w").write("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n")
+script = os.path.join(here, "mine_lessons.py")
+out = subprocess.check_output([sys.executable, script, "--in", p, "--format", "json",
+                               "--min-count", "1", "--top", "40"], text=True)
+obj = json.loads(out)
+meta = obj["_meta"]
+assert meta["top"] == 40 and meta["min_count"] == 1, meta
+assert meta["pre_truncation_classes"]["failure_signature"] == 45, meta
+assert meta["truncated"]["failure_signature"] is True, meta
+assert len(obj["failure_signature"]) == 40
+out2 = subprocess.check_output([sys.executable, script, "--in", p, "--format", "json",
+                                "--min-count", "1", "--top", "45"], text=True)
+obj2 = json.loads(out2)
+assert obj2["_meta"]["truncated"]["failure_signature"] is False
+assert len(obj2["failure_signature"]) == 45
+out3 = subprocess.check_output([sys.executable, script, "--in", p, "--format", "json",
+                                "--min-count", "1", "--top", "0"], text=True)
+obj3 = json.loads(out3)
+assert len(obj3["failure_signature"]) == 0
+assert obj3["_meta"]["pre_truncation_classes"]["failure_signature"] == 45
+assert obj3["_meta"]["truncated"]["failure_signature"] is True
+md = subprocess.check_output([sys.executable, script, "--in", p, "--format", "md",
+                              "--min-count", "1", "--top", "40"], text=True)
+assert "> 截断说明：`failure_signature` 真实 45 类，已截断为 40 类（`--top 40`）。" in md
+table_rows = [l for l in md.splitlines() if l.startswith("| `") and l.endswith(" |")]
+assert len(table_rows) == 7, table_rows
+assert not any(l.startswith("> 截断说明") and l.lstrip().startswith("|") for l in md.splitlines())
+assert md.count("候选总数：") == 1
+print("✓ AC-6/AC-8 smoke: _meta + 截断说明行 + 表 7 行 + top 边界")
+PY
+
 # ── 2) exporter：V2 schema 下 user 正文与 exit 码都要在 ──────
 DB="$TMP/fake.db"
 sqlite3 "$DB" <<'SQL'
