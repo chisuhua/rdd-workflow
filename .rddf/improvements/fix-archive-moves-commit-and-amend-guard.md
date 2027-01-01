@@ -9,7 +9,7 @@
 roadmap_ref:
   project_id: 多方对称 + 回归 (P1-P3, 后续)
   phase: phase-4
-状态: "已批准（2027-01-01 · planner 审查通过 + 修订（metis 1 轮 19 条：采纳 17 / 部分采纳 1 / 不采纳 1）· metis 真审查 1 轮）"
+状态: "✅ **已完成并归档**（2027-01-01 归档） · 原记录：已批准（2027-01-01 · planner 审查通过 + 修订（metis 1 轮 19 条：采纳 17 / 部分采纳 1 / 不采纳 1）· metis 真审查 1 轮）"
 ---
 
 # fix-archive-moves-commit-and-amend-guard
