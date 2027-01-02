@@ -146,6 +146,29 @@ _phase3() {
   [ "$status" -eq 0 ]
 }
 
+@test "AC-5 (worktree path): tracked=false full P3 leaves the index clean too" {
+  git worktree add -q .rddf/wt/demo openspec/demo
+  mkdir -p .rddf/wt/demo/openspec/changes/demo
+  cp openspec/changes/demo/proposal.md openspec/changes/demo/tasks.md \
+    .rddf/wt/demo/openspec/changes/demo/
+  python3 - <<'PY'
+import json
+p = ".rddf/state/builder/demo.json"
+d = json.load(open(p))
+d["execution_mode_decision"] = {"mode": "worktree", "reason": "fixture"}
+json.dump(d, open(p, "w"), indent=2)
+PY
+  printf '| [other-session-row](.rddf/improvements/other-session.md) | P2 | 2026-01-02 |\n' \
+    >> .rddf/improvement-suggestions.md
+
+  _phase3
+  [ "$status" -eq 0 ]
+  run git diff --cached --name-only
+  [ -z "$output" ]
+  run git show :.rddf/improvement-suggestions.md
+  [[ "$output" != *"other-session-row"* ]]
+}
+
 @test "AC-5②: the next human commit does not contain the other session's change" {
   printf '| [other-session-row](.rddf/improvements/other-session.md) | P2 | 2026-01-02 |\n' \
     >> .rddf/improvement-suggestions.md

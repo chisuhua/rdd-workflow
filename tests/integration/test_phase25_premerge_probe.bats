@@ -99,3 +99,26 @@ assert "needs_manual_merge_branch" not in d, d
 assert "needs_manual_merge_command" not in d, d
 PY
 }
+
+@test "AC-1 (worktree mode): probe reports the same unmerged state and records needs_manual_merge" {
+  # worktree mode: the probe passes wt_path to archive_premerge_check; a clean
+  # unmerged worktree still yields state 1 → same output + handoff field.
+  git -C "$TEST_REPO" worktree add -q "$TEST_REPO/.rddf/wt/c1" openspec/c1
+  python3 - <<PY
+import json
+p = "$TEST_REPO/.rddf/state/builder/c1.json"
+d = json.load(open(p))
+d["execution_mode_decision"] = {"mode": "worktree", "reason": "fixture"}
+json.dump(d, open(p, "w"), indent=2)
+PY
+  run _run c1 --auto-approve
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"merge --no-ff"* ]]
+  [[ "$output" == *"openspec/c1"* ]]
+  python3 - <<PY
+import json
+d=json.load(open("$TEST_REPO/.rddf/state/builder/c1.json"))
+assert d.get("needs_manual_merge") is True, d
+assert "openspec/c1" in str(d.get("needs_manual_merge_branch")), d
+PY
+}
