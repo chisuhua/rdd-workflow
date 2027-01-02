@@ -213,6 +213,32 @@ TARGET_REPO=/tmp/opencode/prefix EVIDENCE_EPOCH=1970-01-01 bats tests/integratio
 > `skipped` 列出原因（**skip ≠ pass**，不得把「取不到证」读成「无问题」）。
 > 流程类判据的判别力反例走 `tests/fixtures/` 下的**有界片段**（只含结构字段）——见 P4。
 
+#### P6 规模维度与失败语义（2027-01-02）
+
+判定逻辑是毫秒级；瓶颈在 `handoff_churn` 对会话库 `session_part` 的扫描（真实会话库
+3.8 GB / 421,446 行 / 238,013 tool 行，无 `type`/`data` 索引 ⇒ 一条无界 `data LIKE`
+全表扫描实测需数分钟）。本入口的三条硬约定：
+
+- **规模维度**：扫描按 `rowid` 区间**分块**（每块 SQL 带 `rowid` 边界条件）+
+  `--scan-timeout-seconds` deadline（默认 600s）+ 早停；`session.parent_id` 上溯一次读完
+  `session` 表后内存查表（不再逐行 N+1 查询）。
+- **超时 / 截断 ⇒ 显式失败**：扫描超时或被截断时**退出码非 0**，`skipped` 写明
+  「扫描超时/已截断（命中集合不完整）」——**不得**把它读成「无 churn」。
+- **`--detector` 剪枝**：只跑被选中的检测器；未选中 `handoff_churn` ⇒ **不打开 sqlite**
+  （秒级返回），也不追加 `session db missing` 这条 skip。
+
+`skipped` 的两类语义（别混）：
+
+| 类别 | 形态 | `skipped` | 退出码 |
+|---|---|---|---|
+| **缺证** | DB 文件不存在 / 事件文件缺失 | 写原因 | **0**（skip ≠ pass，但缺证不是失败） |
+| **取不到证且已尝试** | DB 锁 / 损坏 / 缺表 / 扫描超时 | 写原因（含「不完整」标注） | **非 0** |
+
+其余形状约定：`--detector` 合法值 = `stage_dangling` / `verifier_without_builder` /
+`phase_retry` / `handoff_churn`，未知值**显式报错**（用法提示 + 非 0 退出码），不再静默空表；
+JSON 顶层键仍是 `state_dir` / `hits` / `counts` / `skipped`，且 `hits` / `counts`
+**恒含 4 个 key**（未选中者 `[]`）。
+
 ## 验收清单
 
 - [ ] 每条判据都有反例（必报）+ 正例（不误报）+ 真实仓（干净）

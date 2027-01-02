@@ -10,7 +10,7 @@
 |---|---|
 | `scripts/session_export.py` | opencode 会话库（sqlite）→ 归一化 JSONL。**按会话**探测形状：V2（`session_v2`/`session_message` + `session_part` 分离表）与 V1（`session`/`message`/`part`）可混用；`--list` / `--session` / `--last` / `--since` / `--since-activity` / `--max-sessions` / `--max-text` |
 | `scripts/mine_lessons.py` | JSONL → 候选教训清单（7 个检测器，按「同类证据」聚合，`--top` / `--min-count` / `--detector` / `--format md\|json`） |
-| `scripts/mine_workflow_signals.py` | `.rddf/state/` + 会话库 `session_part` tool 行 → **流程信号候选**（4 个检测器：`stage_dangling` / `verifier_without_builder` / `phase_retry` / `handoff_churn`；`--state-dir` / `--db` / `--window-hours`（默认 24）/ `--detector` / `--format md\|json`）；只读、幂等、缺/空/畸形输入按 skip 写原因 |
+| `scripts/mine_workflow_signals.py` | `.rddf/state/` + 会话库 `session_part` tool 行 → **流程信号候选**（4 个检测器：`stage_dangling` / `verifier_without_builder` / `phase_retry` / `handoff_churn`；`--state-dir` / `--db` / `--window-hours`（默认 24）/ `--detector` / `--scan-timeout-seconds`（默认 600）/ `--format md\|json`）；只读、幂等、缺/空/畸形输入按 skip 写原因 |
 | `scripts/selftest.sh` | 判别力自测：7 个文本检测器 + 4 个流程信号检测器各须被夹具触发；干净会话不误报；导出器保留 user 正文 / exit 码 / 中段内容 |
 
 ## 数据来源（实测）
@@ -50,9 +50,13 @@ python3 scripts/mine_workflow_signals.py --state-dir .rddf/state --format md
 python3 scripts/mine_workflow_signals.py --state-dir .rddf/state --detector phase_retry --format json
 # 指定会话库与时间窗
 python3 scripts/mine_workflow_signals.py --state-dir .rddf/state --db /path/opencode.db --window-hours 24
+# 大库上收紧 handoff_churn 扫描 deadline（超时 ⇒ 退出码非 0 + skipped 写「扫描超时/已截断」）
+python3 scripts/mine_workflow_signals.py --state-dir .rddf/state --detector handoff_churn --scan-timeout-seconds 120
 ```
 
 - 4 个检测器判定口径见 `SKILL.md` 的 P6 表；**候选 ≠ 结论**（每条候选带定位指针）。
+- `--detector` 只跑被选中的检测器（未选中 `handoff_churn` ⇒ 不打开会话库）；缺证（DB/事件文件缺失）
+  ⇒ 退出码 0 + `skipped` 写原因；**取不到证且已尝试**（DB 锁/损坏/缺表、扫描超时）⇒ 退出码**非 0**。
 - 产物只落 `.rddf/reviews/<topic>-improvement-candidates.md`；**不**直写 improvement 草稿。
 - 缺 `events.jsonl`/`sessions.json`、空文件、截断/畸形行 ⇒ 不崩溃、退出码 0、`skipped` 写原因（**skip ≠ pass**）。
 

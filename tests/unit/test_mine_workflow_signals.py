@@ -181,3 +181,104 @@ def test_workflow_signals_fixture_only_structural_fields():
                 assert not (isinstance(v, str) and v.startswith("/"))
     readme = (WF / "README.md").read_text(encoding="utf-8")
     assert "2026-12-27" in readme and ("来源" in readme or "source" in readme.lower())
+
+
+def test_scan_with_single_detector_does_not_open_session_db(tmp_path, monkeypatch):
+    """AC-3①：未选中 handoff_churn ⇒ 不打开 sqlite，也不追加 session db missing。"""
+    opened = []
+
+    def _fake_connect(*args, **kwargs):
+        opened.append(args)
+        raise AssertionError("sqlite3.connect 不得被调用（未选中 handoff_churn）")
+
+    monkeypatch.setattr(mws.sqlite3, "connect", _fake_connect)
+    hits, skipped = mws.scan(tmp_path, db_path=tmp_path / "none.db",
+                              detectors=["stage_dangling"])
+    assert opened == []
+    assert hits["stage_dangling"] == []
+    assert all("session db missing" not in r for r in skipped), skipped
+    assert set(hits) == set(mws.DETECTORS), hits.keys()
+
+
+def test_unknown_detector_value_is_rejected_by_cli(tmp_path):
+    """AC-5：`--detector 未知值` ⇒ 显式报错 + 用法提示 + 退出码非 0。"""
+    import subprocess
+    import sys
+    proc = subprocess.run(
+        [sys.executable, str(SCRIPT), "--state-dir", str(tmp_path),
+         "--db", str(tmp_path / "none.db"),
+         "--detector", "no_such_detector", "--format", "json"],
+        capture_output=True, text=True,
+    )
+    assert proc.returncode != 0, proc
+    assert "no_such_detector" in (proc.stderr + proc.stdout), proc.stderr
+    assert "usage" in (proc.stderr + proc.stdout).lower(), proc.stderr
+
+
+def test_handoff_scan_sql_has_rowid_bounds(tmp_path, monkeypatch):
+    """AC-3②：扫描 SQL 必须带边界条件（rowid 区间），不得是无界全表 LIKE。"""
+    db = _mk_db(tmp_path, [("ses_c1", "handoff_dispatch", 1_767_000_000_000)])
+    seen = []
+    real_connect = mws.sqlite3.connect
+
+    class _Wrap:
+        def __init__(self, con):
+            self._con = con
+
+        def execute(self, sql, params=()):
+            seen.append(sql)
+            return self._con.execute(sql, params)
+
+        def __getattr__(self, name):
+            return getattr(self._con, name)
+
+    def _connect(*args, **kwargs):
+        return _Wrap(real_connect(*args, **kwargs))
+
+    monkeypatch.setattr(mws.sqlite3, "connect", _connect)
+    mws.detect_handoff_churn(tmp_path, db_path=db)
+    scan_sql = [s for s in seen if "session_part" in s and "SELECT" in s]
+    assert scan_sql, seen
+    for sql in scan_sql:
+        assert "rowid" in sql, sql
+
+
+def test_handoff_churn_timeout_is_explicit_failure(tmp_path):
+    """AC-1 后半：deadline 先到 ⇒ 显式失败（skipped 写原因），不得静默空表。"""
+    db = _mk_db(tmp_path, [("ses_c1", "handoff_dispatch", 1_767_000_000_000)])
+    errors = []
+    mws.detect_handoff_churn(tmp_path, db_path=db, scan_timeout=0.0, errors=errors)
+    assert any("超时" in e or "截断" in e for e in errors), errors
+
+
+def test_handoff_churn_broken_db_is_explicit_failure(tmp_path):
+    """AC-5 中段：DB 存在但不可用（缺表）⇒ 显式失败，不得静默空表。"""
+    db = tmp_path / "broken.db"
+    con = sqlite3.connect(db)
+    con.execute("CREATE TABLE unrelated (x integer)")
+    con.commit()
+    con.close()
+    errors = []
+    got = mws.detect_handoff_churn(tmp_path, db_path=db, errors=errors)
+    assert got == []
+    assert errors, "DB 不可用必须显式报出（skipped 原因），不得静默空表"
+
+
+def test_handoff_churn_hit_set_unchanged_on_fixture(tmp_path):
+    """AC-2：族内相对窗口语义不变（首条早于窗口、末条在窗口内 ⇒ 仍报同一族）。"""
+    state = tmp_path / "state"
+    (state / "handoff").mkdir(parents=True)
+    ms = int(datetime(2026, 12, 27, 1, tzinfo=timezone.utc).timestamp() * 1000)
+    db = _mk_db(tmp_path, [
+        ("ses_c1", "handoff_dispatch", ms - 30 * 3600 * 1000),   # 族内首条：窗口外（末条前 30h > 24h）
+        ("ses_c1", "handoff_resume", ms - 2 * 3600 * 1000),
+        ("ses_c1", "handoff_dispatch", ms),
+        ("ses_c1", "handoff_resume", ms + 60_000),
+    ])
+    got = mws.detect_handoff_churn(state, db_path=db, window_hours=24)
+    assert len(got) == 1, got
+    assert got[0].session_id == "ses_c1"
+    assert got[0].count == 3, got[0].count   # 窗口 = 以末条为基准前推 24h（族内首条在窗口外）
+    # ts = 窗口内最早一条命中（族内首条在窗口外 ⇒ 不进窗口）
+    assert got[0].ts == datetime.fromtimestamp(
+        (ms - 2 * 3600 * 1000) / 1000, tz=timezone.utc).isoformat(), got[0].ts
