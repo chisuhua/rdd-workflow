@@ -4,7 +4,7 @@
 阶段: phase-2
 分类: core-impl
 类型: debt
-状态: 已批准（2027-01-02 · planner 审查通过 + 修订（metis 1 轮 27 条逐条应答全采纳；ARCHIVE_AUTO_MERGE 撤出 —— 与 ADR-0061 正面冲突，改为 visibility-only）· metis 真审查 1 轮）
+状态: "✅ **已完成并归档**（2027-01-02 归档） · 原记录：已批准（2027-01-02 · planner 审查通过 + 修订（metis 1 轮 27 条逐条应答全采纳；ARCHIVE_AUTO_MERGE 撤出 —— 与 ADR-0061 正面冲突，改为 visibility-only）· metis 真审查 1 轮）"
 roadmap_ref:
   project_id: 阶段步骤化执行
   phase: phase-2
