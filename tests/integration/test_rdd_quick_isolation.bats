@@ -212,7 +212,16 @@ setup() {
 # calls this library directly, never writes to openspec/changes/ or .rddf/wt/,
 # and its mode (a) path goes through `_lib/quick_closeout.sh` — which received
 # the same amend guard (same rule, no new gate decision).
-LOCKED_ARCHIVE_SH="afe7a94cb971ec07230c6a30ca3abe1ab92b7c1bbc5b23736ed7b4d6b2552432"
+# Note (2027-01-02, fix-archive-chain-guardrails): recaptured. Adds:
+#   (a) `refresh_tasks_snapshot_at_p3` called at the top of `archive_gate_check`
+#       (bookkeeping only — the gate's pass/refuse decision logic is untouched);
+#   (b) `spec_length_gate_run` right after `openspec archive` succeeds in both
+#       `archive_change` branches (post-archive diagnostic; does not roll back
+#       the archive and only maps to return code 9);
+#   (c) return code 9 at the end of `archive_change` when that gate is red.
+# rdd-quick's zero-pollution invariant still holds: it never calls this library
+# directly and its mode (a) path goes through `_lib/quick_closeout.sh`.
+LOCKED_ARCHIVE_SH="0fa368c3101e6888fd94f8e2f2a89d3203c336db3b15e202dfb5b279607d03a1"
 # Note (2026-11-18, fix-path-anchoring-residue): recaptured (10th time). The only
 # change to _lib/archive.sh is the SKIP_RDD_VERIFIER bypass audit: it now pins
 # RDDF_PROJECT_ROOT to the canonical project root (${state_root:-$tasks_root})

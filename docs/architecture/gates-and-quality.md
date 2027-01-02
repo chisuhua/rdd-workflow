@@ -51,6 +51,30 @@ decide → allow with a warning. The three return states are consumed separately
 Explicit opt-in: `ARCHIVE_ALLOW_UNMERGED=yes` + `RDDF_ARCHIVE_UNMERGED_REASON` (audited; it must not be
 combined with `FORCE_BRANCH_DELETE=yes` — that combination deletes the code).
 
+**Pre-merge visibility (P2.5 probe)**: `phase2_5_review.sh` runs the same trunk gate read-only before the
+review decision (`archive_premerge_check`, three states consumed separately). When the branch is not
+merged (state `1`) it prints the copyable merge command and records `needs_manual_merge` +
+`needs_manual_merge_branch` + `needs_manual_merge_command` in the builder handoff; state `2` (“cannot
+decide”) never writes the field. This is **visibility only** — the ADR-0061 default (refuse at archive)
+is unchanged.
+
+### Post-archive spec-length gate (`_lib/spec_length_gate.py`)
+
+`openspec archive` merges the change delta into `openspec/specs/` — a Requirement body can cross the
+500-character `very long` threshold. Rather than waiting for the full regression guard
+(`tests/unit/test_spec_requirement_length.py`), both archive paths (`archive_change` tracked/false
+branches and the `phase3_archive.sh` lightweight sequence) run the gate right after `openspec archive`
+succeeds:
+
+- **reuses** `test_spec_requirement_length.py::_very_long_for` (and its `_strip_injected` second
+  reading) — no second parser;
+- compares against `FROZEN_VERY_LONG`; a new very-long entry is **named** (spec id + `requirements[N]` +
+  current character count) with the freeze-list update guidance;
+- the archive has already happened ⇒ the gate **never rolls it back** (remaining steps still run; exit
+  code **9** signals “archived, but the gate is red”);
+- `openspec` CLI missing / stdout non-JSON / guard module missing ⇒ **visible skip** (rc 2), never a
+  silent pass.
+
 ### Archive-gate bypasses are never silent (2026-12-25)
 
 Every bypass of the archive gate needs a **reason** and leaves an **audit row**

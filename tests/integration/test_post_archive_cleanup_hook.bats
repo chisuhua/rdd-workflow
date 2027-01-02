@@ -104,8 +104,28 @@ make_modified() {
   [[ "$output" == *"D  .rddf/plans/foo.md"* ]]
 }
 
-@test "hook: modified improvement-approved.md is staged but not auto-committed" {
-  make_modified "improvement-approved.md"
+@test "hook: sweep-modified improvement-approved.md is staged but not auto-committed" {
+  # fix-archive-chain-guardrails AC-4: cleanup only stages files the SWEEP
+  # itself modified (a pre-dirty file the sweep did not touch is left alone
+  # with a warning). Make the sweep produce the change: a pending row whose
+  # archive dir exists gets marked 已实施.
+  cat > improvement-approved.md <<'MD'
+# 已批准提案
+
+## 已批准提案
+
+| 提案 | 优先级 | 批准时间 | 批准者 |
+|------|--------|----------|--------|
+| [demo](.rddf/improvements/demo.md) | P1 | 2026-01-01 | rdd-planner |
+
+## 已实施
+
+| 提案 | 优先级 | 实现时间 | 状态 |
+|------|--------|----------|------|
+MD
+  mkdir -p openspec/changes/archive/2026-01-01-demo
+  git add -A
+  git commit -q -m fixture
   post_archive_cleanup "$PROJECT_ROOT" "foo"
   run git status --porcelain
   # 'M ' (second col space) means: index staged, worktree unchanged

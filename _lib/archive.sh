@@ -844,6 +844,55 @@ archive_debt_gate() {
     "$state_root" "$tasks_root" "$change_name" "$branch_tip" "$base"
 }
 
+# spec_length_gate_run <main_root>
+#   归档后 spec 体量门（AC-6）：在 `openspec archive` 成功后跑，复用
+#   tests/unit/test_spec_requirement_length.py::_very_long_for 的解析口径。
+#   返回码：0 = 通过；1 = 命中（点名 + 指引已打印）；2 = 可见 skip。
+spec_length_gate_run() {
+  local main_root="${1:-}" pkg_root
+  pkg_root="$(cd "$_LIB_DIR/.." 2>/dev/null && pwd)"
+  PKG_ROOT="$pkg_root" PROJECT_ROOT="$main_root" python3 - <<'PYEOF' || return $?
+import os, sys
+sys.path.insert(0, os.environ["PKG_ROOT"])
+from _lib.spec_length_gate import run_spec_length_gate
+raise SystemExit(run_spec_length_gate(os.environ["PROJECT_ROOT"]))
+PYEOF
+}
+
+# refresh_tasks_snapshot_at_p3 <change_name> [tasks_root]
+#   P3 入口的 tasks_done 刷新点（与 P2.5 解耦：P2.5 一旦被跳过，进度真值就断）。
+#   - tasks 根必须是 worktree 权威副本：`authoritative_root(project_root, name)`
+#   - 必须跑在 `mark_iteration_archived` 之前（writer 对 archived 是 no-op）
+#   - fail-open：记账失败不得阻断归档；change 不在 iteration.json ⇒ 打印既有 warning
+refresh_tasks_snapshot_at_p3() {
+  local change_name="${1:-}" tasks_root="${2:-}"
+  [[ -z "$change_name" ]] && return 0
+  [ -z "$tasks_root" ] && tasks_root="$PWD"
+  local pkg_root project_root
+  pkg_root="$(cd "$_LIB_DIR/.." 2>/dev/null && pwd)"
+  project_root=$(cd "$tasks_root" 2>/dev/null && main_repo_root 2>/dev/null || echo "$tasks_root")
+  PKG_ROOT="$pkg_root" PROJECT_ROOT="$project_root" CHANGE_NAME="$change_name" \
+  python3 - <<'PYEOF' || true
+import os, sys
+pkg = os.environ.get("PKG_ROOT", "")
+for r in (pkg, os.environ.get("PROJECT_ROOT", "")):
+    if r and r not in sys.path:
+        sys.path.insert(0, r)
+try:
+    from _lib.worktree_paths import authoritative_root
+    from skills._lib.iteration.writer import record_tasks_snapshot
+    project_root = os.environ["PROJECT_ROOT"]
+    name = os.environ["CHANGE_NAME"]
+    root = authoritative_root(project_root, name)
+    msg = record_tasks_snapshot(project_root, name, phase="execute", tasks_root=root)
+    if msg:
+        print(f"  ⚠️  {msg}", file=sys.stderr)
+except Exception as e:  # noqa: BLE001 - bookkeeping is fail-open
+    print(f"  ⚠️  task snapshot refresh failed: {e}", file=sys.stderr)
+PYEOF
+  return 0
+}
+
 archive_gate_check() {
   local change_name="${1:-}"
   local tasks_root="${2:-}"
@@ -852,6 +901,9 @@ archive_gate_check() {
   if [ -z "$tasks_root" ]; then
     tasks_root="."
   fi
+
+  # P3 入口刷新 tasks_done（两条归档路径共用；在 mark_iteration_archived 之前）
+  refresh_tasks_snapshot_at_p3 "$change_name" "$tasks_root"
 
   # D2 (ADR-0068): change-alignment gate runs BEFORE the
   # FORCE_ARCHIVE_INCOMPLETE early return so the new judgement cannot be
@@ -1575,6 +1627,9 @@ archive_change() {
       echo "❌ openspec archive 失败"
       return 1
     fi
+    # 归档后 spec 体量门（AC-6）：归档已发生 ⇒ 不得回滚（余下步骤照跑，末尾按 rc 判返回码）
+    local _spec_len_rc=0
+    spec_length_gate_run "$main_root" || _spec_len_rc=$?
     # 6.5 Close linked GitHub issues (ADR-0027 §6.1 双模式覆盖；与 tracked 分支 :1589 同一函数）。
     # openspec_tracked=false 分支此前漏了这一跳 ⇒ 归档后 issue 永不关闭（i16 补漏）。
     close_issues_for_change_hook "$name" "$main_root" || true
@@ -1592,6 +1647,10 @@ archive_change() {
     # No commit here (this branch is expressly git-commit-free): the `git rm`
     # shows up as a staged deletion for the next commit.
     post_archive_cleanup "$main_root" "$name" || true
+    if [ "${_spec_len_rc:-0}" -eq 1 ]; then
+      echo "❌ spec 体量门报红（归档已完成，更新冻结清单后重跑测试）" >&2
+      return 9
+    fi
     return 0
   fi
 
@@ -1625,6 +1684,9 @@ archive_change() {
     echo "❌ openspec archive 失败"
     return 1
   fi
+  # 归档后 spec 体量门（AC-6）：归档已发生 ⇒ 不得回滚（余下步骤照跑，末尾按 rc 判返回码）
+  local _spec_len_rc=0
+  spec_length_gate_run "$main_root" || _spec_len_rc=$?
 
   # 6.5 Close linked GitHub issues (ADR-0027 change-b). Failure-tolerant.
   close_issues_for_change_hook "$name" "$main_root" || true
@@ -1739,6 +1801,10 @@ except Exception:
   # next bash call doesn't need a redundant `cd`.
   cd "$main_root" 2>/dev/null || true
 
+  if [ "${_spec_len_rc:-0}" -eq 1 ]; then
+    echo "❌ spec 体量门报红（归档已完成，更新冻结清单后重跑测试）" >&2
+    return 9
+  fi
   return 0
 }
 

@@ -251,7 +251,9 @@ def read_builder_handoff(project_root: str, change_name: str) -> dict:
         return json.load(f)
 
 
-def update_builder_handoff(project_root: str, change_name: str, **partial) -> dict:
+def update_builder_handoff(
+    project_root: str, change_name: str, *, touch_updated_at: bool = True, **partial
+) -> dict:
     """Merge partial fields into existing handoff; auto-include required fields.
 
     Single-call update API that replaces the dangerous pattern of
@@ -261,6 +263,11 @@ def update_builder_handoff(project_root: str, change_name: str, **partial) -> di
     updated_at) are preserved from the existing handoff or filled in
     from defaults.
 
+    ``touch_updated_at=False`` keeps the existing ``updated_at`` value —
+    for annotation-only writes (e.g. the P2.5 pre-merge visibility probe)
+    that must not move the "execute finished" anchor the review-debt gate
+    measures freshness against.
+
     Returns the merged dict.
     """
     existing = read_builder_handoff(project_root, change_name)
@@ -269,13 +276,50 @@ def update_builder_handoff(project_root: str, change_name: str, **partial) -> di
     merged.setdefault("version", 1)
     merged.setdefault("owner", "rdd-builder")
     merged.setdefault("change_name", change_name)
-    merged["updated_at"] = datetime.now(timezone.utc).isoformat()
+    if touch_updated_at or "updated_at" not in merged:
+        merged["updated_at"] = datetime.now(timezone.utc).isoformat()
 
     handoff_path = _handoff_path(project_root, change_name)
     handoff_path.parent.mkdir(parents=True, exist_ok=True)
     with FileLock(str(handoff_path) + ".lock", timeout=10):
         atomic_write_json(str(handoff_path), merged)
     return merged
+
+
+def remove_builder_handoff_fields(
+    project_root: str,
+    change_name: str,
+    *fields: str,
+    touch_updated_at: bool = True,
+) -> dict:
+    """Remove partial fields from an existing handoff (FileLock + atomic write).
+
+    ``update_builder_handoff`` merges — it can never delete a field. Callers
+    that record a transient state (e.g. the P2.5 pre-merge probe's
+    ``needs_manual_merge``) need to clear it once the condition no longer
+    holds. Returns the resulting dict (unchanged when nothing was removed).
+    """
+    existing = read_builder_handoff(project_root, change_name)
+    if not existing:
+        return {}
+    changed = False
+    for f in fields:
+        if f in existing:
+            existing.pop(f, None)
+            changed = True
+    if not changed:
+        return existing
+    existing.setdefault("schema", "builder-handoff-v1")
+    existing.setdefault("version", 1)
+    existing.setdefault("owner", "rdd-builder")
+    existing.setdefault("change_name", change_name)
+    if touch_updated_at or "updated_at" not in existing:
+        existing["updated_at"] = datetime.now(timezone.utc).isoformat()
+    handoff_path = _handoff_path(project_root, change_name)
+    handoff_path.parent.mkdir(parents=True, exist_ok=True)
+    with FileLock(str(handoff_path) + ".lock", timeout=10):
+        atomic_write_json(str(handoff_path), existing)
+    return existing
 
 
 def increment_retry(
