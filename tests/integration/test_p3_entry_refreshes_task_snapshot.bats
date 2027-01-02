@@ -59,6 +59,20 @@ assert c["tasks_total"] == 7, c
 PY
 }
 
+@test "AC-3 (lightweight mode): P3 entry refreshes from the main repo copy when no worktree exists" {
+  git -C "$TEST_REPO" worktree remove --force "$TEST_REPO/.rddf/wt/c1"
+  git -C "$TEST_REPO" branch -D openspec/c1 >/dev/null
+  printf -- '- [x] t1\n- [x] t2\n- [x] t3\n- [x] t4\n- [x] t5\n- [x] t6\n- [x] t7\n' \
+    > "$TEST_REPO/openspec/changes/c1/tasks.md"
+  run bash -c "cd '$TEST_REPO' && source '$REPO_ROOT/_lib/archive.sh' && archive_gate_check c1 '$TEST_REPO'"
+  python3 - <<PY
+import json
+d=json.load(open("$TEST_REPO/.rddf/state/iteration.json"))
+c=[x for x in d["changes"] if x["name"]=="c1"][0]
+assert c["tasks_done"] == 7, c
+PY
+}
+
 @test "AC-3: change missing from iteration.json keeps the existing warning" {
   python3 - <<PY
 import json
