@@ -374,6 +374,55 @@ PY
     rm -rf "$T"
 }
 
+@test "mine_workflow_signals: 规模级扫描在 wall clock 上界内跑完（200k tool 行）" {
+    T="$(mktemp -d)"
+    DB="$T/scale.db"
+    python3 "$REPO_ROOT/tests/fixtures/make_workflow_signals_scale_db.py" \
+        --out "$DB" --tool-rows 200000 --hits 6
+    [ -f "$DB" ]
+    START=$(date +%s)
+    run python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/mine_workflow_signals.py" \
+        --state-dir "$T" --db "$DB" --detector handoff_churn --window-hours 720 \
+        --format json --out "$T/o.json"
+    [ "$status" -eq 0 ]
+    ELAPSED=$(( $(date +%s) - START ))
+    # 上界 60s（实测定档：2027-01-02 本机扫描 ≈ 1.7s / 200k tool 行 / 37 MB 库 ⇒ ~35× 余量）
+    [ "$ELAPSED" -le 60 ]
+    python3 - "$T/o.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+assert set(d["hits"]) == {"stage_dangling", "verifier_without_builder", "phase_retry", "handoff_churn"}, d["hits"].keys()
+assert len(d["hits"]["handoff_churn"]) == 1, d["hits"]["handoff_churn"]
+assert d["hits"]["stage_dangling"] == []
+PY
+    rm -rf "$T"
+}
+
+@test "mine_workflow_signals: 扫描超时显式失败（非 0 + skipped 含原因）" {
+    T="$(mktemp -d)"
+    DB="$T/scale.db"
+    python3 "$REPO_ROOT/tests/fixtures/make_workflow_signals_scale_db.py" \
+        --out "$DB" --tool-rows 50000 --hits 3
+    run python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/mine_workflow_signals.py" \
+        --state-dir "$T" --db "$DB" --detector handoff_churn --window-hours 720 \
+        --scan-timeout-seconds 0 --format json --out "$T/o.json"
+    [ "$status" -ne 0 ]
+    python3 - "$T/o.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+assert any("超时" in r or "截断" in r for r in d["skipped"]), d["skipped"]
+PY
+    rm -rf "$T"
+}
+
+@test "mine_workflow_signals: SKILL.md P6 记载规模维度/超时显式失败/剪枝语义" {
+    SK="$REPO_ROOT/skills/session-lesson-mining/SKILL.md"
+    grep -q "scan-timeout-seconds" "$SK"
+    grep -qE "超时" "$SK"
+    grep -qE "剪枝|不打开" "$SK"
+    grep -qE "不完整" "$SK"
+}
+
 @test "SKILL.md description Invoke when 接受两类产物 + P6 段落存在" {
     grep -q "改进提案候选清单" "$REPO_ROOT/skills/session-lesson-mining/SKILL.md"
     grep -qE "^###? P6" "$REPO_ROOT/skills/session-lesson-mining/SKILL.md"

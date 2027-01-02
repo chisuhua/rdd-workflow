@@ -20,15 +20,33 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import sqlite3
 import sys
+import time
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 DETECTORS = ("stage_dangling", "verifier_without_builder", "phase_retry", "handoff_churn")
 _HANDOFF_TOOLS = ("handoff_resume", "handoff_dispatch")
+
+# ── 规模维度（2027-01-02）─────────────────────────────────────────────────
+# 判定逻辑是毫秒级；瓶颈在 `handoff_churn` 对会话库 `session_part` 的扫描：
+# 真实会话库（3.8 GB / 421,446 行 / 238,013 tool 行）上「一条无界 data LIKE 全表扫描」
+# 实测需数分钟（30k 行 ≈ 19.4 s ⇒ 全表 ≈ 4.5 min，且无 type/data 索引）。
+# ⇒ 扫描按 `rowid` 区间分块（每块 SQL 带边界条件）+ deadline + 早停，
+#    超时/DB 不可用 ⇒ **显式失败**（非 0 退出码 + skipped 原因），不得静默空表。
+DEFAULT_SCAN_TIMEOUT_SECONDS = 600.0
+SCAN_CHUNK_ROWS = 20_000
+MAX_SCAN_CHUNKS = 2_000
+_LIKE_RESUME = '%"handoff_resume"%'
+_LIKE_DISPATCH = '%"handoff_dispatch"%'
+
+
+class SignalScanError(RuntimeError):
+    """流程信号扫描的硬失败（DB 不可用 / 扫描超时）—— 取不到证，不得读成「无信号」。"""
 
 
 @dataclass(frozen=True)
@@ -176,50 +194,123 @@ def _default_db_path() -> Path:
                 or Path.home() / ".local/share/opencode/opencode.db")
 
 
-def _session_root(con: sqlite3.Connection, sid: str) -> str:
-    """上溯 session.parent_id 到根（查不到 session 表则返回 sid 自身）。"""
+def _session_parents(con: sqlite3.Connection) -> dict[str, str | None]:
+    """一次读完 `session` 表的 parent 映射 ⇒ 上溯不再 N+1 查询。
+
+    `session` 表在本机只有 153 行（会话库 3.8 GB）⇒ 一次全表读 + 内存查表
+    比「每条命中行查一次」快一个数量级。语义不变：查不到 / parent_id 为空 ⇒ 停在当前 id。
+    """
+    return {row[0]: row[1] for row in con.execute("SELECT id, parent_id FROM session")}
+
+
+def _session_root_from(parents: dict[str, str | None], sid: str) -> str:
+    """沿 parent_id 上溯到根（查不到即自身）—— 与旧 `_session_root` 同语义。"""
+    seen: set[str] = set()
+    cur = sid
+    while cur and cur not in seen:
+        seen.add(cur)
+        parent = parents.get(cur)
+        if not parent:
+            break
+        cur = parent
+    return cur or sid
+
+
+def _scan_tool_rows(con: sqlite3.Connection, parents: dict[str, str | None],
+                    deadline: float | None) -> tuple[list[tuple[str, str, datetime]], bool]:
+    """按 `rowid` 区间分块扫描 tool 行 ⇒ (rows, truncated)。
+
+    - 每块 SQL 都带 `rowid >= ? AND rowid <= ?` 边界条件（不得是无界全表 LIKE）；
+      分块切的是**扫描空间**（不是命中行数）⇒ 每行只被扫一次，且块边界可判定。
+    - 块间检查 deadline；块内用 `set_progress_handler` 中断（回调返回 1 ⇒ sqlite 中断语句）。
+      ⚠ 回调内**抛异常不会传播**（sqlite3 会转成 `OperationalError: interrupted`）
+      ⇒ 用标志位区分「deadline 中断」与其它中断。
+    - truncated=True ⇒ 命中集合**不完整**，调用方必须显式报告。
+    """
+    lo, hi = con.execute("SELECT MIN(rowid), MAX(rowid) FROM session_part").fetchone()
+    if lo is None:
+        return [], False
+    span = max(1, int(hi) - int(lo) + 1)
+    n_chunks = min(MAX_SCAN_CHUNKS, max(1, math.ceil(span / SCAN_CHUNK_ROWS)))
+    step = math.ceil(span / n_chunks)
+    out: list[tuple[str, str, datetime]] = []
+    truncated = False
+    aborted = {"deadline": False}
+
+    def _progress() -> int:
+        if deadline is not None and time.monotonic() > deadline:
+            aborted["deadline"] = True
+            return 1  # 中断当前语句
+        return 0
+
+    con.set_progress_handler(_progress, 10_000)
     try:
-        seen: set[str] = set()
-        cur = sid
-        while cur and cur not in seen:
-            seen.add(cur)
-            row = con.execute("SELECT parent_id FROM session WHERE id=?", (cur,)).fetchone()
-            if not row or not row[0]:
+        for start in range(int(lo), int(hi) + 1, step):
+            if deadline is not None and time.monotonic() > deadline:
+                truncated = True
                 break
-            cur = row[0]
-        return cur or sid
-    except sqlite3.Error:
-        return sid
-
-
-def detect_handoff_churn(state_dir: Path, *, db_path: Path | str | None = None,
-                         window_hours: float = 24,
-                         handoff_dir: Path | str | None = None) -> list[Finding]:
-    state = Path(state_dir)
-    db = Path(db_path) if db_path is not None else _default_db_path()
-    rows: list[tuple[str, str, datetime]] = []
-    if db.is_file():
-        try:
-            con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+            end = min(start + step - 1, int(hi))
+            sql = ("SELECT rowid, session_id, data, time_created FROM session_part "
+                   "WHERE rowid >= ? AND rowid <= ? AND type='tool' "
+                   "AND (data LIKE ? OR data LIKE ?) ORDER BY rowid")
             try:
-                rows_q = con.execute(
-                    "SELECT session_id, data, time_created FROM session_part "
-                    "WHERE type='tool' AND (data LIKE '%\"handoff_resume\"%' "
-                    "OR data LIKE '%\"handoff_dispatch\"%')"
-                )
-                for sid, data, tms in rows_q:
+                for _rowid, sid, data, tms in con.execute(
+                        sql, (start, end, _LIKE_RESUME, _LIKE_DISPATCH)):
                     try:
                         nm = (json.loads(data or "{}") or {}).get("name")
                     except ValueError:
                         continue
                     if nm in _HANDOFF_TOOLS and tms:
-                        rows.append((sid, nm, datetime.fromtimestamp(
-                            tms / 1000, tz=timezone.utc)))
-                rows = [(_session_root(con, sid), nm, t) for sid, nm, t in rows]
+                        out.append((_session_root_from(parents, sid), nm,
+                                    datetime.fromtimestamp(tms / 1000, tz=timezone.utc)))
+            except sqlite3.OperationalError:
+                if aborted["deadline"]:
+                    truncated = True
+                    break
+                raise
+    finally:
+        con.set_progress_handler(None, 0)
+    return out, truncated
+
+
+def _fail(errors: list[str] | None, reason: str) -> None:
+    """硬失败出口：`errors` 为 None ⇒ 直接抛（调用者不许静默拿到空表）。"""
+    if errors is None:
+        raise SignalScanError(reason)
+    errors.append(reason)
+
+
+def detect_handoff_churn(state_dir: Path, *, db_path: Path | str | None = None,
+                         window_hours: float = 24,
+                         handoff_dir: Path | str | None = None,
+                         scan_timeout: float | None = None,
+                         errors: list[str] | None = None) -> list[Finding]:
+    """会话族 handoff 往返检测（≥3 次往返 ⇒ 候选）。
+
+    `errors` 为 None ⇒ 硬失败（DB 不可用 / 扫描超时）直接抛 `SignalScanError`；
+    传入 list ⇒ 硬失败写进该 list（CLI 侧据此置非 0 退出码 + skipped 原因）。
+    DB 文件**不存在** = 缺证（不抛、不写 errors；退出码仍 0 —— skip ≠ pass，但缺证不是失败）。
+    """
+    state = Path(state_dir)
+    db = Path(db_path) if db_path is not None else _default_db_path()
+    rows: list[tuple[str, str, datetime]] = []
+    if db.is_file():
+        deadline = None if scan_timeout is None else time.monotonic() + float(scan_timeout)
+        try:
+            con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+        except sqlite3.Error as e:
+            _fail(errors, f"handoff_churn: session db unavailable ({e})")
+        else:
+            try:
+                parents = _session_parents(con)
+                tool_rows, truncated = _scan_tool_rows(con, parents, deadline)
+                rows.extend(tool_rows)
+                if truncated:
+                    _fail(errors, "handoff_churn: 扫描超时/已截断（命中集合不完整）")
+            except sqlite3.Error as e:
+                _fail(errors, f"handoff_churn: session db error ({e})")
             finally:
                 con.close()
-        except sqlite3.Error:
-            rows = []
     hdir = Path(handoff_dir) if handoff_dir is not None else state / "handoff"
     if hdir.is_dir():
         for p in sorted(hdir.iterdir()):
@@ -247,24 +338,45 @@ def detect_handoff_churn(state_dir: Path, *, db_path: Path | str | None = None,
 # --------------------------------------------------------------------------
 
 def scan(state_dir: Path, *, db_path: Path | str | None = None,
-         window_hours: float = 24, handoff_dir: Path | str | None = None):
-    """跑 4 个检测器 ⇒ (hits: dict[str, list[Finding]], skipped: list[str])。"""
+         window_hours: float = 24, handoff_dir: Path | str | None = None,
+         detectors: tuple[str, ...] | list[str] | None = None,
+         scan_timeout: float | None = None,
+         failures: list[str] | None = None):
+    """跑**被选中**的检测器 ⇒ (hits: dict[str, list[Finding]], skipped: list[str])。
+
+    剪枝在**副作用之前**发生：未选中 `handoff_churn` ⇒ 不打开 sqlite、不扫描会话库
+    （2027-01-02 实测：真实 3.8 GB 会话库上全表扫描需数分钟，而 0.00 s 级检测器
+    不该为它买单）。`hits` 恒含全部 4 个 key（未选中者 = []）。
+
+    `failures` 收硬失败原因（DB 不可用 / 扫描超时）⇒ CLI 据此置非 0 退出码。
+    """
     state = Path(state_dir)
+    selected = tuple(detectors) if detectors else DETECTORS
     skipped: list[str] = []
-    _rows, ev_reasons = load_events(state)
-    skipped.extend(ev_reasons)
-    if not (state / "sessions.json").is_file():
-        skipped.append(f"sessions.json missing: {state / 'sessions.json'}")
-    db = Path(db_path) if db_path is not None else _default_db_path()
-    if not db.is_file():
-        skipped.append(f"session db missing: {db} (handoff_churn skipped)")
-    hits = {
-        "stage_dangling": detect_stage_dangling(state),
-        "verifier_without_builder": detect_verifier_without_builder(state),
-        "phase_retry": detect_phase_retry(state, window_hours),
-        "handoff_churn": detect_handoff_churn(
-            state, db_path=db, window_hours=window_hours, handoff_dir=handoff_dir),
-    }
+    errors: list[str] = []
+    hits: dict[str, list[Finding]] = {d: [] for d in DETECTORS}
+    if any(d in selected for d in ("stage_dangling", "verifier_without_builder", "phase_retry")):
+        _rows, ev_reasons = load_events(state)
+        skipped.extend(ev_reasons)
+        if not (state / "sessions.json").is_file():
+            skipped.append(f"sessions.json missing: {state / 'sessions.json'}")
+    if "stage_dangling" in selected:
+        hits["stage_dangling"] = detect_stage_dangling(state)
+    if "verifier_without_builder" in selected:
+        hits["verifier_without_builder"] = detect_verifier_without_builder(state)
+    if "phase_retry" in selected:
+        hits["phase_retry"] = detect_phase_retry(state, window_hours)
+    if "handoff_churn" in selected:
+        db = Path(db_path) if db_path is not None else _default_db_path()
+        if not db.is_file():
+            skipped.append(f"session db missing: {db} (handoff_churn skipped)")
+        hits["handoff_churn"] = detect_handoff_churn(
+            state, db_path=db, window_hours=window_hours, handoff_dir=handoff_dir,
+            scan_timeout=scan_timeout, errors=errors)
+    if errors:
+        skipped.extend(errors)
+        if failures is not None:
+            failures.extend(errors)
     return hits, skipped
 
 
@@ -310,8 +422,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--handoff-dir", default=None,
                     help="handoff 目录（默认 <state-dir>/handoff）")
     ap.add_argument("--window-hours", type=float, default=24)
-    ap.add_argument("--detector", action="append", default=[],
+    ap.add_argument("--detector", action="append", default=[], choices=DETECTORS,
                     help=f"只看某检测器（可重复）：{', '.join(DETECTORS)}")
+    ap.add_argument("--scan-timeout-seconds", type=float, default=DEFAULT_SCAN_TIMEOUT_SECONDS,
+                    help="handoff_churn 扫描的 deadline（秒）；超时 ⇒ 显式失败（非 0 + skipped 原因）")
     ap.add_argument("--top", type=int, default=40, help="每个检测器最多输出多少类")
     ap.add_argument("--min-count", type=int, default=1, help="只保留 count ≥N 的候选")
     ap.add_argument("--format", choices=["md", "json"], default="md")
@@ -319,10 +433,12 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     state = Path(args.state_dir)
+    failures: list[str] = []
     hits, skipped = scan(state, db_path=args.db, window_hours=args.window_hours,
-                         handoff_dir=args.handoff_dir)
-    if args.detector:
-        hits = {k: v for k, v in hits.items() if k in args.detector}
+                         handoff_dir=args.handoff_dir,
+                         detectors=tuple(args.detector) or None,
+                         scan_timeout=args.scan_timeout_seconds,
+                         failures=failures)
     hits = {k: [f for f in v if f.count >= args.min_count][: args.top]
             for k, v in hits.items()}
     for r in skipped:
@@ -345,7 +461,9 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.write(payload)
     else:
         Path(args.out).write_text(payload, encoding="utf-8")
-    return 0
+    # 硬失败（DB 不可用 / 扫描超时）⇒ 非 0：缺证（DB 文件不存在）仍是 0（skip ≠ pass，
+    # 但缺证不是失败）；「取不到证且已尝试」必须显式失败，不得与「无信号」同形。
+    return 1 if failures else 0
 
 
 if __name__ == "__main__":
