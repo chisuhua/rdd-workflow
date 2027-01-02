@@ -8,9 +8,13 @@
 #       is not merged in a tracked=false project
 #   7 = the archive gate refused (missing, stale or incomplete verdict cache)
 #       OR the openspec archive command itself failed
+#   9 = archived, but the post-archive spec-length gate is red (archive is
+#       NOT rolled back; update the frozen list in
+#       tests/unit/test_spec_requirement_length.py::FROZEN_VERY_LONG)
 #
 # In worktree mode the archive is delegated to archive_change, whose own
-# returns are mapped: 0 → 0, 3 (gate refused) → 7, anything else → 3.
+# returns are mapped: 0 → 0, 3 (gate refused) → 7, 9 (archived but
+# spec-length gate red) → exit 9, anything else → 3.
 # In lightweight mode P3 runs an ENUMERATED inline sequence (it cannot
 # delegate: archive_change requires a worktree) — AC gate → switch to the
 # default branch → commit-ownership check → merge judgment → openspec
@@ -159,6 +163,7 @@ source "$PKG_ROOT/_lib/archive.sh" 2>/dev/null || true
 #   3 → 7   the archive gate refused (missing / stale / incomplete verdict cache)
 #   1 → 3   precondition failure (no worktree, branch without new commits,
 #            merge failed, openspec archive failed)
+SPEC_LEN_RC=0
 if [ "$EXEC_MODE" = "worktree" ]; then
     if ! declare -f archive_change >/dev/null 2>&1; then
         echo "❌ archive_change unavailable: failed to source $PKG_ROOT/_lib/archive.sh" >&2
@@ -172,6 +177,7 @@ if [ "$EXEC_MODE" = "worktree" ]; then
     case "$rc" in
         0) ;;
         3) echo "❌ archive gate refused the archive for $CHANGE_NAME" >&2; exit 7 ;;
+        9) SPEC_LEN_RC=1 ;;  # archived, but spec-length gate is red (handoff still updated below)
         *) echo "❌ archive_change failed for $CHANGE_NAME (exit $rc)" >&2; exit 3 ;;
     esac
 else
@@ -283,6 +289,9 @@ print(read_builder_handoff(os.environ['PROJECT_ROOT'], os.environ['CHANGE_NAME']
         echo "openspec archive FAIL for $CHANGE_NAME" >&2
         exit 7
     }
+    # (e2) 归档后 spec 体量门（AC-6）：与 worktree 路径同形（archive_change 内同一函数）。
+    #      归档已发生 ⇒ 不得回滚；命中时余下步骤照跑，末尾 exit 9。
+    spec_length_gate_run "$PROJECT_ROOT" || SPEC_LEN_RC=$?
     # close hook —— 与 worktree 模式 _lib/archive.sh:1589 **同一函数**（ADR-0027 §6.1 双模式覆盖）。
     # ⚠ 必须在 openspec archive **之后**（读侧有 pre-move + post-move 两段候选路径 ⇒
     #   此刻 roadmap-meta.yaml 已随 change 目录移入 archive/<date>-<name>/）；
@@ -353,6 +362,11 @@ update_builder_handoff(
     archive_status="archived",
 )
 PYEOF
+
+if [ "${SPEC_LEN_RC:-0}" -eq 1 ]; then
+    echo "❌ 归档已完成，但 spec 体量门报红：$CHANGE_NAME（更新冻结清单后重跑测试）" >&2
+    exit 9
+fi
 
 echo "Phase 3 done: $CHANGE_NAME archived"
 exit 0

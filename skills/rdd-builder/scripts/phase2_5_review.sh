@@ -89,6 +89,82 @@ if state.inconsistent:
           "（存量 setup 语义或写入方未修）⇒ 以 tasks 为准", file=sys.stderr)
 PYEOF
 
+# --- Pre-merge visibility probe (visibility only; ADR-0061 default untouched) --
+# 复用 archive_premerge_check 的三态判定（只读）：
+#   rc==1 且分支 ref 存在（未合入 / worktree 脏）⇒ 打印可复制命令 + 写 handoff
+#   rc==1 但分支不存在（无合并目标）⇒ 不写（archive_premerge_check 已打印找回路径）
+#   rc==2（无法判定）⇒ 只打印提示，**不写** needs_manual_merge
+#   rc==0（已合入）⇒ 清除陈旧字段（若曾写过）
+# 不跑 P3 也可见 —— 这是本探针存在的理由（拒绝信息不能只在归档那一刻出现）。
+if [ -f "$PKG_ROOT/_lib/archive.sh" ]; then
+    # shellcheck source=/dev/null
+    . "$PKG_ROOT/_lib/archive.sh" 2>/dev/null || true
+    _probe_branch="openspec/$CHANGE_NAME"
+    _probe_default="$(find_default_branch 2>/dev/null || true)"
+    [ -z "$_probe_default" ] && _probe_default="master"
+    _probe_mode="$(BH="$PROJECT_ROOT/.rddf/state/builder/$CHANGE_NAME.json" python3 - <<'PY' 2>/dev/null || echo worktree
+import json, os
+try:
+    with open(os.environ["BH"], encoding="utf-8") as f:
+        d = json.load(f)
+    print((d.get("execution_mode_decision") or {}).get("mode") or "worktree")
+except Exception:
+    print("worktree")
+PY
+)"
+    _probe_wt=""
+    if [ "$_probe_mode" = "worktree" ]; then
+        _probe_wt="$(wt_path_for_branch "$CHANGE_NAME" 2>/dev/null || true)"
+        if [ -z "$_probe_wt" ] && [ -d "$PROJECT_ROOT/.rddf/wt/$CHANGE_NAME" ]; then
+            _probe_wt="$PROJECT_ROOT/.rddf/wt/$CHANGE_NAME"
+        fi
+    fi
+    _probe_rc=0
+    archive_premerge_check "$PROJECT_ROOT" "$_probe_branch" "$_probe_default" "$_probe_wt" || _probe_rc=$?
+    _probe_cmd="git -C '$PROJECT_ROOT' merge --no-ff '$_probe_branch'"
+    _probe_branch_exists=0
+    if git -C "$PROJECT_ROOT" rev-parse --verify --quiet "refs/heads/$_probe_branch" >/dev/null 2>&1; then
+        _probe_branch_exists=1
+    fi
+    if [ "$_probe_rc" -eq 1 ] && [ "$_probe_branch_exists" -eq 1 ]; then
+        echo "⚠️  合入前置：'$_probe_branch' 尚未合入 '$_probe_default'（归档时会被拒绝）"
+        echo "   可复制命令：$_probe_cmd"
+        PKG_ROOT="$PKG_ROOT" PROJECT_ROOT="$PROJECT_ROOT" CHANGE_NAME="$CHANGE_NAME" \
+        PROBE_BRANCH="$_probe_branch" PROBE_CMD="$_probe_cmd" python3 - <<'PY' || true
+import os, sys
+sys.path.insert(0, os.environ["PKG_ROOT"])
+from _lib.builder_handoff import update_builder_handoff
+update_builder_handoff(
+    os.environ["PROJECT_ROOT"],
+    os.environ["CHANGE_NAME"],
+    touch_updated_at=False,
+    needs_manual_merge=True,
+    needs_manual_merge_branch=os.environ["PROBE_BRANCH"],
+    needs_manual_merge_command=os.environ["PROBE_CMD"],
+)
+PY
+    elif [ "$_probe_rc" -eq 2 ]; then
+        echo "⚠️  合入前置：无法判定 '$_probe_branch' 是否已合入 '$_probe_default'（不写 needs_manual_merge）"
+    elif [ "$_probe_rc" -eq 1 ]; then
+        # 分支不存在（无分支可合入）⇒ 不写 needs_manual_merge（无合并目标，命令会失败）
+        :
+    else
+        PKG_ROOT="$PKG_ROOT" PROJECT_ROOT="$PROJECT_ROOT" CHANGE_NAME="$CHANGE_NAME" python3 - <<'PY' || true
+import os, sys
+sys.path.insert(0, os.environ["PKG_ROOT"])
+from _lib.builder_handoff import remove_builder_handoff_fields
+remove_builder_handoff_fields(
+    os.environ["PROJECT_ROOT"],
+    os.environ["CHANGE_NAME"],
+    "needs_manual_merge",
+    "needs_manual_merge_branch",
+    "needs_manual_merge_command",
+    touch_updated_at=False,
+)
+PY
+    fi
+fi
+
 # --- Review-debt gate (ADR-0014) — BEFORE the 4-option HARD pause ------------
 # An unregistered TODO introduced by THIS change blocks the merge decision with
 # exit code 8 (SKILL.md's exit-code table already assigns 6 to the deps gate).

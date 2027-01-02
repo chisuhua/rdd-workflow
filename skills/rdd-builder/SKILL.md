@@ -551,7 +551,20 @@ bypass 审计（`.rddf/state/.bypass-audit.jsonl`，`rddf doctor --category bypa
 - HARD pause at P0 / P2.5 (用户必须显式选择,不能跳过)
 - SOFT pause at P1 / P1.5 / verifier back-route (`--no-pause` 可跳过)
 
-**Exit codes**: 0 (success), 1 (P0 reject), 2 (plan quality), 3 (worktree/COMMIT), 4 (verifier halt), 5 (review revise), 6 (deps gate), 7 (archive gate), **8 (review-debt gate, ADR-0014)**.
+**Exit codes**: 0 (success), 1 (P0 reject), 2 (plan quality), 3 (worktree/COMMIT), 4 (verifier halt), 5 (review revise), 6 (deps gate), 7 (archive gate), **8 (review-debt gate, ADR-0014)**, **9 (archived but spec-length gate red)**.
+
+### P2.5 合入前置可见探针（fix-archive-chain-guardrails）
+
+`phase2_5_review.sh` 在 review 决策之前跑一个只读探针（复用 `archive_premerge_check` 三态）：
+分支未合入（rc 1）⇒ 打印可复制 merge 命令 + 写 builder handoff 的
+`needs_manual_merge` / `needs_manual_merge_branch` / `needs_manual_merge_command`；
+rc 2（无法判定）⇒ 只打印提示，**不写**该字段；rc 0 ⇒ 清除陈旧字段。**只做可见性**，
+ADR-0061 的默认口径（归档拒绝未合入）一字不改。
+
+P3 入口另有两道同形护栏：`archive_gate_check` 入口用 worktree 权威根刷新 `tasks_done`
+（不依赖 P2.5 是否执行）；`openspec archive` 成功后跑 spec 体量门（复用
+`test_spec_requirement_length.py::_very_long_for`，命中点名 spec id + `requirements[N]` + 字符数；
+归档已完成不回滚，exit **9**；CLI 缺失/非 JSON ⇒ 可见 skip）。
 
 ### P2.5 review-debt 门（per ADR-0014 · wire-review-debt-gate-phase25）
 
