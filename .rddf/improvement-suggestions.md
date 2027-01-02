@@ -15,3 +15,4 @@
 | [lesson-mining-2026-12-29-每日会话教训候选-180-类-i17](improvements/lesson-mining-2026-12-29-每日会话教训候选-180-类-i17.md) | P1 | auto-handler from-issue (chisuhua/rdd-workflow#17)；**2026-12-31 用户决议**：不立项（占位稿未 brainstorm、候选未复核）⇒ 已推迟 | 2026-12-28 | 已推迟 |
 | [lesson-mining-2026-12-30-每日会话教训候选-181-类-i18](improvements/lesson-mining-2026-12-30-每日会话教训候选-181-类-i18.md) | P1 | auto-handler from-issue (chisuhua/rdd-workflow#18)；**2026-12-31 用户决议**：不立项（占位稿未 brainstorm、候选未复核）⇒ 已推迟 | 2026-12-29 | 已推迟 |
 | [lesson-mining-2027-01-01-每日会话教训候选-177-类-i20](improvements/lesson-mining-2027-01-01-每日会话教训候选-177-类-i20.md) | P1 | auto-handler from-issue (chisuhua/rdd-workflow#20)；**2027-01-02 用户决议**：不立项（占位稿未 brainstorm、候选未复核）⇒ 已推迟 | 2027-01-01 | 已推迟 |
+| [lesson-mining-2027-01-02-每日会话教训候选-177-类-i21](improvements/lesson-mining-2027-01-02-每日会话教训候选-177-类-i21.md) | P1 | auto-handler from-issue (chisuhua/rdd-workflow#21) | 2027-01-02 | proposed (auto-handler) |
