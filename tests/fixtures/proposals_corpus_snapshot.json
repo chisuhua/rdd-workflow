@@ -1,11 +1,11 @@
 {
-  "generated_at": "2027-01-01T13:43:10.784540+00:00",
-  "corpus_count": 421,
+  "generated_at": "2027-01-01T18:42:01.638533+00:00",
+  "corpus_count": 425,
   "shape_labels": {
-    "table_row": 3716,
-    "bullet": 15071,
-    "numbered": 1622,
-    "other": 21150
+    "table_row": 3799,
+    "bullet": 15270,
+    "numbered": 1658,
+    "other": 21506
   },
   "items": {
     "RDDF-0001-fix-rddf-session-import-path": {
@@ -1439,6 +1439,15 @@
       },
       "expected": "refused"
     },
+    "fix-archive-chain-guardrails": {
+      "labels": {
+        "table_row": 28,
+        "bullet": 64,
+        "numbered": 13,
+        "other": 129
+      },
+      "sha256": "c881f72ca385bc4413a6bfc3a396ffa7480a9093b8d6e9afbad8580e44c6321e"
+    },
     "fix-archive-gate-role-switch-guidance": {
       "labels": {
         "table_row": 11,
@@ -1942,6 +1951,15 @@
         "other": 39
       },
       "expected": "refused"
+    },
+    "fix-lesson-mining-candidate-handoff": {
+      "labels": {
+        "table_row": 23,
+        "bullet": 59,
+        "numbered": 11,
+        "other": 102
+      },
+      "sha256": "3733d2697f82da37ecb3f79c27ba8899b1c10a82ed63108115554d904d85df37"
     },
     "fix-lightweight-branch-and-archive": {
       "labels": {
@@ -2780,6 +2798,15 @@
       },
       "expected": "refused"
     },
+    "fix-workflow-signals-detector-usability": {
+      "labels": {
+        "table_row": 24,
+        "bullet": 59,
+        "numbered": 12,
+        "other": 94
+      },
+      "sha256": "b2f1bf33d726d234d6474394826a6ad7d4d8efba6b239a58e1e9b47d4407bdf8"
+    },
     "fix-worktree-archive-artifact-integrity": {
       "labels": {
         "table_row": 15,
@@ -3058,6 +3085,15 @@
         "other": 270
       },
       "sha256": "ef5a28a92d03e4d08b4848fb803af4ecbcad753813294afe4d643c614ddddf54"
+    },
+    "lesson-mining-2027-01-01-每日会话教训候选-177-类-i20": {
+      "labels": {
+        "table_row": 8,
+        "bullet": 17,
+        "numbered": 0,
+        "other": 31
+      },
+      "sha256": "f66e4a419617c40f6f6905284d84f7d45037f863b8ac79c96a33d0c41d467068"
     },
     "lesson-mining-mine_lessons-的-self_correction-guard_selfhit-把-tool-输出当-assistant-自述-93-77-误报-i14": {
       "labels": {

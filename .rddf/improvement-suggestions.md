@@ -14,6 +14,4 @@
 | [v5-roadmap-auto-refresh-hook](improvements/v5-roadmap-auto-refresh-hook.md) | P3 | 2026-09-29 fix-roadmap-phase-objective-parser 修复后续（update_objectives_sentinel 已就位但需手动触发） | 2026-09-29 | 已推迟 |
 | [lesson-mining-2026-12-29-每日会话教训候选-180-类-i17](improvements/lesson-mining-2026-12-29-每日会话教训候选-180-类-i17.md) | P1 | auto-handler from-issue (chisuhua/rdd-workflow#17)；**2026-12-31 用户决议**：不立项（占位稿未 brainstorm、候选未复核）⇒ 已推迟 | 2026-12-28 | 已推迟 |
 | [lesson-mining-2026-12-30-每日会话教训候选-181-类-i18](improvements/lesson-mining-2026-12-30-每日会话教训候选-181-类-i18.md) | P1 | auto-handler from-issue (chisuhua/rdd-workflow#18)；**2026-12-31 用户决议**：不立项（占位稿未 brainstorm、候选未复核）⇒ 已推迟 | 2026-12-29 | 已推迟 |
-| [fix-workflow-signals-detector-usability](improvements/fix-workflow-signals-detector-usability.md) | P1 | lesson-mining 流程信号线实测（2027-01-02，3.8 GB 会话库） | 2027-01-02 | 待审 |
-| [fix-lesson-mining-candidate-handoff](improvements/fix-lesson-mining-candidate-handoff.md) | P1 | lesson-mining 每日流程实测（2027-01-02，issue #20 现场复核） | 2027-01-02 | 待审 |
-| [fix-archive-chain-guardrails](improvements/fix-archive-chain-guardrails.md) | P1 | lesson-mining i19 归档实测（2027-01-02） | 2027-01-02 | 待审 |
+| [lesson-mining-2027-01-01-每日会话教训候选-177-类-i20](improvements/lesson-mining-2027-01-01-每日会话教训候选-177-类-i20.md) | P1 | auto-handler from-issue (chisuhua/rdd-workflow#20)；**2027-01-02 用户决议**：不立项（占位稿未 brainstorm、候选未复核）⇒ 已推迟 | 2027-01-01 | 已推迟 |

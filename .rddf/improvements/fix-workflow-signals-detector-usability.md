@@ -4,7 +4,7 @@
 阶段: phase-2
 分类: core-impl
 类型: functional
-状态: pending
+状态: 已批准（2027-01-02 · planner 审查通过 + 修订（metis 1 轮 18 条逐条应答全采纳）· metis 真审查 1 轮）
 roadmap_ref:
   project_id: 编排能力完善
   phase: phase-2

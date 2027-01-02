@@ -4,7 +4,7 @@
 阶段: phase-2
 分类: core-impl
 类型: debt
-状态: pending
+状态: 已批准（2027-01-02 · planner 审查通过 + 修订（metis 1 轮 27 条逐条应答全采纳；ARCHIVE_AUTO_MERGE 撤出 —— 与 ADR-0061 正面冲突，改为 visibility-only）· metis 真审查 1 轮）
 roadmap_ref:
   project_id: 阶段步骤化执行
   phase: phase-2
@@ -132,7 +132,7 @@ metis 的 A3-3 / A3-12 复核出该方向与 **ADR-0061 的决策原文**正面�
     （改备选 A/D 结论 + 授权口径 + 审计口径），不在本稿范围。
   - 改既有 `ARCHIVE_ALLOW_UNMERGED=yes` 的语义（它是「放行未合入」，且放行后仍会删分支 ⇒ 有丢代码风险）。
   - 改 `git.openspec_tracked` 的语义、或给该路径加归档提交。
-  - 跨会话共享状态面的分片（`iteration.json` 多写者）—— 另案。
+  - 跨会话共享状态面的分片（`iteration.json` 多写者）—— 另案（backlog：iteration-json-multi-writer-sharding）。
   - 改 `test_spec_requirement_length.py` 的阈值或冻结清单内容本身（本稿只加门，不动数值）。
 
 ## 关键场景
