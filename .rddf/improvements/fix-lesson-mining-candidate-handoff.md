@@ -4,7 +4,7 @@
 阶段: phase-1
 分类: core-impl
 类型: functional
-状态: 已批准（2027-01-02 · planner 审查通过 + 修订（metis 1 轮 17 条逐条应答全采纳）· metis 真审查 1 轮）
+状态: "✅ **已完成并归档**（2027-01-02 归档） · 原记录：已批准（2027-01-02 · planner 审查通过 + 修订（metis 1 轮 17 条逐条应答全采纳）· metis 真审查 1 轮）"
 roadmap_ref:
   project_id: 提案生成阶段 — 自动跨仓分析 (A1/A2/A3)
   phase: phase-1
