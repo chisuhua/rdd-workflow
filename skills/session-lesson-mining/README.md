@@ -11,6 +11,7 @@
 | `scripts/session_export.py` | opencode 会话库（sqlite）→ 归一化 JSONL。**按会话**探测形状：V2（`session_v2`/`session_message` + `session_part` 分离表）与 V1（`session`/`message`/`part`）可混用；`--list` / `--session` / `--last` / `--since` / `--since-activity` / `--max-sessions` / `--max-text` |
 | `scripts/mine_lessons.py` | JSONL → 候选教训清单（7 个检测器，按「同类证据」聚合，`--top` / `--min-count` / `--detector` / `--format md\|json`） |
 | `scripts/mine_workflow_signals.py` | `.rddf/state/` + 会话库 `session_part` tool 行 → **流程信号候选**（4 个检测器：`stage_dangling` / `verifier_without_builder` / `phase_retry` / `handoff_churn`；`--state-dir` / `--db` / `--window-hours`（默认 24）/ `--detector` / `--scan-timeout-seconds`（默认 600）/ `--format md\|json`）；只读、幂等、缺/空/畸形输入按 skip 写原因 |
+| `scripts/render_daily_candidates.py` | 候选 JSON（文本线 + 流程信号线）→ **仓内候选清单** `.rddf/reviews/<date>-lesson-mining-improvement-candidates.md` + **issue body**（Top-10 / ≤6000 字 / 条目边界截断）；同型去重写「重复自」指针；单条 ≤200 字符、证据 ≤60 字符、无绝对路径；输入缺失/DB 不可用/超时 ⇒ 分区渲染为 `skipped` + 原因 |
 | `scripts/selftest.sh` | 判别力自测：7 个文本检测器 + 4 个流程信号检测器各须被夹具触发；干净会话不误报；导出器保留 user 正文 / exit 码 / 中段内容 |
 
 ## 数据来源（实测）

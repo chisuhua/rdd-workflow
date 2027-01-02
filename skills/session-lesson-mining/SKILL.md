@@ -200,6 +200,39 @@ TARGET_REPO=/tmp/opencode/prefix EVIDENCE_EPOCH=1970-01-01 bats tests/integratio
   - 「候选 ≠ 结论」：仍需走 `add-improve` / `rdd-planner` 的人工复核后才可立项。
 - **不直写** `.rddf/improvements/**`（improvement 草稿是 `add-improve` 的产物；机器只出候选清单）。
 
+#### P6 落点契约（2027-01-02）
+
+- **`<topic>` = `<date>-lesson-mining`** ⇒ 清单落
+  `.rddf/reviews/<date>-lesson-mining-improvement-candidates.md`（`<date>` = `YYYY-MM-DD`）。
+  同日重跑 = **覆盖**（清单内不含运行时戳）⇒ 同一输入 ⇒ 清单逐字相同。
+- **仓内单点生产者**：`scripts/render_daily_candidates.py`（**仓内可测**；仓外每日 automation 的接线
+  是**人工步骤**，不在本仓、不可机判）。
+
+  ```bash
+  # ① 候选清单（入库）
+  python3 scripts/render_daily_candidates.py --lessons-json lessons.json \
+      --signals-json signals.json --date 2027-01-02 --format list
+  # ② issue body（带候选，供 from_issue 消费）
+  python3 scripts/render_daily_candidates.py --lessons-json lessons.json \
+      --date 2027-01-02 --format body
+  ```
+
+  - **输入只吃 JSON**：`--lessons-json`（`mine_lessons.py --format json`）、
+    `--signals-json`（`mine_workflow_signals.py --format json`）；
+    `--lessons-src`（会话导出 JSONL）**可选**，仅用于补齐文本候选的 `ts`
+    （聚合输出本身不含 ts ⇒ 不可得时显式写 `unknown`，不猜）。
+  - **每条候选带** `detector` / `session_id` / `ts`；单条 ≤200 字符；证据片段 ≤60 字符；
+    绝对路径前缀去除；`|` 转义。
+  - **issue body**：Top-10（族内命中数降序，平手按 detector 名升序）+ 清单指针；
+    写侧上限 **6000** 字符（`from_issue.py` 的 4000 是**读**侧截断，与此无关），
+    超限按**条目边界**截断 + 显式截断说明。
+  - **两类 skip**：输入缺失 / DB 不可用 / 超时 ⇒ 该分区渲染为 `skipped` + 原因，
+    **不得**渲染成「0 条候选」。
+  - **同型去重**：键 = `(detector, 归一化证据)`；扫描面 =
+    `.rddf/reviews/*-lesson-mining-improvement-candidates.md` + `.rddf/improvement-suggestions.md`；
+    命中 ⇒ 当日清单写「重复自 `<date>`」指针，**不新开条目**、**不改历史文件**
+    （⚠ 扫描**排除当日文件**，否则同日重跑会自指 ⇒ 破坏幂等）。
+
 流程信号检测器（`scripts/mine_workflow_signals.py`，输入 `.rddf/state/` + 会话库 `session_part`）：
 
 | 检测器 | 数据源 | 判定 | 输出定位 |

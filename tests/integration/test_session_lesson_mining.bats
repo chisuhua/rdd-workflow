@@ -423,6 +423,76 @@ PY
     grep -qE "不完整" "$SK"
 }
 
+@test "render_daily_candidates: 仓内清单落点 + 两分区 + 「候选 ≠ 结论」声明" {
+    T="$(mktemp -d)"
+    mkdir -p "$T/out"
+    cat > "$T/lessons.json" <<'JSON'
+{"tool_error": [{"detector": "tool_error", "count": 2, "first": "ses_x#seq1",
+                 "last": "ses_x#seq2", "why": "status=completed exit=1",
+                 "evidence": "Traceback (most recent call last): TypeError: boom"}]}
+JSON
+    cat > "$T/signals.json" <<'JSON'
+{"state_dir": ".rddf/state",
+ "hits": {"stage_dangling": [], "verifier_without_builder": [], "phase_retry": [],
+          "handoff_churn": [{"detector": "handoff_churn", "session_id": "ses_root",
+                             "kind": null, "ts": "2027-01-01T00:00:00+00:00", "owner": null,
+                             "detail": "handoff_resume@2027-01-01", "count": 3}]},
+ "counts": {"stage_dangling": 0, "verifier_without_builder": 0, "phase_retry": 0, "handoff_churn": 1},
+ "skipped": []}
+JSON
+    run python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/render_daily_candidates.py" \
+        --lessons-json "$T/lessons.json" --signals-json "$T/signals.json" \
+        --date 2027-01-02 --out-dir "$T/out" --format list
+    [ "$status" -eq 0 ]
+    MD="$T/out/2027-01-02-lesson-mining-improvement-candidates.md"
+    [ -f "$MD" ]
+    grep -q "候选 ≠ 结论" "$MD"
+    grep -q "## 文本候选" "$MD"
+    grep -q "## 流程信号候选" "$MD"
+    grep -q "ses_root" "$MD"
+    ! grep -q "/tmp/" "$MD"
+    rm -rf "$T"
+}
+
+@test "render_daily_candidates: from_issue 占位符纪律保留（候选只进「上游 Issue 原文」段）" {
+    T="$(mktemp -d)"
+    mkdir -p "$T/.rddf/improvements"
+    cat > "$T/lessons.json" <<'JSON'
+{"tool_error": [{"detector": "tool_error", "count": 2, "first": "ses_x#seq1",
+                 "last": "ses_x#seq2", "why": "status=completed exit=1",
+                 "evidence": "Traceback (most recent call last): TypeError: boom"}]}
+JSON
+    run python3 "$REPO_ROOT/skills/session-lesson-mining/scripts/render_daily_candidates.py" \
+        --lessons-json "$T/lessons.json" --date 2027-01-02 --format body
+    [ "$status" -eq 0 ]
+    printf '%s' "$output" > "$T/body.txt"
+    python3 - "$REPO_ROOT" "$T" <<'PY'
+import importlib.util, os, pathlib, sys
+repo, tmp = sys.argv[1], sys.argv[2]
+spec = importlib.util.spec_from_file_location(
+    "from_issue", os.path.join(repo, "skills/add-improve/scripts/from_issue.py"))
+m = importlib.util.module_from_spec(spec)
+sys.modules["from_issue"] = m          # dataclass 装饰器需要在 sys.modules 里找本模块
+spec.loader.exec_module(m)
+body = open(os.path.join(tmp, "body.txt"), encoding="utf-8").read()
+out = m.write_scaffold(project_root=pathlib.Path(tmp), issue_num=99,
+                        gh_repo="o/r", title="daily candidates", body=body)
+text = out.read_text(encoding="utf-8")
+head, _, tail = text.partition("## 上游 Issue 原文")
+assert "TypeError: boom" not in head, head
+assert "_待 brainstorm 填写_" in head and "_待 brainstorm 确认_" in head, head
+assert "TypeError: boom" in tail
+PY
+    rm -rf "$T"
+}
+
+@test "render_daily_candidates: SKILL.md P6 写明落点契约与生产者入口" {
+    SK="$REPO_ROOT/skills/session-lesson-mining/SKILL.md"
+    grep -q "render_daily_candidates.py" "$SK"
+    grep -q "<date>-lesson-mining-improvement-candidates.md" "$SK"
+    grep -q "候选 ≠ 结论" "$SK"
+}
+
 @test "SKILL.md description Invoke when 接受两类产物 + P6 段落存在" {
     grep -q "改进提案候选清单" "$REPO_ROOT/skills/session-lesson-mining/SKILL.md"
     grep -qE "^###? P6" "$REPO_ROOT/skills/session-lesson-mining/SKILL.md"
