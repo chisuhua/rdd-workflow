@@ -11,7 +11,6 @@
 
 | 提案 | 优先级 | 批准时间 | 批准者 |
 |------|--------|----------|--------|
-| [fix-workflow-signals-detector-usability](improvements/fix-workflow-signals-detector-usability.md) | P1 | 2027-01-02 | 已批准（2027-01-02 · planner 审查通过 + 修订（metis 1 轮 18 条逐条应答全采纳：立论由「缺夹具」改为「缺规模/耗时维度」；窗口 last-hit 语义不变、超时显式失败）· metis 真审查 1 轮） |
 | [fix-lesson-mining-candidate-handoff](improvements/fix-lesson-mining-candidate-handoff.md) | P1 | 2027-01-02 | 已批准（2027-01-02 · planner 审查通过 + 修订（metis 1 轮 17 条逐条应答全采纳：仓内单点生产者 + 只写当日文件 + 排序/上限契约化）· metis 真审查 1 轮） |
 | [fix-archive-chain-guardrails](improvements/fix-archive-chain-guardrails.md) | P1 | 2027-01-02 | 已批准（2027-01-02 · planner 审查通过 + 修订（metis 1 轮 27 条逐条应答全采纳：撤回 ARCHIVE_AUTO_MERGE（与 ADR-0061 决策冲突）改为 visibility-only；症状按 tracked=false/true 分型）· metis 真审查 1 轮） |
 
@@ -355,6 +354,7 @@
 
 | 提案 | 优先级 | 完成时间 | 状态 |
 |------|--------|----------|------|
+| [fix-workflow-signals-detector-usability](improvements/fix-workflow-signals-detector-usability.md) | P1 | 2027-01-02 | 已实施 |
 | [lesson-mining-2026-12-31-每日会话教训候选-175-类-i19](improvements/lesson-mining-2026-12-31-每日会话教训候选-175-类-i19.md) | P1 | 2027-01-01 | 已实施 |
 | [fix-archive-moves-commit-and-amend-guard](improvements/fix-archive-moves-commit-and-amend-guard.md) | P0 | 2027-01-01 | 已实施 |
 | [lesson-mining-mine_lessons-的-self_correction-guard_selfhit-把-tool-输出当-assistant-自述-93-77-误报-i14](improvements/lesson-mining-mine_lessons-的-self_correction-guard_selfhit-把-tool-输出当-assistant-自述-93-77-误报-i14.md) | P1 | 2026-12-31 | 已实施 |
